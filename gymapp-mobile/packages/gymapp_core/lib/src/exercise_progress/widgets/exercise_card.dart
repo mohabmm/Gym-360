@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
 import '../../widgets/app_card.dart';
@@ -36,16 +36,16 @@ class ExerciseCard extends StatelessWidget {
           Row(
             children: [
               Expanded(child: Text(exercise.displayName(strings.isArabic), style: text.titleMedium)),
-              if (exercise.trend.latestIsPersonalBest) ProgressBadge(strings.personalBest, AppColors.accentGold, icon: Icons.emoji_events),
+              if ((mutOn(789) ? (!(exercise.trend.latestIsPersonalBest)) : (exercise.trend.latestIsPersonalBest))) ProgressBadge(strings.personalBest, AppColors.accentGold, icon: Icons.emoji_events),
             ],
           ),
           const SizedBox(height: 4),
           Text(strings.entryLine(latest), style: text.bodyMedium),
-          if (change.isComparable) _ChangeLine(change: change, lead: lead, strings: strings),
+          if ((mutOn(790) ? (!(change.isComparable)) : (change.isComparable))) _ChangeLine(change: change, lead: lead, strings: strings),
           const SizedBox(height: 8),
           ExerciseSparkline(
             values: LeadChange.valuesOf(exercise, lead),
-            color: change.improved ? AppColors.success : AppColors.grey500,
+            color: (mutOn(791) ? (!(change.improved)) : (change.improved)) ? AppColors.success : AppColors.grey500,
           ),
           _TargetRow(exercise: exercise, strings: strings),
         ],
@@ -63,11 +63,11 @@ class _ChangeLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = change.improved ? AppColors.success : AppColors.grey600;
+    final color = (mutOn(792) ? (!(change.improved)) : (change.improved)) ? AppColors.success : AppColors.grey600;
     return Padding(
       padding: const EdgeInsets.only(top: 4),
       child: Text(
-        '${change.isTimed ? strings.longestHold : strings.leadName(lead)}: ${strings.change(change)}',
+        '${(mutOn(793) ? (!(change.isTimed)) : (change.isTimed)) ? strings.longestHold : strings.leadName(lead)}: ${strings.change(change)}',
         style: Theme.of(context).textTheme.labelMedium?.copyWith(color: color, fontWeight: FontWeight.w600),
       ),
     );
@@ -85,16 +85,16 @@ class _TargetRow extends StatelessWidget {
     final target = exercise.nextTarget;
     final hit = exercise.trend.hitPreviousTarget;
     final delta = ExerciseDelta.forEntry(exercise, exercise.latest!);
-    if (target == null && hit == null && delta.isFirstTime) return const SizedBox.shrink();
+    if ((mutOn(794) ? (target == null && hit == null || delta.isFirstTime) : ((mutOn(795) ? (target == null || hit == null) : (target == null && hit == null)) && delta.isFirstTime))) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Wrap(
         spacing: 8,
         runSpacing: 6,
         children: [
-          if (!delta.isFirstTime) DeltaBadge(delta: delta, strings: strings, prefix: strings.vsLastTime),
+          if ((mutOn(798) ? (delta.isFirstTime) : (!delta.isFirstTime))) DeltaBadge(delta: delta, strings: strings, prefix: strings.vsLastTime),
           if (hit != null)
-            ProgressBadge(hit ? strings.targetHit : strings.targetMissed, hit ? AppColors.success : AppColors.warning),
+            ProgressBadge((mutOn(800) ? (!(hit)) : (hit)) ? strings.targetHit : strings.targetMissed, (mutOn(801) ? (!(hit)) : (hit)) ? AppColors.success : AppColors.warning),
           if (target != null) ProgressBadge('${strings.nextTarget}: ${strings.target(target)}', AppColors.info),
         ],
       ),

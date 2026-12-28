@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -11,12 +11,12 @@ import '../providers/exercise_progress_providers.dart';
 import '../providers/progress_providers.dart';
 import '../providers/success_story_providers.dart';
 
-bool _ar(BuildContext c) => Localizations.localeOf(c).languageCode == 'ar';
-String _t(BuildContext c, String ar, String en) => _ar(c) ? ar : en;
+bool _ar(BuildContext c) => (mutOn(6362) ? (Localizations.localeOf(c).languageCode != 'ar') : (Localizations.localeOf(c).languageCode == 'ar'));
+String _t(BuildContext c, String ar, String en) => (mutOn(6363) ? (!(_ar(c))) : (_ar(c))) ? ar : en;
 
 /// The latest session that has the coach's written note, newest first; null when none has.
 SessionSummaryModel? latestCoachNote(ExerciseProgressModel board) =>
-    board.sessions.reversed.where((s) => s.coachRecap?.hasFeedback ?? false).firstOrNull;
+    (mutOn(6364) ? (board.sessions.reversed.where((s) => s.coachRecap?.hasFeedback ?? false).lastOrNull) : (board.sessions.reversed.where((s) => (mutOn(6365) ? ((false)) : (s.coachRecap?.hasFeedback ?? (mutOn(6366) ? (true) : (false))))).firstOrNull));
 
 /// pt.strength_wins: what the coach wrote after the latest session, at the top of Overview.
 /// Hidden until a session was logged; "the coach is writing" until the first note.
@@ -27,7 +27,7 @@ class LatestCoachNoteCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (board.sessions.isEmpty) return const SizedBox.shrink();
+    if ((mutOn(6367) ? (!(board.sessions.isEmpty)) : mutOn(6368) ? (board.sessions.isNotEmpty) : (board.sessions.isEmpty))) return const SizedBox.shrink();
     final coach = ref.watch(myCoachNameProvider);
     final session = latestCoachNote(board);
     final recap = session?.coachRecap;
@@ -110,7 +110,7 @@ class GoalRoadmapCard extends ConsumerWidget {
 
     // Packages that did not load say nothing: a member who paid must not be sold one again.
     final packages = ref.watch(activePackagesProvider).valueOrNull;
-    final hasPaid = packages == null || packages.any((p) => !p.isTrial);
+    final hasPaid = packages == null || (mutOn(6377) ? (packages.every((p) => !p.isTrial)) : (packages.any((p) => (mutOn(6378) ? (p.isTrial) : (!p.isTrial)))));
     final text = Theme.of(context).textTheme;
     final goal = journey.goal!;
     // An unbelievable saved target (a typo like 2 kg) never turns into "lose 81 kg".
@@ -139,7 +139,7 @@ class GoalRoadmapCard extends ConsumerWidget {
             const SizedBox(height: 2),
             Text(s.countdown(roadmap), style: text.bodySmall),
             const SizedBox(height: 12),
-            _PhaseStrip(roadmap: roadmap, strings: s, locked: !hasPaid),
+            _PhaseStrip(roadmap: roadmap, strings: s, locked: (mutOn(6379) ? (hasPaid) : (!hasPaid))),
             if (roadmap.expected case final expected?) ...[
               const SizedBox(height: 12),
               Text(
@@ -149,7 +149,7 @@ class GoalRoadmapCard extends ConsumerWidget {
               ),
               Text(s.noPromise, style: text.bodySmall),
             ],
-            if (!hasPaid) ...[
+            if ((mutOn(6380) ? (hasPaid) : (!hasPaid))) ...[
               const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
@@ -216,9 +216,9 @@ class _PhaseStrip extends StatelessWidget {
                       Container(
                         height: 8,
                         decoration: BoxDecoration(
-                          color: span.phase == RoadmapPhase.trial
+                          color: (mutOn(6381) ? (span.phase != RoadmapPhase.trial) : (span.phase == RoadmapPhase.trial))
                               ? AppColors.primary
-                              : AppColors.primary.withValues(alpha: locked ? 0.18 : 0.5),
+                              : AppColors.primary.withValues(alpha: (mutOn(6382) ? (!(locked)) : (locked)) ? 0.18 : 0.5),
                           borderRadius: BorderRadius.circular(4),
                         ),
                       ),
@@ -236,7 +236,7 @@ class _PhaseStrip extends StatelessWidget {
               ),
           ],
         ),
-        if (locked && roadmap.phases.length > 1) ...[
+        if ((mutOn(6383) ? (locked || roadmap.phases.length > 1) : (locked && (mutOn(6384) ? (roadmap.phases.length >= 1) : mutOn(6385) ? (roadmap.phases.length <= 1) : (roadmap.phases.length > 1))))) ...[
           const SizedBox(height: 6),
           Row(
             children: [
@@ -259,20 +259,20 @@ Future<void> editMyGoal(BuildContext context, WidgetRef ref, ProgressJourney jou
     context,
     strings: ProgressJourneyStrings(isArabic),
     current: journey.goal,
-    roadmap: ref.read(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptGoalRoadmap)
+    roadmap: (mutOn(6386) ? (!(ref.read(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptGoalRoadmap))) : (ref.read(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptGoalRoadmap)))
         ? GoalRoadmapMode.member
         : GoalRoadmapMode.off,
   );
   final gymId = app.read(authProvider).valueOrNull?.currentGymId;
   if (selection == null || gymId == null) return;
   try {
-    await app.read(progressJourneyApiProvider).setGoal(GymId(gymId), selection);
-    refreshProgress(app);
+    if (!mutOn(6390)) { await app.read(progressJourneyApiProvider).setGoal(GymId(gymId), selection); }
+    if (!mutOn(6391)) { refreshProgress(app); }
   } catch (_) {
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(isArabic ? 'تعذر حفظ الهدف، حاول مرة أخرى' : "Couldn't save the goal. Try again.")),
-    );
+    if ((mutOn(6392) ? (context.mounted) : (!context.mounted))) return;
+    if (!mutOn(6393)) { ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text((mutOn(6394) ? (!(isArabic)) : (isArabic)) ? 'تعذر حفظ الهدف، حاول مرة أخرى' : "Couldn't save the goal. Try again.")),
+    ); }
   }
 }
 
@@ -284,7 +284,7 @@ class PeopleLikeYouSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final stories = ref.watch(successStoriesFeedProvider).valueOrNull ?? const <SuccessStoryModel>[];
-    if (stories.isEmpty) return const SizedBox.shrink();
+    if ((mutOn(6395) ? (!(stories.isEmpty)) : mutOn(6396) ? (stories.isNotEmpty) : (stories.isEmpty))) return const SizedBox.shrink();
     final s = SuccessStoryStrings(_ar(context));
     final client = ref.read(apiClientProvider);
     return Column(

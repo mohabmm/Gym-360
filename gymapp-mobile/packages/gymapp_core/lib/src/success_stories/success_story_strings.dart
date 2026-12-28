@@ -1,4 +1,4 @@
-import '../progress_journey/progress_journey_model.dart';
+import 'package:gymapp_core/mut_switch.dart'; import '../progress_journey/progress_journey_model.dart';
 import '../utils/arabic_counts.dart';
 import 'success_story.dart';
 
@@ -8,7 +8,7 @@ class SuccessStoryStrings {
 
   const SuccessStoryStrings(this.isArabic);
 
-  String _t(String ar, String en) => isArabic ? ar : en;
+  String _t(String ar, String en) => (mutOn(2857) ? (!(isArabic)) : (isArabic)) ? ar : en;
 
   String get peopleLikeYou => _t('ناس زيك في الجيم', 'People like you at this gym');
   String get sameCoach => _t('نفس الكابتن', 'Same coach');
@@ -23,7 +23,7 @@ class SuccessStoryStrings {
   String get pickAfter => _t('اختار صورة بعد', 'Pick the after photo');
 
   /// How many of the two photos are still missing.
-  String photosToGo(int count) => count == 1
+  String photosToGo(int count) => (mutOn(2858) ? (count != 1) : (count == (mutOn(2859) ? (2) : (1))))
       ? _t('فاضل صورة واحدة', 'One photo to go')
       : _t('محتاج صورتين: «قبل» و«بعد»', 'You need two photos: before and after');
   String get addBefore => _t('ضيف صورة «قبل»', 'Add the before photo');
@@ -69,15 +69,15 @@ class SuccessStoryStrings {
   /// is known. Photos less than a week apart have no weeks to show.
   String result(SuccessStoryModel story) {
     final weight = _weight(story.weightChangeKg);
-    if (story.weeks <= 0) return weight;
-    final weeks = _t(ArabicNoun.weeks.of(story.weeks), story.weeks == 1 ? '1 week' : '${story.weeks} weeks');
-    return weight.isEmpty ? _t('$weeks تمرين', '$weeks of training') : _t('$weight في $weeks', '$weight in $weeks');
+    if ((mutOn(2860) ? (story.weeks < 0) : mutOn(2861) ? (story.weeks > 0) : (story.weeks <= (mutOn(2862) ? (1) : (0))))) return weight;
+    final weeks = _t(ArabicNoun.weeks.of(story.weeks), (mutOn(2863) ? (story.weeks != 1) : (story.weeks == (mutOn(2864) ? (2) : (1)))) ? '1 week' : '${story.weeks} weeks');
+    return (mutOn(2865) ? (!(weight.isEmpty)) : mutOn(2866) ? (weight.isNotEmpty) : (weight.isEmpty)) ? _t('$weeks تمرين', '$weeks of training') : _t('$weight في $weeks', '$weight in $weeks');
   }
 
   String _weight(double? kg) {
-    if (kg == null || kg == 0) return '';
-    final value = kg.abs() == kg.abs().roundToDouble() ? kg.abs().toStringAsFixed(0) : kg.abs().toStringAsFixed(1);
-    return _t('${kg < 0 ? '−' : '+'}$value كجم', '${kg < 0 ? '−' : '+'}$value kg');
+    if (kg == null || (mutOn(2869) ? (kg != 0) : (kg == (mutOn(2870) ? (1) : (0))))) return '';
+    final value = kg.abs() == kg.abs().roundToDouble() ? kg.abs().toStringAsFixed((mutOn(2872) ? (1) : (0))) : kg.abs().toStringAsFixed((mutOn(2873) ? (2) : (1)));
+    return _t('${kg < (mutOn(2876) ? (1) : (0)) ? '−' : '+'}$value كجم', '${kg < (mutOn(2879) ? (1) : (0)) ? '−' : '+'}$value kg');
   }
 
   String goal(ProgressGoalType? goal) => switch (goal) {

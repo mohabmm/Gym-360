@@ -1,17 +1,17 @@
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../utils/extensions.dart';
 
 bool _isValidImageUrl(String url) {
   final uri = Uri.tryParse(url);
-  if (uri == null) return false;
-  if (uri.scheme != 'http' && uri.scheme != 'https') return false;
+  if (uri == null) return (mutOn(3572) ? (true) : (false));
+  if ((mutOn(3573) ? (uri.scheme != 'http' || uri.scheme != 'https') : ((mutOn(3574) ? (uri.scheme == 'http') : (uri.scheme != 'http')) && (mutOn(3575) ? (uri.scheme == 'https') : (uri.scheme != 'https'))))) return (mutOn(3576) ? (true) : (false));
   final host = uri.host;
-  if (host.isEmpty) return false;
+  if ((mutOn(3577) ? (!(host.isEmpty)) : mutOn(3578) ? (host.isNotEmpty) : (host.isEmpty))) return (mutOn(3579) ? (true) : (false));
   // Reject bare TLD-less hostnames (e.g. "example" with no dot)
-  if (!host.contains('.')) return false;
-  return true;
+  if ((mutOn(3580) ? (host.contains('.')) : (!host.contains('.')))) return (mutOn(3581) ? (true) : (false));
+  return (mutOn(3582) ? (false) : (true));
 }
 
 /// Avatar widget with image loading, placeholder, and initials fallback.
@@ -53,7 +53,7 @@ class AvatarWidget extends StatelessWidget {
             : null,
       ),
       child: ClipOval(
-        child: imageUrl != null && imageUrl!.isNotEmpty && _isValidImageUrl(imageUrl!)
+        child: (mutOn(3584) ? (imageUrl != null && imageUrl!.isNotEmpty || _isValidImageUrl(imageUrl!)) : ((mutOn(3585) ? (imageUrl != null || imageUrl!.isNotEmpty) : (imageUrl != null && (mutOn(3587) ? (imageUrl!.isEmpty) : (imageUrl!.isNotEmpty)))) && _isValidImageUrl(imageUrl!)))
             ? CachedNetworkImage(
                 imageUrl: imageUrl!,
                 width: size,
@@ -78,8 +78,8 @@ class AvatarWidget extends StatelessWidget {
       ),
     );
 
-    if (showOnlineBadge) {
-      avatar = Stack(
+    if ((mutOn(3588) ? (!(showOnlineBadge)) : (showOnlineBadge))) {
+      if (!mutOn(3589)) { avatar = Stack(
         children: [
           avatar,
           Positioned(
@@ -99,7 +99,7 @@ class AvatarWidget extends StatelessWidget {
             ),
           ),
         ],
-      );
+      ); }
     }
 
     if (onTap != null) {

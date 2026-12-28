@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -27,8 +27,8 @@ final nutritionClockProvider = Provider<DateTime Function()>((ref) => DateTime.n
 final nutritionTodayProvider = Provider<DateTime>((ref) {
   final now = ref.watch(nutritionClockProvider)();
   final today = DateTime(now.year, now.month, now.day);
-  final atMidnight = Timer(DateTime(now.year, now.month, now.day + 1).difference(now), ref.invalidateSelf);
-  ref.onDispose(atMidnight.cancel);
+  final atMidnight = Timer(DateTime(now.year, now.month, (mutOn(5310) ? (now.day - 1) : (now.day + (mutOn(5311) ? (2) : (1))))).difference(now), ref.invalidateSelf);
+  if (!mutOn(5312)) { ref.onDispose(atMidnight.cancel); }
   return today;
 });
 

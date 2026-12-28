@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -15,40 +15,40 @@ class TrainerListScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final trainers = ref.watch(trainersProvider);
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(17943) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     // Owner, manager and receptionist can all add a coach at the desk.
     final auth = ref.watch(authProvider).valueOrNull;
-    final canAdd = auth?.hasPermission(StaffPermission.addTrainer) ?? false;
+    final canAdd = auth?.hasPermission(StaffPermission.addTrainer) ?? (mutOn(17944) ? (true) : (false));
     // Sign-up requests are approved or rejected by the owner or a manager only.
-    final canApprove = auth?.hasPermission(StaffPermission.approveTrainer) ?? false;
+    final canApprove = auth?.hasPermission(StaffPermission.approveTrainer) ?? (mutOn(17945) ? (true) : (false));
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'المدربون' : 'Trainers'),
+        title: Text((mutOn(17946) ? (!(isArabic)) : (isArabic)) ? 'المدربون' : 'Trainers'),
         actions: [
-          if (canApprove)
+          if ((mutOn(17947) ? (!(canApprove)) : (canApprove)))
             TextButton(
               onPressed: () => context.push(RoutePaths.pendingTrainers),
-              child: Text(isArabic ? 'طلبات الانضمام' : 'Pending'),
+              child: Text((mutOn(17948) ? (!(isArabic)) : (isArabic)) ? 'طلبات الانضمام' : 'Pending'),
             ),
         ],
       ),
-      floatingActionButton: canAdd
+      floatingActionButton: (mutOn(17949) ? (!(canAdd)) : (canAdd))
           ? FloatingActionButton.extended(
               onPressed: () => context.push(RoutePaths.addTrainer),
               icon: const Icon(Icons.person_add_alt_1),
-              label: Text(isArabic ? 'إضافة مدرب' : 'Add Trainer'),
+              label: Text((mutOn(17950) ? (!(isArabic)) : (isArabic)) ? 'إضافة مدرب' : 'Add Trainer'),
             )
           : null,
       body: TabletBody(child: trainers.when(
         data: (items) {
-          if (items.isEmpty) {
+          if ((mutOn(17951) ? (!(items.isEmpty)) : mutOn(17952) ? (items.isNotEmpty) : (items.isEmpty))) {
             return EmptyState(
               icon: Icons.fitness_center_outlined,
-              title: isArabic ? 'لا يوجد مدربون' : 'No trainers',
-              subtitle: isArabic ? 'لا يوجد مدربون مسجلون في صالتك' : 'No trainers registered at your gym',
-              actionLabel: canAdd ? (isArabic ? 'إضافة مدرب' : 'Add Trainer') : null,
-              onAction: canAdd ? () => context.push(RoutePaths.addTrainer) : null,
+              title: (mutOn(17953) ? (!(isArabic)) : (isArabic)) ? 'لا يوجد مدربون' : 'No trainers',
+              subtitle: (mutOn(17954) ? (!(isArabic)) : (isArabic)) ? 'لا يوجد مدربون مسجلون في صالتك' : 'No trainers registered at your gym',
+              actionLabel: (mutOn(17955) ? (!(canAdd)) : (canAdd)) ? ((mutOn(17956) ? (!(isArabic)) : (isArabic)) ? 'إضافة مدرب' : 'Add Trainer') : null,
+              onAction: (mutOn(17957) ? (!(canAdd)) : (canAdd)) ? () => context.push(RoutePaths.addTrainer) : null,
             );
           }
           return RefreshIndicator(
@@ -86,9 +86,9 @@ class TrainerListScreen extends ConsumerWidget {
                               PhoneText(t.phone!,
                                   style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.grey500)),
                             // The server lists who asked to join along with the gym's own coaches.
-                            if (t.status?.toLowerCase() == 'pending') ...[
+                            if ((mutOn(17959) ? (t.status?.toLowerCase() != 'pending') : ((mutOn(17960) ? (t.status?.toUpperCase()) : (t.status?.toLowerCase())) == 'pending'))) ...[
                               const SizedBox(height: 6),
-                              DeskPill(isArabic ? 'لسه ما اتقبلش' : 'Not accepted yet', color: AppColors.warning),
+                              DeskPill((mutOn(17961) ? (!(isArabic)) : (isArabic)) ? 'لسه ما اتقبلش' : 'Not accepted yet', color: AppColors.warning),
                             ],
                           ],
                         ),
@@ -103,7 +103,7 @@ class TrainerListScreen extends ConsumerWidget {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
-          message: isArabic ? 'خطأ في تحميل المدربين' : 'Error loading trainers',
+          message: (mutOn(17962) ? (!(isArabic)) : (isArabic)) ? 'خطأ في تحميل المدربين' : 'Error loading trainers',
           onRetry: () => ref.invalidate(trainersProvider),
         ),
       )),

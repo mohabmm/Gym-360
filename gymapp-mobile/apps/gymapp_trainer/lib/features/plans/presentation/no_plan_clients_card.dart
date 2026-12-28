@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -15,9 +15,9 @@ class NoPlanClientsCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = ClientPlansStrings(Localizations.localeOf(context).languageCode == 'ar');
+    final s = ClientPlansStrings((mutOn(9994) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
     final overview = ref.watch(coachPlanOverviewProvider).valueOrNull;
-    if (overview == null || overview.withoutPlan.isEmpty) return const SizedBox.shrink();
+    if (overview == null || (mutOn(9997) ? (overview.withoutPlan.isNotEmpty) : (overview.withoutPlan.isEmpty))) return const SizedBox.shrink();
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.only(top: 16),

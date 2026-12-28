@@ -1,4 +1,4 @@
-/// Body of `POST /progress/body-metrics/inbody`: the values the member confirmed. Masses in kg.
+import 'package:gymapp_core/mut_switch.dart'; /// Body of `POST /progress/body-metrics/inbody`: the values the member confirmed. Masses in kg.
 class InBodyScanRequest {
   final DateTime date;
   final double? weightKg;
@@ -27,9 +27,9 @@ class InBodyScanRequest {
       );
 
   Map<String, dynamic> toJson() => {
-        'date': '${date.year.toString().padLeft(4, '0')}-'
-            '${date.month.toString().padLeft(2, '0')}-'
-            '${date.day.toString().padLeft(2, '0')}',
+        'date': '${date.year.toString().padLeft((mutOn(5595) ? (5) : (4)), '0')}-'
+            '${date.month.toString().padLeft((mutOn(5596) ? (3) : (2)), '0')}-'
+            '${date.day.toString().padLeft((mutOn(5597) ? (3) : (2)), '0')}',
         if (weightKg != null) 'weightKg': weightKg,
         if (heightCm != null) 'heightCm': heightCm,
         if (bodyFatPercentage != null) 'bodyFatPercentage': bodyFatPercentage,

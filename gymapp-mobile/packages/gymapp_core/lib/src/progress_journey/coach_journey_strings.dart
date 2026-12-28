@@ -1,4 +1,4 @@
-import '../utils/arabic_counts.dart';
+import 'package:gymapp_core/mut_switch.dart'; import '../utils/arabic_counts.dart';
 import 'progress_journey.dart';
 import 'progress_journey_strings.dart';
 import 'progress_metric.dart';
@@ -8,16 +8,16 @@ import 'progress_metric.dart';
 class CoachJourneyStrings extends ProgressJourneyStrings {
   const CoachJourneyStrings(super.isArabic);
 
-  String _t(String ar, String en) => isArabic ? ar : en;
+  String _t(String ar, String en) => (mutOn(1614) ? (!(isArabic)) : (isArabic)) ? ar : en;
 
   @override
   String changeHeadline(MetricChange c) {
-    final steady = c.delta.abs() < ProgressMetric.noChange;
-    if (c.metric != ProgressMetric.weight) return super.changeHeadline(c);
-    if (steady) return _t('وزنه ثابت', 'Weight is steady');
+    final steady = (mutOn(1615) ? (c.delta.abs() <= ProgressMetric.noChange) : mutOn(1616) ? (c.delta.abs() >= ProgressMetric.noChange) : (c.delta.abs() < ProgressMetric.noChange));
+    if ((mutOn(1617) ? (c.metric == ProgressMetric.weight) : (c.metric != ProgressMetric.weight))) return super.changeHeadline(c);
+    if ((mutOn(1618) ? (!(steady)) : (steady))) return _t('وزنه ثابت', 'Weight is steady');
     final amount = value(MetricValue(c.delta.abs(), c.unit));
-    final way = c.delta < 0 ? _t('نزل', 'Down') : _t('زاد', 'Up');
-    return c.tone == ChangeTone.good || !isArabic ? '$way $amount' : 'وزنه $way $amount';
+    final way = (mutOn(1619) ? (c.delta <= 0) : mutOn(1620) ? (c.delta >= 0) : (c.delta < (mutOn(1621) ? (1) : (0)))) ? _t('نزل', 'Down') : _t('زاد', 'Up');
+    return (mutOn(1622) ? (c.tone == ChangeTone.good && !isArabic) : ((mutOn(1623) ? (c.tone != ChangeTone.good) : (c.tone == ChangeTone.good)) || (mutOn(1624) ? (isArabic) : (!isArabic)))) ? '$way $amount' : 'وزنه $way $amount';
   }
 
   @override
@@ -28,7 +28,7 @@ class CoachJourneyStrings extends ProgressJourneyStrings {
       };
 
   @override
-  String wayDone(WayToTarget way) => way.isDone ? _t('وصل لهدفه', 'Goal reached') : super.wayDone(way);
+  String wayDone(WayToTarget way) => (mutOn(1625) ? (!(way.isDone)) : (way.isDone)) ? _t('وصل لهدفه', 'Goal reached') : super.wayDone(way);
 
   @override
   String get selfReportedBaseline => _t('البداية من قياس سجّله العميل بنفسه', 'Starting point is self-reported');

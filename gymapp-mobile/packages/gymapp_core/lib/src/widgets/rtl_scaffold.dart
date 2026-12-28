@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import 'tablet_width.dart';
 
@@ -46,10 +46,10 @@ class RtlScaffold extends StatelessWidget {
   });
 
   TextDirection _resolveDirection(BuildContext context) {
-    if (isArabic == true) return TextDirection.rtl;
-    if (isArabic == false) return TextDirection.ltr;
+    if ((mutOn(3720) ? (isArabic != true) : (isArabic == (mutOn(3721) ? (false) : (true))))) return TextDirection.rtl;
+    if ((mutOn(3722) ? (isArabic != false) : (isArabic == (mutOn(3723) ? (true) : (false))))) return TextDirection.ltr;
     final localeCode = Localizations.maybeLocaleOf(context)?.languageCode;
-    return localeCode == 'ar' ? TextDirection.rtl : TextDirection.ltr;
+    return (mutOn(3724) ? (localeCode != 'ar') : (localeCode == 'ar')) ? TextDirection.rtl : TextDirection.ltr;
   }
 
   @override
@@ -57,20 +57,20 @@ class RtlScaffold extends StatelessWidget {
     Widget content = body;
 
     if (padding != null) {
-      content = Padding(padding: padding!, child: content);
+      if (!mutOn(3726)) { content = Padding(padding: padding!, child: content); }
     }
     // Always wrapped, so crossing the tablet breakpoint (an iPad mini turning, a split
     // view resizing) keeps the body's state.
-    if (constrainWidth) {
-      content = TabletBody(maxWidth: maxContentWidth, child: content);
+    if ((mutOn(3727) ? (!(constrainWidth)) : (constrainWidth))) {
+      if (!mutOn(3728)) { content = TabletBody(maxWidth: maxContentWidth, child: content); }
     }
 
-    if (safeArea) {
-      content = SafeArea(
-        top: !extendBodyBehindAppBar,
+    if ((mutOn(3729) ? (!(safeArea)) : (safeArea))) {
+      if (!mutOn(3730)) { content = SafeArea(
+        top: (mutOn(3731) ? (extendBodyBehindAppBar) : (!extendBodyBehindAppBar)),
         bottom: bottomNavigationBar == null,
         child: content,
-      );
+      ); }
     }
 
     final scaffold = Scaffold(
@@ -125,7 +125,7 @@ class SectionHeader extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          if (showAccentBar)
+          if ((mutOn(3733) ? (!(showAccentBar)) : (showAccentBar)))
             Container(
               width: 3,
               height: 18,
@@ -142,7 +142,7 @@ class SectionHeader extends StatelessWidget {
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
+              mainAxisSize: (mutOn(3735) ? (MainAxisSize.max) : (MainAxisSize.min)),
               children: [
                 Text(
                   title,
@@ -169,7 +169,7 @@ class SectionHeader extends StatelessWidget {
             TextButton(
               onPressed: onAction,
               child: Row(
-                mainAxisSize: MainAxisSize.min,
+                mainAxisSize: (mutOn(3738) ? (MainAxisSize.max) : (MainAxisSize.min)),
                 children: [
                   Text(actionText!),
                   const SizedBox(width: 2),

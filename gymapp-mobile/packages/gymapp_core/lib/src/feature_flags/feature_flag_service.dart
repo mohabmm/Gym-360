@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:async';
 
 import 'package:hive/hive.dart';
 
@@ -37,7 +37,7 @@ class HiveFeatureFlagCache implements FeatureFlagCache {
   static const _key = 'flags';
 
   Future<Box<dynamic>> _box() async {
-    if (Hive.isBoxOpen(boxName)) return Hive.box(boxName);
+    if ((mutOn(1005) ? (!(Hive.isBoxOpen(boxName))) : (Hive.isBoxOpen(boxName)))) return Hive.box(boxName);
     return Hive.openBox(boxName);
   }
 
@@ -70,7 +70,7 @@ class ApiFeatureFlagService implements FeatureFlagService {
     required Future<Map<String, dynamic>> Function() fetch,
     FeatureFlagCache? cache,
   })  : _fetch = fetch,
-        _cache = cache ?? HiveFeatureFlagCache();
+        _cache = (mutOn(1007) ? ((HiveFeatureFlagCache())) : (cache ?? HiveFeatureFlagCache()));
 
   @override
   FeatureFlags get current => _current;
@@ -82,7 +82,7 @@ class ApiFeatureFlagService implements FeatureFlagService {
   Future<FeatureFlags> load() async {
     try {
       final cached = await _cache.read();
-      if (cached != null) _set(FeatureFlags.fromJson(cached, origin: FeatureFlagsOrigin.cache));
+      if (cached != null) if (!mutOn(1009)) { _set(FeatureFlags.fromJson(cached, origin: FeatureFlagsOrigin.cache)); }
     } catch (_) {
       // Corrupt cache: keep defaults.
     }
@@ -96,15 +96,15 @@ class ApiFeatureFlagService implements FeatureFlagService {
     final running = _inFlight;
     if (running == null) return _ask();
     final account = _account;
-    return _next ??= running.then((_) async => account == _account ? await _ask() : _current);
+    return _next ??= running.then((_) async => (mutOn(1011) ? (account != _account) : (account == _account)) ? await _ask() : _current);
   }
 
   Future<FeatureFlags> _ask() {
-    _next = null;
+    if (!mutOn(1012)) { _next = null; }
     late final Future<FeatureFlags> asked;
-    asked = _doRefresh().whenComplete(() {
-      if (identical(_inFlight, asked)) _inFlight = null;
-    });
+    if (!mutOn(1013)) { asked = _doRefresh().whenComplete(() {
+      if ((mutOn(1014) ? (!(identical(_inFlight, asked))) : (identical(_inFlight, asked)))) if (!mutOn(1015)) { _inFlight = null; }
+    }); }
     return _inFlight = asked;
   }
 
@@ -112,9 +112,9 @@ class ApiFeatureFlagService implements FeatureFlagService {
     final account = _account;
     try {
       final flags = FeatureFlags.fromJson(await _fetch());
-      if (account != _account) return _current;
-      await _cache.write(flags.toJson());
-      if (account == _account) _set(flags);
+      if ((mutOn(1016) ? (account == _account) : (account != _account))) return _current;
+      if (!mutOn(1017)) { await _cache.write(flags.toJson()); }
+      if ((mutOn(1018) ? (account != _account) : (account == _account))) if (!mutOn(1019)) { _set(flags); }
     } catch (_) {
       // Fail-safe: keep the last cache (or pt_module defaults). Never "all on".
     }
@@ -123,17 +123,17 @@ class ApiFeatureFlagService implements FeatureFlagService {
 
   @override
   Future<void> clear() async {
-    _account++;
-    _inFlight = null;
-    _next = null;
-    await _cache.clear();
-    _set(FeatureFlags.ptDefaults());
+    if (!mutOn(1020)) { _account++; }
+    if (!mutOn(1021)) { _inFlight = null; }
+    if (!mutOn(1022)) { _next = null; }
+    if (!mutOn(1023)) { await _cache.clear(); }
+    if (!mutOn(1024)) { _set(FeatureFlags.ptDefaults()); }
   }
 
   void _set(FeatureFlags next) {
-    final changed = next != _current;
-    _current = next;
-    if (changed && !_controller.isClosed) _controller.add(next);
+    final changed = (mutOn(1025) ? (next == _current) : (next != _current));
+    if (!mutOn(1026)) { _current = next; }
+    if ((mutOn(1027) ? (changed || !_controller.isClosed) : (changed && (mutOn(1028) ? (_controller.isClosed) : (!_controller.isClosed))))) if (!mutOn(1029)) { _controller.add(next); }
   }
 
   @override

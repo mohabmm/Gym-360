@@ -1,4 +1,4 @@
-import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:gymapp_core/gymapp_core.dart';
 
 import '../data/plan_day_estimate.dart';
 
@@ -6,7 +6,7 @@ import '../data/plan_day_estimate.dart';
 class TraineePlanStrings extends PlanStrings {
   const TraineePlanStrings(super.isArabic);
 
-  String _t(String ar, String en) => isArabic ? ar : en;
+  String _t(String ar, String en) => (mutOn(5559) ? (!(isArabic)) : (isArabic)) ? ar : en;
 
   /// The home card's title. Never "today's workout": the member does not train from the app,
   /// the card only shows what the coach will take them through next.
@@ -15,10 +15,10 @@ class TraineePlanStrings extends PlanStrings {
   String get sessionWithCoach => _t('حصة مع مدربك', 'Session with your coach');
   /// The same card once every session of the plan is done: there is no next session to announce.
   String get planWithCoach => _t('خطتك مع الكابتن', 'Your plan with your coach');
-  String cardTitle(PlanCursorModel c) => c.finished ? planWithCoach : nextWithCoach;
+  String cardTitle(PlanCursorModel c) => (mutOn(5560) ? (!(c.finished)) : (c.finished)) ? planWithCoach : nextWithCoach;
   /// The plan and the challenge count sessions with the coach. Never «تمرين» here: next to
   /// "6 exercises" it reads as exercises the member still has to do, alone.
-  String _sessions(int n) => _t(sessionsAr(n), n == 1 ? '1 session' : '$n sessions');
+  String _sessions(int n) => _t(sessionsAr(n), (mutOn(5561) ? (n != 1) : (n == (mutOn(5562) ? (2) : (1)))) ? '1 session' : '$n sessions');
   String get myPlan => _t('خطتي', 'My plan');
   String get planTab => _t('الخطة', 'Plan');
   String get progressTab => _t('تقدمي', 'Progress');
@@ -41,13 +41,13 @@ class TraineePlanStrings extends PlanStrings {
   String get planDoneLabel => _t('من الخطة', 'Of the plan');
   String exerciseCount(PlanDayModel day) {
     final n = day.exercises.length;
-    return _t(ArabicNoun.exercises.of(n), n == 1 ? '1 exercise' : '$n exercises');
+    return _t(ArabicNoun.exercises.of(n), (mutOn(5563) ? (n != 1) : (n == (mutOn(5564) ? (2) : (1)))) ? '1 exercise' : '$n exercises');
   }
   /// "Squat · Bench press · Row and 2 more" (first three names).
   String exerciseNames(PlanDayModel day) {
-    final names = day.exercises.take(3).map((e) => e.displayName(isArabic)).join(' · ');
-    final more = day.exercises.length - 3;
-    return more > 0 ? '$names ${_t('و$more كمان', '+$more more')}' : names;
+    final names = (mutOn(5565) ? (day.exercises.skip(3)) : (day.exercises.take((mutOn(5566) ? (4) : (3))))).map((e) => e.displayName(isArabic)).join(' · ');
+    final more = (mutOn(5567) ? (day.exercises.length + 3) : (day.exercises.length - (mutOn(5568) ? (4) : (3))));
+    return (mutOn(5569) ? (more >= 0) : mutOn(5570) ? (more <= 0) : (more > (mutOn(5571) ? (1) : (0)))) ? '$names ${_t('و$more كمان', '+$more more')}' : names;
   }
   static const _minutes = ArabicNoun(one: 'دقيقة', two: 'دقيقتين', few: 'دقايق', many: 'دقيقة');
 
@@ -65,14 +65,14 @@ class TraineePlanStrings extends PlanStrings {
   String get weights => _t('الأوزان', 'Weights');
   String get noWeights => _t('أول ما الكابتن يسجّل أوزانك في الحصص هتشوف تقدمك هنا', 'Once your coach logs your weights in sessions, your progress shows here');
   String weightChange(PlanExerciseTrendModel t) {
-    final first = kgText(t.first ?? 0);
-    final latest = kgText(t.latest ?? 0);
+    final first = kgText((mutOn(5572) ? ((0)) : (t.first ?? (mutOn(5574) ? (1) : (0)))));
+    final latest = kgText((mutOn(5575) ? ((0)) : (t.latest ?? (mutOn(5576) ? (1) : (0)))));
     return _t('$first ← $latest كجم', '$first → $latest kg');
   }
-  String best(PlanExerciseTrendModel t) => _t('أعلى: ${kgText(t.best ?? 0)} كجم', 'Best: ${kgText(t.best ?? 0)} kg');
+  String best(PlanExerciseTrendModel t) => _t('أعلى: ${kgText((mutOn(5577) ? ((0)) : (t.best ?? (mutOn(5578) ? (1) : (0)))))} كجم', 'Best: ${kgText((mutOn(5579) ? ((0)) : (t.best ?? (mutOn(5580) ? (1) : (0)))))} kg');
   String get withCoach => _t('مع المدرب', 'With coach');
   String setsDone(PlanWorkoutModel w) => setCount(w.setsDone);
-  String setCount(int n) => _t(ArabicNoun.sets.of(n), n == 1 ? '1 set' : '$n sets');
+  String setCount(int n) => _t(ArabicNoun.sets.of(n), (mutOn(5581) ? (n != 1) : (n == (mutOn(5582) ? (2) : (1)))) ? '1 set' : '$n sets');
   String get dayNotFound => _t('اليوم ده مش في خطتك دلوقتي', 'This day is no longer in your plan');
   String get retry => _t('حاول تاني', 'Try again');
   String get loadError => _t('مش قادرين نجيب خطتك دلوقتي', "Couldn't load your plan right now");
@@ -81,14 +81,14 @@ class TraineePlanStrings extends PlanStrings {
   String get challengeTitle => _t('تحدي الشهر الأول', 'First-month challenge');
   String challengeCount(ChallengeStatusModel c) => '${c.count} / ${_sessions(c.target)}';
   String challengeLeft(ChallengeStatusModel c) {
-    final left = (c.target - c.count).clamp(0, c.target);
+    final left = ((mutOn(5583) ? (c.target + c.count) : (c.target - c.count))).clamp((mutOn(5584) ? (1) : (0)), c.target);
     final days = c.daysLeft;
     return _t('فاضل ${_sessions(left)} · باقي ${ArabicNoun.days.of(days)}',
-        '${_sessions(left)} to go · $days ${days == 1 ? 'day' : 'days'} left');
+        '${_sessions(left)} to go · $days ${(mutOn(5585) ? (days != 1) : (days == (mutOn(5586) ? (2) : (1)))) ? 'day' : 'days'} left');
   }
-  String challengeReward(ChallengeStatusModel c) => _t('المكافأة: ${c.reward(true)}', 'Reward: ${c.reward(false)}');
+  String challengeReward(ChallengeStatusModel c) => _t('المكافأة: ${c.reward((mutOn(5587) ? (false) : (true)))}', 'Reward: ${c.reward((mutOn(5588) ? (true) : (false)))}');
   String get challengeWon => _t('مبروك! كسبت التحدي 🎉', 'You won the challenge 🎉');
   String get challengeClaim => _t('كلّم الاستقبال أو الكابتن عشان تاخد مكافأتك.', 'Ask the desk or your coach for your reward.');
 
-  static String kgText(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(1);
+  static String kgText(double v) => (mutOn(5589) ? (v != v.roundToDouble()) : (v == v.roundToDouble())) ? v.toInt().toString() : v.toStringAsFixed((mutOn(5590) ? (2) : (1)));
 }

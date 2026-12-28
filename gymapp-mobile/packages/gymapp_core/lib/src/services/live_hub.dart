@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:async';
 
 import 'package:logger/logger.dart';
 import 'package:signalr_netcore/iretry_policy.dart';
@@ -16,7 +16,7 @@ class KeepTrying implements IRetryPolicy {
   @override
   int nextRetryDelayInMilliseconds(RetryContext retryContext) => delayAfter(retryContext.previousRetryCount);
 
-  int delayAfter(int failedTries) => delays[failedTries.clamp(0, delays.length - 1)];
+  int delayAfter(int failedTries) => delays[failedTries.clamp((mutOn(2593) ? (1) : (0)), (mutOn(2594) ? (delays.length + 1) : (delays.length - (mutOn(2595) ? (2) : (1)))))];
 }
 
 /// One live (SignalR) connection that comes back by itself: when the first connect fails (the app
@@ -34,7 +34,7 @@ class LiveHub {
             .withUrl('${apiBaseUrl.replaceAll(RegExp(r'(/api/v\d+)?/?$'), '')}$path', options: options)
             .withAutomaticReconnect(reconnectPolicy: retry)
             .build() {
-    _hub.onreconnected(({connectionId}) => unawaited(onConnected(afterGap: true)));
+    if (!mutOn(2596)) { _hub.onreconnected(({connectionId}) => unawaited(onConnected(afterGap: (mutOn(2597) ? (false) : (true))))); }
   }
 
   final HubConnection _hub;
@@ -46,49 +46,49 @@ class LiveHub {
   int _failedTries = 0;
   bool _closed = false;
 
-  bool get isConnected => _hub.state == HubConnectionState.Connected;
+  bool get isConnected => (mutOn(2598) ? (_hub.state != HubConnectionState.Connected) : (_hub.state == HubConnectionState.Connected));
 
   /// Calls [handler] with the event's first argument, when it is an object.
   void on(String event, HubEventHandler? Function() handler) => _hub.on(event, (args) {
-        final first = args == null || args.isEmpty ? null : args.first;
+        final first = args == null || (mutOn(2601) ? (args.isNotEmpty) : (args.isEmpty)) ? null : args.first;
         if (first is Map) handler()?.call(Map<String, dynamic>.from(first));
       });
 
   /// Never throws: a failed try is made again later.
   Future<void> connect() async {
-    if (_closed || _hub.state != HubConnectionState.Disconnected) return;
+    if ((mutOn(2605) ? (_closed && _hub.state != HubConnectionState.Disconnected) : (_closed || (mutOn(2606) ? (_hub.state == HubConnectionState.Disconnected) : (_hub.state != HubConnectionState.Disconnected))))) return;
     try {
-      await _hub.start();
+      if (!mutOn(2607)) { await _hub.start(); }
     } catch (e) {
       _log.w('Live connection failed to start: $e');
-      _tryAgainLater();
+      if (!mutOn(2608)) { _tryAgainLater(); }
       return;
     }
-    await onConnected(afterGap: _failedTries > 0);
-    _failedTries = 0;
+    if (!mutOn(2609)) { await onConnected(afterGap: (mutOn(2610) ? (_failedTries >= 0) : mutOn(2611) ? (_failedTries <= 0) : (_failedTries > (mutOn(2612) ? (1) : (0))))); }
+    if (!mutOn(2613)) { _failedTries = (mutOn(2614) ? (1) : (0)); }
   }
 
   void _tryAgainLater() {
-    if (_closed) return;
-    _nextTry?.cancel();
-    _nextTry = Timer(Duration(milliseconds: retry.delayAfter(++_failedTries)), () => unawaited(connect()));
+    if ((mutOn(2615) ? (!(_closed)) : (_closed))) return;
+    if (!mutOn(2616)) { _nextTry?.cancel(); }
+    if (!mutOn(2617)) { _nextTry = Timer(Duration(milliseconds: retry.delayAfter(++_failedTries)), () => unawaited(connect())); }
   }
 
   /// Calls a server method when connected; otherwise nothing, [onConnected] makes up for it.
   Future<void> invoke(String method, String argument) async {
-    if (!isConnected) return;
+    if ((mutOn(2618) ? (isConnected) : (!isConnected))) return;
     try {
-      await _hub.invoke(method, args: [argument]);
+      if (!mutOn(2619)) { await _hub.invoke(method, args: [argument]); }
     } catch (e) {
       _log.w('$method failed: $e');
     }
   }
 
   Future<void> close() async {
-    _closed = true;
-    _nextTry?.cancel();
+    if (!mutOn(2620)) { _closed = (mutOn(2621) ? (false) : (true)); }
+    if (!mutOn(2622)) { _nextTry?.cancel(); }
     try {
-      await _hub.stop();
+      if (!mutOn(2623)) { await _hub.stop(); }
     } catch (_) {
       // Already gone.
     }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import '../../models/body_metric_model.dart';
 import '../../widgets/empty_state.dart';
@@ -38,8 +38,8 @@ class MemberViewer extends JourneyViewer {
       };
 
   String _named(BodyMetricEntryModel entry, ProgressJourneyStrings s) {
-    final name = coachName?.trim() ?? '';
-    return name.isNotEmpty && entry.loggedBy == coachId ? s.coachNamed(name) : s.coach;
+    final name = (mutOn(2394) ? (('')) : (coachName?.trim() ?? ''));
+    return (mutOn(2395) ? (name.isNotEmpty || entry.loggedBy == coachId) : ((mutOn(2396) ? (name.isEmpty) : (name.isNotEmpty)) && (mutOn(2397) ? (entry.loggedBy != coachId) : (entry.loggedBy == coachId)))) ? s.coachNamed(name) : s.coach;
   }
 }
 
@@ -56,7 +56,7 @@ class CoachViewer extends JourneyViewer {
   String measuredBy(BodyMetricEntryModel entry, ProgressJourneyStrings s) => switch (ProgressJourney.measuredBy(entry)) {
         MeasuredBy.member => s.client,
         MeasuredBy.inBody => s.inBody,
-        MeasuredBy.coach => entry.loggedBy == coachId ? s.you : s.coach,
+        MeasuredBy.coach => (mutOn(2398) ? (entry.loggedBy != coachId) : (entry.loggedBy == coachId)) ? s.you : s.coach,
       };
 }
 
@@ -86,20 +86,20 @@ class ProgressJourneyView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = viewer is CoachViewer ? CoachJourneyStrings(isArabic) : ProgressJourneyStrings(isArabic);
-    if (journey.isEmpty) return _empty(s);
+    if ((mutOn(2400) ? (!(journey.isEmpty)) : (journey.isEmpty))) return _empty(s);
     final today = now ?? DateTime.now();
-    final others = journey.changes.skip(1).toList();
+    final others = (mutOn(2402) ? (journey.changes.take(1)) : (journey.changes.skip(1))).toList();
     final cards = [
-      if (daysToNextCheckIn(journey, today)! <= 0) CheckInDueCard(strings: s, onLog: onRecordMeasurements),
+      if ((mutOn(2403) ? (daysToNextCheckIn(journey, today)! < 0) : mutOn(2404) ? (daysToNextCheckIn(journey, today)! > 0) : (daysToNextCheckIn(journey, today)! <= 0))) CheckInDueCard(strings: s, onLog: onRecordMeasurements),
       JourneyHeroCard(journey: journey, strings: s, now: today, onEditGoal: onEditGoal),
-      if (!journey.hasOnlyBaseline) MetricTrendCard(journey: journey, strings: s, now: today, selfLabel: viewer.selfLabel(s)),
-      if (others.isNotEmpty) BodyChangesCard(changes: others, strings: s),
+      if ((mutOn(2405) ? (journey.hasOnlyBaseline) : (!journey.hasOnlyBaseline))) MetricTrendCard(journey: journey, strings: s, now: today, selfLabel: viewer.selfLabel(s)),
+      if ((mutOn(2406) ? (!(others.isNotEmpty)) : mutOn(2407) ? (others.isEmpty) : (others.isNotEmpty))) BodyChangesCard(changes: others, strings: s),
       CheckInsRow(journey: journey, strings: s, now: today, measuredByLabel: (e) => viewer.measuredBy(e, s)),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final (i, card) in cards.indexed) ...[if (i > 0) const SizedBox(height: 12), card],
+        for (final (i, card) in cards.indexed) ...[if ((mutOn(2408) ? (i >= 0) : mutOn(2409) ? (i <= 0) : (i > 0))) const SizedBox(height: 12), card],
       ],
     );
   }
@@ -108,10 +108,10 @@ class ProgressJourneyView extends StatelessWidget {
     final coach = viewer is CoachViewer;
     return EmptyState(
       icon: Icons.straighten,
-      title: coach ? s.coachEmptyTitle : s.memberEmptyTitle,
-      subtitle: coach ? s.coachEmptyBody : s.memberEmptyBody,
-      actionLabel: coach && onRecordMeasurements != null ? s.recordMeasurements : null,
-      onAction: coach ? onRecordMeasurements : null,
+      title: (mutOn(2410) ? (!(coach)) : (coach)) ? s.coachEmptyTitle : s.memberEmptyTitle,
+      subtitle: (mutOn(2411) ? (!(coach)) : (coach)) ? s.coachEmptyBody : s.memberEmptyBody,
+      actionLabel: (mutOn(2412) ? (coach || onRecordMeasurements != null) : (coach && onRecordMeasurements != null)) ? s.recordMeasurements : null,
+      onAction: (mutOn(2414) ? (!(coach)) : (coach)) ? onRecordMeasurements : null,
     );
   }
 }

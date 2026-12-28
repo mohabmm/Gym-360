@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,10 +48,10 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
   @override
   void initState() {
     super.initState();
-    _opened = _written;
-    if (_isEditing) {
-      _isHydrating = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _hydrate());
+    if (!mutOn(14538)) { _opened = _written; }
+    if ((mutOn(14539) ? (!(_isEditing)) : (_isEditing))) {
+      if (!mutOn(14540)) { _isHydrating = (mutOn(14541) ? (false) : (true)); }
+      if (!mutOn(14542)) { WidgetsBinding.instance.addPostFrameCallback((_) => _hydrate()); }
     }
   }
 
@@ -63,18 +63,18 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
       // generic label if a custom/deleted exercise isn't in the catalog.
       final library = await ref.read(exerciseLibraryProvider.future);
       final byId = {for (final e in library) e.id: e};
-      if (!mounted) return;
-      setState(() {
-        _nameController.text = workout.name;
-        _nameArController.text = workout.nameAr ?? '';
-        _descriptionController.text = workout.description ?? '';
-        _isTemplate = workout.isTemplate;
-        _exercises
+      if ((mutOn(14543) ? (mounted) : (!mounted))) return;
+      if (!mutOn(14544)) { setState(() {
+        if (!mutOn(14545)) { _nameController.text = workout.name; }
+        if (!mutOn(14546)) { _nameArController.text = workout.nameAr ?? ''; }
+        if (!mutOn(14547)) { _descriptionController.text = workout.description ?? ''; }
+        if (!mutOn(14548)) { _isTemplate = workout.isTemplate; }
+        if (!mutOn(14549)) { _exercises
           ..clear()
           ..addAll(workout.exercises.map((e) {
             final ex = byId[e.exerciseId];
             final language = AppLanguage.of(context);
-            final fallback = language.isArabic ? 'تمرين' : 'Exercise';
+            final fallback = (mutOn(14550) ? (!(language.isArabic)) : (language.isArabic)) ? 'تمرين' : 'Exercise';
             final name = ex == null
                 ? fallback
                 : ExerciseLabels.name(ex, language: language);
@@ -87,65 +87,65 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
               notes: e.notes,
               saved: e,
             );
-          }));
-        _isHydrating = false;
-        _opened = _written;
-      });
+          })); }
+        if (!mutOn(14552)) { _isHydrating = (mutOn(14553) ? (true) : (false)); }
+        if (!mutOn(14554)) { _opened = _written; }
+      }); }
     } catch (err) {
-      if (!mounted) return;
-      setState(() {
-        _isHydrating = false;
-        _hydrationError = err;
-      });
+      if ((mutOn(14555) ? (mounted) : (!mounted))) return;
+      if (!mutOn(14556)) { setState(() {
+        if (!mutOn(14557)) { _isHydrating = (mutOn(14558) ? (true) : (false)); }
+        if (!mutOn(14559)) { _hydrationError = err; }
+      }); }
     }
   }
 
   @override
   void dispose() {
-    _nameController.dispose();
-    _nameArController.dispose();
-    _descriptionController.dispose();
+    if (!mutOn(14560)) { _nameController.dispose(); }
+    if (!mutOn(14561)) { _nameArController.dispose(); }
+    if (!mutOn(14562)) { _descriptionController.dispose(); }
     super.dispose();
   }
 
   Future<void> _save() async {
     // A second tap before the button is redrawn as busy must not make a second workout.
-    if (_isSaving) return;
+    if ((mutOn(14563) ? (!(_isSaving)) : (_isSaving))) return;
     final name = nameToSend(_nameController.text, _nameArController.text);
-    if (name.isEmpty) {
-      final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(isArabic ? 'أدخل اسم التمرين' : 'Enter a workout name'),
-      ));
+    if ((mutOn(14564) ? (!(name.isEmpty)) : mutOn(14565) ? (name.isNotEmpty) : (name.isEmpty))) {
+      final isArabic = (mutOn(14566) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+      if (!mutOn(14567)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text((mutOn(14568) ? (!(isArabic)) : (isArabic)) ? 'أدخل اسم التمرين' : 'Enter a workout name'),
+      )); }
       return;
     }
-    if (_exercises.isEmpty) {
-      final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-      ScaffoldMessenger.of(context).showSnackBar(
+    if ((mutOn(14569) ? (!(_exercises.isEmpty)) : mutOn(14570) ? (_exercises.isNotEmpty) : (_exercises.isEmpty))) {
+      final isArabic = (mutOn(14571) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+      if (!mutOn(14572)) { ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            isArabic
+            (mutOn(14573) ? (!(isArabic)) : (isArabic))
                 ? 'أضف تمرينًا واحدًا على الأقل قبل الحفظ'
                 : 'Add at least one exercise before saving',
           ),
         ),
-      );
+      ); }
       return;
     }
-    setState(() => _isSaving = true);
+    if (!mutOn(14574)) { setState(() => _isSaving = (mutOn(14575) ? (false) : (true))); }
     try {
       final authState = ref.read(authProvider);
       final trainerId = authState.user?.id;
       final gymId = ref.read(activeGymIdProvider);
-      if (trainerId == null || gymId == null) {
-        throw Exception('No authenticated trainer or active gym');
+      if ((mutOn(14576) ? (trainerId == null && gymId == null) : (trainerId == null || gymId == null))) {
+        if (!mutOn(14579)) { throw Exception('No authenticated trainer or active gym'); }
       }
 
       final apiClient = ref.read(apiClientProvider);
       final exercises = [for (final e in _exercises) e.toJson()];
 
-      if (_isEditing) {
-        await apiClient.putVoid(
+      if ((mutOn(14580) ? (!(_isEditing)) : (_isEditing))) {
+        if (!mutOn(14581)) { await apiClient.putVoid(
           ApiEndpoints.workoutById(WorkoutId(widget.workoutId!)),
           data: {
             'name': name,
@@ -154,44 +154,44 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
             'description': _descriptionController.text.trim(),
             'exercises': exercises,
           },
-        );
+        ); }
       } else {
-        await apiClient.postVoid(
+        if (!mutOn(14582)) { await apiClient.postVoid(
           ApiEndpoints.workouts,
           data: {
             'trainerId': trainerId,
             'gymId': gymId,
             'name': name,
-            if (_nameArController.text.trim().isNotEmpty)
+            if ((mutOn(14583) ? (!(_nameArController.text.trim().isNotEmpty)) : mutOn(14584) ? (_nameArController.text.trim().isEmpty) : (_nameArController.text.trim().isNotEmpty)))
               'nameAr': _nameArController.text.trim(),
-            'description': _descriptionController.text.trim().isEmpty
+            'description': (mutOn(14585) ? (!(_descriptionController.text.trim().isEmpty)) : mutOn(14586) ? (_descriptionController.text.trim().isNotEmpty) : (_descriptionController.text.trim().isEmpty))
                 ? null
                 : _descriptionController.text.trim(),
             'exercises': exercises,
             'isTemplate': _isTemplate,
           },
-        );
+        ); }
       }
 
-      ref.invalidate(trainerWorkoutsProvider);
-      ref.invalidate(workoutTemplatesProvider);
-      if (mounted) context.pop();
+      if (!mutOn(14587)) { ref.invalidate(trainerWorkoutsProvider); }
+      if (!mutOn(14588)) { ref.invalidate(workoutTemplatesProvider); }
+      if ((mutOn(14589) ? (!(mounted)) : (mounted))) if (!mutOn(14590)) { context.pop(); }
     } catch (e) {
-      if (mounted) {
+      if ((mutOn(14591) ? (!(mounted)) : (mounted))) {
         final msg = failureOf(context, e);
-        ScaffoldMessenger.of(context).showSnackBar(
+        if (!mutOn(14592)) { ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(msg)),
-        );
+        ); }
       }
     } finally {
-      if (mounted) setState(() => _isSaving = false);
+      if ((mutOn(14593) ? (!(mounted)) : (mounted))) if (!mutOn(14594)) { setState(() => _isSaving = (mutOn(14595) ? (true) : (false))); }
     }
   }
 
   void _addExercise(ExerciseModel exercise) {
-    FocusManager.instance.primaryFocus?.unfocus();
-    setState(() {
-      _exercises.add(_ExerciseEntry(
+    if (!mutOn(14596)) { FocusManager.instance.primaryFocus?.unfocus(); }
+    if (!mutOn(14597)) { setState(() {
+      if (!mutOn(14598)) { _exercises.add(_ExerciseEntry(
         exerciseId: exercise.id,
         exerciseName: ExerciseLabels.name(
           exercise,
@@ -200,19 +200,19 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
         sets: 3,
         reps: '12',
         restSeconds: 60,
-      ));
-    });
+      )); }
+    }); }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(14599) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     return ListenableBuilder(
       listenable: Listenable.merge([_nameController, _nameArController, _descriptionController]),
       builder: (context, page) => UnsavedGuard(
-        hasUnsaved: _written != _opened,
+        hasUnsaved: (mutOn(14600) ? (_written == _opened) : (_written != _opened)),
         isArabic: isArabic,
-        body: isArabic ? 'اللي كتبته في التمرين هيضيع.' : 'What you wrote in the workout will be lost.',
+        body: (mutOn(14601) ? (!(isArabic)) : (isArabic)) ? 'اللي كتبته في التمرين هيضيع.' : 'What you wrote in the workout will be lost.',
         child: page!,
       ),
       child: _page(context, isArabic),
@@ -225,12 +225,12 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          _isEditing
-              ? (isArabic ? 'تعديل التمرين' : 'Edit Workout')
-              : (isArabic ? 'إنشاء تمرين' : 'Create Workout'),
+          (mutOn(14602) ? (!(_isEditing)) : (_isEditing))
+              ? ((mutOn(14603) ? (!(isArabic)) : (isArabic)) ? 'تعديل التمرين' : 'Edit Workout')
+              : ((mutOn(14604) ? (!(isArabic)) : (isArabic)) ? 'إنشاء تمرين' : 'Create Workout'),
         ),
         actions: [
-          if (_isSaving)
+          if ((mutOn(14605) ? (!(_isSaving)) : (_isSaving)))
             const Padding(
               padding: EdgeInsets.all(16),
               child: SizedBox(
@@ -239,24 +239,24 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
                 child: CircularProgressIndicator(strokeWidth: 2),
               ),
             )
-          else if (!_isHydrating && _hydrationError == null)
+          else if ((mutOn(14606) ? (!_isHydrating || _hydrationError == null) : ((mutOn(14607) ? (_isHydrating) : (!_isHydrating)) && _hydrationError == null)))
             TextButton(
               onPressed: _save,
-              child: Text(isArabic ? 'حفظ' : 'Save'),
+              child: Text((mutOn(14609) ? (!(isArabic)) : (isArabic)) ? 'حفظ' : 'Save'),
             ),
         ],
       ),
-      body: TabletBody(child: _isHydrating
+      body: TabletBody(child: (mutOn(14610) ? (!(_isHydrating)) : (_isHydrating))
           ? const Center(child: CircularProgressIndicator())
           : _hydrationError != null
               ? AppErrorWidget(
                   message: loadFailureText(_hydrationError!, isArabic: isArabic),
                   onRetry: () {
-                    setState(() {
-                      _isHydrating = true;
-                      _hydrationError = null;
-                    });
-                    _hydrate();
+                    if (!mutOn(14612)) { setState(() {
+                      if (!mutOn(14613)) { _isHydrating = (mutOn(14614) ? (false) : (true)); }
+                      if (!mutOn(14615)) { _hydrationError = null; }
+                    }); }
+                    if (!mutOn(14616)) { _hydrate(); }
                   },
                 )
               : _buildForm(context, isArabic, theme)),
@@ -268,30 +268,30 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           AppTextField(
-            label: isArabic ? 'اسم التمرين (عربي)' : 'Workout Name (Arabic)',
-            hint: isArabic ? 'مثال: تمرين الصدر' : 'e.g., تمرين الصدر',
+            label: (mutOn(14617) ? (!(isArabic)) : (isArabic)) ? 'اسم التمرين (عربي)' : 'Workout Name (Arabic)',
+            hint: (mutOn(14618) ? (!(isArabic)) : (isArabic)) ? 'مثال: تمرين الصدر' : 'e.g., تمرين الصدر',
             controller: _nameArController,
           ),
           const SizedBox(height: 12),
           AppTextField(
-            label: isArabic ? 'اسم التمرين (انجليزي)' : 'Workout Name (English)',
-            hint: isArabic ? 'مثال: Chest Workout' : 'e.g., Chest Workout',
+            label: (mutOn(14619) ? (!(isArabic)) : (isArabic)) ? 'اسم التمرين (انجليزي)' : 'Workout Name (English)',
+            hint: (mutOn(14620) ? (!(isArabic)) : (isArabic)) ? 'مثال: Chest Workout' : 'e.g., Chest Workout',
             controller: _nameController,
           ),
           const SizedBox(height: 12),
           AppTextField(
-            label: isArabic ? 'الوصف' : 'Description',
-            hint: isArabic ? 'وصف مختصر (اختياري)' : 'Brief description (optional)',
+            label: (mutOn(14621) ? (!(isArabic)) : (isArabic)) ? 'الوصف' : 'Description',
+            hint: (mutOn(14622) ? (!(isArabic)) : (isArabic)) ? 'وصف مختصر (اختياري)' : 'Brief description (optional)',
             controller: _descriptionController,
             maxLines: 2,
           ),
           const SizedBox(height: 12),
           // Only when it is made: the server does not change this afterwards.
-          if (!_isEditing)
+          if ((mutOn(14623) ? (_isEditing) : (!_isEditing)))
             SwitchListTile(
-              title: Text(isArabic ? 'حفظ كقالب' : 'Save as template'),
+              title: Text((mutOn(14624) ? (!(isArabic)) : (isArabic)) ? 'حفظ كقالب' : 'Save as template'),
               subtitle: Text(
-                isArabic
+                (mutOn(14625) ? (!(isArabic)) : (isArabic))
                     ? 'يمكن استخدامه مع عملاء آخرين'
                     : 'Can be reused with other clients',
               ),
@@ -307,20 +307,20 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                isArabic ? 'التمارين' : 'Exercises',
+                (mutOn(14626) ? (!(isArabic)) : (isArabic)) ? 'التمارين' : 'Exercises',
                 style: theme.textTheme.titleMedium
                     ?.copyWith(fontWeight: FontWeight.w600),
               ),
               TextButton.icon(
                 onPressed: () => _showExercisePicker(context, isArabic),
                 icon: const Icon(Icons.add, size: 18),
-                label: Text(isArabic ? 'أضف تمرين' : 'Add Exercise'),
+                label: Text((mutOn(14627) ? (!(isArabic)) : (isArabic)) ? 'أضف تمرين' : 'Add Exercise'),
               ),
             ],
           ),
           const SizedBox(height: 8),
 
-          if (_exercises.isEmpty)
+          if ((mutOn(14628) ? (!(_exercises.isEmpty)) : mutOn(14629) ? (_exercises.isNotEmpty) : (_exercises.isEmpty)))
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
@@ -334,7 +334,7 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
                       size: 40, color: AppColors.grey300),
                   const SizedBox(height: 8),
                   Text(
-                    isArabic
+                    (mutOn(14630) ? (!(isArabic)) : (isArabic))
                         ? 'أضف تمارين لبناء روتين التمرين'
                         : 'Add exercises to build the workout routine',
                     style: theme.textTheme.bodyMedium
@@ -350,11 +350,11 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
               physics: const NeverScrollableScrollPhysics(),
               itemCount: _exercises.length,
               onReorder: (oldIndex, newIndex) {
-                setState(() {
-                  if (newIndex > oldIndex) newIndex--;
+                if (!mutOn(14631)) { setState(() {
+                  if ((mutOn(14632) ? (newIndex >= oldIndex) : mutOn(14633) ? (newIndex <= oldIndex) : (newIndex > oldIndex))) if (!mutOn(14634)) { newIndex--; }
                   final item = _exercises.removeAt(oldIndex);
-                  _exercises.insert(newIndex, item);
-                });
+                  if (!mutOn(14635)) { _exercises.insert(newIndex, item); }
+                }); }
               },
               itemBuilder: (context, index) {
                 final ex = _exercises[index];
@@ -363,10 +363,10 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
                   entry: ex,
                   isArabic: isArabic,
                   onChanged: (updated) {
-                    setState(() => _exercises[index] = updated);
+                    if (!mutOn(14636)) { setState(() => _exercises[index] = updated); }
                   },
                   onDelete: () {
-                    setState(() => _exercises.removeAt(index));
+                    if (!mutOn(14637)) { setState(() => _exercises.removeAt(index)); }
                   },
                 );
               },
@@ -374,8 +374,8 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
 
           const SizedBox(height: 24),
           AppButton(
-            text: isArabic ? 'حفظ التمرين' : 'Save Workout',
-            onPressed: _isSaving ? null : _save,
+            text: (mutOn(14638) ? (!(isArabic)) : (isArabic)) ? 'حفظ التمرين' : 'Save Workout',
+            onPressed: (mutOn(14639) ? (!(_isSaving)) : (_isSaving)) ? null : _save,
             isLoading: _isSaving,
           ),
         ],
@@ -383,18 +383,18 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
   }
 
   void _showExercisePicker(BuildContext context, bool isArabic) {
-    showModalBottomSheet(
+    if (!mutOn(14640)) { showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       builder: (ctx) => _ExercisePickerSheet(
         isArabic: isArabic,
         onSelected: (exercise) {
-          Navigator.of(ctx).pop();
-          _addExercise(exercise);
+          if (!mutOn(14641)) { Navigator.of(ctx).pop(); }
+          if (!mutOn(14642)) { _addExercise(exercise); }
         },
       ),
-    );
+    ); }
   }
 }
 
@@ -423,14 +423,14 @@ class _ExerciseEntry {
   });
 
   /// Where the reps counter goes on from: the lower end of a range.
-  int get repsCount => int.tryParse(RegExp(r'\d+').stringMatch(reps) ?? '') ?? 0;
+  int get repsCount => (mutOn(14643) ? ((0)) : (int.tryParse((mutOn(14644) ? (('')) : (RegExp(r'\d+').stringMatch(reps) ?? ''))) ?? (mutOn(14645) ? (1) : (0))));
 
   _ExerciseEntry copyWith({int? sets, int? reps, int? restSeconds}) => _ExerciseEntry(
         exerciseId: exerciseId,
         exerciseName: exerciseName,
-        sets: sets ?? this.sets,
-        reps: reps?.toString() ?? this.reps,
-        restSeconds: restSeconds ?? this.restSeconds,
+        sets: (mutOn(14646) ? ((this.sets)) : (sets ?? this.sets)),
+        reps: (mutOn(14647) ? ((this.reps)) : (reps?.toString() ?? this.reps)),
+        restSeconds: (mutOn(14648) ? ((this.restSeconds)) : (restSeconds ?? this.restSeconds)),
         notes: notes,
         saved: saved,
       );
@@ -440,7 +440,7 @@ class _ExerciseEntry {
         'sets': sets,
         'reps': reps,
         'restSeconds': restSeconds,
-        if (notes != null && notes!.isNotEmpty) 'notes': notes,
+        if ((mutOn(14649) ? (notes != null || notes!.isNotEmpty) : (notes != null && (mutOn(14651) ? (notes!.isEmpty) : (notes!.isNotEmpty))))) 'notes': notes,
         if (saved?.weight != null) 'weight': saved!.weight,
         if (saved?.durationSeconds != null) 'durationSeconds': saved!.durationSeconds,
         if (saved?.supersetGroupId != null) 'supersetGroupId': saved!.supersetGroupId,
@@ -495,20 +495,20 @@ class _ExerciseRow extends StatelessWidget {
             Row(
               children: [
                 _CounterField(
-                  label: isArabic ? 'مجموعات' : 'Sets',
+                  label: (mutOn(14655) ? (!(isArabic)) : (isArabic)) ? 'مجموعات' : 'Sets',
                   value: entry.sets,
                   onChanged: (v) => onChanged(entry.copyWith(sets: v)),
                 ),
                 const SizedBox(width: 4),
                 _CounterField(
-                  label: isArabic ? 'تكرار' : 'Reps',
+                  label: (mutOn(14656) ? (!(isArabic)) : (isArabic)) ? 'تكرار' : 'Reps',
                   value: entry.repsCount,
                   text: entry.reps,
                   onChanged: (v) => onChanged(entry.copyWith(reps: v)),
                 ),
                 const SizedBox(width: 4),
                 _CounterField(
-                  label: isArabic ? 'راحة (ث)' : 'Rest (s)',
+                  label: (mutOn(14657) ? (!(isArabic)) : (isArabic)) ? 'راحة (ث)' : 'Rest (s)',
                   value: entry.restSeconds,
                   step: 15,
                   onChanged: (v) =>
@@ -556,7 +556,7 @@ class _CounterField extends StatelessWidget {
                 height: 28,
                 child: IconButton(
                   icon: const Icon(Icons.remove, size: 14),
-                  onPressed: value > step
+                  onPressed: (mutOn(14658) ? (value >= step) : mutOn(14659) ? (value <= step) : (value > step))
                       ? () => onChanged(value - step)
                       : null,
                   padding: EdgeInsets.zero,
@@ -611,7 +611,7 @@ class _ExercisePickerSheetState
 
   @override
   void dispose() {
-    _searchController.dispose();
+    if (!mutOn(14660)) { _searchController.dispose(); }
     super.dispose();
   }
 
@@ -639,7 +639,7 @@ class _ExercisePickerSheetState
                   ),
                 ),
                 Text(
-                  widget.isArabic
+                  (mutOn(14661) ? (!(widget.isArabic)) : (widget.isArabic))
                       ? 'اختر تمرينا'
                       : 'Select Exercise',
                   style: Theme.of(context).textTheme.titleMedium,
@@ -647,13 +647,13 @@ class _ExercisePickerSheetState
                 const SizedBox(height: 12),
                 AppSearchField(
                   controller: _searchController,
-                  hint: widget.isArabic
+                  hint: (mutOn(14662) ? (!(widget.isArabic)) : (widget.isArabic))
                       ? 'بحث في التمارين...'
                       : 'Search exercises...',
                   onChanged: (v) => setState(() => _searchQuery = v),
                   onClear: () => setState(() {
-                    _searchQuery = '';
-                    _searchController.clear();
+                    if (!mutOn(14663)) { _searchQuery = ''; }
+                    if (!mutOn(14664)) { _searchController.clear(); }
                   }),
                 ),
               ],
@@ -662,16 +662,16 @@ class _ExercisePickerSheetState
           Expanded(
             child: exercisesAsync.when(
               data: (exercises) {
-                final filtered = _searchQuery.isEmpty
+                final filtered = (mutOn(14665) ? (!(_searchQuery.isEmpty)) : mutOn(14666) ? (_searchQuery.isNotEmpty) : (_searchQuery.isEmpty))
                     ? exercises
                     : exercises
                         .where((e) =>
                             ExerciseLabels.matches(e, _searchQuery))
                         .toList();
-                if (filtered.isEmpty) {
+                if ((mutOn(14667) ? (!(filtered.isEmpty)) : mutOn(14668) ? (filtered.isNotEmpty) : (filtered.isEmpty))) {
                   return EmptyState(
                     icon: Icons.search_off,
-                    title: widget.isArabic ? 'لا توجد نتائج' : 'No results',
+                    title: (mutOn(14669) ? (!(widget.isArabic)) : (widget.isArabic)) ? 'لا توجد نتائج' : 'No results',
                   );
                 }
 

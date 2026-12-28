@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -15,15 +15,15 @@ class ClassListScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final classes = ref.watch(classesProvider);
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(16227) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final authState = ref.watch(authProvider).valueOrNull;
-    final canCreate = authState?.hasPermission(StaffPermission.createClass) ?? false;
+    final canCreate = authState?.hasPermission(StaffPermission.createClass) ?? (mutOn(16228) ? (true) : (false));
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'الحصص' : 'Classes'),
+        title: Text((mutOn(16229) ? (!(isArabic)) : (isArabic)) ? 'الحصص' : 'Classes'),
       ),
-      floatingActionButton: canCreate
+      floatingActionButton: (mutOn(16230) ? (!(canCreate)) : (canCreate))
           ? FloatingActionButton(
               onPressed: () => context.push(RoutePaths.createClass),
               child: const Icon(Icons.add),
@@ -31,11 +31,11 @@ class ClassListScreen extends ConsumerWidget {
           : null,
       body: TabletBody(child: classes.when(
         data: (items) {
-          if (items.isEmpty) {
+          if ((mutOn(16231) ? (!(items.isEmpty)) : mutOn(16232) ? (items.isNotEmpty) : (items.isEmpty))) {
             return EmptyState(
               icon: Icons.event_outlined,
-              title: isArabic ? 'لا توجد حصص' : 'No classes',
-              subtitle: isArabic
+              title: (mutOn(16233) ? (!(isArabic)) : (isArabic)) ? 'لا توجد حصص' : 'No classes',
+              subtitle: (mutOn(16234) ? (!(isArabic)) : (isArabic))
                   ? 'أضف حصصا لجدولة التمارين'
                   : 'Add classes to schedule workouts',
             );
@@ -58,7 +58,7 @@ class ClassListScreen extends ConsumerWidget {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
-          message: isArabic ? 'خطأ في تحميل الحصص' : 'Error loading classes',
+          message: (mutOn(16235) ? (!(isArabic)) : (isArabic)) ? 'خطأ في تحميل الحصص' : 'Error loading classes',
           onRetry: () => ref.invalidate(classesProvider),
         ),
       )),
@@ -80,7 +80,7 @@ class _ClassCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isFull = gymClass.bookedCount >= gymClass.capacity;
+    final isFull = (mutOn(16236) ? (gymClass.bookedCount > gymClass.capacity) : mutOn(16237) ? (gymClass.bookedCount < gymClass.capacity) : (gymClass.bookedCount >= gymClass.capacity));
 
     return AppCard(
       margin: const EdgeInsets.only(bottom: 10),
@@ -91,7 +91,7 @@ class _ClassCard extends StatelessWidget {
             width: 4,
             height: 60,
             decoration: BoxDecoration(
-              color: isFull ? AppColors.error : AppColors.success,
+              color: (mutOn(16238) ? (!(isFull)) : (isFull)) ? AppColors.error : AppColors.success,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -101,7 +101,7 @@ class _ClassCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  isArabic && gymClass.nameAr != null
+                  (mutOn(16239) ? (isArabic || gymClass.nameAr != null) : (isArabic && gymClass.nameAr != null))
                       ? gymClass.nameAr!
                       : gymClass.name,
                   style: theme.textTheme.titleSmall?.copyWith(
@@ -134,7 +134,7 @@ class _ClassCard extends StatelessWidget {
                 '${gymClass.bookedCount}/${gymClass.capacity}',
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: isFull ? AppColors.error : AppColors.success,
+                  color: (mutOn(16241) ? (!(isFull)) : (isFull)) ? AppColors.error : AppColors.success,
                 ),
               ),
               Text(
@@ -151,10 +151,10 @@ class _ClassCard extends StatelessWidget {
 
 /// Arabic plural rules for "seat" noun after capacity number.
 String _seatsLabel(int count, bool isArabic) {
-  if (!isArabic) return count == 1 ? 'seat' : 'seats';
-  if (count == 1) return 'مقعد';
-  if (count == 2) return 'مقعدان';
-  if (count >= 3 && count <= 10) return 'مقاعد';
+  if ((mutOn(16242) ? (isArabic) : (!isArabic))) return (mutOn(16243) ? (count != 1) : (count == (mutOn(16244) ? (2) : (1)))) ? 'seat' : 'seats';
+  if ((mutOn(16245) ? (count != 1) : (count == (mutOn(16246) ? (2) : (1))))) return 'مقعد';
+  if ((mutOn(16247) ? (count != 2) : (count == (mutOn(16248) ? (3) : (2))))) return 'مقعدان';
+  if ((mutOn(16249) ? (count >= 3 || count <= 10) : ((mutOn(16250) ? (count > 3) : mutOn(16251) ? (count < 3) : (count >= (mutOn(16252) ? (4) : (3)))) && (mutOn(16253) ? (count < 10) : mutOn(16254) ? (count > 10) : (count <= (mutOn(16255) ? (11) : (10))))))) return 'مقاعد';
   return 'مقعد';
 }
 
@@ -162,13 +162,13 @@ String _seatsLabel(int count, bool isArabic) {
 String _whenLabel(ClassScheduleModel? schedule, bool isArabic) => [
       classDayName(schedule, isArabic: isArabic),
       _formatScheduleTime(schedule?.startTime),
-    ].where((part) => part.isNotEmpty).join(' · ');
+    ].where((part) => (mutOn(16256) ? (part.isEmpty) : (part.isNotEmpty))).join(' · ');
 
 /// BE ships `ClassScheduleDto.startTime` as "HH:mm:ss" (TimeOnly); trim for
 /// display. Returns an em-dash when no schedule is attached.
 String _formatScheduleTime(String? timeStr) {
-  if (timeStr == null || timeStr.isEmpty) return '—';
+  if (timeStr == null || (mutOn(16259) ? (timeStr.isNotEmpty) : (timeStr.isEmpty))) return '—';
   final parts = timeStr.split(':');
-  if (parts.length < 2) return timeStr;
+  if ((mutOn(16260) ? (parts.length <= 2) : mutOn(16261) ? (parts.length >= 2) : (parts.length < (mutOn(16262) ? (3) : (2))))) return timeStr;
   return '${parts[0]}:${parts[1]}';
 }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import '../../progress_metric.dart';
 import '../../widgets/change_chip.dart';
@@ -13,10 +13,10 @@ Future<void> showCheckInSavedSheet(
 }) =>
     showModalBottomSheet<void>(
       context: context,
-      showDragHandle: true,
+      showDragHandle: (mutOn(1872) ? (false) : (true)),
       // Sized by its content and scrollable: on a tablet or phone lying on its side the
       // default half-screen sheet is shorter than five changes plus the button.
-      isScrollControlled: true,
+      isScrollControlled: (mutOn(1873) ? (false) : (true)),
       builder: (_) => CheckInSavedSheet(strings: strings, changes: changes),
     );
 
@@ -27,31 +27,31 @@ class CheckInSavedSheet extends StatelessWidget {
   const CheckInSavedSheet({super.key, required this.strings, required this.changes});
 
   List<LiveChange> get _ordered => [
-        ...changes.where((c) => c.tone == ChangeTone.good),
-        ...changes.where((c) => c.tone != ChangeTone.good),
+        ...changes.where((c) => (mutOn(1874) ? (c.tone != ChangeTone.good) : (c.tone == ChangeTone.good))),
+        ...changes.where((c) => (mutOn(1875) ? (c.tone == ChangeTone.good) : (c.tone != ChangeTone.good))),
       ];
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final wins = changes.where((c) => c.tone == ChangeTone.good).length;
+    final wins = changes.where((c) => (mutOn(1876) ? (c.tone != ChangeTone.good) : (c.tone == ChangeTone.good))).length;
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisSize: (mutOn(1877) ? (MainAxisSize.max) : (MainAxisSize.min)),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(wins > 0 ? '🎉' : '✅', textAlign: TextAlign.center, style: const TextStyle(fontSize: 44)),
+            Text((mutOn(1878) ? (wins >= 0) : mutOn(1879) ? (wins <= 0) : (wins > 0)) ? '🎉' : '✅', textAlign: TextAlign.center, style: const TextStyle(fontSize: 44)),
             const SizedBox(height: 8),
             Text(strings.savedTitle(wins),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
-            Text(strings.savedSubtitle(changes.isEmpty),
+            Text(strings.savedSubtitle((mutOn(1880) ? (changes.isNotEmpty) : (changes.isEmpty))),
                 textAlign: TextAlign.center, style: theme.textTheme.bodyMedium),
             const SizedBox(height: 16),
-            for (final c in _ordered.take(5)) _ChangeLine(change: c, strings: strings),
+            for (final c in (mutOn(1881) ? (_ordered.skip(5)) : (_ordered.take(5)))) _ChangeLine(change: c, strings: strings),
             const SizedBox(height: 16),
             FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(strings.done)),
           ],

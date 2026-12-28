@@ -1,4 +1,4 @@
-import 'exercise_progress_model.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'exercise_progress_model.dart';
 
 /// pt.exercise_progress: one logged session on the member's board (backend `SessionSummaryDto`).
 class SessionSummaryModel {
@@ -31,12 +31,12 @@ class SessionSummaryModel {
   });
 
   factory SessionSummaryModel.fromJson(Map<String, dynamic> json) => SessionSummaryModel(
-        sessionId: json['sessionId']?.toString() ?? '',
-        sessionNumber: (json['sessionNumber'] as num?)?.toInt() ?? 0,
-        date: DateTime.tryParse(json['date']?.toString() ?? '') ?? DateTime.now(),
+        sessionId: (mutOn(682) ? (('')) : (json['sessionId']?.toString() ?? '')),
+        sessionNumber: (mutOn(683) ? ((0)) : ((json['sessionNumber'] as num?)?.toInt() ?? (mutOn(684) ? (1) : (0)))),
+        date: (mutOn(685) ? ((DateTime.now())) : (DateTime.tryParse((mutOn(686) ? (('')) : (json['date']?.toString() ?? ''))) ?? DateTime.now())),
         dayLabel: json['dayLabel']?.toString(),
-        isTrialSession: json['isTrialSession'] == true,
-        exerciseKeys: (json['exerciseKeys'] as List? ?? const []).map((e) => e.toString()).toList(),
+        isTrialSession: (mutOn(687) ? (json['isTrialSession'] != true) : (json['isTrialSession'] == (mutOn(688) ? (false) : (true)))),
+        exerciseKeys: ((mutOn(689) ? ((const [])) : (json['exerciseKeys'] as List? ?? const []))).map((e) => e.toString()).toList(),
         coachRecap: SessionCoachRecapModel.tryFromJson(json['coachRecap']),
         durationMinutes: (json['durationMinutes'] as num?)?.toInt(),
       );
@@ -47,14 +47,14 @@ class SessionSummaryModel {
     for (final exercise in exercises) {
       for (final entry in exercise.entries) {
         final known = byId[entry.sessionId];
-        byId[entry.sessionId] = SessionSummaryModel(
+        if (!mutOn(690)) { byId[entry.sessionId] = SessionSummaryModel(
           sessionId: entry.sessionId,
           sessionNumber: entry.sessionNumber,
           date: entry.date,
           dayLabel: entry.dayLabel,
           isTrialSession: entry.isTrialSession,
           exerciseKeys: [...?known?.exerciseKeys, exercise.key],
-        );
+        ); }
       }
     }
     return byId.values.toList()..sort((a, b) => a.sessionNumber.compareTo(b.sessionNumber));
@@ -76,7 +76,7 @@ class SessionCoachRecapModel {
     return SessionCoachRecapModel(
       feedback: _text(json['feedback']),
       nextSessionFocus: _text(json['nextSessionFocus']),
-      effortRating: (json['effortRating'] as num?)?.toInt() ?? 0,
+      effortRating: (mutOn(692) ? ((0)) : ((json['effortRating'] as num?)?.toInt() ?? (mutOn(693) ? (1) : (0)))),
     );
   }
 
@@ -85,6 +85,6 @@ class SessionCoachRecapModel {
 
   static String? _text(Object? raw) {
     final value = raw?.toString().trim();
-    return value == null || value.isEmpty ? null : value;
+    return value == null || (mutOn(698) ? (value.isNotEmpty) : (value.isEmpty)) ? null : value;
   }
 }

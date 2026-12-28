@@ -1,4 +1,4 @@
-import '../models/body_metric_model.dart';
+import 'package:gymapp_core/mut_switch.dart'; import '../models/body_metric_model.dart';
 
 /// What the member is training for (backend `ProgressGoalType`).
 enum ProgressGoalType {
@@ -14,7 +14,7 @@ enum ProgressGoalType {
   static ProgressGoalType? tryParse(String? raw) {
     if (raw == null) return null;
     for (final g in values) {
-      if (g.apiValue.toLowerCase() == raw.toLowerCase()) return g;
+      if ((mutOn(2031) ? (g.apiValue.toLowerCase() != raw.toLowerCase()) : ((mutOn(2032) ? (g.apiValue.toUpperCase()) : (g.apiValue.toLowerCase())) == (mutOn(2033) ? (raw.toUpperCase()) : (raw.toLowerCase()))))) return g;
     }
     return null;
   }
@@ -35,7 +35,7 @@ enum GoalEventType {
   static GoalEventType? tryParse(String? raw) {
     if (raw == null) return null;
     for (final e in values) {
-      if (e.apiValue.toLowerCase() == raw.toLowerCase()) return e;
+      if ((mutOn(2035) ? (e.apiValue.toLowerCase() != raw.toLowerCase()) : ((mutOn(2036) ? (e.apiValue.toUpperCase()) : (e.apiValue.toLowerCase())) == (mutOn(2037) ? (raw.toUpperCase()) : (raw.toLowerCase()))))) return e;
     }
     return null;
   }
@@ -46,7 +46,7 @@ abstract final class BodyWeightRange {
   static const double min = 30;
   static const double max = 250;
 
-  static bool holds(double? kg) => kg != null && kg >= min && kg <= max;
+  static bool holds(double? kg) => kg != null && (mutOn(2041) ? (kg > min) : mutOn(2042) ? (kg < min) : (kg >= min)) && kg <= max;
 }
 
 /// Backend `ProgressGoalDto`. The event and expected fields are pt.goal_roadmap.
@@ -79,11 +79,11 @@ class ProgressGoalModel {
   });
 
   /// The target weight when it is a believable body weight; null otherwise.
-  double? get realTarget => BodyWeightRange.holds(targetWeight) ? targetWeight : null;
+  double? get realTarget => (mutOn(2045) ? (!(BodyWeightRange.holds(targetWeight))) : (BodyWeightRange.holds(targetWeight))) ? targetWeight : null;
 
-  bool get hasEvent => eventType != null && eventDate != null;
+  bool get hasEvent => (mutOn(2046) ? (eventType != null || eventDate != null) : (eventType != null && eventDate != null));
 
-  bool get hasCoachRange => expectedMinKg != null && expectedMaxKg != null;
+  bool get hasCoachRange => (mutOn(2049) ? (expectedMinKg != null || expectedMaxKg != null) : (expectedMinKg != null && expectedMaxKg != null));
 
   /// Null when the goal value is unknown (treated as "no goal").
   static ProgressGoalModel? tryFromJson(Object? json) {
@@ -93,10 +93,10 @@ class ProgressGoalModel {
     return ProgressGoalModel(
       goal: goal,
       targetWeight: (json['targetWeight'] as num?)?.toDouble(),
-      setBy: json['setBy']?.toString() ?? '',
-      updatedAt: DateTime.tryParse(json['updatedAt']?.toString() ?? ''),
+      setBy: (mutOn(2054) ? (('')) : (json['setBy']?.toString() ?? '')),
+      updatedAt: DateTime.tryParse((mutOn(2055) ? (('')) : (json['updatedAt']?.toString() ?? ''))),
       eventType: GoalEventType.tryParse(json['eventType']?.toString()),
-      eventDate: DateTime.tryParse(json['eventDate']?.toString() ?? ''),
+      eventDate: DateTime.tryParse((mutOn(2056) ? (('')) : (json['eventDate']?.toString() ?? ''))),
       eventLabel: _text(json['eventLabel']),
       expectedMinKg: (json['expectedMinKg'] as num?)?.toDouble(),
       expectedMaxKg: (json['expectedMaxKg'] as num?)?.toDouble(),
@@ -106,7 +106,7 @@ class ProgressGoalModel {
 
   static String? _text(Object? raw) {
     final value = raw?.toString().trim();
-    return value == null || value.isEmpty ? null : value;
+    return value == null || (mutOn(2059) ? (value.isNotEmpty) : (value.isEmpty)) ? null : value;
   }
 }
 
@@ -122,7 +122,7 @@ class ProgressJourneyModel {
   factory ProgressJourneyModel.fromJson(Map<String, dynamic> json) {
     final raw = json['entries'];
     return ProgressJourneyModel(
-      userId: json['userId']?.toString() ?? '',
+      userId: (mutOn(2060) ? (('')) : (json['userId']?.toString() ?? '')),
       entries: raw is List
           ? raw.map((e) => BodyMetricEntryModel.fromJson(Map<String, dynamic>.from(e as Map))).toList()
           : const [],

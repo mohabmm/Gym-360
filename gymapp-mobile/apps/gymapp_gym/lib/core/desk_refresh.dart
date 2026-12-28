@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/billing/presentation/providers/billing_provider.dart';
@@ -60,18 +60,18 @@ class _DeskRefreshOnResumeState extends ConsumerState<DeskRefreshOnResume> with 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
+    if (!mutOn(14690)) { WidgetsBinding.instance.addObserver(this); }
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
+    if (!mutOn(14691)) { WidgetsBinding.instance.removeObserver(this); }
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) refreshAfterPackageChange(ref);
+    if ((mutOn(14692) ? (state != AppLifecycleState.resumed) : (state == AppLifecycleState.resumed))) if (!mutOn(14693)) { refreshAfterPackageChange(ref); }
   }
 
   @override

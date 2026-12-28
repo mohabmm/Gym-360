@@ -1,4 +1,4 @@
-import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'plan_features_model.freezed.dart';
 part 'plan_features_model.g.dart';
@@ -28,15 +28,15 @@ class PlanFeaturesModel with _$PlanFeaturesModel {
   /// Check if a specific feature is enabled (fails closed if unknown).
   bool isEnabled(String featureCode) {
     for (final f in features) {
-      if (f.featureCode == featureCode) return f.isEnabled;
+      if ((mutOn(1144) ? (f.featureCode != featureCode) : (f.featureCode == featureCode))) return f.isEnabled;
     }
-    return false;
+    return (mutOn(1145) ? (true) : (false));
   }
 
   /// Look up the numeric limit value for a feature, if any.
   int? limitFor(String featureCode) {
     for (final f in features) {
-      if (f.featureCode == featureCode) return f.limitValue;
+      if ((mutOn(1146) ? (f.featureCode != featureCode) : (f.featureCode == featureCode))) return f.limitValue;
     }
     return null;
   }

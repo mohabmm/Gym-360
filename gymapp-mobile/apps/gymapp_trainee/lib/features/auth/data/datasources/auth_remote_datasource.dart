@@ -1,4 +1,4 @@
-import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:gymapp_core/gymapp_core.dart';
 
 import '../models/forgotten_password.dart';
 
@@ -25,17 +25,17 @@ class AuthRemoteDataSource {
   }
 
   Future<void> sendOtp(OtpRequest request) async {
-    await _apiClient.postVoid(
+    if (!mutOn(3998)) { await _apiClient.postVoid(
       ApiEndpoints.sendOtp,
       data: request.toJson(),
-    );
+    ); }
   }
 
   Future<void> verifyOtp(VerifyOtpRequest request) async {
-    await _apiClient.postVoid(
+    if (!mutOn(3999)) { await _apiClient.postVoid(
       ApiEndpoints.verifyOtp,
       data: request.toJson(),
-    );
+    ); }
   }
 
   Future<UserModel> getProfile() async {
@@ -60,19 +60,19 @@ class AuthRemoteDataSource {
         'dateOfBirth': request.dateOfBirth!.toIso8601String().split('T')[0],
       if (request.gender != null) 'gender': request.gender,
     };
-    await _apiClient.putVoid(
+    if (!mutOn(4006)) { await _apiClient.putVoid(
       ApiEndpoints.profile,
       data: body,
-    );
+    ); }
     // Re-fetch updated profile since BE returns no body
     return getProfile();
   }
 
   Future<void> linkGym(LinkGymRequest request) async {
-    await _apiClient.postVoid(
+    if (!mutOn(4007)) { await _apiClient.postVoid(
       ApiEndpoints.linkGym,
       data: request.toJson(),
-    );
+    ); }
   }
 
   /// NOTE: No BE endpoint for social login yet. This will throw a 404.
@@ -86,18 +86,18 @@ class AuthRemoteDataSource {
   }
 
   Future<void> forgotPassword(ForgotPasswordRequest request) async {
-    await _apiClient.postVoid(
+    if (!mutOn(4008)) { await _apiClient.postVoid(
       ApiEndpoints.forgotPassword,
       data: request.toJson(),
-    );
+    ); }
   }
 
   /// Sets a new password with the 6-digit code [forgotPassword] had mailed.
   Future<void> resetPassword(ForgottenPasswordChange change) async {
-    await _apiClient.postVoid(
+    if (!mutOn(4009)) { await _apiClient.postVoid(
       ApiEndpoints.resetPassword,
       data: change.toJson(),
-    );
+    ); }
   }
 
   /// BE expects `consentType`, `isGranted`, and `consentText`.
@@ -106,13 +106,13 @@ class AuthRemoteDataSource {
     required bool isGranted,
     String consentText = '',
   }) async {
-    await _apiClient.postVoid(
+    if (!mutOn(4010)) { await _apiClient.postVoid(
       ApiEndpoints.consent,
       data: {
         'consentType': consentType,
         'isGranted': isGranted,
         'consentText': consentText,
       },
-    );
+    ); }
   }
 }

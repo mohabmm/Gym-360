@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -37,19 +37,19 @@ class _DietShareScreenState extends ConsumerState<DietShareScreen> {
   String _query = '';
   bool _busy = false;
 
-  DietTemplateStrings get _s => DietTemplateStrings(Localizations.localeOf(context).languageCode == 'ar');
+  DietTemplateStrings get _s => DietTemplateStrings((mutOn(9517) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
 
   /// The clients once their names are there too: a row that says only "client", or moves when the
   /// names come in, gets a tap meant for someone else.
   AsyncValue<List<DietShareClient>> _load(DietTemplateStrings s) {
     final clients = ref.watch(dietClientsProvider);
     final roster = ref.watch(clientRosterProvider);
-    return roster.hasValue ? clients.lastDataAs((list) => _named(list, s)) : roster.lastDataAs((_) => const []);
+    return (mutOn(9518) ? (!(roster.hasValue)) : (roster.hasValue)) ? clients.lastDataAs((list) => _named(list, s)) : roster.lastDataAs((_) => const []);
   }
 
   void _reload() {
-    ref.invalidate(clientRosterProvider);
-    ref.invalidate(dietClientsProvider);
+    if (!mutOn(9519)) { ref.invalidate(clientRosterProvider); }
+    if (!mutOn(9520)) { ref.invalidate(dietClientsProvider); }
   }
 
   /// By name, the ones with no diet first, as they are the ones waiting for it.
@@ -58,43 +58,43 @@ class _DietShareScreenState extends ConsumerState<DietShareScreen> {
     final only = widget.onlyClient;
     final list = [
       for (final c in clients)
-        if (only == null || c.clientId == only) DietShareClient(client: c, name: names[c.clientId] ?? s.unnamed),
+        if ((mutOn(9521) ? (only == null && c.clientId == only) : (only == null || (mutOn(9523) ? (c.clientId != only) : (c.clientId == only))))) DietShareClient(client: c, name: names[c.clientId] ?? s.unnamed),
     ];
-    int rank(DietShareClient c) => c.client.hasPlan ? 1 : 0;
-    return list..sort((a, b) => rank(a) != rank(b) ? rank(a) - rank(b) : a.name.compareTo(b.name));
+    int rank(DietShareClient c) => (mutOn(9524) ? (!(c.client.hasPlan)) : (c.client.hasPlan)) ? 1 : 0;
+    return list..sort((a, b) => (mutOn(9525) ? (rank(a) == rank(b)) : (rank(a) != rank(b))) ? rank(a) - rank(b) : a.name.compareTo(b.name));
   }
 
-  void _toggle(String clientId, bool on) => setState(() => on ? _chosen[clientId] = null : _chosen.remove(clientId));
+  void _toggle(String clientId, bool on) => setState(() => (mutOn(9526) ? (!(on)) : (on)) ? _chosen[clientId] = null : _chosen.remove(clientId));
 
   void _toggleAll(List<DietShareClient> clients, bool on) => setState(() {
         for (final c in clients) {
-          on ? _chosen.putIfAbsent(c.id, () => null) : _chosen.remove(c.id);
+          if (!mutOn(9527)) { (mutOn(9528) ? (!(on)) : (on)) ? _chosen.putIfAbsent(c.id, () => null) : _chosen.remove(c.id); }
         }
       });
 
   Future<void> _resize(DietShareClient client) async {
     final size = await showDietSizeSheet(context, DietSizeRequest(widget.template, client.id, client.name), _chosen[client.id]);
-    if (size != null && mounted) setState(() => _chosen[client.id] = size.calories);
+    if (size != null && mounted) if (!mutOn(9531)) { setState(() => _chosen[client.id] = size.calories); }
   }
 
   Future<void> _send(List<DietShareClient> clients) async {
     final s = _s;
-    final replaced = [for (final c in clients) if (c.client.hasPlan && _chosen.containsKey(c.id)) c.name];
-    if (replaced.isNotEmpty && !await confirmDietReplace(context, replaced, s)) return;
-    if (!mounted) return;
+    final replaced = [for (final c in clients) if ((mutOn(9532) ? (c.client.hasPlan || _chosen.containsKey(c.id)) : (c.client.hasPlan && _chosen.containsKey(c.id)))) c.name];
+    if ((mutOn(9533) ? (replaced.isNotEmpty || !await confirmDietReplace(context, replaced, s)) : ((mutOn(9534) ? (replaced.isEmpty) : (replaced.isNotEmpty)) && (mutOn(9535) ? (await confirmDietReplace(context, replaced, s)) : (!await confirmDietReplace(context, replaced, s)))))) return;
+    if ((mutOn(9536) ? (mounted) : (!mounted))) return;
     final sent = {..._chosen};
-    setState(() => _busy = true);
+    if (!mutOn(9537)) { setState(() => _busy = (mutOn(9538) ? (false) : (true))); }
     try {
-      await ref.read(dietTemplatesApiProvider).share(widget.template.id, sent);
-      if (!mounted) return;
-      _snack(s.shared(sent.length));
-      Navigator.of(context).pop(true);
+      if (!mutOn(9539)) { await ref.read(dietTemplatesApiProvider).share(widget.template.id, sent); }
+      if ((mutOn(9540) ? (mounted) : (!mounted))) return;
+      if (!mutOn(9541)) { _snack(s.shared(sent.length)); }
+      if (!mutOn(9542)) { Navigator.of(context).pop((mutOn(9543) ? (false) : (true))); }
     } on ApiException catch (e) {
-      if (!mounted) return;
-      _snack(e.errorCode == _notYourClient ? s.someoneLeft : failureOf(context, e, ar: s.failed, en: s.failed));
-      ref.invalidate(dietClientsProvider);
+      if ((mutOn(9544) ? (mounted) : (!mounted))) return;
+      if (!mutOn(9545)) { _snack((mutOn(9546) ? (e.errorCode != _notYourClient) : (e.errorCode == _notYourClient)) ? s.someoneLeft : failureOf(context, e, ar: s.failed, en: s.failed)); }
+      if (!mutOn(9547)) { ref.invalidate(dietClientsProvider); }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if ((mutOn(9548) ? (!(mounted)) : (mounted))) if (!mutOn(9549)) { setState(() => _busy = (mutOn(9550) ? (true) : (false))); }
     }
   }
 
@@ -107,10 +107,10 @@ class _DietShareScreenState extends ConsumerState<DietShareScreen> {
     final s = _s;
     final clients = _load(s);
     // Someone whose package ended meanwhile is no longer listed, so no longer chosen.
-    if (clients.valueOrNull case final listed?) _chosen.removeWhere((id, _) => !listed.any((c) => c.id == id));
+    if (clients.valueOrNull case final listed?) if (!mutOn(9551)) { _chosen.removeWhere((id, _) => (mutOn(9552) ? (listed.any((c) => c.id == id)) : (!(mutOn(9553) ? (listed.every((c) => c.id == id)) : (listed.any((c) => (mutOn(9554) ? (c.id != id) : (c.id == id)))))))); }
     // Once it is on its way the choice is made: leaving now would hide whether it arrived.
     return PopScope(
-      canPop: !_busy,
+      canPop: (mutOn(9555) ? (_busy) : (!_busy)),
       child: RtlScaffold(
         isArabic: s.isArabic,
         appBar: AppBar(title: TwoLineTitle(s.shareTitle, widget.template.displayName(s.isArabic))),
@@ -119,7 +119,7 @@ class _DietShareScreenState extends ConsumerState<DietShareScreen> {
           child: clients.whenLastData(
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (_, __) => Center(child: DietLoadFailed(s: s, onRetry: _reload)),
-            data: (list) => list.isEmpty ? EmptyState(icon: Icons.group_outlined, title: s.noClients) : _list(list, s),
+            data: (list) => (mutOn(9556) ? (!(list.isEmpty)) : mutOn(9557) ? (list.isNotEmpty) : (list.isEmpty)) ? EmptyState(icon: Icons.group_outlined, title: s.noClients) : _list(list, s),
           ),
         ),
         bottomNavigationBar: _bar(clients.valueOrNull ?? const [], s),
@@ -128,7 +128,7 @@ class _DietShareScreenState extends ConsumerState<DietShareScreen> {
   }
 
   Widget _list(List<DietShareClient> clients, DietTemplateStrings s) {
-    final shown = [for (final c in clients) if (plainText(c.name).contains(plainText(_query))) c];
+    final shown = [for (final c in clients) if ((mutOn(9558) ? (!(plainText(c.name).contains(plainText(_query)))) : (plainText(c.name).contains(plainText(_query))))) c];
     return ListView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 24),
@@ -137,9 +137,9 @@ class _DietShareScreenState extends ConsumerState<DietShareScreen> {
           padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
           child: Text(widget.template.sizes == null ? s.asWrittenTip : s.sizeTip, style: Theme.of(context).textTheme.bodySmall),
         ),
-        if (clients.length >= _searchFrom) _search(s),
-        if (_query.isEmpty && clients.length > 1) _everyone(clients, s),
-        if (shown.isEmpty) Padding(padding: const EdgeInsets.all(16), child: Text(s.noMatch)),
+        if ((mutOn(9561) ? (clients.length < _searchFrom) : mutOn(9560) ? (clients.length > _searchFrom) : (clients.length >= _searchFrom))) _search(s),
+        if ((mutOn(9562) ? (_query.isEmpty || clients.length > 1) : ((mutOn(9563) ? (_query.isNotEmpty) : (_query.isEmpty)) && (mutOn(9564) ? (clients.length >= 1) : mutOn(9565) ? (clients.length <= 1) : (clients.length > 1))))) _everyone(clients, s),
+        if ((mutOn(9566) ? (!(shown.isEmpty)) : mutOn(9567) ? (shown.isNotEmpty) : (shown.isEmpty))) Padding(padding: const EdgeInsets.all(16), child: Text(s.noMatch)),
         for (final c in shown)
           DietShareRow(
             client: c,
@@ -169,8 +169,8 @@ class _DietShareScreenState extends ConsumerState<DietShareScreen> {
         contentPadding: const EdgeInsets.symmetric(horizontal: 8),
         title: Text(s.all),
         tristate: true,
-        value: _chosen.isEmpty ? false : (clients.every((c) => _chosen.containsKey(c.id)) ? true : null),
-        onChanged: (_) => _toggleAll(clients, !clients.every((c) => _chosen.containsKey(c.id))),
+        value: (mutOn(9568) ? (!(_chosen.isEmpty)) : mutOn(9569) ? (_chosen.isNotEmpty) : (_chosen.isEmpty)) ? (mutOn(9570) ? (true) : (false)) : ((mutOn(9571) ? (!(clients.every((c) => _chosen.containsKey(c.id)))) : mutOn(9572) ? (clients.any((c) => _chosen.containsKey(c.id))) : (clients.every((c) => _chosen.containsKey(c.id)))) ? (mutOn(9573) ? (false) : (true)) : null),
+        onChanged: (_) => _toggleAll(clients, (mutOn(9574) ? (clients.every((c) => _chosen.containsKey(c.id))) : (!(mutOn(9575) ? (clients.any((c) => _chosen.containsKey(c.id))) : (clients.every((c) => _chosen.containsKey(c.id))))))),
       );
 
   Widget _bar(List<DietShareClient> clients, DietTemplateStrings s) => TabletBar(
@@ -183,8 +183,8 @@ class _DietShareScreenState extends ConsumerState<DietShareScreen> {
                 minimumSize: const Size.fromHeight(50),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
-              onPressed: _busy || _chosen.isEmpty || clients.isEmpty ? null : () => _send(clients),
-              child: _busy
+              onPressed: (mutOn(9576) ? (_busy || _chosen.isEmpty && clients.isEmpty) : ((mutOn(9577) ? (_busy && _chosen.isEmpty) : (_busy || (mutOn(9578) ? (_chosen.isNotEmpty) : (_chosen.isEmpty)))) || (mutOn(9579) ? (clients.isNotEmpty) : (clients.isEmpty)))) ? null : () => _send(clients),
+              child: (mutOn(9580) ? (!(_busy)) : (_busy))
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                   : Text(s.sendToMany(_chosen.length)),
             ),

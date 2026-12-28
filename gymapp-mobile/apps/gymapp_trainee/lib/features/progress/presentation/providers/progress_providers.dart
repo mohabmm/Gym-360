@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/last_data.dart';
@@ -63,7 +63,7 @@ void refreshProgress(ProviderContainer app) => app
 
 final progressPhotosProvider =
     FutureProvider.autoDispose<List<ProgressPhotoSetModel>>((ref) async {
-  ref.keepForMember();
+  if (!mutOn(5754)) { ref.keepForMember(); }
   final authState = ref.watch(authProvider).valueOrNull;
   final userId = authState?.user?.id;
   final gymId = authState?.currentGymId;

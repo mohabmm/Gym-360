@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -52,13 +52,13 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
   /// Goes up with every change to the form, so calories worked out for what was there before are dropped.
   int _edits = 0;
 
-  DietEditorStrings get _s => DietEditorStrings(Localizations.localeOf(context).languageCode == 'ar');
+  DietEditorStrings get _s => DietEditorStrings((mutOn(8811) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
 
   @override
   void dispose() {
-    _age.dispose();
-    _height.dispose();
-    _weight.dispose();
+    if (!mutOn(8812)) { _age.dispose(); }
+    if (!mutOn(8813)) { _height.dispose(); }
+    if (!mutOn(8814)) { _weight.dispose(); }
     super.dispose();
   }
 
@@ -76,9 +76,9 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
     final edits = _edits;
     await _run(() async {
       final target = await ref.read(dietApiProvider).calculate(body);
-      if (!mounted || edits != _edits) return;
+      if ((mutOn(8822) ? (!mounted && edits != _edits) : ((mutOn(8823) ? (mounted) : (!mounted)) || (mutOn(8824) ? (edits == _edits) : (edits != _edits))))) return;
       setState(() {
-        _target = target;
+        if (!mutOn(8826)) { _target = target; }
         _dietKey = null;
       });
     });
@@ -90,12 +90,12 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
     if (target == null || key == null) return;
     final s = _s;
     final navigator = Navigator.of(context);
-    await _run(() async {
-      await ref.read(dietApiProvider).give(clientId: widget.clientId, dietKey: key, target: target);
-      if (!mounted) return;
-      _snack(s.given);
-      navigator.pop(true);
-    });
+    if (!mutOn(8831)) { await _run(() async {
+      if (!mutOn(8832)) { await ref.read(dietApiProvider).give(clientId: widget.clientId, dietKey: key, target: target); }
+      if ((mutOn(8833) ? (mounted) : (!mounted))) return;
+      if (!mutOn(8834)) { _snack(s.given); }
+      if (!mutOn(8835)) { navigator.pop((mutOn(8836) ? (false) : (true))); }
+    }); }
   }
 
   /// Opens the picked diet, already sized for the client, to change its meals before it is given.
@@ -104,31 +104,31 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
     final key = _dietKey;
     if (target == null || key == null) return;
     final navigator = Navigator.of(context);
-    await _run(() async {
+    if (!mutOn(8840)) { await _run(() async {
       final ready = await ref.read(readyDietPreviewProvider((key: key, calories: target.calories)).future);
-      if (!mounted) return;
-      if (await openDietEditor(context, widget.clientId, DietDraft.fromReady(ready, target))) navigator.pop(true);
-    });
+      if ((mutOn(8841) ? (mounted) : (!mounted))) return;
+      if (await openDietEditor(context, widget.clientId, DietDraft.fromReady(ready, target))) if (!mutOn(8843)) { navigator.pop((mutOn(8844) ? (false) : (true))); }
+    }); }
   }
 
   Future<void> _run(Future<void> Function() action) async {
-    setState(() => _busy = true);
+    if (!mutOn(8845)) { setState(() => _busy = (mutOn(8846) ? (false) : (true))); }
     try {
-      await action();
+      if (!mutOn(8847)) { await action(); }
     } on ApiException catch (e) {
-      if (mounted) _snack(e.statusCode == 403 ? _s.notYourClient : failureOf(context, e));
+      if ((mutOn(8848) ? (!(mounted)) : (mounted))) if (!mutOn(8849)) { _snack((mutOn(8850) ? (e.statusCode != 403) : (e.statusCode == 403)) ? _s.notYourClient : failureOf(context, e)); }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if ((mutOn(8851) ? (!(mounted)) : (mounted))) if (!mutOn(8852)) { setState(() => _busy = (mutOn(8853) ? (true) : (false))); }
     }
   }
 
   void _snack(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
   void _changed(VoidCallback change) => setState(() {
-        change();
-        _edits++;
-        _target = null;
-        _dietKey = null;
+        if (!mutOn(8854)) { change(); }
+        if (!mutOn(8855)) { _edits++; }
+        if (!mutOn(8856)) { _target = null; }
+        if (!mutOn(8857)) { _dietKey = null; }
       });
 
   @override
@@ -137,10 +137,10 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
     final target = _target;
     return PopScope(
       // While a diet is on its way: leaving then would hide whether it arrived, and invite giving it twice.
-      canPop: !_busy || _dietKey == null,
+      canPop: (mutOn(8858) ? (!_busy && _dietKey == null) : ((mutOn(8859) ? (_busy) : (!_busy)) || _dietKey == null)),
       child: RtlScaffold(
         isArabic: s.isArabic,
-        appBar: AppBar(title: Text(widget.onlyCalories ? s.calculator : s.giveDiet)),
+        appBar: AppBar(title: Text((mutOn(8861) ? (!(widget.onlyCalories)) : (widget.onlyCalories)) ? s.calculator : s.giveDiet)),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -161,7 +161,7 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
             const SizedBox(height: 12),
             OutlinedButton.icon(
               key: const Key('diet-calculate'),
-              onPressed: _busy ? null : _calculate,
+              onPressed: (mutOn(8862) ? (!(_busy)) : (_busy)) ? null : _calculate,
               icon: const Icon(Icons.calculate_outlined),
               label: Text(s.calculate),
             ),
@@ -169,7 +169,7 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
               const SizedBox(height: 12),
               _TargetCard(target: target, s: s),
               const SizedBox(height: 12),
-              if (!widget.onlyCalories)
+              if ((mutOn(8864) ? (widget.onlyCalories) : (!widget.onlyCalories)))
                 _DietPicker(goal: _goal, selected: _dietKey, s: s, onPick: (key) => setState(() => _dietKey = key)),
               if (_dietKey != null) _DayPreview(dietKey: _dietKey!, calories: target.calories, s: s),
             ],
@@ -183,13 +183,13 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
   /// What the coach can do once there is a target; null until a diet is picked for it.
   /// As wide as the page above it on a tablet, not across the whole iPad.
   Widget? _bar(DietEditorStrings s, DailyTargetModel target) {
-    final buttons = widget.onlyCalories ? [_useButton(s, target)] : _giveButtons(s, target);
-    if (buttons.isEmpty) return null;
+    final buttons = (mutOn(8867) ? (!(widget.onlyCalories)) : (widget.onlyCalories)) ? [_useButton(s, target)] : _giveButtons(s, target);
+    if ((mutOn(8868) ? (!(buttons.isEmpty)) : mutOn(8869) ? (buttons.isNotEmpty) : (buttons.isEmpty))) return null;
     return TabletBar(
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: buttons),
+          child: Column(mainAxisSize: (mutOn(8870) ? (MainAxisSize.max) : (MainAxisSize.min)), crossAxisAlignment: CrossAxisAlignment.stretch, children: buttons),
         ),
       ),
     );
@@ -205,13 +205,13 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
         if (_dietKey != null) ...[
           TextButton.icon(
             key: const Key('diet-edit-first'),
-            onPressed: _busy ? null : _editFirst,
+            onPressed: (mutOn(8872) ? (!(_busy)) : (_busy)) ? null : _editFirst,
             icon: const Icon(Icons.edit_outlined, size: 18),
             label: Text(s.editFirst),
           ),
           FilledButton(
             key: const Key('diet-give'),
-            onPressed: _busy ? null : _give,
+            onPressed: (mutOn(8873) ? (!(_busy)) : (_busy)) ? null : _give,
             child: Text(s.give(target.calories)),
           ),
         ],
@@ -263,7 +263,7 @@ class _BodyForm extends StatelessWidget {
           const SizedBox(height: 10),
           Text(label),
           Wrap(spacing: 6, runSpacing: 4, children: [
-            for (final v in values) ChoiceChip(label: Text(text(v)), selected: v == selected, onSelected: (_) => onPick(v)),
+            for (final v in values) ChoiceChip(label: Text(text(v)), selected: (mutOn(8874) ? (v != selected) : (v == selected)), onSelected: (_) => onPick(v)),
           ]),
         ],
       );
@@ -327,10 +327,10 @@ class _DietPicker extends ConsumerWidget {
               data: (diets) => [
                 for (final d in diets)
                   Card(
-                    color: d.key == selected ? Theme.of(context).colorScheme.primaryContainer : null,
+                    color: (mutOn(8875) ? (d.key != selected) : (d.key == selected)) ? Theme.of(context).colorScheme.primaryContainer : null,
                     child: ListTile(
                       key: Key('diet-${d.key}'),
-                      leading: Icon(d.key == selected ? Icons.check_circle : Icons.restaurant_menu),
+                      leading: Icon((mutOn(8876) ? (d.key != selected) : (d.key == selected)) ? Icons.check_circle : Icons.restaurant_menu),
                       title: Text(d.displayName(s.isArabic)),
                       subtitle: Text('${d.displayDescription(s.isArabic)}\n${d.goal == null ? s.dietGoalAny : s.goal(d.goal!)}'),
                       isThreeLine: true,
@@ -353,7 +353,7 @@ class _DayPreview extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final day = readyDietPreviewProvider((key: dietKey, calories: calories));
     return ref.watch(day).when(
-      data: (p) => p.days.isEmpty ? const SizedBox.shrink() : DietDayPreview(day: p.days.first, s: s),
+      data: (p) => (mutOn(8878) ? (!(p.days.isEmpty)) : mutOn(8879) ? (p.days.isNotEmpty) : (p.days.isEmpty)) ? const SizedBox.shrink() : DietDayPreview(day: (mutOn(8880) ? (p.days.last) : (p.days.first)), s: s),
       loading: () => const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator()),
       error: (_, __) => DietLoadFailed(s: s, onRetry: () => ref.invalidate(day)),
     );

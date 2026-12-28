@@ -1,4 +1,4 @@
-import 'package:intl/intl.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:intl/intl.dart';
 
 import '../types/app_language.dart';
 import '../types/measurements.dart';
@@ -21,7 +21,7 @@ class NumberFormatter {
     Egp amount, {
     AppLanguage language = AppLanguage.arabic,
   }) {
-    if (language.isArabic) {
+    if ((mutOn(3355) ? (!(language.isArabic)) : (language.isArabic))) {
       return '${format(amount, language: language)} ج.م';
     }
     return 'EGP ${format(amount, language: language)}';

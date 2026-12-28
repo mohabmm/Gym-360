@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -88,9 +88,9 @@ class AuthState {
     String? error,
   }) {
     return AuthState(
-      status: status ?? this.status,
-      user: user ?? this.user,
-      error: error ?? this.error,
+      status: (mutOn(7628) ? ((this.status)) : (status ?? this.status)),
+      user: (mutOn(7629) ? ((this.user)) : (user ?? this.user)),
+      error: (mutOn(7630) ? ((this.error)) : (error ?? this.error)),
     );
   }
 }
@@ -99,23 +99,23 @@ class AuthNotifier extends StateNotifier<AuthState> {
   final Ref _ref;
 
   AuthNotifier(this._ref) : super(const AuthState()) {
-    _ref.listen<int>(sessionInvalidatedProvider, (_, __) => _onSessionEnded());
-    addListener(_dropPushWhenSignedOut, fireImmediately: false);
-    _checkAuth();
+    if (!mutOn(7631)) { _ref.listen<int>(sessionInvalidatedProvider, (_, __) => _onSessionEnded()); }
+    if (!mutOn(7632)) { addListener(_dropPushWhenSignedOut, fireImmediately: false); }
+    if (!mutOn(7633)) { _checkAuth(); }
   }
 
   void _dropPushWhenSignedOut(AuthState now) {
-    if (now.status == AuthStatus.unauthenticated) unawaited(_ref.read(fcmServiceProvider).nobodySignedIn());
+    if ((mutOn(7634) ? (now.status != AuthStatus.unauthenticated) : (now.status == AuthStatus.unauthenticated))) if (!mutOn(7635)) { unawaited(_ref.read(fcmServiceProvider).nobodySignedIn()); }
   }
 
   /// The server ended the session (signed in on another phone, account stopped, login too old):
   /// sign out here too. Nobody signed in (the login screen's own requests get refused as well)
   /// and the start-up check, which handles a refused login itself, are left alone.
   Future<void> _onSessionEnded() async {
-    final signedIn = state.status == AuthStatus.authenticated || state.status == AuthStatus.pending;
-    if (!signedIn) return;
-    await logout();
-    state = const AuthState(status: AuthStatus.unauthenticated, sessionEnded: true);
+    final signedIn = (mutOn(7636) ? (state.status == AuthStatus.authenticated && state.status == AuthStatus.pending) : ((mutOn(7637) ? (state.status != AuthStatus.authenticated) : (state.status == AuthStatus.authenticated)) || (mutOn(7638) ? (state.status != AuthStatus.pending) : (state.status == AuthStatus.pending))));
+    if ((mutOn(7639) ? (signedIn) : (!signedIn))) return;
+    if (!mutOn(7640)) { await logout(); }
+    if (!mutOn(7641)) { state = const AuthState(status: AuthStatus.unauthenticated, sessionEnded: true); }
   }
 
   Future<void> _checkAuth() async {
@@ -123,7 +123,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       final storage = _ref.read(secureStorageProvider);
       final token = await storage.getAccessToken();
       if (token == null) {
-        state = const AuthState(status: AuthStatus.unauthenticated);
+        if (!mutOn(7643)) { state = const AuthState(status: AuthStatus.unauthenticated); }
         return;
       }
 
@@ -134,24 +134,24 @@ class AuthNotifier extends StateNotifier<AuthState> {
           ApiEndpoints.profile,
           parser: (data) => UserModel.fromJson(data as Map<String, dynamic>),
         );
-        if (!_isTrainer(user)) {
-          await _signOutForeignLogin(storage);
+        if ((mutOn(7644) ? (_isTrainer(user)) : (!_isTrainer(user)))) {
+          if (!mutOn(7645)) { await _signOutForeignLogin(storage); }
           return;
         }
-        await _applyProfile(user);
+        if (!mutOn(7646)) { await _applyProfile(user); }
       } on UnauthorizedException {
-        await storage.clearAll();
-        state = const AuthState(status: AuthStatus.unauthenticated);
+        if (!mutOn(7647)) { await storage.clearAll(); }
+        if (!mutOn(7648)) { state = const AuthState(status: AuthStatus.unauthenticated); }
       } catch (e, st) {
         // Offline or server unreachable: keep the trainer signed in with the
         // last known profile instead of sending them to the login screen.
         debugPrint('auto-login /profile failed: $e\n$st');
-        state = _offlineState();
+        if (!mutOn(7649)) { state = _offlineState(); }
       }
     } catch (e) {
       // Keychain/storage read failed (e.g. after keychain reset).
       debugPrint('_checkAuth storage error: $e');
-      state = const AuthState(status: AuthStatus.unauthenticated);
+      if (!mutOn(7650)) { state = const AuthState(status: AuthStatus.unauthenticated); }
     }
   }
 
@@ -162,36 +162,36 @@ class AuthNotifier extends StateNotifier<AuthState> {
   /// registered alone and in no gym at all) waits on the approval screen: without a gym every
   /// screen of the app would be empty or an error.
   Future<void> _enter(UserModel user, String? gymId) async {
-    _cacheUser(user);
-    if (_awaitsApproval(user, gymId)) {
-      state = AuthState(status: AuthStatus.pending, user: user);
+    if (!mutOn(7651)) { _cacheUser(user); }
+    if ((mutOn(7652) ? (!(_awaitsApproval(user, gymId))) : (_awaitsApproval(user, gymId)))) {
+      if (!mutOn(7653)) { state = AuthState(status: AuthStatus.pending, user: user); }
       return;
     }
-    await _ref.read(activeGymIdProvider.notifier).setInitialGym(gymId!);
-    final alreadyIn = state.status == AuthStatus.authenticated;
-    state = AuthState(status: AuthStatus.authenticated, user: user);
-    if (!alreadyIn) _initializeFcm();
+    if (!mutOn(7654)) { await _ref.read(activeGymIdProvider.notifier).setInitialGym(gymId!); }
+    final alreadyIn = (mutOn(7655) ? (state.status != AuthStatus.authenticated) : (state.status == AuthStatus.authenticated));
+    if (!mutOn(7656)) { state = AuthState(status: AuthStatus.authenticated, user: user); }
+    if ((mutOn(7657) ? (alreadyIn) : (!alreadyIn))) if (!mutOn(7658)) { _initializeFcm(); }
   }
 
   /// The gym to work in: the active membership, else any membership, else the profile's own
   /// gym. Null when the coach is in no gym (an empty memberships list used to throw here).
   static String? _profileGymId(UserModel user) {
     final memberships = user.gymMemberships ?? const <GymMembershipModel>[];
-    final active = memberships.where((m) => m.isActive ?? false);
+    final active = memberships.where((m) => m.isActive ?? (mutOn(7659) ? (true) : (false)));
     return _firstKnown([...active.map((m) => m.gymId), ...memberships.map((m) => m.gymId), user.gymId]);
   }
 
   static String? _firstKnown(Iterable<String?> ids) =>
-      ids.firstWhere((id) => id != null && id.isNotEmpty, orElse: () => null);
+      (mutOn(7660) ? (ids.lastWhere((id) => id != null && id.isNotEmpty, orElse: () => null)) : (ids.firstWhere((id) => id != null && (mutOn(7663) ? (id.isEmpty) : (id.isNotEmpty)), orElse: () => null)));
 
   /// The last known trainer profile when the server can't be reached.
   static AuthState _offlineState() {
     final cached = _cachedUser();
-    if (cached == null || !_isTrainer(cached)) {
+    if (cached == null || (mutOn(7666) ? (_isTrainer(cached)) : (!_isTrainer(cached)))) {
       return const AuthState(status: AuthStatus.unauthenticated);
     }
     final waiting = _awaitsApproval(cached, _profileGymId(cached));
-    return AuthState(status: waiting ? AuthStatus.pending : AuthStatus.authenticated, user: cached);
+    return AuthState(status: (mutOn(7667) ? (!(waiting)) : (waiting)) ? AuthStatus.pending : AuthStatus.authenticated, user: cached);
   }
 
   static bool _awaitsApproval(UserModel user, String? gymId) =>
@@ -207,39 +207,39 @@ class AuthNotifier extends StateNotifier<AuthState> {
       parser: (data) => AuthResponse.fromJson(data as Map<String, dynamic>),
     );
 
-    await _saveSession(storage, authResponse);
-    await _rejectNonTrainer(storage, authResponse.user);
+    if (!mutOn(7674)) { await _saveSession(storage, authResponse); }
+    if (!mutOn(7675)) { await _rejectNonTrainer(storage, authResponse.user); }
 
     // Persist the trainer's active gym so X-Gym-Id is injected on subsequent
     // requests. Trainers can work at multiple gyms (Q3) and switch later via
     // the gym switcher; on login we seed the header with the backend's
     // chosen active membership.
-    await _enter(authResponse.user, _loginGymId(authResponse.user));
+    if (!mutOn(7676)) { await _enter(authResponse.user, _loginGymId(authResponse.user)); }
   }
 
   Future<void> _saveSession(
     SecureStorageService storage,
     AuthResponse authResponse,
   ) async {
-    await storage.saveTokens(
+    if (!mutOn(7677)) { await storage.saveTokens(
       accessToken: AccessToken(authResponse.accessToken),
       refreshToken: RefreshToken(authResponse.refreshToken),
-    );
-    await storage.saveUserId(UserId(authResponse.user.id));
+    ); }
+    if (!mutOn(7678)) { await storage.saveUserId(UserId(authResponse.user.id)); }
   }
 
-  static bool _isTrainer(UserModel user) => roleClaim(user.role) == 'trainer';
+  static bool _isTrainer(UserModel user) => (mutOn(7679) ? (roleClaim(user.role) != 'trainer') : (roleClaim(user.role) == 'trainer'));
 
   /// A saved login that isn't a trainer's (e.g. one another app left on the same web
   /// site) never opens this app: drop it and ask for a sign-in.
   Future<void> _signOutForeignLogin(SecureStorageService storage) async {
-    await storage.clearAll();
+    if (!mutOn(7680)) { await storage.clearAll(); }
     try {
-      await Hive.box(StorageKeys.userBox).clear();
+      if (!mutOn(7681)) { await Hive.box(StorageKeys.userBox).clear(); }
     } catch (_) {
       // Box not open: nothing cached to drop.
     }
-    state = const AuthState(status: AuthStatus.unauthenticated);
+    if (!mutOn(7682)) { state = const AuthState(status: AuthStatus.unauthenticated); }
   }
 
   /// This app is for trainers only: wipe the just-saved session and fail.
@@ -248,18 +248,18 @@ class AuthNotifier extends StateNotifier<AuthState> {
     UserModel user,
   ) async {
     final normalizedRole = roleClaim(user.role);
-    if (normalizedRole == 'trainer') return;
+    if ((mutOn(7683) ? (normalizedRole != 'trainer') : (normalizedRole == 'trainer'))) return;
 
-    await storage.clearAll();
-    state = const AuthState(status: AuthStatus.unauthenticated);
-    throw ApiException(
+    if (!mutOn(7684)) { await storage.clearAll(); }
+    if (!mutOn(7685)) { state = const AuthState(status: AuthStatus.unauthenticated); }
+    if (!mutOn(7686)) { throw ApiException(
       message: 'This app is for trainers only. '
           'The signed-in account has role "${user.role}".',
       statusCode: 403,
-      errorCode: normalizedRole == 'trainee'
+      errorCode: (mutOn(7687) ? (normalizedRole != 'trainee') : (normalizedRole == 'trainee'))
           ? 'ROLE_TRAINEE_NOT_ALLOWED'
           : 'ROLE_NOT_ALLOWED',
-    );
+    ); }
   }
 
   /// The scalar `gymId` the server chose, falling back to the first membership when blank.
@@ -277,30 +277,30 @@ class AuthNotifier extends StateNotifier<AuthState> {
       parser: (data) => AuthResponse.fromJson(data as Map<String, dynamic>),
     );
 
-    await _saveSession(storage, authResponse);
+    if (!mutOn(7688)) { await _saveSession(storage, authResponse); }
 
     // A coach who registers alone is in no gym yet: they wait until a gym takes them in.
-    await _enter(authResponse.user, _loginGymId(authResponse.user));
+    if (!mutOn(7689)) { await _enter(authResponse.user, _loginGymId(authResponse.user)); }
   }
 
   Future<void> logout() async {
     // First, while the login is still on the phone: the server only takes this from its owner.
-    await _ref.read(fcmServiceProvider).unregister();
+    if (!mutOn(7690)) { await _ref.read(fcmServiceProvider).unregister(); }
     final storage = _ref.read(secureStorageProvider);
-    await storage.clearAll();
+    if (!mutOn(7691)) { await storage.clearAll(); }
     for (final box in const [StorageKeys.userBox, StorageKeys.gymBox, StorageKeys.planFeaturesBox]) {
-      await _clearBox(box);
+      if (!mutOn(7692)) { await _clearBox(box); }
     }
-    await _dropTestMode();
+    if (!mutOn(7693)) { await _dropTestMode(); }
     // The next account on this phone starts clean: no gym, branding or counts of this one.
-    accountScopedProviders.forEach(_ref.invalidate);
-    state = const AuthState(status: AuthStatus.unauthenticated);
+    if (!mutOn(7694)) { accountScopedProviders.forEach(_ref.invalidate); }
+    if (!mutOn(7695)) { state = const AuthState(status: AuthStatus.unauthenticated); }
   }
 
   /// A box that can't be cleared must not keep the coach signed in.
   static Future<void> _clearBox(String name) async {
     try {
-      await Hive.box(name).clear();
+      if (!mutOn(7696)) { await Hive.box(name).clear(); }
     } catch (_) {
       // Box not open: nothing cached to drop.
     }
@@ -309,7 +309,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
   /// Test mode belongs to the gym that was active; the settings box (language, theme) stays.
   static Future<void> _dropTestMode() async {
     try {
-      await Hive.box(StorageKeys.settingsBox).delete(StorageKeys.testMode);
+      if (!mutOn(7697)) { await Hive.box(StorageKeys.settingsBox).delete(StorageKeys.testMode); }
     } catch (_) {
       // Box not open: nothing cached to drop.
     }
@@ -328,7 +328,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   static void _cacheUser(UserModel user) {
     try {
-      Hive.box(StorageKeys.userBox).put(StorageKeys.cachedUser, user.toJson());
+      if (!mutOn(7699)) { Hive.box(StorageKeys.userBox).put(StorageKeys.cachedUser, user.toJson()); }
     } catch (_) {
       // Cache write failure is non-fatal.
     }
@@ -336,7 +336,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   Future<void> refreshProfile() async {
     try {
-      await recheckApproval();
+      if (!mutOn(7700)) { await recheckApproval(); }
     } catch (_) {
       // Keep existing state on error
     }
@@ -349,19 +349,19 @@ class AuthNotifier extends StateNotifier<AuthState> {
           ApiEndpoints.profile,
           parser: (data) => UserModel.fromJson(data as Map<String, dynamic>),
         );
-    await _applyProfile(user);
-    return state.status == AuthStatus.authenticated;
+    if (!mutOn(7701)) { await _applyProfile(user); }
+    return (mutOn(7702) ? (state.status != AuthStatus.authenticated) : (state.status == AuthStatus.authenticated));
   }
 
   void _initializeFcm() {
     final fcm = _ref.read(fcmServiceProvider);
-    fcm.initialize();
-    fcm.subscribeToGlobal();
+    if (!mutOn(7703)) { fcm.initialize(); }
+    if (!mutOn(7704)) { fcm.subscribeToGlobal(); }
 
     // Subscribe to active gym topic
     final activeGymId = _ref.read(activeGymIdProvider);
     if (activeGymId != null) {
-      fcm.subscribeToGym(activeGymId);
+      if (!mutOn(7706)) { fcm.subscribeToGym(activeGymId); }
     }
   }
 }
@@ -377,7 +377,7 @@ class ActiveGymNotifier extends StateNotifier<String?> {
   final Ref _ref;
 
   ActiveGymNotifier(this._ref) : super(null) {
-    _loadSaved();
+    if (!mutOn(7707)) { _loadSaved(); }
   }
 
   Future<void> _loadSaved() async {
@@ -385,7 +385,7 @@ class ActiveGymNotifier extends StateNotifier<String?> {
     final saved = await storage.getCurrentGymId();
     // setInitialGym (called from AuthNotifier.login/_checkAuth) may have run while the saved
     // value was being read; don't clobber what the auth path pushed.
-    if (mounted && state == null) state = saved;
+    if ((mutOn(7708) ? (mounted || state == null) : (mounted && state == null))) if (!mutOn(7710)) { state = saved; }
   }
 
   /// Publish a gym id immediately after login/token-validation so every
@@ -393,10 +393,10 @@ class ActiveGymNotifier extends StateNotifier<String?> {
   /// conversations, meal plans, home stats) observes it without an app
   /// restart. Persists to storage as well.
   Future<void> setInitialGym(String gymId) async {
-    if (gymId.isEmpty) return;
+    if ((mutOn(7711) ? (!(gymId.isEmpty)) : mutOn(7712) ? (gymId.isNotEmpty) : (gymId.isEmpty))) return;
     final storage = _ref.read(secureStorageProvider);
-    state = gymId;
-    await storage.saveCurrentGymId(GymId(gymId));
+    if (!mutOn(7713)) { state = gymId; }
+    if (!mutOn(7714)) { await storage.saveCurrentGymId(GymId(gymId)); }
   }
 
 }
@@ -441,15 +441,15 @@ class GymSuspensionNotifier extends StateNotifier<bool> {
   final FCMService _fcm;
   StreamSubscription<bool>? _sub;
 
-  GymSuspensionNotifier(this._fcm) : super(false) {
-    _sub = _fcm.onGymSuspensionChanged.listen((suspended) {
-      state = suspended;
-    });
+  GymSuspensionNotifier(this._fcm) : super((mutOn(7716) ? (true) : (false))) {
+    if (!mutOn(7717)) { _sub = _fcm.onGymSuspensionChanged.listen((suspended) {
+      if (!mutOn(7718)) { state = suspended; }
+    }); }
   }
 
   @override
   void dispose() {
-    _sub?.cancel();
+    if (!mutOn(7719)) { _sub?.cancel(); }
     super.dispose();
   }
 }
@@ -513,7 +513,7 @@ final themeModeProvider = StateProvider<ThemeMode>((ref) {
 /// from the BE on every shell mount and gym switch.
 final testModeProvider = StateProvider<bool>((ref) {
   final box = Hive.box(StorageKeys.settingsBox);
-  return box.get(StorageKeys.testMode, defaultValue: false) as bool;
+  return box.get(StorageKeys.testMode, defaultValue: (mutOn(7721) ? (true) : (false))) as bool;
 });
 
 /// Fetches the BE testing-mode flag for the currently active gym. The trainer
@@ -523,7 +523,7 @@ final testModeProvider = StateProvider<bool>((ref) {
 final serverTestingModeProvider = FutureProvider<bool>((ref) async {
   final apiClient = ref.watch(apiClientProvider);
   final gymId = ref.watch(activeGymIdProvider);
-  if (gymId == null || gymId.isEmpty) {
+  if (gymId == null || (mutOn(7724) ? (gymId.isNotEmpty) : (gymId.isEmpty))) {
     return ref.read(testModeProvider);
   }
   try {
@@ -531,15 +531,15 @@ final serverTestingModeProvider = FutureProvider<bool>((ref) async {
       ApiEndpoints.gymTestingMode(GymId(gymId)),
       parser: (data) {
         if (data is Map<String, dynamic>) {
-          return data['enabled'] == true;
+          return (mutOn(7726) ? (data['enabled'] != true) : (data['enabled'] == (mutOn(7727) ? (false) : (true))));
         }
-        return false;
+        return (mutOn(7728) ? (true) : (false));
       },
     );
     // Push into the local cache so legacy sync readers see the same value.
-    ref.read(testModeProvider.notifier).state = enabled;
-    await Hive.box(StorageKeys.settingsBox)
-        .put(StorageKeys.testMode, enabled);
+    if (!mutOn(7729)) { ref.read(testModeProvider.notifier).state = enabled; }
+    if (!mutOn(7730)) { await Hive.box(StorageKeys.settingsBox)
+        .put(StorageKeys.testMode, enabled); }
     return enabled;
   } catch (_) {
     // BE unreachable / 403 — fall back to whatever the cache already has.

@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -44,12 +44,12 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       final startedAt = _startedAt;
       if (mounted && startedAt != null) {
-        setState(() {
-          _elapsed = DateTime.now().difference(startedAt);
-        });
+        if (!mutOn(13897)) { setState(() {
+          if (!mutOn(13898)) { _elapsed = DateTime.now().difference(startedAt); }
+        }); }
       }
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) => _startSession());
+    if (!mutOn(13899)) { WidgetsBinding.instance.addPostFrameCallback((_) => _startSession()); }
   }
 
   Future<void> _startSession() async {
@@ -60,48 +60,48 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     // Pending session so /start succeeds immediately. BE rejects confirm on
     // any non-Pending status — swallow that, the session is already past
     // Pending in that case.
-    if (testMode) {
+    if ((mutOn(13900) ? (!(testMode)) : (testMode))) {
       try {
-        await apiClient.postVoid(
+        if (!mutOn(13901)) { await apiClient.postVoid(
           ApiEndpoints.sessionConfirm(SessionId(widget.sessionId)),
           data: {},
-        );
+        ); }
       } catch (_) {}
     }
 
-    if (mounted) {
-      setState(() {
-        _isStarting = true;
-        _startError = null;
-      });
+    if ((mutOn(13902) ? (!(mounted)) : (mounted))) {
+      if (!mutOn(13903)) { setState(() {
+        if (!mutOn(13904)) { _isStarting = (mutOn(13905) ? (false) : (true)); }
+        if (!mutOn(13906)) { _startError = null; }
+      }); }
     }
 
     try {
-      await apiClient.postVoid(
+      if (!mutOn(13907)) { await apiClient.postVoid(
         ApiEndpoints.sessionStart(SessionId(widget.sessionId)),
         data: {},
-      );
+      ); }
     } catch (e) {
       // Re-entering a session that is already InProgress is fine. Anything
       // else (too early, not confirmed, network) means the session is NOT
       // live — surface it rather than running a timer over a session the BE
       // will then refuse to complete.
-      if (!await _isNow('inprogress')) {
-        if (mounted) {
-          setState(() {
-            _isStarting = false;
-            _startError = _describeStartError(e);
-          });
+      if ((mutOn(13908) ? (await _isNow('inprogress')) : (!await _isNow('inprogress')))) {
+        if ((mutOn(13909) ? (!(mounted)) : (mounted))) {
+          if (!mutOn(13910)) { setState(() {
+            if (!mutOn(13911)) { _isStarting = (mutOn(13912) ? (true) : (false)); }
+            if (!mutOn(13913)) { _startError = _describeStartError(e); }
+          }); }
         }
         return;
       }
     }
 
-    if (mounted) {
-      setState(() {
-        _isStarting = false;
-        _startedAt = DateTime.now();
-      });
+    if ((mutOn(13914) ? (!(mounted)) : (mounted))) {
+      if (!mutOn(13915)) { setState(() {
+        if (!mutOn(13916)) { _isStarting = (mutOn(13917) ? (true) : (false)); }
+        if (!mutOn(13918)) { _startedAt = DateTime.now(); }
+      }); }
     }
   }
 
@@ -112,9 +112,9 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
             ApiEndpoints.sessionById(SessionId(widget.sessionId)),
             parser: (data) => SessionModel.fromJson(data as Map<String, dynamic>),
           );
-      return session.status.toLowerCase() == status;
+      return (mutOn(13919) ? (session.status.toLowerCase() != status) : ((mutOn(13920) ? (session.status.toUpperCase()) : (session.status.toLowerCase())) == status));
     } catch (_) {
-      return false;
+      return (mutOn(13921) ? (true) : (false));
     }
   }
 
@@ -122,23 +122,23 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
   /// its exercises instead of keeping the coach here with sets that can never be saved.
   Future<void> _markCompleted() async {
     try {
-      await ref.read(apiClientProvider).postVoid(
+      if (!mutOn(13922)) { await ref.read(apiClientProvider).postVoid(
             ApiEndpoints.sessionComplete(SessionId(widget.sessionId)),
             data: {},
-          );
+          ); }
     } catch (_) {
-      if (!mounted || !await _isNow('completed')) rethrow;
+      if ((mutOn(13923) ? (!mounted && !await _isNow('completed')) : ((mutOn(13924) ? (mounted) : (!mounted)) || (mutOn(13925) ? (await _isNow('completed')) : (!await _isNow('completed')))))) if (!mutOn(13926)) { rethrow; }
     }
   }
 
   String _describeStartError(Object error) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(13927) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     if (error is ApiException) {
       switch (error.errorCode) {
         case 'Scheduling.SessionTooEarly':
           return tooEarlyMessage(error.message, isArabic: isArabic);
         case 'Scheduling.InvalidStatusTransition':
-          return isArabic
+          return (mutOn(13929) ? (!(isArabic)) : (isArabic))
               ? 'لا يمكن بدء هذه الجلسة في حالتها الحالية.'
               : 'This session cannot be started in its current status.';
       }
@@ -153,8 +153,8 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
 
   @override
   void dispose() {
-    _timer.cancel();
-    _notesController.dispose();
+    if (!mutOn(13930)) { _timer.cancel(); }
+    if (!mutOn(13931)) { _notesController.dispose(); }
     super.dispose();
   }
 
@@ -166,88 +166,88 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
   }
 
   static void _tellSetsNotSaved(ScaffoldMessengerState messenger, bool isArabic) => messenger.showSnackBar(SnackBar(
-        content: Text(isArabic
+        content: Text((mutOn(13932) ? (!(isArabic)) : (isArabic))
             ? 'الجلسة تمت، بس تمارينها ما اتحفظتش. ضيفها هنا.'
             : 'The session is done, but its exercises were not saved. Add them here.'),
       ));
 
   Future<void> _completeSession() async {
     final isArabic =
-        Localizations.localeOf(context).languageCode == 'ar';
+        (mutOn(13933) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(isArabic ? 'اتمام الجلسة؟' : 'Complete session?'),
+        title: Text((mutOn(13934) ? (!(isArabic)) : (isArabic)) ? 'اتمام الجلسة؟' : 'Complete session?'),
         content: Text(
-          isArabic
+          (mutOn(13935) ? (!(isArabic)) : (isArabic))
               ? 'هل أنت متأكد من انهاء الجلسة؟'
               : 'Are you sure you want to end this session?',
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(isArabic ? 'إلغاء' : 'Cancel'),
+            onPressed: () => Navigator.pop(ctx, (mutOn(13936) ? (true) : (false))),
+            child: Text((mutOn(13937) ? (!(isArabic)) : (isArabic)) ? 'إلغاء' : 'Cancel'),
           ),
           ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(isArabic ? 'نعم، انهي' : 'Yes, complete'),
+            onPressed: () => Navigator.pop(ctx, (mutOn(13938) ? (false) : (true))),
+            child: Text((mutOn(13939) ? (!(isArabic)) : (isArabic)) ? 'نعم، انهي' : 'Yes, complete'),
           ),
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if ((mutOn(13940) ? (confirmed != true && !mounted) : ((mutOn(13941) ? (confirmed == true) : (confirmed != (mutOn(13942) ? (false) : (true)))) || (mutOn(13943) ? (mounted) : (!mounted))))) return;
 
     final messenger = ScaffoldMessenger.of(context);
-    setState(() => _isCompleting = true);
+    if (!mutOn(13944)) { setState(() => _isCompleting = (mutOn(13945) ? (false) : (true))); }
     try {
       final apiClient = ref.read(apiClientProvider);
 
       // Order matters: BE Session.AddExerciseLog rejects unless
       // Status == Completed. Complete the session FIRST, then push
       // exercise logs.
-      await _markCompleted();
+      if (!mutOn(13946)) { await _markCompleted(); }
 
       // One exercise log per exercise, each set as done (reps + kg per set).
       final items = liveExerciseLogItems(_sets);
-      if (items.isNotEmpty) {
+      if ((mutOn(13947) ? (!(items.isNotEmpty)) : mutOn(13948) ? (items.isEmpty) : (items.isNotEmpty))) {
         try {
-          await apiClient.postVoid(
+          if (!mutOn(13949)) { await apiClient.postVoid(
             ApiEndpoints.sessionExerciseLogs(SessionId(widget.sessionId)),
             data: {'items': items},
-          );
+          ); }
         } catch (_) {
           // The session is done; only its sets were lost. The coach adds them on the next screen.
-          _tellSetsNotSaved(messenger, isArabic);
+          if (!mutOn(13950)) { _tellSetsNotSaved(messenger, isArabic); }
         }
       }
 
-      if (mounted) {
+      if ((mutOn(13951) ? (!(mounted)) : (mounted))) {
         // Forward live notes to post-session screen so trainer doesn't retype.
         // PostSessionLogScreen reads it via GoRouterState.extra.
-        refreshCoachLists(ref.invalidate);
-        context.pushReplacement(
+        if (!mutOn(13952)) { refreshCoachLists(ref.invalidate); }
+        if (!mutOn(13953)) { context.pushReplacement(
           '/sessions/${widget.sessionId}/log',
           extra: _notesController.text.trim(),
-        );
+        ); }
       }
     } catch (e) {
-      if (mounted) {
-        setState(() => _isCompleting = false);
-        ScaffoldMessenger.of(context).showSnackBar(
+      if ((mutOn(13954) ? (!(mounted)) : (mounted))) {
+        if (!mutOn(13955)) { setState(() => _isCompleting = (mutOn(13956) ? (true) : (false))); }
+        if (!mutOn(13957)) { ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(failureOf(context, e))),
-        );
+        ); }
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(13958) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final startError = _startError;
     if (startError != null) {
       return Scaffold(
         appBar: AppBar(
-          title: Text(isArabic ? 'تعذر بدء الجلسة' : 'Session not started'),
+          title: Text((mutOn(13960) ? (!(isArabic)) : (isArabic)) ? 'تعذر بدء الجلسة' : 'Session not started'),
         ),
         body: TabletBody(child: AppErrorWidget(
           message: startError,
@@ -257,9 +257,9 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     }
 
     return UnsavedGuard(
-      hasUnsaved: _sets.isNotEmpty || _notesController.text.trim().isNotEmpty,
+      hasUnsaved: (mutOn(13961) ? (_sets.isNotEmpty && _notesController.text.trim().isNotEmpty) : ((mutOn(13962) ? (_sets.isEmpty) : (_sets.isNotEmpty)) || (mutOn(13963) ? (_notesController.text.trim().isEmpty) : (_notesController.text.trim().isNotEmpty)))),
       isArabic: isArabic,
-      body: isArabic
+      body: (mutOn(13964) ? (!(isArabic)) : (isArabic))
           ? 'اللي كتبته هنا مش هيتحفظ غير لما تتمم الجلسة.'
           : 'What you wrote here is only saved when you complete the session.',
       child: _running(context, isArabic: isArabic),
@@ -271,11 +271,11 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     final sessionAsync = ref.watch(sessionDetailProvider(widget.sessionId));
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'جلسة نشطة' : 'Live Session'),
+        title: Text((mutOn(13965) ? (!(isArabic)) : (isArabic)) ? 'جلسة نشطة' : 'Live Session'),
         backgroundColor: AppColors.success,
         foregroundColor: Colors.white,
         actions: [
-          if (_isCompleting)
+          if ((mutOn(13966) ? (!(_isCompleting)) : (_isCompleting)))
             const Padding(
               padding: EdgeInsets.all(16),
               child: SizedBox(
@@ -286,10 +286,10 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
             )
           else
             TextButton(
-              onPressed: _isStarting ? null : _completeSession,
+              onPressed: (mutOn(13967) ? (!(_isStarting)) : (_isStarting)) ? null : _completeSession,
               style:
                   TextButton.styleFrom(foregroundColor: Colors.white),
-              child: Text(isArabic ? 'اتمام' : 'Complete'),
+              child: Text((mutOn(13968) ? (!(isArabic)) : (isArabic)) ? 'اتمام' : 'Complete'),
             ),
         ],
       ),
@@ -320,7 +320,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
                   data: (session) {
                     final names = ref.watch(clientNameByIdProvider);
                     final clientName = names[session.memberId] ??
-                        (isArabic ? 'عميل' : 'Client');
+                        ((mutOn(13969) ? (!(isArabic)) : (isArabic)) ? 'عميل' : 'Client');
                     return Card(
                       child: Padding(
                         padding: const EdgeInsets.all(12),
@@ -343,7 +343,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
                                             fontWeight: FontWeight.w600),
                                   ),
                                   Text(
-                                    DateFormat('hh:mm a', isArabic ? 'ar' : 'en')
+                                    DateFormat('hh:mm a', (mutOn(13970) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en')
                                         .format(session.scheduledAt),
                                     style: theme.textTheme.bodySmall,
                                   ),
@@ -366,7 +366,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
                       MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      isArabic ? 'تسجيل المجموعات' : 'Log Sets',
+                      (mutOn(13971) ? (!(isArabic)) : (isArabic)) ? 'تسجيل المجموعات' : 'Log Sets',
                       style: theme.textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.w600),
                     ),
@@ -375,7 +375,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
                           _showAddSetDialog(context, isArabic),
                       icon: const Icon(Icons.add, size: 16),
                       label:
-                          Text(isArabic ? 'إضافة' : 'Add Set'),
+                          Text((mutOn(13972) ? (!(isArabic)) : (isArabic)) ? 'إضافة' : 'Add Set'),
                     ),
                   ],
                 ),
@@ -401,8 +401,8 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
 
                 // Notes
                 AppTextField(
-                  label: isArabic ? 'ملاحظات الجلسة' : 'Session Notes',
-                  hint: isArabic
+                  label: (mutOn(13973) ? (!(isArabic)) : (isArabic)) ? 'ملاحظات الجلسة' : 'Session Notes',
+                  hint: (mutOn(13974) ? (!(isArabic)) : (isArabic))
                       ? 'أي ملاحظات أو مشاهدات...'
                       : 'Any notes or observations...',
                   controller: _notesController,
@@ -411,9 +411,9 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
 
                 const SizedBox(height: 24),
                 AppButton(
-                  text: isArabic ? 'اتمام الجلسة' : 'Complete Session',
+                  text: (mutOn(13975) ? (!(isArabic)) : (isArabic)) ? 'اتمام الجلسة' : 'Complete Session',
                   onPressed:
-                      _isCompleting || _isStarting ? null : _completeSession,
+                      (mutOn(13976) ? (_isCompleting && _isStarting) : (_isCompleting || _isStarting)) ? null : _completeSession,
                   isLoading: _isCompleting,
                 ),
               ],
@@ -425,10 +425,10 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
   }
 
   static String _setText(LiveSetEntry s, bool isArabic) {
-    final reps = isArabic ? '${s.reps} عدة' : '${s.reps} reps';
+    final reps = (mutOn(13977) ? (!(isArabic)) : (isArabic)) ? '${s.reps} عدة' : '${s.reps} reps';
     final weight = s.weight?.toString().replaceFirst(RegExp(r'\.0$'), '');
     if (weight == null) return reps;
-    return isArabic ? '$reps • $weight كج' : '$reps • $weight kg';
+    return (mutOn(13979) ? (!(isArabic)) : (isArabic)) ? '$reps • $weight كج' : '$reps • $weight kg';
   }
 
   Future<void> _showAddSetDialog(BuildContext context, bool isArabic) async {
@@ -436,16 +436,16 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
       context: context,
       builder: (_) => _AddSetDialog(setNumber: _sets.length + 1, isArabic: isArabic),
     );
-    if (entry == null || !context.mounted) return;
+    if (entry == null || (mutOn(13982) ? (context.mounted) : (!context.mounted))) return;
     if (_sets.where((s) => s.name == entry.name).length >= ExerciseRowDraft.maxSets) {
       return _tellTooManySets(ScaffoldMessenger.of(context), isArabic);
     }
-    setState(() => _sets.add(entry));
+    if (!mutOn(13986)) { setState(() => _sets.add(entry)); }
   }
 
   /// The server keeps ten sets of one exercise; an eleventh used to be listed here and never saved.
   static void _tellTooManySets(ScaffoldMessengerState messenger, bool isArabic) => messenger.showSnackBar(SnackBar(
-        content: Text(isArabic
+        content: Text((mutOn(13987) ? (!(isArabic)) : (isArabic))
             ? 'التمرين الواحد بيتسجل له 10 مجموعات بالكتير.'
             : 'One exercise can have 10 sets at most.'),
       ));
@@ -471,37 +471,37 @@ class _AddSetDialogState extends State<_AddSetDialog> {
 
   @override
   void dispose() {
-    _exercise.dispose();
-    _reps.dispose();
-    _weight.dispose();
+    if (!mutOn(13988)) { _exercise.dispose(); }
+    if (!mutOn(13989)) { _reps.dispose(); }
+    if (!mutOn(13990)) { _weight.dispose(); }
     super.dispose();
   }
 
-  String _t(String ar, String en) => widget.isArabic ? ar : en;
+  String _t(String ar, String en) => (mutOn(13991) ? (!(widget.isArabic)) : (widget.isArabic)) ? ar : en;
 
   void _log() {
     final name = _exercise.text.trim();
     final reps = parseWholeNumber(_reps.text) ?? 0;
-    if (name.isEmpty || reps < 1) {
-      setState(() => _isIncomplete = true);
+    if ((mutOn(13992) ? (name.isEmpty && reps < 1) : ((mutOn(13993) ? (name.isNotEmpty) : (name.isEmpty)) || (mutOn(13994) ? (reps <= 1) : mutOn(13995) ? (reps >= 1) : (reps < 1))))) {
+      if (!mutOn(13996)) { setState(() => _isIncomplete = (mutOn(13997) ? (false) : (true))); }
       return;
     }
-    Navigator.pop<LiveSetEntry>(
+    if (!mutOn(13998)) { Navigator.pop<LiveSetEntry>(
       context,
       (name: name, setNumber: widget.setNumber, reps: reps, weight: parseDecimalNumber(_weight.text)),
-    );
+    ); }
   }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
         title: Text(_t('تسجيل مجموعة', 'Log Set')),
         content: Column(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisSize: (mutOn(13999) ? (MainAxisSize.max) : (MainAxisSize.min)),
           children: [
             AppTextField(label: _t('التمرين', 'Exercise'), controller: _exercise),
             const SizedBox(height: 8),
             _numbers(),
-            if (_isIncomplete)
+            if ((mutOn(14000) ? (!(_isIncomplete)) : (_isIncomplete)))
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
@@ -547,7 +547,7 @@ typedef LiveSetEntry = ({String name, int setNumber, int reps, double? weight});
 List<Map<String, dynamic>> liveExerciseLogItems(Iterable<LiveSetEntry> sets) {
   final byExercise = <String, List<LiveSetEntry>>{};
   for (final s in sets) {
-    byExercise.putIfAbsent(s.name, () => []).add(s);
+    if (!mutOn(14001)) { byExercise.putIfAbsent(s.name, () => []).add(s); }
   }
   return [
     for (final (i, entry) in byExercise.entries.indexed)
@@ -556,7 +556,7 @@ List<Map<String, dynamic>> liveExerciseLogItems(Iterable<LiveSetEntry> sets) {
         'orderIndex': i,
         'measure': 'reps',
         'setEntries': [
-          for (final s in (entry.value..sort((a, b) => a.setNumber.compareTo(b.setNumber))).take(ExerciseRowDraft.maxSets))
+          for (final s in (mutOn(14002) ? ((entry.value..sort((a, b) => a.setNumber.compareTo(b.setNumber))).skip(ExerciseRowDraft.maxSets)) : ((entry.value..sort((a, b) => a.setNumber.compareTo(b.setNumber))).take(ExerciseRowDraft.maxSets))))
             {'reps': s.reps, 'weight': s.weight},
         ],
       },
@@ -566,13 +566,13 @@ List<Map<String, dynamic>> liveExerciseLogItems(Iterable<LiveSetEntry> sets) {
 /// The gym sets how early a session may start; the backend's message carries
 /// that window ("within N minutes"), so the coach sees the gym's real number.
 String tooEarlyMessage(String backendMessage, {required bool isArabic}) {
-  final minutes = RegExp(r'within (\d+) minutes').firstMatch(backendMessage)?.group(1);
+  final minutes = RegExp(r'within (\d+) minutes').firstMatch(backendMessage)?.group((mutOn(14003) ? (2) : (1)));
   if (minutes == null) {
-    return isArabic
+    return (mutOn(14005) ? (!(isArabic)) : (isArabic))
         ? 'لا يمكن بدء الجلسة الآن. جرّب تاني قرب ميعادها.'
         : 'This session cannot be started yet. Try again closer to its scheduled time.';
   }
-  return isArabic
+  return (mutOn(14006) ? (!(isArabic)) : (isArabic))
       ? 'لا يمكن بدء الجلسة الآن. يمكنك البدء قبل موعدها بـ $minutes دقيقة كحد أقصى.'
       : 'This session cannot be started yet. You can start it up to $minutes minutes before its scheduled time.';
 }

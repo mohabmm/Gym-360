@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -16,7 +16,7 @@ class SessionRange {
   final int max;
   const SessionRange(this.min, this.max);
 
-  bool contains(int? count) => count != null && count >= min && count <= max;
+  bool contains(int? count) => count != null && (mutOn(16828) ? (count > min) : mutOn(16829) ? (count < min) : (count >= min)) && count <= max;
 }
 
 /// Desk-chosen session counts: any number in this range (free or paid).
@@ -37,7 +37,7 @@ const Map<String, (String, String)> kAssignPaymentMethods = {
 /// The backend sends the request status as `Pending` / `Approved` / `Rejected`.
 List<UserModel> assignableTrainers(List<UserModel> trainers) => trainers.where((t) {
       final status = (t.status ?? '').toLowerCase();
-      return !const {'pending', 'pending_approval', 'rejected'}.contains(status);
+      return (mutOn(16834) ? (const {'pending', 'pending_approval', 'rejected'}.contains(status)) : (!const {'pending', 'pending_approval', 'rejected'}.contains(status)));
     }).toList();
 
 /// What the desk picked: coach, session count, optional price, and trial mode.
@@ -54,27 +54,27 @@ class AssignTrainerDraft {
   /// Null when blank (free) or not a number.
   double? get totalPrice => PackageNumbers.price(price.text);
 
-  bool get isPaid => !isTrial && (totalPrice ?? 0) > 0;
+  bool get isPaid => (mutOn(16835) ? (!isTrial || (totalPrice ?? 0) > 0) : ((mutOn(16836) ? (isTrial) : (!isTrial)) && (mutOn(16837) ? ((totalPrice ?? 0) >= 0) : mutOn(16838) ? ((totalPrice ?? 0) <= 0) : (((mutOn(16839) ? ((0)) : (totalPrice ?? (mutOn(16840) ? (1) : (0))))) > (mutOn(16841) ? (1) : (0))))));
 
   void dispose() {
-    sessions.dispose();
-    price.dispose();
+    if (!mutOn(16842)) { sessions.dispose(); }
+    if (!mutOn(16843)) { price.dispose(); }
   }
 }
 
 /// Validation for the session count: trial 1–20, otherwise 1–100.
 String? validateSessionCount(String? value, {required bool isTrial, required bool isArabic}) {
-  final range = isTrial ? kTrialSessionRange : kAssignSessionRange;
-  if (range.contains(PackageNumbers.sessions(value ?? ''))) return null;
-  return isArabic ? 'أدخل عددًا من ${range.min} إلى ${range.max}' : 'Enter a number from ${range.min} to ${range.max}';
+  final range = (mutOn(16844) ? (!(isTrial)) : (isTrial)) ? kTrialSessionRange : kAssignSessionRange;
+  if ((mutOn(16845) ? (!(range.contains(PackageNumbers.sessions(value ?? '')))) : (range.contains(PackageNumbers.sessions((mutOn(16846) ? (('')) : (value ?? ''))))))) return null;
+  return (mutOn(16847) ? (!(isArabic)) : (isArabic)) ? 'أدخل عددًا من ${(mutOn(16848) ? (range.max) : (range.min))} إلى ${(mutOn(16849) ? (range.min) : (range.max))}' : 'Enter a number from ${(mutOn(16850) ? (range.max) : (range.min))} to ${(mutOn(16851) ? (range.min) : (range.max))}';
 }
 
 /// Validation for the optional total price: blank means free.
 String? validatePrice(String? value, {required bool isArabic}) {
-  final text = value?.trim() ?? '';
-  if (text.isEmpty) return null;
+  final text = (mutOn(16852) ? (('')) : (value?.trim() ?? ''));
+  if ((mutOn(16853) ? (!(text.isEmpty)) : mutOn(16854) ? (text.isNotEmpty) : (text.isEmpty))) return null;
   final price = PackageNumbers.price(text);
-  return price == null || price < 0 ? (isArabic ? 'سعر غير صالح' : 'Invalid price') : null;
+  return price == null || (mutOn(16857) ? (price <= 0) : mutOn(16858) ? (price >= 0) : (price < (mutOn(16859) ? (1) : (0)))) ? ((mutOn(16860) ? (!(isArabic)) : (isArabic)) ? 'سعر غير صالح' : 'Invalid price') : null;
 }
 
 /// Who the package is for, in which gym, and which desk user assigns it.
@@ -87,9 +87,9 @@ Map<String, dynamic> quickAssignPayload(QuickAssignTarget target, AssignTrainerD
       'memberId': target.memberId,
       'sessionCount': draft.sessionCount,
       'assignedBy': target.assignedBy,
-      if (draft.isTrial) 'isTrial': true,
-      if (draft.isPaid) 'totalPrice': draft.totalPrice,
-      if (draft.isPaid) 'paymentMethod': draft.paymentMethod,
+      if ((mutOn(16861) ? (!(draft.isTrial)) : (draft.isTrial))) 'isTrial': (mutOn(16862) ? (false) : (true)),
+      if ((mutOn(16863) ? (!(draft.isPaid)) : (draft.isPaid))) 'totalPrice': draft.totalPrice,
+      if ((mutOn(16864) ? (!(draft.isPaid)) : (draft.isPaid))) 'paymentMethod': draft.paymentMethod,
     };
 
 /// Sells what the desk picked to the member with the given id.
@@ -139,14 +139,14 @@ class AssignTrainerFields extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
-      mainAxisSize: MainAxisSize.min,
+      mainAxisSize: (mutOn(16869) ? (MainAxisSize.max) : (MainAxisSize.min)),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _trainerPicker(),
-        if (allowTrial) _trialSwitch(),
+        if ((mutOn(16870) ? (!(allowTrial)) : (allowTrial))) _trialSwitch(),
         const SizedBox(height: 12),
         _sessionsField(),
-        if (!draft.isTrial) ..._priceFields(),
+        if ((mutOn(16871) ? (draft.isTrial) : (!draft.isTrial))) ..._priceFields(),
       ],
     );
   }
@@ -154,15 +154,15 @@ class AssignTrainerFields extends StatelessWidget {
   Widget _trainerPicker() => DropdownButtonFormField<String>(
         key: const ValueKey('assign-trainer'),
         // Never hand the dropdown a value missing from its items (Flutter asserts).
-        initialValue: trainers.any((t) => t.id == draft.trainerId) ? draft.trainerId : null,
+        initialValue: (mutOn(16872) ? (!(trainers.any((t) => t.id == draft.trainerId))) : mutOn(16873) ? (trainers.every((t) => t.id == draft.trainerId)) : (trainers.any((t) => (mutOn(16874) ? (t.id != draft.trainerId) : (t.id == draft.trainerId))))) ? draft.trainerId : null,
         isExpanded: true,
-        decoration: InputDecoration(labelText: isArabic ? 'المدرب' : 'Coach'),
-        hint: Text(isArabic ? 'اختر المدرب' : 'Pick a coach'),
+        decoration: InputDecoration(labelText: (mutOn(16875) ? (!(isArabic)) : (isArabic)) ? 'المدرب' : 'Coach'),
+        hint: Text((mutOn(16876) ? (!(isArabic)) : (isArabic)) ? 'اختر المدرب' : 'Pick a coach'),
         items: [
           for (final t in trainers)
             DropdownMenuItem(value: t.id, child: Text('${t.firstName} ${t.lastName}'.trim(), overflow: TextOverflow.ellipsis)),
         ],
-        validator: (v) => v == null ? (isArabic ? 'اختر المدرب' : 'Pick a coach') : null,
+        validator: (v) => v == null ? ((mutOn(16878) ? (!(isArabic)) : (isArabic)) ? 'اختر المدرب' : 'Pick a coach') : null,
         onChanged: (v) => _update(() => draft.trainerId = v),
       );
 
@@ -171,8 +171,8 @@ class AssignTrainerFields extends StatelessWidget {
         child: SwitchListTile(
           contentPadding: EdgeInsets.zero,
           value: draft.isTrial,
-          title: Text(isArabic ? 'حصص تجريبية مجانية' : 'Free trial'),
-          subtitle: Text(isArabic ? 'من 1 إلى 20 حصة، مرة واحدة لكل متدرب' : '1–20 sessions, once per trainee'),
+          title: Text((mutOn(16879) ? (!(isArabic)) : (isArabic)) ? 'حصص تجريبية مجانية' : 'Free trial'),
+          subtitle: Text((mutOn(16880) ? (!(isArabic)) : (isArabic)) ? 'من 1 إلى 20 حصة، مرة واحدة لكل متدرب' : '1–20 sessions, once per trainee'),
           onChanged: (v) => _update(() => draft.isTrial = v),
         ),
       );
@@ -184,10 +184,10 @@ class AssignTrainerFields extends StatelessWidget {
         // Western or Arabic-Indic digits (digitsOnly would drop ١٢ as it is typed).
         inputFormatters: [FilteringTextInputFormatter.allow(RegExp('[0-9٠-٩]'))],
         decoration: InputDecoration(
-          labelText: isArabic ? 'عدد الحصص' : 'Number of sessions',
-          hintText: draft.isTrial
-              ? (isArabic ? 'من 1 إلى 20' : '1 to 20')
-              : (isArabic ? 'من ١ إلى ١٠٠' : '1 to 100'),
+          labelText: (mutOn(16881) ? (!(isArabic)) : (isArabic)) ? 'عدد الحصص' : 'Number of sessions',
+          hintText: (mutOn(16882) ? (!(draft.isTrial)) : (draft.isTrial))
+              ? ((mutOn(16883) ? (!(isArabic)) : (isArabic)) ? 'من 1 إلى 20' : '1 to 20')
+              : ((mutOn(16884) ? (!(isArabic)) : (isArabic)) ? 'من ١ إلى ١٠٠' : '1 to 100'),
         ),
         validator: (v) => validateSessionCount(v, isTrial: draft.isTrial, isArabic: isArabic),
       );
@@ -199,21 +199,21 @@ class AssignTrainerFields extends StatelessWidget {
           controller: draft.price,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(
-            labelText: isArabic ? 'السعر الإجمالي (ج.م)' : 'Total price (EGP)',
-            hintText: isArabic ? 'اتركه فارغًا لحصص مجانية' : 'Leave blank for free sessions',
+            labelText: (mutOn(16885) ? (!(isArabic)) : (isArabic)) ? 'السعر الإجمالي (ج.م)' : 'Total price (EGP)',
+            hintText: (mutOn(16886) ? (!(isArabic)) : (isArabic)) ? 'اتركه فارغًا لحصص مجانية' : 'Leave blank for free sessions',
           ),
           validator: (v) => validatePrice(v, isArabic: isArabic),
           onChanged: (_) => onChanged(),
         ),
-        if (draft.isPaid) ...[
+        if ((mutOn(16887) ? (!(draft.isPaid)) : (draft.isPaid))) ...[
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             initialValue: draft.paymentMethod,
             isExpanded: true,
-            decoration: InputDecoration(labelText: isArabic ? 'طريقة الدفع' : 'Payment method'),
+            decoration: InputDecoration(labelText: (mutOn(16888) ? (!(isArabic)) : (isArabic)) ? 'طريقة الدفع' : 'Payment method'),
             items: [
               for (final MapEntry(key: method, value: (ar, en)) in kAssignPaymentMethods.entries)
-                DropdownMenuItem(value: method, child: Text(isArabic ? ar : en)),
+                DropdownMenuItem(value: method, child: Text((mutOn(16889) ? (!(isArabic)) : (isArabic)) ? ar : en)),
             ],
             onChanged: (v) => _update(() => draft.paymentMethod = v ?? 'Cash'),
           ),
@@ -264,14 +264,14 @@ Future<bool> showAssignTrainerDialog(
 /// What the desk is told after the dialog. When it was an earlier try that got saved, the
 /// sessions picked now were not sold: say so instead of "assigned".
 String _assignedText(SaleOutcome outcome, {required bool isTrial, required bool isArabic}) {
-  if (outcome == SaleOutcome.savedByEarlierTry) return saleDoneText(outcome, isArabic: isArabic);
-  if (isTrial) return isArabic ? 'تم تعيين الحصص التجريبية' : 'Free trial assigned';
-  return isArabic ? 'تم التعيين' : 'Trainer assigned';
+  if ((mutOn(16905) ? (outcome != SaleOutcome.savedByEarlierTry) : (outcome == SaleOutcome.savedByEarlierTry))) return saleDoneText(outcome, isArabic: isArabic);
+  if ((mutOn(16906) ? (!(isTrial)) : (isTrial))) return (mutOn(16907) ? (!(isArabic)) : (isArabic)) ? 'تم تعيين الحصص التجريبية' : 'Free trial assigned';
+  return (mutOn(16908) ? (!(isArabic)) : (isArabic)) ? 'تم التعيين' : 'Trainer assigned';
 }
 
 /// Shown when the gym has no approved coach to assign.
 String noCoachesText(bool isArabic) =>
-    isArabic ? 'لا يوجد مدربون معتمدون. أضف مدربًا أولاً.' : 'No approved coaches yet. Add a coach first.';
+    (mutOn(16909) ? (!(isArabic)) : (isArabic)) ? 'لا يوجد مدربون معتمدون. أضف مدربًا أولاً.' : 'No approved coaches yet. Add a coach first.';
 
 class _AssignTrainerDialog extends ConsumerStatefulWidget {
   final String memberId;
@@ -298,41 +298,41 @@ class _AssignTrainerDialogState extends ConsumerState<_AssignTrainerDialog> {
 
   @override
   void dispose() {
-    _draft.dispose();
+    if (!mutOn(16910)) { _draft.dispose(); }
     super.dispose();
   }
 
   Future<void> _assign() async {
-    if (_busy || !_formKey.currentState!.validate()) return;
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
+    if ((mutOn(16911) ? (_busy && !_formKey.currentState!.validate()) : (_busy || (mutOn(16912) ? (_formKey.currentState!.validate()) : (!_formKey.currentState!.validate()))))) return;
+    final isArabic = (mutOn(16913) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    if (!mutOn(16914)) { setState(() {
+      if (!mutOn(16915)) { _busy = (mutOn(16916) ? (false) : (true)); }
+      if (!mutOn(16917)) { _error = null; }
+    }); }
     try {
       final outcome = await widget.guard.sell(() => quickAssignSale(ref, _draft)(widget.memberId));
-      if (mounted) Navigator.of(context).pop(_assignedText(outcome, isTrial: _draft.isTrial, isArabic: isArabic));
+      if ((mutOn(16918) ? (!(mounted)) : (mounted))) if (!mutOn(16919)) { Navigator.of(context).pop(_assignedText(outcome, isTrial: _draft.isTrial, isArabic: isArabic)); }
     } catch (e) {
-      if (mounted) setState(() => _error = staffErrorText(e, isArabic: isArabic));
+      if ((mutOn(16920) ? (!(mounted)) : (mounted))) if (!mutOn(16921)) { setState(() => _error = staffErrorText(e, isArabic: isArabic)); }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if ((mutOn(16922) ? (!(mounted)) : (mounted))) if (!mutOn(16923)) { setState(() => _busy = (mutOn(16924) ? (true) : (false))); }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(16925) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final error = _error;
     // Not closable while the sale is on its way: its answer would have nowhere to land.
     return PopScope(
-      canPop: !_busy,
+      canPop: (mutOn(16926) ? (_busy) : (!_busy)),
       child: AlertDialog(
-        title: Text(isArabic ? 'تعيين مدرب' : 'Assign Trainer'),
+        title: Text((mutOn(16927) ? (!(isArabic)) : (isArabic)) ? 'تعيين مدرب' : 'Assign Trainer'),
         content: Form(
           key: _formKey,
           child: SingleChildScrollView(
             child: Column(
-              mainAxisSize: MainAxisSize.min,
+              mainAxisSize: (mutOn(16928) ? (MainAxisSize.max) : (MainAxisSize.min)),
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 AssignTrainerFields(
@@ -352,15 +352,15 @@ class _AssignTrainerDialogState extends ConsumerState<_AssignTrainerDialog> {
         ),
         actions: [
           TextButton(
-            onPressed: _busy ? null : () => Navigator.of(context).pop(),
-            child: Text(isArabic ? 'إلغاء' : 'Cancel'),
+            onPressed: (mutOn(16930) ? (!(_busy)) : (_busy)) ? null : () => Navigator.of(context).pop(),
+            child: Text((mutOn(16931) ? (!(isArabic)) : (isArabic)) ? 'إلغاء' : 'Cancel'),
           ),
           TextButton(
             key: const ValueKey('assign-confirm'),
-            onPressed: _busy ? null : _assign,
-            child: _busy
+            onPressed: (mutOn(16932) ? (!(_busy)) : (_busy)) ? null : _assign,
+            child: (mutOn(16933) ? (!(_busy)) : (_busy))
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : Text(isArabic ? 'تعيين' : 'Assign'),
+                : Text((mutOn(16934) ? (!(isArabic)) : (isArabic)) ? 'تعيين' : 'Assign'),
           ),
         ],
       ),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'app_button.dart';
 
 /// Empty state display for lists and screens with no data.
@@ -26,7 +26,7 @@ class EmptyState extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisSize: (mutOn(3591) ? (MainAxisSize.max) : (MainAxisSize.min)),
           children: [
             customIcon ??
                 Icon(
@@ -56,7 +56,7 @@ class EmptyState extends StatelessWidget {
                     ),
               ),
             ],
-            if (actionLabel != null && onAction != null) ...[
+            if ((mutOn(3593) ? (actionLabel != null || onAction != null) : (actionLabel != null && onAction != null))) ...[
               const SizedBox(height: 24),
               AppButton(
                 text: actionLabel!,

@@ -1,4 +1,4 @@
-import '../models/body_metric_model.dart';
+import 'package:gymapp_core/mut_switch.dart'; import '../models/body_metric_model.dart';
 import 'progress_journey_model.dart';
 
 /// A number with its unit: "kg", "lb", "cm", "in" or "%".
@@ -13,7 +13,7 @@ class MetricValue {
 
 /// Short display number: 95 / 95.5.
 extension CompactNumber on double {
-  String get compact => this == roundToDouble() ? toStringAsFixed(0) : toStringAsFixed(1);
+  String get compact => (mutOn(2101) ? (this != roundToDouble()) : (this == roundToDouble())) ? toStringAsFixed((mutOn(2102) ? (1) : (0))) : toStringAsFixed((mutOn(2103) ? (2) : (1)));
 }
 
 /// Whether a change is progress for the member's goal.
@@ -54,21 +54,21 @@ enum ProgressMetric {
 
   /// Unit shown next to the value.
   String unitFor(BodyMetricEntryModel? e) => switch (this) {
-        weight => (e?.weightUnit ?? 'kg').toLowerCase() == 'lbs' ? 'lb' : 'kg',
+        weight => (mutOn(2104) ? ((e?.weightUnit ?? 'kg').toLowerCase() != 'lbs') : ((mutOn(2105) ? ((e?.weightUnit ?? 'kg').toUpperCase()) : (((mutOn(2106) ? (('kg')) : (e?.weightUnit ?? 'kg'))).toLowerCase())) == 'lbs')) ? 'lb' : 'kg',
         bodyFat => '%',
-        _ => (e?.measurements?.measurementUnit ?? 'cm').toLowerCase().startsWith('in') ? 'in' : 'cm',
+        _ => (mutOn(2107) ? (!((e?.measurements?.measurementUnit ?? 'cm').toLowerCase().startsWith('in'))) : mutOn(2108) ? ((e?.measurements?.measurementUnit ?? 'cm').toLowerCase().endsWith('in')) : ((mutOn(2109) ? ((e?.measurements?.measurementUnit ?? 'cm').toUpperCase()) : (((mutOn(2110) ? (('cm')) : (e?.measurements?.measurementUnit ?? 'cm'))).toLowerCase())).startsWith('in'))) ? 'in' : 'cm',
       };
 
   /// +1: going up is progress, -1: going down is progress, 0: no judgement.
-  int progressDirection(ProgressGoalType? goal) => _progressDirections[goal]?[this] ?? 0;
+  int progressDirection(ProgressGoalType? goal) => (mutOn(2111) ? ((0)) : (_progressDirections[goal]?[this] ?? (mutOn(2112) ? (1) : (0))));
 
   /// Changes smaller than this are shown as "no change".
   static const double noChange = 0.05;
 
   ChangeTone toneFor(double delta, ProgressGoalType? goal) {
     final direction = progressDirection(goal);
-    if (delta.abs() < noChange || direction == 0) return ChangeTone.neutral;
-    return delta.sign == direction ? ChangeTone.good : ChangeTone.bad;
+    if ((mutOn(2113) ? (delta.abs() < noChange && direction == 0) : ((mutOn(2114) ? (delta.abs() <= noChange) : mutOn(2115) ? (delta.abs() >= noChange) : (delta.abs() < noChange)) || (mutOn(2116) ? (direction != 0) : (direction == (mutOn(2117) ? (1) : (0))))))) return ChangeTone.neutral;
+    return (mutOn(2118) ? (delta.sign != direction) : (delta.sign == direction)) ? ChangeTone.good : ChangeTone.bad;
   }
 }
 

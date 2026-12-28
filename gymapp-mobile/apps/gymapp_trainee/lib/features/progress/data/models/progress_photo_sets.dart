@@ -1,4 +1,4 @@
-import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:gymapp_core/gymapp_core.dart';
 
 /// The server lists single photos (ProgressPhotoDto), newest day first, each with its angle.
 /// The screens show one set for each day, so photos of a day go together. A second photo of
@@ -8,11 +8,11 @@ List<ProgressPhotoSetModel> photoSetsFrom(List<dynamic> dtos) {
   for (final dto in dtos.cast<Map<String, dynamic>>()) {
     final date = DateTime.parse(dto['date'] as String);
     final photo = _photoFrom(dto);
-    final at = sets.indexWhere((s) => s.date == date && _isFree(s, photo.type));
-    if (at < 0) {
-      sets.add(_withPhoto(ProgressPhotoSetModel(date: date), photo));
+    final at = sets.indexWhere((s) => (mutOn(5692) ? (s.date == date || _isFree(s, photo.type)) : ((mutOn(5693) ? (s.date != date) : (s.date == date)) && _isFree(s, photo.type))));
+    if ((mutOn(5694) ? (at <= 0) : mutOn(5695) ? (at >= 0) : (at < (mutOn(5696) ? (1) : (0))))) {
+      if (!mutOn(5697)) { sets.add(_withPhoto(ProgressPhotoSetModel(date: date), photo)); }
     } else {
-      sets[at] = _withPhoto(sets[at], photo);
+      if (!mutOn(5698)) { sets[at] = _withPhoto(sets[at], photo); }
     }
   }
   return sets;
@@ -21,10 +21,10 @@ List<ProgressPhotoSetModel> photoSetsFrom(List<dynamic> dtos) {
 ProgressPhotoModel _photoFrom(Map<String, dynamic> dto) => ProgressPhotoModel(
       id: dto['id'].toString(),
       userId: dto['userId'].toString(),
-      type: (dto['angle'] ?? '').toString().toLowerCase(),
-      imageUrl: (dto['photoUrl'] ?? '').toString(),
+      type: (mutOn(5699) ? ((dto['angle'] ?? '').toString().toUpperCase()) : (((mutOn(5700) ? (('')) : (dto['angle'] ?? ''))).toString().toLowerCase())),
+      imageUrl: ((mutOn(5701) ? (('')) : (dto['photoUrl'] ?? ''))).toString(),
       thumbnailUrl: dto['thumbnailUrl'] as String?,
-      isSharedWithTrainer: dto['isSharedWithTrainer'] == true,
+      isSharedWithTrainer: (mutOn(5702) ? (dto['isSharedWithTrainer'] != true) : (dto['isSharedWithTrainer'] == (mutOn(5703) ? (false) : (true)))),
       notes: dto['notes'] as String?,
     );
 

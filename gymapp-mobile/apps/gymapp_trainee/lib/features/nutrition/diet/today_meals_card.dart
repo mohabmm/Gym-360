@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -18,10 +18,10 @@ class TodayMealsCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(5260) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     return ref.watch(todayMealsProvider).maybeWhen(
           skipError: ref.watch(keepLastDataProvider),
-          data: (today) => today == null || today.meals.isEmpty
+          data: (today) => today == null || (mutOn(5263) ? (today.meals.isNotEmpty) : (today.meals.isEmpty))
               ? const SizedBox.shrink()
               : _Card(key: ValueKey((today.planId, today.date)), today: today, s: TodayMealsStrings(isArabic)),
           orElse: () => const SizedBox.shrink(),
@@ -58,13 +58,13 @@ class _CardState extends ConsumerState<_Card> with TicksMeals {
   void onTakenBack(int index) => setState(() => _opened = index);
 
   TodayMealModel? get _open {
-    final picked = today.meals.where((m) => m.index == _opened && !m.done).firstOrNull;
+    final picked = today.meals.where((m) => (mutOn(5265) ? (m.index == _opened || !m.done) : ((mutOn(5266) ? (m.index != _opened) : (m.index == _opened)) && (mutOn(5267) ? (m.done) : (!m.done))))).firstOrNull;
     return picked ?? today.next;
   }
 
-  List<TodayMealModel> get _eaten => [for (final m in today.meals) if (m.done) m];
+  List<TodayMealModel> get _eaten => [for (final m in today.meals) if ((mutOn(5268) ? (!(m.done)) : (m.done))) m];
 
-  bool get _folds => today.meals.length > _mealsShownWhole && _eaten.length > 1;
+  bool get _folds => (mutOn(5269) ? (today.meals.length > _mealsShownWhole || _eaten.length > 1) : ((mutOn(5270) ? (today.meals.length >= _mealsShownWhole) : mutOn(5271) ? (today.meals.length <= _mealsShownWhole) : (today.meals.length > _mealsShownWhole)) && (mutOn(5272) ? (_eaten.length >= 1) : mutOn(5273) ? (_eaten.length <= 1) : (_eaten.length > 1))));
 
   @override
   Widget build(BuildContext context) {
@@ -78,9 +78,9 @@ class _CardState extends ConsumerState<_Card> with TicksMeals {
           const SizedBox(height: 14),
           _DaySegments(done: today.doneCount, meals: today.meals.length),
           const SizedBox(height: 6),
-          if (_folds) _EatenFold(text: widget.s.eatenCount(today), isOpen: _showEaten, onTap: () => setState(() => _showEaten = !_showEaten)),
+          if ((mutOn(5274) ? (!(_folds)) : (_folds))) _EatenFold(text: widget.s.eatenCount(today), isOpen: _showEaten, onTap: () => setState(() => _showEaten = (mutOn(5275) ? (_showEaten) : (!_showEaten)))),
           for (final meal in _shown()) _meal(meal, waiting: waiting),
-          if (today.allDone) _FullDay(s: widget.s),
+          if ((mutOn(5276) ? (!(today.allDone)) : (today.allDone))) _FullDay(s: widget.s),
         ]),
       ),
     );
@@ -88,12 +88,12 @@ class _CardState extends ConsumerState<_Card> with TicksMeals {
 
   /// In the day's order; folded, the eaten ones come first, under the line that opens them.
   List<TodayMealModel> _shown() {
-    if (!_folds) return today.meals;
-    return [if (_showEaten) ..._eaten, for (final m in today.meals) if (!m.done) m];
+    if ((mutOn(5277) ? (_folds) : (!_folds))) return today.meals;
+    return [if ((mutOn(5278) ? (!(_showEaten)) : (_showEaten))) ..._eaten, for (final m in today.meals) if ((mutOn(5279) ? (m.done) : (!m.done))) m];
   }
 
   Widget _meal(TodayMealModel meal, {required bool waiting}) {
-    if (identical(meal, _open)) {
+    if ((mutOn(5280) ? (!(identical(meal, _open))) : (identical(meal, _open)))) {
       return NextMealPanel(
         meal: meal,
         s: widget.s,
@@ -102,8 +102,8 @@ class _CardState extends ConsumerState<_Card> with TicksMeals {
         onAte: ate,
       );
     }
-    void tap() => meal.done ? takeBack(meal.index) : setState(() => _opened = meal.index);
-    return MealLine(meal: meal, s: widget.s, onTap: waiting ? null : tap);
+    void tap() => (mutOn(5281) ? (!(meal.done)) : (meal.done)) ? takeBack(meal.index) : setState(() => _opened = meal.index);
+    return MealLine(meal: meal, s: widget.s, onTap: (mutOn(5282) ? (!(waiting)) : (waiting)) ? null : tap);
   }
 }
 
@@ -153,13 +153,13 @@ class _DaySegments extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(children: [
         for (var i = 0; i < meals; i++) ...[
-          if (i > 0) const SizedBox(width: 4),
+          if ((mutOn(5283) ? (i >= 0) : mutOn(5284) ? (i <= 0) : (i > 0))) const SizedBox(width: 4),
           Expanded(
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 250),
               height: 8,
               decoration: BoxDecoration(
-                color: i < done ? AppColors.success : context.barTrack,
+                color: (mutOn(5285) ? (i <= done) : mutOn(5286) ? (i >= done) : (i < done)) ? AppColors.success : context.barTrack,
                 borderRadius: BorderRadius.circular(8),
               ),
             ),
@@ -191,7 +191,7 @@ class _EatenFold extends StatelessWidget {
               const MealMark(done: true),
               const SizedBox(width: 12),
               Expanded(child: Text(text, style: Theme.of(context).textTheme.titleMedium)),
-              Icon(isOpen ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: context.mutedText),
+              Icon((mutOn(5287) ? (!(isOpen)) : (isOpen)) ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: context.mutedText),
               const SizedBox(width: 8),
             ]),
           ),
@@ -212,7 +212,7 @@ class _FullDay extends StatelessWidget {
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.success.withValues(alpha: context.isDarkMode ? 0.22 : 0.12),
+        color: AppColors.success.withValues(alpha: (mutOn(5288) ? (!(context.isDarkMode)) : (context.isDarkMode)) ? 0.22 : 0.12),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(children: [

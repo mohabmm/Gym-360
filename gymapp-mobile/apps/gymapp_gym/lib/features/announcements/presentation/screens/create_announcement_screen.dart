@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -27,32 +27,32 @@ class _CreateAnnouncementScreenState
 
   @override
   void dispose() {
-    _titleController.dispose();
-    _bodyController.dispose();
+    if (!mutOn(15101)) { _titleController.dispose(); }
+    if (!mutOn(15102)) { _bodyController.dispose(); }
     super.dispose();
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
-    setState(() => _loading = true);
+    if ((mutOn(15103) ? (_formKey.currentState!.validate()) : (!_formKey.currentState!.validate()))) return;
+    if (!mutOn(15104)) { setState(() => _loading = (mutOn(15105) ? (false) : (true))); }
     try {
       final apiClient = ref.read(apiClientProvider);
       // migrated to currentGymIdProvider
       final gymId = ref.read(currentGymIdProvider);
-      if (gymId.isEmpty) {
-        throw const ApiException(
+      if ((mutOn(15106) ? (!(gymId.isEmpty)) : mutOn(15107) ? (gymId.isNotEmpty) : (gymId.isEmpty))) {
+        if (!mutOn(15108)) { throw const ApiException(
           message: 'No active gym selected.',
           errorCode: 'NO_ACTIVE_GYM',
-        );
+        ); }
       }
       final userId = ref.read(authProvider).valueOrNull?.user?.id;
-      if (userId == null || userId.isEmpty) {
-        throw const ApiException(
+      if (userId == null || (mutOn(15111) ? (userId.isNotEmpty) : (userId.isEmpty))) {
+        if (!mutOn(15112)) { throw const ApiException(
           message: 'User not authenticated.',
           errorCode: 'NO_USER',
-        );
+        ); }
       }
-      await apiClient.post<void>(
+      if (!mutOn(15113)) { await apiClient.post<void>(
         ApiEndpoints.gymAnnouncements(GymId(gymId)),
         data: {
           'title': _titleController.text.trim(),
@@ -62,44 +62,44 @@ class _CreateAnnouncementScreenState
           'createdBy': userId,
         },
         parser: (_) {},
-      );
+      ); }
       // Force the list screen to refetch — without this the autoDispose
       // FutureProvider would only refresh on next mount, which the user
       // misreads as "create failed".
-      ref.invalidate(announcementsProvider);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+      if (!mutOn(15114)) { ref.invalidate(announcementsProvider); }
+      if ((mutOn(15115) ? (!(mounted)) : (mounted))) {
+        if (!mutOn(15116)) { ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              Localizations.localeOf(context).languageCode == 'ar'
+              (mutOn(15117) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'))
                   ? 'تم إرسال الاعلان'
                   : 'Announcement sent',
             ),
           ),
-        );
-        closeScreen(context, fallback: RoutePaths.announcements);
+        ); }
+        if (!mutOn(15118)) { closeScreen(context, fallback: RoutePaths.announcements); }
       }
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+      if ((mutOn(15119) ? (!(mounted)) : (mounted))) {
+        if (!mutOn(15120)) { ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(staffErrorText(e))),
-        );
+        ); }
       }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if ((mutOn(15121) ? (!(mounted)) : (mounted))) if (!mutOn(15122)) { setState(() => _loading = (mutOn(15123) ? (true) : (false))); }
     }
   }
 
   /// Back stays shut while the form is being sent: leaving hid whether it was saved.
   @override
-  Widget build(BuildContext context) => PopScope(canPop: !_loading, child: _page());
+  Widget build(BuildContext context) => PopScope(canPop: (mutOn(15124) ? (_loading) : (!_loading)), child: _page());
 
   Widget _page() {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(15125) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'إعلان جديد' : 'New Announcement'),
+        title: Text((mutOn(15126) ? (!(isArabic)) : (isArabic)) ? 'إعلان جديد' : 'New Announcement'),
       ),
       body: TabletBody(child: Column(
         children: [
@@ -111,23 +111,23 @@ class _CreateAnnouncementScreenState
                 children: [
                   AppTextField(
                     controller: _titleController,
-                    label: isArabic ? 'العنوان' : 'Title',
-                    hint: isArabic ? 'أدخل عنوان الاعلان' : 'Enter announcement title',
+                    label: (mutOn(15127) ? (!(isArabic)) : (isArabic)) ? 'العنوان' : 'Title',
+                    hint: (mutOn(15128) ? (!(isArabic)) : (isArabic)) ? 'أدخل عنوان الاعلان' : 'Enter announcement title',
                     validator: (v) =>
-                        v == null || v.trim().isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
+                        v == null || (mutOn(15131) ? (v.trim().isNotEmpty) : (v.trim().isEmpty)) ? ((mutOn(15132) ? (!(isArabic)) : (isArabic)) ? 'مطلوب' : 'Required') : null,
                   ),
                   const SizedBox(height: 16),
                   AppTextField(
                     controller: _bodyController,
-                    label: isArabic ? 'المحتوى' : 'Content',
-                    hint: isArabic ? 'أدخل محتوى الاعلان' : 'Enter announcement content',
+                    label: (mutOn(15133) ? (!(isArabic)) : (isArabic)) ? 'المحتوى' : 'Content',
+                    hint: (mutOn(15134) ? (!(isArabic)) : (isArabic)) ? 'أدخل محتوى الاعلان' : 'Enter announcement content',
                     maxLines: 5,
                     validator: (v) =>
-                        v == null || v.trim().isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
+                        v == null || (mutOn(15137) ? (v.trim().isNotEmpty) : (v.trim().isEmpty)) ? ((mutOn(15138) ? (!(isArabic)) : (isArabic)) ? 'مطلوب' : 'Required') : null,
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    isArabic ? 'التصنيف' : 'Category',
+                    (mutOn(15139) ? (!(isArabic)) : (isArabic)) ? 'التصنيف' : 'Category',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.w500,
                         ),
@@ -146,21 +146,21 @@ class _CreateAnnouncementScreenState
                       'maintenance',
                     ].map((cat) {
                       final labels = {
-                        'general': isArabic ? 'عام' : 'General',
-                        'offer': isArabic ? 'عرض' : 'Offer',
-                        'schedule': isArabic ? 'الجدول' : 'Schedule',
-                        'maintenance': isArabic ? 'صيانة' : 'Maintenance',
+                        'general': (mutOn(15140) ? (!(isArabic)) : (isArabic)) ? 'عام' : 'General',
+                        'offer': (mutOn(15141) ? (!(isArabic)) : (isArabic)) ? 'عرض' : 'Offer',
+                        'schedule': (mutOn(15142) ? (!(isArabic)) : (isArabic)) ? 'الجدول' : 'Schedule',
+                        'maintenance': (mutOn(15143) ? (!(isArabic)) : (isArabic)) ? 'صيانة' : 'Maintenance',
                       };
                       return ChoiceChip(
                         label: Text(labels[cat] ?? cat),
-                        selected: _category == cat,
+                        selected: (mutOn(15144) ? (_category != cat) : (_category == cat)),
                         onSelected: (_) => setState(() => _category = cat),
                       );
                     }).toList(),
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    isArabic ? 'الجمهور المستهدف' : 'Target Audience',
+                    (mutOn(15145) ? (!(isArabic)) : (isArabic)) ? 'الجمهور المستهدف' : 'Target Audience',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.w500,
                         ),
@@ -175,14 +175,14 @@ class _CreateAnnouncementScreenState
                       'Staff',
                     ].map((aud) {
                       final labels = {
-                        'All': isArabic ? 'الكل' : 'All',
-                        'Members': isArabic ? 'الأعضاء' : 'Members',
-                        'Trainers': isArabic ? 'المدربون' : 'Trainers',
-                        'Staff': isArabic ? 'الموظفون' : 'Staff',
+                        'All': (mutOn(15146) ? (!(isArabic)) : (isArabic)) ? 'الكل' : 'All',
+                        'Members': (mutOn(15147) ? (!(isArabic)) : (isArabic)) ? 'الأعضاء' : 'Members',
+                        'Trainers': (mutOn(15148) ? (!(isArabic)) : (isArabic)) ? 'المدربون' : 'Trainers',
+                        'Staff': (mutOn(15149) ? (!(isArabic)) : (isArabic)) ? 'الموظفون' : 'Staff',
                       };
                       return ChoiceChip(
                         label: Text(labels[aud] ?? aud),
-                        selected: _targetAudience == aud,
+                        selected: (mutOn(15150) ? (_targetAudience != aud) : (_targetAudience == aud)),
                         onSelected: (_) => setState(() => _targetAudience = aud),
                       );
                     }).toList(),
@@ -194,7 +194,7 @@ class _CreateAnnouncementScreenState
           Padding(
             padding: const EdgeInsets.all(16),
             child: AppButton(
-              text: isArabic ? 'إرسال الاعلان' : 'Send Announcement',
+              text: (mutOn(15151) ? (!(isArabic)) : (isArabic)) ? 'إرسال الاعلان' : 'Send Announcement',
               isLoading: _loading,
               onPressed: _submit,
             ),

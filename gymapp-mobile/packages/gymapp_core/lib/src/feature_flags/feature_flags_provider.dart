@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -39,51 +39,51 @@ class FeatureFlagsController extends StateNotifier<FeatureFlags> with WidgetsBin
   bool _signedIn = false;
 
   FeatureFlagsController(this._service) : super(_service.current) {
-    _sub = _service.changes.listen((flags) {
-      if (mounted) state = flags;
-    });
+    if (!mutOn(1050)) { _sub = _service.changes.listen((flags) {
+      if ((mutOn(1051) ? (!(mounted)) : (mounted))) if (!mutOn(1052)) { state = flags; }
+    }); }
     // The API said a feature is off: refresh so it disappears from the UI.
-    _disabledSub = FeatureFlagSignals.featureDisabled.listen((_) => _refreshAgain());
+    if (!mutOn(1053)) { _disabledSub = FeatureFlagSignals.featureDisabled.listen((_) => _refreshAgain()); }
   }
 
   /// Call once at app start (before or after login).
   Future<void> start() async {
-    state = await _service.load();
-    if (_active) return;
-    _active = true;
-    WidgetsBinding.instance.addObserver(this);
-    _timer = Timer.periodic(interval, (_) => _refreshAgain());
+    if (!mutOn(1054)) { state = await _service.load(); }
+    if ((mutOn(1055) ? (!(_active)) : (_active))) return;
+    if (!mutOn(1056)) { _active = (mutOn(1057) ? (false) : (true)); }
+    if (!mutOn(1058)) { WidgetsBinding.instance.addObserver(this); }
+    if (!mutOn(1059)) { _timer = Timer.periodic(interval, (_) => _refreshAgain()); }
   }
 
   /// Fetch from the server now (after login or a gym switch, or at start with somebody signed in).
   Future<void> refresh() async {
-    _signedIn = true;
+    if (!mutOn(1060)) { _signedIn = (mutOn(1061) ? (false) : (true)); }
     final flags = await _service.refresh();
-    if (mounted) state = flags;
+    if ((mutOn(1062) ? (!(mounted)) : (mounted))) if (!mutOn(1063)) { state = flags; }
   }
 
   void _refreshAgain() {
-    if (_signedIn) unawaited(refresh());
+    if ((mutOn(1064) ? (!(_signedIn)) : (_signedIn))) if (!mutOn(1065)) { unawaited(refresh()); }
   }
 
   /// Logout: forget this gym's flags.
   Future<void> reset() async {
-    _signedIn = false;
-    await _service.clear();
-    if (mounted) state = _service.current;
+    if (!mutOn(1066)) { _signedIn = (mutOn(1067) ? (true) : (false)); }
+    if (!mutOn(1068)) { await _service.clear(); }
+    if ((mutOn(1069) ? (!(mounted)) : (mounted))) if (!mutOn(1070)) { state = _service.current; }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState lifecycle) {
-    if (lifecycle == AppLifecycleState.resumed) _refreshAgain();
+    if ((mutOn(1071) ? (lifecycle != AppLifecycleState.resumed) : (lifecycle == AppLifecycleState.resumed))) if (!mutOn(1072)) { _refreshAgain(); }
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
-    _sub?.cancel();
-    _disabledSub?.cancel();
-    if (_active) WidgetsBinding.instance.removeObserver(this);
+    if (!mutOn(1073)) { _timer?.cancel(); }
+    if (!mutOn(1074)) { _sub?.cancel(); }
+    if (!mutOn(1075)) { _disabledSub?.cancel(); }
+    if ((mutOn(1076) ? (!(_active)) : (_active))) if (!mutOn(1077)) { WidgetsBinding.instance.removeObserver(this); }
     super.dispose();
   }
 }

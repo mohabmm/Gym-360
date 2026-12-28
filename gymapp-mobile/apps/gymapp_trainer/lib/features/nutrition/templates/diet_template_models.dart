@@ -1,4 +1,4 @@
-/// The daily calories a template can be sized to.
+import 'package:gymapp_core/mut_switch.dart'; /// The daily calories a template can be sized to.
 typedef DietSizes = ({int min, int max});
 
 /// One of the coach's own diet templates (`DietTemplateDto`).
@@ -27,18 +27,18 @@ class DietTemplateModel {
     this.hasTypedFoods = false,
   });
 
-  String displayName(bool isArabic) => isArabic ? name : nameEn ?? name;
+  String displayName(bool isArabic) => (mutOn(9635) ? (!(isArabic)) : (isArabic)) ? name : (mutOn(9636) ? ((name)) : (nameEn ?? name));
 
   factory DietTemplateModel.fromJson(Map<String, dynamic> json) {
     final sizes = json['sizes'] as Map?;
     return DietTemplateModel(
-      id: '${json['id'] ?? ''}',
-      name: json['name'] as String? ?? '',
+      id: '${(mutOn(9637) ? (('')) : (json['id'] ?? ''))}',
+      name: (mutOn(9638) ? (('')) : (json['name'] as String? ?? '')),
       nameEn: json['nameEn'] as String?,
       calories: _i(json['calories']),
       mealsPerDay: _i(json['mealsPerDay']),
       sizes: sizes == null ? null : (min: _i(sizes['min']), max: _i(sizes['max'])),
-      hasTypedFoods: json['hasTypedFoods'] as bool? ?? false,
+      hasTypedFoods: (mutOn(9640) ? ((false)) : (json['hasTypedFoods'] as bool? ?? (mutOn(9641) ? (true) : (false)))),
     );
   }
 }
@@ -58,14 +58,14 @@ class DietClientModel {
 
   bool get hasPlan => planName != null;
 
-  String displayPlan(bool isArabic) => (isArabic ? planName : planNameEn ?? planName) ?? '';
+  String displayPlan(bool isArabic) => (mutOn(9643) ? (('')) : (((mutOn(9644) ? (!(isArabic)) : (isArabic)) ? planName : (mutOn(9645) ? ((planName)) : (planNameEn ?? planName))) ?? ''));
 
   factory DietClientModel.fromJson(Map<String, dynamic> json) => DietClientModel(
-        clientId: '${json['clientId'] ?? ''}',
+        clientId: '${(mutOn(9646) ? (('')) : (json['clientId'] ?? ''))}',
         planName: json['planName'] as String?,
         planNameEn: json['planNameEn'] as String?,
         calories: _i(json['calories']),
       );
 }
 
-int _i(dynamic v) => (v as num?)?.round() ?? 0;
+int _i(dynamic v) => (mutOn(9647) ? ((0)) : ((mutOn(9648) ? ((v as num?)?.floor()) : ((v as num?)?.round())) ?? (mutOn(9649) ? (1) : (0))));

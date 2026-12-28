@@ -1,4 +1,4 @@
-import 'dart:math';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -32,17 +32,17 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
 
   @override
   void dispose() {
-    _firstNameController.dispose();
-    _lastNameController.dispose();
-    _emailController.dispose();
-    _phoneController.dispose();
-    _passwordController.dispose();
+    if (!mutOn(17731)) { _firstNameController.dispose(); }
+    if (!mutOn(17732)) { _lastNameController.dispose(); }
+    if (!mutOn(17733)) { _emailController.dispose(); }
+    if (!mutOn(17734)) { _phoneController.dispose(); }
+    if (!mutOn(17735)) { _passwordController.dispose(); }
     super.dispose();
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
-    setState(() => _loading = true);
+    if ((mutOn(17736) ? (_formKey.currentState!.validate()) : (!_formKey.currentState!.validate()))) return;
+    if (!mutOn(17737)) { setState(() => _loading = (mutOn(17738) ? (false) : (true))); }
     try {
       final apiClient = ref.read(apiClientProvider);
       final gymId = ref.read(currentGymIdProvider);
@@ -50,7 +50,7 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
       // The old flow created the account through the trainee sign-up route,
       // so staff got a trainee account with no password and could never log
       // in. This route makes a staff account with the password below.
-      await apiClient.post<void>(
+      if (!mutOn(17739)) { await apiClient.post<void>(
         ApiEndpoints.gymStaffCreate(GymId(gymId)),
         data: {
           'firstName': _firstNameController.text.trim(),
@@ -61,27 +61,27 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
           'staffSubRole': _role,
         },
         parser: (_) {},
-      );
+      ); }
 
-      if (mounted) {
-        ref.invalidate(staffListProvider);
-        await _showLoginDetails();
-        if (mounted) closeScreen(context, fallback: RoutePaths.staff);
+      if ((mutOn(17740) ? (!(mounted)) : (mounted))) {
+        if (!mutOn(17741)) { ref.invalidate(staffListProvider); }
+        if (!mutOn(17742)) { await _showLoginDetails(); }
+        if ((mutOn(17743) ? (!(mounted)) : (mounted))) if (!mutOn(17744)) { closeScreen(context, fallback: RoutePaths.staff); }
       }
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(staffErrorText(e))));
+      if ((mutOn(17745) ? (!(mounted)) : (mounted))) {
+        if (!mutOn(17746)) { ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(staffErrorText(e)))); }
       }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if ((mutOn(17747) ? (!(mounted)) : (mounted))) if (!mutOn(17748)) { setState(() => _loading = (mutOn(17749) ? (true) : (false))); }
     }
   }
 
   /// Shows the login the owner has to pass on, since staff have no other way
   /// to learn their password.
   Future<void> _showLoginDetails() {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(17750) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final login = _emailController.text.trim();
     final password = _passwordController.text;
     return showDialog<void>(
@@ -89,9 +89,9 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
       // A tap beside it lost the only copy of the password.
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        title: Text(isArabic ? 'تمت إضافة الموظف' : 'Staff member added'),
+        title: Text((mutOn(17751) ? (!(isArabic)) : (isArabic)) ? 'تمت إضافة الموظف' : 'Staff member added'),
         content: SelectableText(
-          isArabic
+          (mutOn(17752) ? (!(isArabic)) : (isArabic))
               ? 'ارسل بيانات الدخول هذه للموظف:\n\n$login\n$password'
               : 'Send these login details to the staff member:\n\n$login\n$password',
         ),
@@ -100,11 +100,11 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
             onPressed: () => Clipboard.setData(
               ClipboardData(text: '$login\n$password'),
             ),
-            child: Text(isArabic ? 'نسخ' : 'Copy'),
+            child: Text((mutOn(17753) ? (!(isArabic)) : (isArabic)) ? 'نسخ' : 'Copy'),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(isArabic ? 'تم' : 'Done'),
+            child: Text((mutOn(17754) ? (!(isArabic)) : (isArabic)) ? 'تم' : 'Done'),
           ),
         ],
       ),
@@ -113,14 +113,14 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
 
   /// Back stays shut while the form is being sent: leaving hid whether it was saved.
   @override
-  Widget build(BuildContext context) => PopScope(canPop: !_loading, child: _page());
+  Widget build(BuildContext context) => PopScope(canPop: (mutOn(17755) ? (_loading) : (!_loading)), child: _page());
 
   Widget _page() {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(17756) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'إضافة موظف' : 'Add Staff'),
+        title: Text((mutOn(17757) ? (!(isArabic)) : (isArabic)) ? 'إضافة موظف' : 'Add Staff'),
       ),
       body: TabletBody(child: Column(
         children: [
@@ -132,48 +132,48 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
                 children: [
                   AppTextField(
                     controller: _firstNameController,
-                    label: isArabic ? 'الاسم الأول' : 'First Name',
+                    label: (mutOn(17758) ? (!(isArabic)) : (isArabic)) ? 'الاسم الأول' : 'First Name',
                     validator: (v) =>
-                        v == null || v.trim().isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
+                        v == null || (mutOn(17761) ? (v.trim().isNotEmpty) : (v.trim().isEmpty)) ? ((mutOn(17762) ? (!(isArabic)) : (isArabic)) ? 'مطلوب' : 'Required') : null,
                   ),
                   const SizedBox(height: 16),
                   AppTextField(
                     controller: _lastNameController,
-                    label: isArabic ? 'الاسم الأخير' : 'Last Name',
+                    label: (mutOn(17763) ? (!(isArabic)) : (isArabic)) ? 'الاسم الأخير' : 'Last Name',
                     validator: (v) =>
-                        v == null || v.trim().isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
+                        v == null || (mutOn(17766) ? (v.trim().isNotEmpty) : (v.trim().isEmpty)) ? ((mutOn(17767) ? (!(isArabic)) : (isArabic)) ? 'مطلوب' : 'Required') : null,
                   ),
                   const SizedBox(height: 16),
                   AppTextField(
                     controller: _emailController,
-                    label: isArabic ? 'البريد الإلكتروني' : 'Email',
+                    label: (mutOn(17768) ? (!(isArabic)) : (isArabic)) ? 'البريد الإلكتروني' : 'Email',
                     keyboardType: TextInputType.emailAddress,
                     textDirection: TextDirection.ltr,
                     validator: (v) =>
-                        v == null || v.trim().isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
+                        v == null || (mutOn(17771) ? (v.trim().isNotEmpty) : (v.trim().isEmpty)) ? ((mutOn(17772) ? (!(isArabic)) : (isArabic)) ? 'مطلوب' : 'Required') : null,
                   ),
                   const SizedBox(height: 16),
                   AppTextField(
                     controller: _phoneController,
-                    label: isArabic ? 'رقم الهاتف' : 'Phone',
+                    label: (mutOn(17773) ? (!(isArabic)) : (isArabic)) ? 'رقم الهاتف' : 'Phone',
                     keyboardType: TextInputType.phone,
                     textDirection: TextDirection.ltr,
                     validator: (v) =>
-                        v == null || v.trim().isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
+                        v == null || (mutOn(17776) ? (v.trim().isNotEmpty) : (v.trim().isEmpty)) ? ((mutOn(17777) ? (!(isArabic)) : (isArabic)) ? 'مطلوب' : 'Required') : null,
                   ),
                   const SizedBox(height: 16),
                   AppTextField(
                     controller: _passwordController,
-                    label: isArabic ? 'كلمة سر مؤقتة' : 'Temporary password',
-                    validator: (v) => v == null || v.length < 8
-                        ? (isArabic
+                    label: (mutOn(17778) ? (!(isArabic)) : (isArabic)) ? 'كلمة سر مؤقتة' : 'Temporary password',
+                    validator: (v) => v == null || (mutOn(17781) ? (v.length <= 8) : mutOn(17782) ? (v.length >= 8) : (v.length < 8))
+                        ? ((mutOn(17783) ? (!(isArabic)) : (isArabic))
                             ? '8 حروف على الاقل'
                             : 'At least 8 characters')
                         : null,
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    isArabic ? 'الدور' : 'Role',
+                    (mutOn(17784) ? (!(isArabic)) : (isArabic)) ? 'الدور' : 'Role',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.w500,
                         ),
@@ -186,12 +186,12 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
                       AppConstants.roleManager,
                     ].map((r) {
                       final labels = {
-                        AppConstants.roleReceptionist: isArabic ? 'موظف استقبال' : 'Receptionist',
-                        AppConstants.roleManager: isArabic ? 'مدير' : 'Manager',
+                        AppConstants.roleReceptionist: (mutOn(17785) ? (!(isArabic)) : (isArabic)) ? 'موظف استقبال' : 'Receptionist',
+                        AppConstants.roleManager: (mutOn(17786) ? (!(isArabic)) : (isArabic)) ? 'مدير' : 'Manager',
                       };
                       return ChoiceChip(
                         label: Text(labels[r] ?? r),
-                        selected: _role == r,
+                        selected: (mutOn(17787) ? (_role != r) : (_role == r)),
                         onSelected: (_) => setState(() => _role = r),
                       );
                     }).toList(),
@@ -203,7 +203,7 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
           Padding(
             padding: const EdgeInsets.all(16),
             child: AppButton(
-              text: isArabic ? 'إضافة الموظف' : 'Add Staff Member',
+              text: (mutOn(17788) ? (!(isArabic)) : (isArabic)) ? 'إضافة الموظف' : 'Add Staff Member',
               isLoading: _loading,
               onPressed: _submit,
             ),
@@ -218,6 +218,6 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
 /// be read out or typed from a message without mistakes.
 String generateTemporaryPassword([Random? random]) {
   const chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
-  final rng = random ?? Random.secure();
-  return List.generate(10, (_) => chars[rng.nextInt(chars.length)]).join();
+  final rng = (mutOn(17789) ? ((Random.secure())) : (random ?? Random.secure()));
+  return List.generate((mutOn(17790) ? (11) : (10)), (_) => chars[rng.nextInt(chars.length)]).join();
 }

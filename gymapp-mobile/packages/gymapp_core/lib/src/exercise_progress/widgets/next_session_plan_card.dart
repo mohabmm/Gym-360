@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
 import '../../widgets/app_card.dart';
@@ -38,7 +38,7 @@ class NextSessionPlanCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text('${strings.focus}: ${plan.focus!}', style: text.bodyMedium),
           ],
-          if (plan.targets.isNotEmpty) ...[
+          if ((mutOn(850) ? (!(plan.targets.isNotEmpty)) : mutOn(851) ? (plan.targets.isEmpty) : (plan.targets.isNotEmpty))) ...[
             const SizedBox(height: 8),
             Text(strings.targetsSet(plan.targets.length), style: text.bodySmall?.copyWith(fontWeight: FontWeight.w600)),
             for (final row in plan.targets)

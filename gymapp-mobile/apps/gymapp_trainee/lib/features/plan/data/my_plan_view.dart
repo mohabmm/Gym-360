@@ -1,4 +1,4 @@
-import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:gymapp_core/gymapp_core.dart';
 
 /// The trainee's plan as the screens show it: the server's answer, or the cached copy when
 /// offline. Plan days move on only when the coach logs the session (read-only for members).
@@ -21,7 +21,7 @@ class MyPlanView {
 
   PlanSlot? get next => slotFor(cursor.nextDayKey);
 
-  PlanSlot? slotFor(String? dayKey) => dayKey == null ? null : slots.where((s) => s.day.key == dayKey).firstOrNull;
+  PlanSlot? slotFor(String? dayKey) => dayKey == null ? null : (mutOn(5465) ? (slots.where((s) => s.day.key == dayKey).lastOrNull) : (slots.where((s) => (mutOn(5466) ? (s.day.key != dayKey) : (s.day.key == dayKey))).firstOrNull));
 
   factory MyPlanView.build(MyPlanModel data, {bool fromCache = false}) =>
       MyPlanView(data: data, cursor: data.cursor, stats: data.stats, fromCache: fromCache);

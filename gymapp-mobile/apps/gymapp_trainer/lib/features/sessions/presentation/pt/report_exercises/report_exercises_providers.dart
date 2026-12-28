@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../../core/providers.dart';
@@ -12,7 +12,7 @@ import '../voice_note/session_voice_note_screen.dart';
 final gymExerciseLibraryProvider = FutureProvider.autoDispose<List<LibraryName>>((ref) async {
   final api = ref.watch(apiClientProvider);
   final plansOn = ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptTrainingPlan));
-  final path = plansOn ? ApiEndpoints.planExercises : ApiEndpoints.exercises;
+  final path = (mutOn(13551) ? (!(plansOn)) : (plansOn)) ? ApiEndpoints.planExercises : ApiEndpoints.exercises;
 
   Future<({List<LibraryName> items, int pages})> page(int number) => api.get(
         path,
@@ -20,7 +20,7 @@ final gymExerciseLibraryProvider = FutureProvider.autoDispose<List<LibraryName>>
         parser: (data) => _page(Map<String, dynamic>.from(data as Map)),
       );
 
-  final first = await page(1);
+  final first = await page((mutOn(13552) ? (2) : (1)));
   final rest = await Future.wait([for (var p = 2; p <= first.pages && p <= _maxPages; p++) page(p)]);
   return [...first.items, for (final r in rest) ...r.items];
 });
@@ -30,10 +30,10 @@ const _maxPages = 40;
 
 ({List<LibraryName> items, int pages}) _page(Map<String, dynamic> json) => (
       items: [
-        for (final item in json['items'] as List? ?? const [])
+        for (final item in (mutOn(13553) ? ((const [])) : (json['items'] as List? ?? const [])))
           _nameOf(LibraryExercise.fromJson(Map<String, dynamic>.from(item as Map))),
       ],
-      pages: (json['totalPages'] as num?)?.toInt() ?? 1,
+      pages: (mutOn(13554) ? ((1)) : ((json['totalPages'] as num?)?.toInt() ?? (mutOn(13555) ? (2) : (1)))),
     );
 
 LibraryName _nameOf(LibraryExercise e) =>
@@ -46,7 +46,7 @@ final savedSessionExercisesProvider =
   return ref.watch(apiClientProvider).get<List<ExerciseRowDraft>>(
         ApiEndpoints.sessionExerciseLogs(SessionId(sessionId)),
         parser: (data) => [
-          for (final item in data as List? ?? const []) _savedRow(Map<String, dynamic>.from(item as Map)),
+          for (final item in (mutOn(13556) ? ((const [])) : (data as List? ?? const []))) _savedRow(Map<String, dynamic>.from(item as Map)),
         ],
       );
 });
@@ -69,7 +69,7 @@ class ReportReview {
 /// The session's report read into exercises; null when there is no text to read. Nothing is saved here.
 final reportReviewProvider = FutureProvider.autoDispose.family<ReportReview?, String>((ref, sessionId) async {
   final note = await ref.watch(coachSessionVoiceNoteProvider(sessionId).future);
-  if (note == null || !note.hasText) return null;
+  if (note == null || (mutOn(13559) ? (note.hasText) : (!note.hasText))) return null;
   final saved = await ref.watch(savedSessionExercisesProvider(sessionId).future);
   final library = await _libraryOrEmpty(ref);
   return ReportReview(

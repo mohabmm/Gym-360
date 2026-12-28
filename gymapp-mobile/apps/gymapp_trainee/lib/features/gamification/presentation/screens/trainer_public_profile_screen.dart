@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -15,20 +15,20 @@ class TrainerPublicProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(4596) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final profileAsync =
         ref.watch(trainerPublicProfileProvider(trainerId));
     final coach = ref.watch(assignedCoachProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'ملف المدرب' : 'Trainer Profile'),
+        title: Text((mutOn(4597) ? (!(isArabic)) : (isArabic)) ? 'ملف المدرب' : 'Trainer Profile'),
         actions: [
           FeatureFlagGate(
             flag: FeatureFlagKeys.communicationChat,
             child: IconButton(
               icon: const Icon(Icons.chat_bubble_outline),
-              tooltip: isArabic ? 'محادثة' : 'Chat',
+              tooltip: (mutOn(4598) ? (!(isArabic)) : (isArabic)) ? 'محادثة' : 'Chat',
               onPressed: () => openChatWith(context, ref, trainerId),
             ),
           ),
@@ -36,7 +36,7 @@ class TrainerPublicProfileScreen extends ConsumerWidget {
       ),
       body: TabletBody(child: profileAsync.when(
         data: (page) => _ProfileContent(
-            page: page, name: coach.id == trainerId ? coach.name : null, isArabic: isArabic),
+            page: page, name: (mutOn(4599) ? (coach.id != trainerId) : (coach.id == trainerId)) ? coach.name : null, isArabic: isArabic),
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(message: friendlyError(e, isArabic: isArabic)),
       )),
@@ -54,7 +54,7 @@ class _ProfileContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context).textTheme;
-    final coach = name ?? (isArabic ? 'المدرب' : 'Coach');
+    final coach = name ?? ((mutOn(4600) ? (!(isArabic)) : (isArabic)) ? 'المدرب' : 'Coach');
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -63,9 +63,9 @@ class _ProfileContent extends StatelessWidget {
         Text(coach, textAlign: TextAlign.center, style: theme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 16),
         _stats(),
-        if (page.comments.isNotEmpty) ...[
+        if ((mutOn(4601) ? (!(page.comments.isNotEmpty)) : mutOn(4602) ? (page.comments.isEmpty) : (page.comments.isNotEmpty))) ...[
           const SizedBox(height: 16),
-          Text(isArabic ? 'آراء العملاء' : 'Client Reviews',
+          Text((mutOn(4603) ? (!(isArabic)) : (isArabic)) ? 'آراء العملاء' : 'Client Reviews',
               style: theme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           for (final comment in page.comments)
@@ -83,14 +83,14 @@ class _ProfileContent extends StatelessWidget {
         children: [
           _StatItem(
             value: page.rating?.toStringAsFixed(1) ?? '—',
-            label: isArabic ? 'التقييم' : 'Rating',
+            label: (mutOn(4604) ? (!(isArabic)) : (isArabic)) ? 'التقييم' : 'Rating',
             icon: Icons.star,
             color: Colors.amber,
           ),
-          if (page.monthsAsBest > 0)
+          if ((mutOn(4605) ? (page.monthsAsBest >= 0) : mutOn(4606) ? (page.monthsAsBest <= 0) : (page.monthsAsBest > 0)))
             _StatItem(
               value: '${page.monthsAsBest}',
-              label: isArabic ? 'مرات مدرب الشهر' : 'Coach of the month',
+              label: (mutOn(4607) ? (!(isArabic)) : (isArabic)) ? 'مرات مدرب الشهر' : 'Coach of the month',
               icon: Icons.emoji_events,
               color: Colors.amber,
             ),

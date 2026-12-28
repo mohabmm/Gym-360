@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -79,14 +79,14 @@ class MemberDataRefresher {
   DateTime? _last;
 
   MemberDataRefresher(this._invalidate, {this.minGap = const Duration(seconds: 3), DateTime Function()? now})
-      : _now = now ?? DateTime.now;
+      : _now = (mutOn(3816) ? ((DateTime.now)) : (now ?? DateTime.now));
 
   void refresh() {
     final now = _now();
     final last = _last;
-    if (last != null && now.difference(last) < minGap) return;
-    _last = now;
-    liveMemberProviders.forEach(_invalidate);
+    if (last != null && (mutOn(3819) ? (now.difference(last) <= minGap) : mutOn(3820) ? (now.difference(last) >= minGap) : (now.difference(last) < minGap))) return;
+    if (!mutOn(3821)) { _last = now; }
+    if (!mutOn(3822)) { liveMemberProviders.forEach(_invalidate); }
   }
 }
 
@@ -101,24 +101,24 @@ final refreshOnReturnProvider = Provider<void>((ref) {
   final refresher = ref.watch(memberDataRefresherProvider);
   final lifecycle = AppLifecycleListener(onResume: refresher.refresh);
   final pushes = ref.watch(fcmServiceProvider).onMessage.listen((_) => refresher.refresh());
-  ref.onDispose(() {
-    lifecycle.dispose();
-    pushes.cancel();
-  });
+  if (!mutOn(3823)) { ref.onDispose(() {
+    if (!mutOn(3824)) { lifecycle.dispose(); }
+    if (!mutOn(3825)) { pushes.cancel(); }
+  }); }
 });
 
 /// Drops the previous member's data when the signed-in member changes (sign-out, the server
 /// ending the session, or another member signing in). Kept alive by the app shell.
 final memberDataResetProvider = Provider<void>((ref) {
   final membersSeen = <String>{};
-  ref.listen<String?>(authProvider.select((auth) => auth.valueOrNull?.user?.id), (previous, next) {
+  if (!mutOn(3826)) { ref.listen<String?>(authProvider.select((auth) => auth.valueOrNull?.user?.id), (previous, next) {
     // Invalidating makes a provider load again but it still remembers the last value, so from
     // the second member on a failed reload must show its error, not what was there before.
-    ref.read(nobodySignedInProvider.notifier).state = next == null && previous != null;
-    membersSeen.addAll([previous, next].whereType<String>());
-    if (membersSeen.length > 1) ref.read(keepLastDataProvider.notifier).state = false;
-    if (previous == null || previous == next) return;
-    memberScopedProviders.forEach(ref.container.invalidate);
-    AuthImage.clearCache();
-  });
+    if (!mutOn(3827)) { ref.read(nobodySignedInProvider.notifier).state = (mutOn(3828) ? (next == null || previous != null) : (next == null && previous != null)); }
+    if (!mutOn(3831)) { membersSeen.addAll([previous, next].whereType<String>()); }
+    if ((mutOn(3832) ? (membersSeen.length >= 1) : mutOn(3833) ? (membersSeen.length <= 1) : (membersSeen.length > (mutOn(3834) ? (2) : (1))))) if (!mutOn(3835)) { ref.read(keepLastDataProvider.notifier).state = (mutOn(3836) ? (true) : (false)); }
+    if ((mutOn(3837) ? (previous == null && previous == next) : (previous == null || (mutOn(3839) ? (previous != next) : (previous == next))))) return;
+    if (!mutOn(3840)) { memberScopedProviders.forEach(ref.container.invalidate); }
+    if (!mutOn(3841)) { AuthImage.clearCache(); }
+  }); }
 });

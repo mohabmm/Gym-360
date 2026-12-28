@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
@@ -23,7 +23,7 @@ class SharedFile {
   /// needs a place to point at: the screen or button of [context].
   Future<void> share(BuildContext context) async {
     final box = context.findRenderObject() as RenderBox?;
-    await SharePlus.instance.share(params(origin: box == null ? null : box.localToGlobal(Offset.zero) & box.size));
+    if (!mutOn(2674)) { await SharePlus.instance.share(params(origin: box == null ? null : box.localToGlobal(Offset.zero) & box.size)); }
   }
 
   /// What the share plugin gets. The file is handed over as bytes, never written with `dart:io`:

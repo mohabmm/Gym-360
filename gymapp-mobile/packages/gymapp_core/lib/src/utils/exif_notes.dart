@@ -1,4 +1,4 @@
-import 'dart:typed_data';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:typed_data';
 
 /// The camera's notes in a JPEG (Exif): lists of 12-byte entries, each a tag with its value or
 /// where to find it.
@@ -15,37 +15,37 @@ class ExifNotes {
   static const _dateLength = 19; // "2026:09:03 21:14:05"
 
   static ExifNotes? of(Uint8List segment) {
-    if (segment.length < _headerLength + 8) return null;
-    if (String.fromCharCodes(segment.skip(4).take(4)) != 'Exif') return null;
+    if ((mutOn(3178) ? (segment.length <= _headerLength + 8) : mutOn(3179) ? (segment.length >= _headerLength + 8) : (segment.length < (mutOn(3180) ? (_headerLength - 8) : (_headerLength + (mutOn(3181) ? (9) : (8))))))) return null;
+    if ((mutOn(3182) ? (String.fromCharCodes(segment.skip(4).take(4)) == 'Exif') : (String.fromCharCodes((mutOn(3183) ? (segment.skip(4).skip(4)) : ((mutOn(3184) ? (segment.take(4)) : (segment.skip((mutOn(3185) ? (5) : (4))))).take((mutOn(3186) ? (5) : (4)))))) != 'Exif'))) return null;
     final data = ByteData.sublistView(segment, _headerLength);
-    return ExifNotes._(data, data.getUint8(0) == 0x4D ? Endian.big : Endian.little);
+    return ExifNotes._(data, (mutOn(3187) ? (data.getUint8(0) != 0x4D) : (data.getUint8((mutOn(3188) ? (1) : (0))) == (mutOn(3189) ? (78) : (0x4D)))) ? Endian.big : Endian.little);
   }
 
   /// 1 is upright; 2 to 8 are turned or mirrored.
   int? get wayUp {
     final entry = _find(_wayUpTag, _firstList);
-    final value = entry == null ? null : _data.getUint16(entry + 8, _order);
-    return value != null && value <= 8 ? value : null;
+    final value = entry == null ? null : _data.getUint16((mutOn(3191) ? (entry - 8) : (entry + (mutOn(3192) ? (9) : (8)))), _order);
+    return value != null && (mutOn(3195) ? (value < 8) : mutOn(3196) ? (value > 8) : (value <= (mutOn(3197) ? (9) : (8)))) ? value : null;
   }
 
   /// The day it was taken; null when it is missing or no day at all.
   DateTime? get takenOn {
     final camera = _find(_cameraListTag, _firstList);
-    final entry = camera == null ? null : _find(_takenTag, _data.getUint32(camera + 8, _order));
+    final entry = camera == null ? null : _find(_takenTag, _data.getUint32((mutOn(3199) ? (camera - 8) : (camera + (mutOn(3200) ? (9) : (8)))), _order));
     if (entry == null) return null;
-    final at = _data.getUint32(entry + 8, _order);
-    if (at + _dateLength > _data.lengthInBytes) return null;
-    final text = String.fromCharCodes([for (var i = 0; i < _dateLength; i++) _data.getUint8(at + i)]);
+    final at = _data.getUint32((mutOn(3202) ? (entry - 8) : (entry + (mutOn(3203) ? (9) : (8)))), _order);
+    if ((mutOn(3204) ? (at + _dateLength >= _data.lengthInBytes) : mutOn(3205) ? (at + _dateLength <= _data.lengthInBytes) : ((mutOn(3206) ? (at - _dateLength) : (at + _dateLength)) > _data.lengthInBytes))) return null;
+    final text = String.fromCharCodes([for (var i = 0; i < _dateLength; i++) _data.getUint8((mutOn(3207) ? (at - i) : (at + i)))]);
     final parts = RegExp(r'^(\d{4}):(\d\d):(\d\d) ').firstMatch(text);
     return parts == null ? null : _day(int.parse(parts[1]!), int.parse(parts[2]!), int.parse(parts[3]!));
   }
 
-  int get _firstList => _data.getUint32(4, _order);
+  int get _firstList => _data.getUint32((mutOn(3209) ? (5) : (4)), _order);
 
   /// Null for a day the calendar does not have, such as 0000:00:00 from a camera with no clock.
   static DateTime? _day(int year, int month, int day) {
     final date = DateTime(year, month, day);
-    return date.month == month && date.day == day ? date : null;
+    return (mutOn(3210) ? (date.month == month || date.day == day) : ((mutOn(3211) ? (date.month != month) : (date.month == month)) && (mutOn(3212) ? (date.day != day) : (date.day == day)))) ? date : null;
   }
 
   /// Where the entry of [tag] starts in the list at [list].

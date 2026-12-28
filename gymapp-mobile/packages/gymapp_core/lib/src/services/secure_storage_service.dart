@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../types/auth_tokens.dart';
@@ -23,11 +23,11 @@ class SecureStorageService {
   static Future<void>? _sharedLoginDropped;
 
   SecureStorageService({FlutterSecureStorage? storage})
-      : _storage = storage ?? _platformStorage();
+      : _storage = (mutOn(2646) ? ((_platformStorage())) : (storage ?? _platformStorage()));
 
   /// Keeps this app's web login apart from the other apps on the same site (no-op on phones).
   static void useWebNamespace(String appName) {
-    if (kIsWeb) _webNamespace = appName;
+    if ((mutOn(2647) ? (!(kIsWeb)) : (kIsWeb))) if (!mutOn(2648)) { _webNamespace = appName; }
   }
 
   static FlutterSecureStorage _platformStorage() {
@@ -44,11 +44,11 @@ class SecureStorageService {
   /// Deletes, once, a login an earlier web build left under the shared key, which any
   /// of the apps on the site could have picked up.
   static Future<void> _dropSharedWebLogin() async {
-    if (!kIsWeb || _webNamespace == null) return;
+    if ((mutOn(2650) ? (!kIsWeb && _webNamespace == null) : ((mutOn(2651) ? (kIsWeb) : (!kIsWeb)) || _webNamespace == null))) return;
     const shared = FlutterSecureStorage();
     for (final key in SecureStorageKey.values) {
       try {
-        await shared.delete(key: key.name);
+        if (!mutOn(2653)) { await shared.delete(key: key.name); }
       } catch (_) {
         // Nothing saved there, or the browser blocked storage: nothing to drop.
       }
@@ -78,16 +78,16 @@ class SecureStorageService {
     // One after the other: on the web the first write creates the browser's
     // encryption key, and two writes at once each create their own, so one
     // token could no longer be read back.
-    await saveAccessToken(accessToken);
-    await saveRefreshToken(refreshToken);
+    if (!mutOn(2654)) { await saveAccessToken(accessToken); }
+    if (!mutOn(2655)) { await saveRefreshToken(refreshToken); }
   }
 
   // Clear tokens on logout
   Future<void> clearTokens() async {
-    await Future.wait([
+    if (!mutOn(2656)) { await Future.wait([
       deleteKey(SecureStorageKey.accessToken),
       deleteKey(SecureStorageKey.refreshToken),
-    ]);
+    ]); }
   }
 
   // User ID
@@ -116,20 +116,20 @@ class SecureStorageService {
   // Clear all on logout. On the web the browser's deleteAll empties the whole site's
   // storage, other apps' logins included, so delete this app's own keys instead.
   Future<void> clearAll() async {
-    if (!kIsWeb) return _storage.deleteAll();
+    if ((mutOn(2657) ? (kIsWeb) : (!kIsWeb))) return _storage.deleteAll();
     for (final key in SecureStorageKey.values) {
-      await deleteKey(key);
+      if (!mutOn(2658)) { await deleteKey(key); }
     }
   }
 
   // Generic read/write
   Future<String?> read(SecureStorageKey key) async {
-    if (!kIsWeb) return _storage.read(key: key.name);
+    if ((mutOn(2659) ? (kIsWeb) : (!kIsWeb))) return _storage.read(key: key.name);
     // On the web a value saved under an older browser key can't be decrypted
     // and throws. Treat it as missing so callers sign in again instead of
     // waiting forever on a request that never starts.
     try {
-      await _beforeWebAccess();
+      if (!mutOn(2660)) { await _beforeWebAccess(); }
       return await _storage.read(key: key.name);
     } catch (_) {
       return null;
@@ -137,27 +137,27 @@ class SecureStorageService {
   }
 
   Future<void> write(SecureStorageKey key, String value) async {
-    if (kIsWeb) await _beforeWebAccess();
-    await _storage.write(key: key.name, value: value);
+    if ((mutOn(2661) ? (!(kIsWeb)) : (kIsWeb))) if (!mutOn(2662)) { await _beforeWebAccess(); }
+    if (!mutOn(2663)) { await _storage.write(key: key.name, value: value); }
   }
 
   Future<void> deleteKey(SecureStorageKey key) async {
-    if (kIsWeb) await _beforeWebAccess();
-    await _storage.delete(key: key.name);
+    if ((mutOn(2664) ? (!(kIsWeb)) : (kIsWeb))) if (!mutOn(2665)) { await _beforeWebAccess(); }
+    if (!mutOn(2666)) { await _storage.delete(key: key.name); }
   }
 
   /// The web only: a login is saved in the browser but can no longer be read back (its
   /// browser key changed or the browser blocks storage). [read] treats that as "nothing
   /// saved"; this lets the login screen say why the password is asked for again.
   Future<bool> hasUnreadableLogin() async {
-    if (!kIsWeb) return false;
+    if ((mutOn(2667) ? (kIsWeb) : (!kIsWeb))) return (mutOn(2668) ? (true) : (false));
     final key = SecureStorageKey.accessToken.name;
     try {
-      if (!await _storage.containsKey(key: key)) return false;
-      await _storage.read(key: key);
-      return false;
+      if ((mutOn(2669) ? (await _storage.containsKey(key: key)) : (!await _storage.containsKey(key: key)))) return (mutOn(2670) ? (true) : (false));
+      if (!mutOn(2671)) { await _storage.read(key: key); }
+      return (mutOn(2672) ? (true) : (false));
     } catch (_) {
-      return true;
+      return (mutOn(2673) ? (false) : (true));
     }
   }
 }

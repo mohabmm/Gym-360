@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -15,13 +15,13 @@ class TestingModeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(17698) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final gymId = ref.watch(currentGymIdProvider);
     final flag = ref.watch(testingModeProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'وضع الاختبار' : 'Testing Mode'),
+        title: Text((mutOn(17699) ? (!(isArabic)) : (isArabic)) ? 'وضع الاختبار' : 'Testing Mode'),
       ),
       body: TabletBody(child: flag.when(
         data: (enabled) => ListView(
@@ -30,22 +30,22 @@ class TestingModeScreen extends ConsumerWidget {
             Card(
               child: SwitchListTile(
                 title: Text(
-                  isArabic ? 'تفعيل وضع الاختبار' : 'Enable Testing Mode',
+                  (mutOn(17700) ? (!(isArabic)) : (isArabic)) ? 'تفعيل وضع الاختبار' : 'Enable Testing Mode',
                 ),
                 subtitle: Text(
-                  isArabic
+                  (mutOn(17701) ? (!(isArabic)) : (isArabic))
                       ? 'يسمح للمدربين ببدء الجلسة قبل موعدها (للاختبار فقط)'
                       : 'Lets trainers start a session before its scheduled time (QA only)',
                 ),
                 value: enabled,
                 onChanged: (v) async {
                   try {
-                    await ref.read(setTestingModeProvider)(gymId, v);
+                    if (!mutOn(17702)) { await ref.read(setTestingModeProvider)(gymId, v); }
                   } catch (e) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
+                    if ((mutOn(17703) ? (!(context.mounted)) : (context.mounted))) {
+                      if (!mutOn(17704)) { ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(content: Text(staffErrorText(e))),
-                      );
+                      ); }
                     }
                   }
                 },
@@ -53,7 +53,7 @@ class TestingModeScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              isArabic
+              (mutOn(17705) ? (!(isArabic)) : (isArabic))
                   ? 'تظهر القيمة في تطبيق المدرب كقراءة فقط.'
                   : 'The trainer app shows this value as read-only.',
               style: Theme.of(context).textTheme.bodySmall,
@@ -62,7 +62,7 @@ class TestingModeScreen extends ConsumerWidget {
         ),
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
-          message: isArabic ? 'خطأ في التحميل' : 'Failed to load',
+          message: (mutOn(17706) ? (!(isArabic)) : (isArabic)) ? 'خطأ في التحميل' : 'Failed to load',
           onRetry: () => ref.invalidate(testingModeProvider),
         ),
       )),

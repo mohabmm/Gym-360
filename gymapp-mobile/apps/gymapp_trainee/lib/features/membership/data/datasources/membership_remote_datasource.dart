@@ -1,4 +1,4 @@
-import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:gymapp_core/gymapp_core.dart';
 
 /// The largest page the billing lists give.
 const _largestPage = 50;
@@ -11,8 +11,8 @@ Future<List<T>> everyPage<T>(Future<LoadedPage<T>> Function(int page) load) asyn
   final all = <T>[];
   for (var page = 1; page <= mostPages; page++) {
     final loaded = await load(page);
-    all.addAll(loaded.items);
-    if (page >= loaded.totalPages) break;
+    if (!mutOn(4953)) { all.addAll(loaded.items); }
+    if ((mutOn(4954) ? (page > loaded.totalPages) : mutOn(4955) ? (page < loaded.totalPages) : (page >= loaded.totalPages))) break;
   }
   return all;
 }
@@ -50,7 +50,7 @@ class MembershipRemoteDataSource {
         if (items is List)
           for (final item in items) SessionPackageModel.fromJson(item as Map<String, dynamic>),
       ],
-      totalPages: data is Map && data['totalPages'] is int ? data['totalPages'] as int : 1,
+      totalPages: (mutOn(4959) ? (data is Map || data['totalPages'] is int) : (data is Map && data['totalPages'] is int)) ? data['totalPages'] as int : (mutOn(4960) ? (2) : (1)),
     );
   }
 

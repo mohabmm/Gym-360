@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
@@ -7,8 +7,8 @@ import '../../../members/presentation/providers/members_provider.dart';
 
 String _requireGymId(Ref ref) {
   final gymId = ref.watch(currentGymIdProvider);
-  if (gymId.isEmpty) {
-    throw Exception('No active gym selected');
+  if ((mutOn(16158) ? (!(gymId.isEmpty)) : mutOn(16159) ? (gymId.isNotEmpty) : (gymId.isEmpty))) {
+    if (!mutOn(16160)) { throw Exception('No active gym selected'); }
   }
   return gymId;
 }

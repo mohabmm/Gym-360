@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
@@ -22,7 +22,7 @@ class _ClientNotesScreenState extends ConsumerState<ClientNotesScreen> {
 
   @override
   void dispose() {
-    _noteController.dispose();
+    if (!mutOn(8194)) { _noteController.dispose(); }
     super.dispose();
   }
 
@@ -60,12 +60,12 @@ class _ClientNotesScreenState extends ConsumerState<ClientNotesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(8209) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final clientAsync = ref.watch(clientDetailProvider(widget.clientId));
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'ملاحظات العميل' : 'Client Notes'),
+        title: Text((mutOn(8210) ? (!(isArabic)) : (isArabic)) ? 'ملاحظات العميل' : 'Client Notes'),
       ),
       body: TabletBody(child: Column(
         children: [
@@ -77,8 +77,8 @@ class _ClientNotesScreenState extends ConsumerState<ClientNotesScreen> {
               children: [
                 Expanded(
                   child: AppTextField(
-                    label: isArabic ? 'ملاحظة جديدة' : 'New Note',
-                    hint: isArabic
+                    label: (mutOn(8211) ? (!(isArabic)) : (isArabic)) ? 'ملاحظة جديدة' : 'New Note',
+                    hint: (mutOn(8212) ? (!(isArabic)) : (isArabic))
                         ? 'أضف ملاحظة خاصة عن هذا العميل...'
                         : 'Add a private note about this client...',
                     controller: _noteController,
@@ -87,8 +87,8 @@ class _ClientNotesScreenState extends ConsumerState<ClientNotesScreen> {
                 ),
                 const SizedBox(width: 8),
                 IconButton.filled(
-                  onPressed: _isSaving ? null : _addNote,
-                  icon: _isSaving
+                  onPressed: (mutOn(8213) ? (!(_isSaving)) : (_isSaving)) ? null : _addNote,
+                  icon: (mutOn(8214) ? (!(_isSaving)) : (_isSaving))
                       ? const SizedBox(
                           width: 20,
                           height: 20,
@@ -108,19 +108,19 @@ class _ClientNotesScreenState extends ConsumerState<ClientNotesScreen> {
           Expanded(
             child: clientAsync.when(
               data: (data) {
-                if (data.notesFailed) {
+                if ((mutOn(8215) ? (!(data.notesFailed)) : (data.notesFailed))) {
                   return AppErrorWidget(
                     message: "Couldn't load the notes. Try again.",
                     messageAr: 'ماقدرناش نحمّل الملاحظات. جرّب تاني.',
                     onRetry: () => ref.invalidate(clientDetailProvider(widget.clientId)),
                   );
                 }
-                if (data.notes.isEmpty) {
+                if ((mutOn(8216) ? (!(data.notes.isEmpty)) : mutOn(8217) ? (data.notes.isNotEmpty) : (data.notes.isEmpty))) {
                   return EmptyState(
                     icon: Icons.note_outlined,
                     title:
-                        isArabic ? 'لا توجد ملاحظات' : 'No notes yet',
-                    subtitle: isArabic
+                        (mutOn(8218) ? (!(isArabic)) : (isArabic)) ? 'لا توجد ملاحظات' : 'No notes yet',
+                    subtitle: (mutOn(8219) ? (!(isArabic)) : (isArabic))
                         ? 'أضف أول ملاحظة باستخدام الحقل اعلاه'
                         : 'Add your first note using the field above',
                   );
@@ -143,7 +143,7 @@ class _ClientNotesScreenState extends ConsumerState<ClientNotesScreen> {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              DateFormat('dd/MM/yyyy hh:mm a', isArabic ? 'ar' : 'en')
+                              DateFormat('dd/MM/yyyy hh:mm a', (mutOn(8220) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en')
                                   .format(DateFormatter.apiUtcToLocal(note.createdAt)),
                               style:
                                   Theme.of(context).textTheme.bodySmall?.copyWith(

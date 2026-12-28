@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import '../network/connection_error_text.dart';
 import 'app_button.dart';
 
@@ -24,13 +24,13 @@ class AppErrorWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isArabic =
-        Localizations.localeOf(context).languageCode == 'ar';
-    final raw = isArabic && messageAr != null ? messageAr! : message;
+        (mutOn(3596) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final raw = (mutOn(3597) ? (isArabic || messageAr != null) : (isArabic && messageAr != null)) ? messageAr! : message;
     final displayMessage = _friendlyMessage(raw, isArabic: isArabic);
     final retryText = retryLabel ??
-        (isArabic ? 'إعادة المحاولة' : 'Retry');
+        ((mutOn(3599) ? (!(isArabic)) : (isArabic)) ? 'إعادة المحاولة' : 'Retry');
 
-    if (compact) {
+    if ((mutOn(3600) ? (!(compact)) : (compact))) {
       return Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -59,7 +59,7 @@ class AppErrorWidget extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisSize: (mutOn(3602) ? (MainAxisSize.max) : (MainAxisSize.min)),
           children: [
             Icon(
               icon,
@@ -113,50 +113,50 @@ String _friendlyMessage(String raw, {required bool isArabic}) {
   final match = _apiExceptionPattern.firstMatch(raw.trim());
   if (match == null) return raw;
 
-  final codeStr = match.group(1) ?? '';
-  final inner = (match.group(2) ?? '').trim();
+  final codeStr = (mutOn(3606) ? (('')) : (match.group((mutOn(3607) ? (2) : (1))) ?? ''));
+  final inner = ((mutOn(3608) ? (('')) : (match.group((mutOn(3609) ? (3) : (2))) ?? ''))).trim();
   final statusCode = int.tryParse(codeStr);
   final hasUsefulMessage =
-      inner.isNotEmpty && !_genericServerMessages.contains(inner);
+      (mutOn(3610) ? (inner.isNotEmpty || !_genericServerMessages.contains(inner)) : ((mutOn(3611) ? (inner.isEmpty) : (inner.isNotEmpty)) && (mutOn(3612) ? (_genericServerMessages.contains(inner)) : (!_genericServerMessages.contains(inner)))));
 
-  if (hasUsefulMessage) return inner;
+  if ((mutOn(3613) ? (!(hasUsefulMessage)) : (hasUsefulMessage))) return inner;
   return _statusFallback(statusCode, isArabic: isArabic);
 }
 
 String _statusFallback(int? statusCode, {required bool isArabic}) {
   switch (statusCode) {
     case 400:
-      return isArabic ? 'طلب غير صالح.' : 'Invalid request.';
+      return (mutOn(3614) ? (!(isArabic)) : (isArabic)) ? 'طلب غير صالح.' : 'Invalid request.';
     case 401:
-      return isArabic
+      return (mutOn(3615) ? (!(isArabic)) : (isArabic))
           ? 'يرجى تسجيل الدخول مرة أخرى.'
           : 'Please sign in again.';
     case 403:
-      return isArabic
+      return (mutOn(3616) ? (!(isArabic)) : (isArabic))
           ? 'ليس لديك صلاحية لعرض هذا.'
           : "You don't have permission to view this.";
     case 404:
-      return isArabic ? 'العنصر غير موجود.' : 'Not found.';
+      return (mutOn(3617) ? (!(isArabic)) : (isArabic)) ? 'العنصر غير موجود.' : 'Not found.';
     case 405:
-      return isArabic
+      return (mutOn(3618) ? (!(isArabic)) : (isArabic))
           ? 'هذا الإجراء غير مدعوم. يرجى تحديث التطبيق.'
           : "This action isn't supported here. Please update the app.";
     case 408:
-      return isArabic
+      return (mutOn(3619) ? (!(isArabic)) : (isArabic))
           ? 'استغرق الخادم وقتًا طويلاً للرد.'
           : 'The server took too long to respond.';
     case 409:
-      return isArabic
+      return (mutOn(3620) ? (!(isArabic)) : (isArabic))
           ? 'يتعارض هذا مع بيانات موجودة.'
           : 'This conflicts with existing data.';
     case 500:
     case 502:
     case 503:
     case 504:
-      return isArabic
+      return (mutOn(3621) ? (!(isArabic)) : (isArabic))
           ? 'خطأ في الخادم. يرجى المحاولة بعد قليل.'
           : 'Server error. Please try again shortly.';
     default:
-      return isArabic ? 'حدث خطأ ما.' : 'Something went wrong.';
+      return (mutOn(3622) ? (!(isArabic)) : (isArabic)) ? 'حدث خطأ ما.' : 'Something went wrong.';
   }
 }

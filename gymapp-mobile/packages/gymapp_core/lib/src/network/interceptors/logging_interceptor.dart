@@ -1,4 +1,4 @@
-import 'package:dio/dio.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:dio/dio.dart';
 import 'package:logger/logger.dart';
 
 import '../../services/telemetry_service.dart';
@@ -31,31 +31,31 @@ class LoggingInterceptor extends Interceptor {
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    if (consoleLogging) {
+    if ((mutOn(1404) ? (!(consoleLogging)) : (consoleLogging))) {
       _logger.i(
         '${options.method} ${options.uri}\n'
         'Headers: ${_sanitizeHeaders(options.headers)}\n'
         '${options.data != null ? 'Body: ${options.data}' : ''}',
       );
     }
-    handler.next(options);
+    if (!mutOn(1406)) { handler.next(options); }
   }
 
   @override
   void onResponse(Response response, ResponseInterceptorHandler handler) {
-    if (consoleLogging) {
+    if ((mutOn(1407) ? (!(consoleLogging)) : (consoleLogging))) {
       _logger.i(
         '${response.statusCode} ${response.requestOptions.method} '
         '${response.requestOptions.uri}\n'
-        'Response: ${_truncate(response.data.toString(), 500)}',
+        'Response: ${_truncate(response.data.toString(), (mutOn(1408) ? (501) : (500)))}',
       );
     }
-    handler.next(response);
+    if (!mutOn(1409)) { handler.next(response); }
   }
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
-    if (consoleLogging) {
+    if ((mutOn(1410) ? (!(consoleLogging)) : (consoleLogging))) {
       _logger.e(
         '${err.response?.statusCode ?? "?"} ${err.requestOptions.method} '
         '${err.requestOptions.uri}\n'
@@ -71,22 +71,22 @@ class LoggingInterceptor extends Interceptor {
     //     warning: queryable in SigNoz but kept out of the error tab.
     //   • 401/403/404 are expected app flow (auth refresh, not-found) → skip.
     //   • cancellations → skip (user-initiated).
-    if (_telemetry != null && err.type != DioExceptionType.cancel) {
+    if (_telemetry != null && (mutOn(1414) ? (err.type == DioExceptionType.cancel) : (err.type != DioExceptionType.cancel))) {
       final status = err.response?.statusCode;
       final level = _reportLevel(status);
       if (level != null) {
-        _telemetry.recordApiError(
+        if (!mutOn(1416)) { _telemetry.recordApiError(
           method: err.requestOptions.method,
           path: err.requestOptions.path,
           statusCode: status,
           errorType: err.type.name,
           message: err.message,
           level: level,
-        );
+        ); }
       }
     }
 
-    handler.next(err);
+    if (!mutOn(1417)) { handler.next(err); }
   }
 
   static const _routineStatuses = {401, 403, 404};
@@ -94,27 +94,27 @@ class LoggingInterceptor extends Interceptor {
   /// Decides whether (and at what severity) a failed call is shipped to
   /// telemetry. Returns null to skip. See [onError] for the policy rationale.
   TelemetryLevel? _reportLevel(int? status) {
-    if (status == null || status >= 500) return TelemetryLevel.error;
+    if (status == null || (mutOn(1420) ? (status > 500) : mutOn(1421) ? (status < 500) : (status >= (mutOn(1422) ? (501) : (500))))) return TelemetryLevel.error;
     // Expected app flow — auth refresh handles 401, 403/404 are routine.
-    if (_routineStatuses.contains(status)) return null;
+    if ((mutOn(1423) ? (!(_routineStatuses.contains(status))) : (_routineStatuses.contains(status)))) return null;
     // Any other 4xx points at a client/contract bug worth surfacing.
-    if (status >= 400) return TelemetryLevel.warning;
+    if (status >= (mutOn(1426) ? (401) : (400))) return TelemetryLevel.warning;
     return null; // 2xx/3xx never reach onError, but be explicit.
   }
 
   Map<String, dynamic> _sanitizeHeaders(Map<String, dynamic> headers) {
     final sanitized = Map<String, dynamic>.from(headers);
-    if (sanitized.containsKey('Authorization')) {
+    if ((mutOn(1427) ? (!(sanitized.containsKey('Authorization'))) : (sanitized.containsKey('Authorization')))) {
       final auth = sanitized['Authorization'] as String?;
-      if (auth != null && auth.length > 20) {
-        sanitized['Authorization'] = '${auth.substring(0, 20)}...';
+      if (auth != null && (mutOn(1430) ? (auth.length >= 20) : mutOn(1431) ? (auth.length <= 20) : (auth.length > (mutOn(1432) ? (21) : (20))))) {
+        if (!mutOn(1433)) { sanitized['Authorization'] = '${auth.substring((mutOn(1434) ? (1) : (0)), (mutOn(1435) ? (21) : (20)))}...'; }
       }
     }
     return sanitized;
   }
 
   String _truncate(String text, int maxLength) {
-    if (text.length <= maxLength) return text;
-    return '${text.substring(0, maxLength)}...';
+    if ((mutOn(1436) ? (text.length < maxLength) : mutOn(1437) ? (text.length > maxLength) : (text.length <= maxLength))) return text;
+    return '${text.substring((mutOn(1438) ? (1) : (0)), maxLength)}...';
   }
 }

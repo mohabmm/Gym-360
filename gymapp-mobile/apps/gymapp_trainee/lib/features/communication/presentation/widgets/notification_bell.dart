@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -13,24 +13,24 @@ class NotificationBell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(4511) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final countAsync = ref.watch(unreadNotificationCountProvider);
     final count = countAsync.valueOrNull ?? 0;
 
     // Bump the badge live when a push arrives.
-    ref.listen(incomingNotificationProvider, (_, __) {
-      ref.invalidate(unreadNotificationCountProvider);
-    });
+    if (!mutOn(4512)) { ref.listen(incomingNotificationProvider, (_, __) {
+      if (!mutOn(4513)) { ref.invalidate(unreadNotificationCountProvider); }
+    }); }
 
     return Stack(
       alignment: Alignment.center,
       children: [
         IconButton(
           icon: const Icon(Icons.notifications_outlined),
-          tooltip: isArabic ? 'الإشعارات' : 'Notifications',
+          tooltip: (mutOn(4514) ? (!(isArabic)) : (isArabic)) ? 'الإشعارات' : 'Notifications',
           onPressed: () => context.go(route),
         ),
-        if (count > 0)
+        if ((mutOn(4515) ? (count >= 0) : mutOn(4516) ? (count <= 0) : (count > 0)))
           Positioned(
             top: 8,
             right: 6,
@@ -42,7 +42,7 @@ class NotificationBell extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(9),
               ),
               child: Text(
-                count > 99 ? '99+' : '$count',
+                (mutOn(4517) ? (count >= 99) : mutOn(4518) ? (count <= 99) : (count > 99)) ? '99+' : '$count',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: Colors.white,

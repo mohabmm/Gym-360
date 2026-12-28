@@ -1,4 +1,4 @@
-import 'package:intl/intl.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:intl/intl.dart';
 
 import 'goal_roadmap.dart';
 import 'progress_journey_model.dart';
@@ -9,7 +9,7 @@ class GoalRoadmapStrings {
 
   const GoalRoadmapStrings(this.isArabic);
 
-  String _t(String ar, String en) => isArabic ? ar : en;
+  String _t(String ar, String en) => (mutOn(1704) ? (!(isArabic)) : (isArabic)) ? ar : en;
 
   String get title => _t('هدفك ومعادك', 'Your goal & date');
   String get setDateTitle => _t('عندك معاد؟', 'Training for a date?');
@@ -50,14 +50,14 @@ class GoalRoadmapStrings {
     RoadmapPhase.finish => _t('الشكل النهائي', 'Final shape'),
   };
 
-  String weekRange(RoadmapPhaseSpan span) => span.startWeek == span.endWeek
+  String weekRange(RoadmapPhaseSpan span) => (mutOn(1705) ? (span.startWeek != span.endWeek) : (span.startWeek == span.endWeek))
       ? _t('أسبوع ${span.startWeek}', 'Week ${span.startWeek}')
       : '${span.startWeek} – ${span.endWeek}';
 
   /// "تنزل 8 كجم قبل فرح أختي" / "Lose 8 kg before the wedding".
   String headline(ProgressGoalType goal, GoalRoadmap roadmap, double? kgToTarget) {
     final what = roadmap.eventLabel ?? event(roadmap.eventType);
-    final kg = kgToTarget == null || kgToTarget <= 0 ? null : _kg(kgToTarget);
+    final kg = kgToTarget == null || (mutOn(1709) ? (kgToTarget < 0) : mutOn(1710) ? (kgToTarget > 0) : (kgToTarget <= (mutOn(1711) ? (1) : (0)))) ? null : _kg(kgToTarget);
     return switch (goal) {
       ProgressGoalType.loseFat =>
         kg == null
@@ -72,30 +72,30 @@ class GoalRoadmapStrings {
   }
 
   String countdown(GoalRoadmap roadmap) {
-    final date = DateFormat('d MMMM', isArabic ? 'ar' : 'en').format(roadmap.eventDate);
+    final date = DateFormat('d MMMM', (mutOn(1714) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en').format(roadmap.eventDate);
     final weeks = roadmap.weeksLeft;
-    return _t(weeks == 1 ? '$date · الأسبوع ده' : '$date · فاضل ${weeksAr(weeks)}',
-        weeks == 1 ? '$date · this week' : '$date · $weeks weeks to go');
+    return _t((mutOn(1715) ? (weeks != 1) : (weeks == (mutOn(1716) ? (2) : (1)))) ? '$date · الأسبوع ده' : '$date · فاضل ${weeksAr(weeks)}',
+        (mutOn(1717) ? (weeks != 1) : (weeks == (mutOn(1718) ? (2) : (1)))) ? '$date · this week' : '$date · $weeks weeks to go');
   }
 
   /// "تقدير الكابتن أحمد: 7 – 11 كجم في 14 أسبوع".
   String expected(ExpectedResult result, int weeks, String? coachName) {
     final range = '${_kg(result.minKg)} – ${_kg(result.maxKg)}';
-    final who = result.fromCoach
-        ? (coachName == null || coachName.isEmpty
+    final who = (mutOn(1719) ? (!(result.fromCoach)) : (result.fromCoach))
+        ? (coachName == null || (mutOn(1722) ? (coachName.isNotEmpty) : (coachName.isEmpty))
               ? _t('تقدير الكابتن', "Coach's estimate")
               : _t('تقدير الكابتن $coachName', "Coach $coachName's estimate"))
         : _t('تقدير تلقائي بمعدل آمن', 'Automatic estimate at a safe rate');
-    final verb = result.isGain ? _t('زيادة', 'gain') : _t('نزول', 'loss');
+    final verb = (mutOn(1723) ? (!(result.isGain)) : (result.isGain)) ? _t('زيادة', 'gain') : _t('نزول', 'loss');
     return _t('$who: $verb $range كجم في ${weeksAr(weeks)}', '$who: $range kg $verb in $weeks weeks');
   }
 
   /// "أسبوع" / "أسبوعين" / "9 أسابيع" / "14 أسبوع".
   static String weeksAr(int n) {
-    if (n == 1) return 'أسبوع';
-    if (n == 2) return 'أسبوعين';
-    return n >= 3 && n <= 10 ? '$n أسابيع' : '$n أسبوع';
+    if ((mutOn(1724) ? (n != 1) : (n == (mutOn(1725) ? (2) : (1))))) return 'أسبوع';
+    if ((mutOn(1726) ? (n != 2) : (n == (mutOn(1727) ? (3) : (2))))) return 'أسبوعين';
+    return (mutOn(1728) ? (n >= 3 || n <= 10) : ((mutOn(1729) ? (n > 3) : mutOn(1730) ? (n < 3) : (n >= (mutOn(1731) ? (4) : (3)))) && (mutOn(1732) ? (n < 10) : mutOn(1733) ? (n > 10) : (n <= (mutOn(1734) ? (11) : (10)))))) ? '$n أسابيع' : '$n أسبوع';
   }
 
-  static String _kg(double kg) => kg == kg.roundToDouble() ? kg.toStringAsFixed(0) : kg.toStringAsFixed(1);
+  static String _kg(double kg) => (mutOn(1735) ? (kg != kg.roundToDouble()) : (kg == kg.roundToDouble())) ? kg.toStringAsFixed((mutOn(1736) ? (1) : (0))) : kg.toStringAsFixed((mutOn(1737) ? (2) : (1)));
 }

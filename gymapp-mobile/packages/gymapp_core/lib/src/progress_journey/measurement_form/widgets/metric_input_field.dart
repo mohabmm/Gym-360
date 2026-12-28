@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import '../../../theme/app_colors.dart';
 import '../../progress_metric.dart';
@@ -45,8 +45,8 @@ class MetricInputField extends StatelessWidget {
           decoration: InputDecoration(
             labelText: label ?? strings.journey.metric(metric),
             suffixText: _unit,
-            errorText: check.outOfRange ? strings.range(metric) : null,
-            helperText: check.bigChange ? strings.bigChange : null,
+            errorText: (mutOn(1939) ? (!(check.outOfRange)) : (check.outOfRange)) ? strings.range(metric) : null,
+            helperText: (mutOn(1940) ? (!(check.bigChange)) : (check.bigChange)) ? strings.bigChange : null,
             helperMaxLines: 2,
             helperStyle: const TextStyle(color: AppColors.warning, fontWeight: FontWeight.w600),
             isDense: true,

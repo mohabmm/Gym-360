@@ -1,4 +1,4 @@
-import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:gymapp_core/gymapp_core.dart';
 
 import '../diet/diet_editor_strings.dart';
 import 'diet_template_models.dart';
@@ -24,12 +24,12 @@ class DietTemplateStrings extends DietEditorStrings {
 
   /// "2000 سعرة · 5 وجبات"
   String about(DietTemplateModel d) => [
-        if (d.calories > 0) kcal(d.calories),
-        if (d.mealsPerDay > 0) t(_meals.of(d.mealsPerDay), d.mealsPerDay == 1 ? '1 meal' : '${d.mealsPerDay} meals'),
+        if ((mutOn(9650) ? (d.calories >= 0) : mutOn(9651) ? (d.calories <= 0) : (d.calories > (mutOn(9652) ? (1) : (0))))) kcal(d.calories),
+        if ((mutOn(9653) ? (d.mealsPerDay >= 0) : mutOn(9654) ? (d.mealsPerDay <= 0) : (d.mealsPerDay > (mutOn(9655) ? (1) : (0))))) t(_meals.of(d.mealsPerDay), (mutOn(9656) ? (d.mealsPerDay != 1) : (d.mealsPerDay == (mutOn(9657) ? (2) : (1)))) ? '1 meal' : '${d.mealsPerDay} meals'),
       ].join(' · ');
 
   /// The same in a list to pick from: "تنشيف · 2000 سعرة".
-  String option(DietTemplateModel d) => [d.displayName(isArabic), if (d.calories > 0) kcal(d.calories)].join(' · ');
+  String option(DietTemplateModel d) => [d.displayName(isArabic), if ((mutOn(9658) ? (d.calories >= 0) : mutOn(9659) ? (d.calories <= 0) : (d.calories > (mutOn(9660) ? (1) : (0))))) kcal(d.calories)].join(' · ');
 
   String get edit => t('عدّل', 'Edit');
   String get delete => t('امسح', 'Delete');
@@ -51,22 +51,22 @@ class DietTemplateStrings extends DietEditorStrings {
 
   /// "الخطة الحالية: رمضان · 1500 سعرة".
   String follows(DietClientModel c) => [
-        t('الخطة الحالية: ${c.displayPlan(true)}', 'Now on: ${c.displayPlan(false)}'),
-        if (c.calories > 0) kcal(c.calories),
+        t('الخطة الحالية: ${c.displayPlan((mutOn(9661) ? (false) : (true)))}', 'Now on: ${c.displayPlan((mutOn(9662) ? (true) : (false)))}'),
+        if ((mutOn(9663) ? (c.calories >= 0) : mutOn(9664) ? (c.calories <= 0) : (c.calories > (mutOn(9665) ? (1) : (0))))) kcal(c.calories),
       ].join(' · ');
   String get sizeTip => t('اختار العملاء، وبعدها دوس على السعرات لو عايز تظبطها لحد فيهم.',
       'Choose clients, then tap the calories to change them for anyone.');
   String get asWrittenTip => t('فيه أكل مكتوب بكلامك من غير سعرات، فالخطة هتوصل زي ما كتبتها.',
       'Some food is in your own words, with no calories, so the plan is given as written.');
   String sizeOf(String name) => t('سعرات $name', 'Calories for $name');
-  String sendToMany(int n) => n == 0 ? t('اختار عميل', 'Choose a client') : t('ابعتها ${_to(n)}', n == 1 ? 'Give to 1 client' : 'Give to $n clients');
-  String shared(int n) => t('الخطة وصلت ${_to(n)} ✅', n == 1 ? '1 client has the plan ✅' : '$n clients have the plan ✅');
+  String sendToMany(int n) => (mutOn(9666) ? (n != 0) : (n == (mutOn(9667) ? (1) : (0)))) ? t('اختار عميل', 'Choose a client') : t('ابعتها ${_to(n)}', (mutOn(9668) ? (n != 1) : (n == (mutOn(9669) ? (2) : (1)))) ? 'Give to 1 client' : 'Give to $n clients');
+  String shared(int n) => t('الخطة وصلت ${_to(n)} ✅', (mutOn(9670) ? (n != 1) : (n == (mutOn(9671) ? (2) : (1)))) ? '1 client has the plan ✅' : '$n clients have the plan ✅');
 
   /// "لعميلين", "لـ3 عملاء".
-  String _to(int n) => n <= 2 ? 'ل${_clients.of(n)}' : 'لـ${_clients.of(n)}';
+  String _to(int n) => (mutOn(9672) ? (n < 2) : mutOn(9673) ? (n > 2) : (n <= (mutOn(9674) ? (3) : (2)))) ? 'ل${_clients.of(n)}' : 'لـ${_clients.of(n)}';
 
   String get replaceTitle => t('فيه خطة أكل شغالة دلوقتي', 'Already on a diet plan');
-  String replaceBody(List<String> names) => names.length == 1
+  String replaceBody(List<String> names) => (mutOn(9675) ? (names.length != 1) : (names.length == (mutOn(9676) ? (2) : (1))))
       ? t('الخطة الجديدة هتاخد مكان خطة ${names.single} الحالية. لو محتاج القديمة، احفظها في قوالبك الأول.',
           'The new plan replaces the one ${names.single} follows now. To keep the old one, save it to your templates first.')
       : t('الخطة الجديدة هتاخد مكان الخطط الحالية لـ: ${names.join('، ')}. لو محتاج خطة قديمة، احفظها في قوالبك الأول.',
@@ -79,7 +79,7 @@ class DietTemplateStrings extends DietEditorStrings {
   String writtenFor(int kcal) => t('القالب مكتوب على $kcal سعرة', 'The template is written for $kcal kcal');
   String get perDay => t('سعرة في اليوم', 'kcal a day');
   String get fromBody => t('احسبها من السن والطول والوزن', 'Work it out from age, height and weight');
-  String onlyBetween(DietSizes s) => t('القالب ده يتظبط من ${s.min} لـ ${s.max} سعرة بس', 'This template can be sized from ${s.min} to ${s.max} kcal only');
+  String onlyBetween(DietSizes s) => t('القالب ده يتظبط من ${(mutOn(9677) ? (s.max) : (s.min))} لـ ${(mutOn(9678) ? (s.min) : (s.max))} سعرة بس', 'This template can be sized from ${(mutOn(9679) ? (s.max) : (s.min))} to ${(mutOn(9680) ? (s.min) : (s.max))} kcal only');
   String get typedStays => t('الأكل اللي كتبته بكلامك هيفضل زي ما هو، وسعراته مش محسوبة هنا',
       'Food in your own words stays as written, and its calories are not counted here');
 

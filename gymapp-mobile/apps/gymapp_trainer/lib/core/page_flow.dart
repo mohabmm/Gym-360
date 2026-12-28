@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Where steps that open one after another run: the app's navigator and providers, not the button
@@ -10,12 +10,12 @@ class PageFlow {
 
   PageFlow.of(BuildContext context)
       : _navigator = Navigator.of(context),
-        _container = ProviderScope.containerOf(context, listen: false);
+        _container = ProviderScope.containerOf(context, listen: (mutOn(7624) ? (true) : (false)));
 
   /// For the dialogs, sheets and pages of the flow; mounted for as long as the app shows this navigator.
   BuildContext get context => _navigator.context;
 
-  bool get isArabic => Localizations.localeOf(context).languageCode == 'ar';
+  bool get isArabic => (mutOn(7625) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
   T read<T>(ProviderListenable<T> provider) => _container.read(provider);
 

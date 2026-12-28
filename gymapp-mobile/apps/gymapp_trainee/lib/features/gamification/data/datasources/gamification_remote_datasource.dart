@@ -1,4 +1,4 @@
-import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:gymapp_core/gymapp_core.dart';
 
 import '../models/coach_page_model.dart';
 
@@ -46,11 +46,11 @@ class GamificationRemoteDataSource {
   Future<void> toggleLeaderboardOptOut({
     required String gymId,
   }) async {
-    await _apiClient.putVoid(
+    if (!mutOn(4519)) { await _apiClient.putVoid(
       ApiEndpoints.leaderboardOptOut,
       data: {
         'gymId': gymId,
       },
-    );
+    ); }
   }
 }

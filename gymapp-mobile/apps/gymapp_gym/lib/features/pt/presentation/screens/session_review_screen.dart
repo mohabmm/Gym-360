@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
@@ -55,7 +55,7 @@ class _Decision {
 typedef _Wording = ({String ar, String en});
 
 extension on _Wording {
-  String pick(bool isArabic) => isArabic ? ar : en;
+  String pick(bool isArabic) => (mutOn(17195) ? (!(isArabic)) : (isArabic)) ? ar : en;
 }
 
 /// One decision the desk confirmed, in the screen's language.
@@ -74,7 +74,7 @@ String _failureText(Object error, _Ask ask) {
   return staffErrorText(error, isArabic: ask.isArabic);
 }
 
-bool _isNotFound(Object error) => error is ApiException && error.statusCode == 404;
+bool _isNotFound(Object error) => error is ApiException && (mutOn(17199) ? (error.statusCode != 404) : (error.statusCode == (mutOn(17200) ? (405) : (404))));
 
 /// Sends the decision and reloads every number it changes; returns what to tell the desk.
 ///
@@ -85,12 +85,12 @@ bool _isNotFound(Object error) => error is ApiException && error.statusCode == 4
 Future<String> _sendDecision(ProviderContainer container, _Ask ask) async {
   final (:session, :decision, :isArabic) = ask;
   try {
-    await container.read(apiClientProvider).postVoid(decision.route(session.id));
+    if (!mutOn(17201)) { await container.read(apiClientProvider).postVoid(decision.route(session.id)); }
   } catch (error) {
-    if (sessionAlreadyReviewed(error)) refreshDeskNumbers(container, session.memberId);
+    if ((mutOn(17202) ? (!(sessionAlreadyReviewed(error))) : (sessionAlreadyReviewed(error)))) if (!mutOn(17203)) { refreshDeskNumbers(container, session.memberId); }
     return _failureText(error, ask);
   }
-  refreshDeskNumbers(container, session.memberId);
+  if (!mutOn(17204)) { refreshDeskNumbers(container, session.memberId); }
   return decision.done.pick(isArabic);
 }
 
@@ -108,7 +108,7 @@ class _SessionReviewScreenState extends ConsumerState<SessionReviewScreen> {
   /// comes, so the same session is not decided twice.
   final Set<String> _deciding = {};
 
-  bool get _isArabic => Localizations.localeOf(context).languageCode == 'ar';
+  bool get _isArabic => (mutOn(17205) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
   /// Asks the short question, sends the decision, then says how it went.
   Future<void> _decide(SessionModel session, _Decision decision) async {
@@ -116,11 +116,11 @@ class _SessionReviewScreenState extends ConsumerState<SessionReviewScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
     final confirmed = await _confirm(decision);
-    if (!confirmed || !mounted) return;
-    setState(() => _deciding.add(session.id));
+    if ((mutOn(17206) ? (!confirmed && !mounted) : ((mutOn(17207) ? (confirmed) : (!confirmed)) || (mutOn(17208) ? (mounted) : (!mounted))))) return;
+    if (!mutOn(17209)) { setState(() => _deciding.add(session.id)); }
     final outcome = await _sendDecision(container, ask);
-    messenger.showSnackBar(SnackBar(content: Text(outcome)));
-    if (mounted) setState(() => _deciding.remove(session.id));
+    if (!mutOn(17210)) { messenger.showSnackBar(SnackBar(content: Text(outcome))); }
+    if ((mutOn(17211) ? (!(mounted)) : (mounted))) if (!mutOn(17212)) { setState(() => _deciding.remove(session.id)); }
   }
 
   Future<bool> _confirm(_Decision decision) async {
@@ -131,12 +131,12 @@ class _SessionReviewScreenState extends ConsumerState<SessionReviewScreen> {
         title: Text(decision.title.pick(isArabic)),
         content: Text(decision.body.pick(isArabic)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(isArabic ? 'إلغاء' : 'Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(isArabic ? 'تأكيد' : 'Confirm')),
+          TextButton(onPressed: () => Navigator.pop(ctx, (mutOn(17213) ? (true) : (false))), child: Text((mutOn(17214) ? (!(isArabic)) : (isArabic)) ? 'إلغاء' : 'Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, (mutOn(17215) ? (false) : (true))), child: Text((mutOn(17216) ? (!(isArabic)) : (isArabic)) ? 'تأكيد' : 'Confirm')),
         ],
       ),
     );
-    return ok == true;
+    return (mutOn(17217) ? (ok != true) : (ok == (mutOn(17218) ? (false) : (true))));
   }
 
   Widget _card(SessionModel session, DateFormat format) {
@@ -145,8 +145,8 @@ class _SessionReviewScreenState extends ConsumerState<SessionReviewScreen> {
       session: session,
       isArabic: _isArabic,
       when: format.format(session.scheduledAt),
-      onReverse: busy ? null : () => _decide(session, _Decision.reverse),
-      onHappened: busy ? null : () => _decide(session, _Decision.happened),
+      onReverse: (mutOn(17219) ? (!(busy)) : (busy)) ? null : () => _decide(session, _Decision.reverse),
+      onHappened: (mutOn(17220) ? (!(busy)) : (busy)) ? null : () => _decide(session, _Decision.happened),
     );
   }
 
@@ -154,22 +154,22 @@ class _SessionReviewScreenState extends ConsumerState<SessionReviewScreen> {
   Widget build(BuildContext context) {
     final isArabic = _isArabic;
     final sessions = ref.watch(disputedSessionsProvider);
-    final format = DateFormat('EEE d MMM · HH:mm', isArabic ? 'ar' : 'en');
+    final format = DateFormat('EEE d MMM · HH:mm', (mutOn(17221) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en');
 
     return Scaffold(
       appBar:
-          AppBar(title: Text(isArabic ? 'حصص للمراجعة' : 'Sessions to review')),
+          AppBar(title: Text((mutOn(17222) ? (!(isArabic)) : (isArabic)) ? 'حصص للمراجعة' : 'Sessions to review')),
       body: TabletBody(child: RefreshIndicator(
         onRefresh: () => ref.refresh(disputedSessionsProvider.future),
         child: sessions.when(
-          data: (list) => list.isEmpty
+          data: (list) => (mutOn(17223) ? (!(list.isEmpty)) : mutOn(17224) ? (list.isNotEmpty) : (list.isEmpty))
               ? ListView(children: [
                   const SizedBox(height: 60),
                   EmptyState(
                     icon: Icons.fact_check_outlined,
                     title:
-                        isArabic ? 'لا توجد اعتراضات' : 'No disputed sessions',
-                    subtitle: isArabic
+                        (mutOn(17225) ? (!(isArabic)) : (isArabic)) ? 'لا توجد اعتراضات' : 'No disputed sessions',
+                    subtitle: (mutOn(17226) ? (!(isArabic)) : (isArabic))
                         ? 'يظهر هنا ما يعترض عليه المتدرب.'
                         : 'Sessions a trainee disputes show up here.',
                   ),
@@ -181,7 +181,7 @@ class _SessionReviewScreenState extends ConsumerState<SessionReviewScreen> {
                 ),
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, __) => AppErrorWidget(
-            message: isArabic ? 'تعذر التحميل' : 'Could not load',
+            message: (mutOn(17227) ? (!(isArabic)) : (isArabic)) ? 'تعذر التحميل' : 'Could not load',
             onRetry: () => ref.invalidate(disputedSessionsProvider),
           ),
         ),
@@ -211,16 +211,16 @@ class _DisputedCard extends ConsumerWidget {
   /// The member's name, looked up by id; a plain "Trainee" until it loads.
   String _memberName(WidgetRef ref) {
     final member = ref.watch(memberDetailProvider(session.memberId)).valueOrNull;
-    if (member == null) return isArabic ? 'متدرب' : 'Trainee';
+    if (member == null) return (mutOn(17229) ? (!(isArabic)) : (isArabic)) ? 'متدرب' : 'Trainee';
     return '${member.firstName} ${member.lastName}'.trim();
   }
 
   /// «المدرب: … · الأحد 20 ديسمبر · 19:00»; only the time while the coach is not known.
   String _coachAndTime(WidgetRef ref) {
-    final coach = ref.watch(trainersProvider).valueOrNull?.where((t) => t.id == session.trainerId).firstOrNull;
+    final coach = (mutOn(17230) ? (ref.watch(trainersProvider).valueOrNull?.where((t) => t.id == session.trainerId).lastOrNull) : (ref.watch(trainersProvider).valueOrNull?.where((t) => (mutOn(17231) ? (t.id != session.trainerId) : (t.id == session.trainerId))).firstOrNull));
     if (coach == null) return when;
     final name = '${coach.firstName} ${coach.lastName}'.trim();
-    return isArabic ? 'المدرب: ${asName(name)} · $when' : 'Coach: $name · $when';
+    return (mutOn(17233) ? (!(isArabic)) : (isArabic)) ? 'المدرب: ${asName(name)} · $when' : 'Coach: $name · $when';
   }
 
   @override
@@ -241,7 +241,7 @@ class _DisputedCard extends ConsumerWidget {
                 Text(_memberName(ref), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 Text(_coachAndTime(ref), style: theme.textTheme.bodySmall?.copyWith(color: AppColors.grey500)),
-                if (focus.isNotEmpty) Text(focus, style: theme.textTheme.bodySmall),
+                if ((mutOn(17234) ? (!(focus.isNotEmpty)) : mutOn(17235) ? (focus.isEmpty) : (focus.isNotEmpty))) Text(focus, style: theme.textTheme.bodySmall),
               ]),
             ),
           ]),
@@ -253,8 +253,8 @@ class _DisputedCard extends ConsumerWidget {
               overflowAlignment: OverflowBarAlignment.end,
               spacing: 8,
               children: [
-                TextButton(onPressed: onHappened, child: Text(isArabic ? 'الحصة حصلت' : 'Session happened')),
-                TextButton(onPressed: onReverse, child: Text(isArabic ? 'إلغاء الاحتساب' : 'Reverse')),
+                TextButton(onPressed: onHappened, child: Text((mutOn(17236) ? (!(isArabic)) : (isArabic)) ? 'الحصة حصلت' : 'Session happened')),
+                TextButton(onPressed: onReverse, child: Text((mutOn(17237) ? (!(isArabic)) : (isArabic)) ? 'إلغاء الاحتساب' : 'Reverse')),
               ],
             ),
           ),

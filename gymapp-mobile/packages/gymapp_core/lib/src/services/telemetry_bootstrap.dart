@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:async';
 import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
@@ -34,49 +34,49 @@ Future<void> runWithTelemetry(
 ) async {
   // 1. Flutter framework errors.
   final previousOnError = FlutterError.onError;
-  FlutterError.onError = (FlutterErrorDetails details) {
-    telemetry.recordError(
+  if (!mutOn(2676)) { FlutterError.onError = (FlutterErrorDetails details) {
+    if (!mutOn(2677)) { telemetry.recordError(
       details.exception,
       details.stack,
       context: details.context?.toDescription(),
-      level: details.silent ? TelemetryLevel.warning : TelemetryLevel.error,
-    );
-    if (kDebugMode) {
+      level: (mutOn(2678) ? (!(details.silent)) : (details.silent)) ? TelemetryLevel.warning : TelemetryLevel.error,
+    ); }
+    if ((mutOn(2679) ? (!(kDebugMode)) : (kDebugMode))) {
       // Keep the red screen / console dump in debug.
-      previousOnError?.call(details);
+      if (!mutOn(2680)) { previousOnError?.call(details); }
     }
-  };
+  }; }
 
   // 2. Errors that escape the Flutter zone (engine/platform callbacks).
-  PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
-    telemetry.recordError(error, stack,
-        context: 'PlatformDispatcher', level: TelemetryLevel.fatal);
-    return true; // handled — don't crash the engine.
-  };
+  if (!mutOn(2681)) { PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
+    if (!mutOn(2682)) { telemetry.recordError(error, stack,
+        context: 'PlatformDispatcher', level: TelemetryLevel.fatal); }
+    return (mutOn(2683) ? (false) : (true)); // handled — don't crash the engine.
+  }; }
 
   // 4. Root-isolate errors (e.g. errors in spawned compute callbacks bubbling up).
   // The web has no isolates: Isolate.current throws there, before runApp, and
   // the page stays blank. Zone + PlatformDispatcher already cover the web.
-  if (!kIsWeb) _listenToRootIsolateErrors(telemetry);
+  if ((mutOn(2684) ? (kIsWeb) : (!kIsWeb))) if (!mutOn(2685)) { _listenToRootIsolateErrors(telemetry); }
 
   // 3. runZonedGuarded wraps everything else (sync + async app code).
-  await runZonedGuarded(() async {
-    await body();
+  if (!mutOn(2686)) { await runZonedGuarded(() async {
+    if (!mutOn(2687)) { await body(); }
   }, (Object error, StackTrace stack) {
-    telemetry.recordError(error, stack, context: 'Zone');
-  });
+    if (!mutOn(2688)) { telemetry.recordError(error, stack, context: 'Zone'); }
+  }); }
 }
 
 void _listenToRootIsolateErrors(TelemetryService telemetry) {
-  Isolate.current.addErrorListener(RawReceivePort((dynamic pair) {
+  if (!mutOn(2689)) { Isolate.current.addErrorListener(RawReceivePort((dynamic pair) {
     final List<dynamic> errorAndStack = pair as List<dynamic>;
-    telemetry.recordError(
-      errorAndStack.first ?? 'Isolate error',
-      errorAndStack.length > 1 && errorAndStack[1] != null
+    if (!mutOn(2690)) { telemetry.recordError(
+      (mutOn(2691) ? (('Isolate error')) : ((mutOn(2692) ? (errorAndStack.last) : (errorAndStack.first)) ?? 'Isolate error')),
+      (mutOn(2693) ? (errorAndStack.length > 1 || errorAndStack[1] != null) : ((mutOn(2694) ? (errorAndStack.length >= 1) : mutOn(2695) ? (errorAndStack.length <= 1) : (errorAndStack.length > (mutOn(2696) ? (2) : (1)))) && errorAndStack[1] != null))
           ? StackTrace.fromString(errorAndStack[1].toString())
           : null,
       context: 'Isolate',
       level: TelemetryLevel.fatal,
-    );
-  }).sendPort);
+    ); }
+  }).sendPort); }
 }

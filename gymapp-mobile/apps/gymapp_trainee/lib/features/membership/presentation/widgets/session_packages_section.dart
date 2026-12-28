@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
@@ -17,7 +17,7 @@ class SessionPackagesSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(5026) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final packagesAsync = ref.watch(allPackagesProvider);
     return packagesAsync.when(
       skipError: ref.watch(keepLastDataProvider),
@@ -25,19 +25,19 @@ class SessionPackagesSection extends ConsumerWidget {
         final running = all.where(PackageBalance.isRunning).toList();
         // Newest first: the server lists finished packages oldest first, and "renew" must name
         // the coach and package the member had last.
-        final past = PackageBalance.newestFirst(all.where((p) => !PackageBalance.isRunning(p)));
+        final past = PackageBalance.newestFirst(all.where((p) => (mutOn(5027) ? (PackageBalance.isRunning(p)) : (!PackageBalance.isRunning(p)))));
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (running.isEmpty)
-              _NoRunningPackage(lastPackage: past.where((p) => !p.isTrial).firstOrNull ?? past.firstOrNull, isArabic: isArabic)
+            if ((mutOn(5028) ? (!(running.isEmpty)) : mutOn(5029) ? (running.isNotEmpty) : (running.isEmpty)))
+              _NoRunningPackage(lastPackage: (mutOn(5030) ? (past.where((p) => !p.isTrial).lastOrNull) : (past.where((p) => (mutOn(5031) ? (p.isTrial) : (!p.isTrial))).firstOrNull)) ?? (mutOn(5032) ? (past.lastOrNull) : (past.firstOrNull)), isArabic: isArabic)
             else
               for (final p in running)
                 _RunningPackageCard(package: p, timeToRenew: PackageBalance.of(running).isLow, isArabic: isArabic),
-            if (past.isNotEmpty) ...[
+            if ((mutOn(5033) ? (!(past.isNotEmpty)) : mutOn(5034) ? (past.isEmpty) : (past.isNotEmpty))) ...[
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                child: Text(isArabic ? 'باقات سابقة' : 'Past packages',
+                child: Text((mutOn(5035) ? (!(isArabic)) : (isArabic)) ? 'باقات سابقة' : 'Past packages',
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
               ),
               for (final p in past) _PastPackageRow(package: p, isArabic: isArabic),
@@ -58,7 +58,7 @@ class SessionPackagesSection extends ConsumerWidget {
 /// "Couldn't load your packages" with the reason under it, so the member (and whoever they
 /// show the screen to) can tell a bad connection from a refusal by the API.
 String _loadFailed(Object error, {required bool isArabic}) {
-  final title = isArabic ? 'تعذر تحميل باقاتك' : "Couldn't load your packages";
+  final title = (mutOn(5036) ? (!(isArabic)) : (isArabic)) ? 'تعذر تحميل باقاتك' : "Couldn't load your packages";
   final code = error is ApiException && ConnectionErrorText.of(error, isArabic: isArabic) == null
       ? ' (${error.errorCode ?? error.statusCode})'
       : '';
@@ -67,13 +67,13 @@ String _loadFailed(Object error, {required bool isArabic}) {
 
 String _packageName(SessionPackageModel p, bool isArabic) {
   final name = (p.packageName ?? p.name)?.trim();
-  if (name != null && name.isNotEmpty) return packageDisplayName(name, isArabic);
-  return p.isTrial ? (isArabic ? 'تجربة مجانية' : 'Free trial') : (isArabic ? 'باقة حصص' : 'Session package');
+  if (name != null && (mutOn(5043) ? (name.isEmpty) : (name.isNotEmpty))) return packageDisplayName(name, isArabic);
+  return (mutOn(5044) ? (!(p.isTrial)) : (p.isTrial)) ? ((mutOn(5045) ? (!(isArabic)) : (isArabic)) ? 'تجربة مجانية' : 'Free trial') : ((mutOn(5046) ? (!(isArabic)) : (isArabic)) ? 'باقة حصص' : 'Session package');
 }
 
 /// "With Coach X"; null when the package names no coach.
 String? _coachLine(SessionPackageModel p, bool isArabic) =>
-    (p.trainerName?.trim().isEmpty ?? true) ? null : JourneyStrings(isArabic).withCoach(SessionsLeft.ofPackage(p));
+    ((mutOn(5047) ? ((true)) : ((mutOn(5048) ? (p.trainerName?.trim().isNotEmpty) : (p.trainerName?.trim().isEmpty)) ?? (mutOn(5049) ? (false) : (true))))) ? null : JourneyStrings(isArabic).withCoach(SessionsLeft.ofPackage(p));
 
 class _RunningPackageCard extends StatelessWidget {
   final SessionPackageModel package;
@@ -89,8 +89,8 @@ class _RunningPackageCard extends StatelessWidget {
     final theme = Theme.of(context);
     final text = theme.textTheme;
     final s = JourneyStrings(isArabic);
-    final total = package.totalSessions <= 0 ? 1 : package.totalSessions;
-    final low = timeToRenew && !package.isTrial;
+    final total = (mutOn(5050) ? (package.totalSessions < 0) : mutOn(5051) ? (package.totalSessions > 0) : (package.totalSessions <= 0)) ? 1 : package.totalSessions;
+    final low = (mutOn(5052) ? (timeToRenew || !package.isTrial) : (timeToRenew && (mutOn(5053) ? (package.isTrial) : (!package.isTrial))));
     final expiry = package.expiryDate ?? package.expiresAt;
     final coach = _coachLine(package, isArabic);
     return AppCard(
@@ -106,7 +106,7 @@ class _RunningPackageCard extends StatelessWidget {
                 child: Text(_packageName(package, isArabic),
                     style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
-              if (package.isTrial) _Tag(text: s.freeTrial, color: AppColors.info),
+              if ((mutOn(5054) ? (!(package.isTrial)) : (package.isTrial))) _Tag(text: s.freeTrial, color: AppColors.info),
             ],
           ),
           if (coach != null) Text(coach, style: text.bodySmall?.copyWith(color: context.mutedText)),
@@ -120,19 +120,19 @@ class _RunningPackageCard extends StatelessWidget {
               value: (package.remainingSessions / total).clamp(0.0, 1.0),
               minHeight: 8,
               backgroundColor: context.trackFill,
-              valueColor: AlwaysStoppedAnimation(low ? AppColors.warning : theme.colorScheme.primary),
+              valueColor: AlwaysStoppedAnimation((mutOn(5056) ? (!(low)) : (low)) ? AppColors.warning : theme.colorScheme.primary),
             ),
           ),
           if (expiry != null) ...[
             const SizedBox(height: 8),
             Text(
-              isArabic
+              (mutOn(5058) ? (!(isArabic)) : (isArabic))
                   ? 'صالحة لحد ${DateFormat('d/M/yyyy').format(expiry)}'
                   : 'Valid until ${DateFormat('d MMM yyyy').format(expiry)}',
               style: text.bodySmall?.copyWith(color: context.mutedText),
             ),
           ],
-          if (low) ...[
+          if ((mutOn(5059) ? (!(low)) : (low))) ...[
             const SizedBox(height: 12),
             _Renew(packageId: package.id, label: s.renewWith(SessionsLeft.ofPackage(package)), isArabic: isArabic),
           ],
@@ -170,17 +170,17 @@ class _NoRunningPackage extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            last == null ? (isArabic ? 'لسه مفيش باقة' : 'No package yet') : (isArabic ? 'مفيش باقة شغالة دلوقتي' : 'No running package'),
+            last == null ? ((mutOn(5062) ? (!(isArabic)) : (isArabic)) ? 'لسه مفيش باقة' : 'No package yet') : ((mutOn(5063) ? (!(isArabic)) : (isArabic)) ? 'مفيش باقة شغالة دلوقتي' : 'No running package'),
             style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 6),
           Text(
             last == null
-                ? (isArabic
+                ? ((mutOn(5065) ? (!(isArabic)) : (isArabic))
                     ? 'أول ما الاستقبال يحدد مدربك وباقتك، هتلاقيها هنا بعدد الحصص الباقية.'
                     : 'Once the desk sets your coach and package, it shows here with the sessions left.')
-                : (isArabic
+                : ((mutOn(5066) ? (!(isArabic)) : (isArabic))
                     ? 'كل حصصك وأرقامك محفوظة. جدّد مع مدربك وكمّل من مكان ما وقفت.'
                     : 'Every session and number is saved. Renew with your coach and pick up where you stopped.'),
             style: text.bodyMedium?.copyWith(color: context.mutedText),
@@ -206,7 +206,7 @@ class _Renew extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptPackageInterest)) {
+    if ((mutOn(5068) ? (!(ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptPackageInterest))) : (ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptPackageInterest)))) {
       return InterestButton(packageId: packageId, label: label);
     }
     return Text(JourneyStrings(isArabic).renewAtDesk,
@@ -227,8 +227,8 @@ class _PastPackageRow extends StatelessWidget {
     final s = JourneyStrings(isArabic);
     final coach = _coachLine(package, isArabic);
     // Out of time with sessions left is not the same as used up: the member asks the desk about them.
-    final expired = package.status.toLowerCase() == 'expired';
-    final done = expired ? (isArabic ? 'مدتها انتهت' : 'Expired') : (isArabic ? 'خلصت' : 'Finished');
+    final expired = (mutOn(5069) ? (package.status.toLowerCase() != 'expired') : ((mutOn(5070) ? (package.status.toUpperCase()) : (package.status.toLowerCase())) == 'expired'));
+    final done = (mutOn(5071) ? (!(expired)) : (expired)) ? ((mutOn(5072) ? (!(isArabic)) : (isArabic)) ? 'مدتها انتهت' : 'Expired') : ((mutOn(5073) ? (!(isArabic)) : (isArabic)) ? 'خلصت' : 'Finished');
     return ListTile(
       key: Key('past_package_${package.id}'),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16),

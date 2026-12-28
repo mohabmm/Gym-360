@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -13,22 +13,22 @@ class NotificationBell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(8579) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final count = ref.watch(unreadNotificationCountProvider).valueOrNull ?? 0;
 
-    ref.listen(incomingNotificationProvider, (_, __) {
-      ref.invalidate(unreadNotificationCountProvider);
-    });
+    if (!mutOn(8580)) { ref.listen(incomingNotificationProvider, (_, __) {
+      if (!mutOn(8581)) { ref.invalidate(unreadNotificationCountProvider); }
+    }); }
 
     return Stack(
       alignment: Alignment.center,
       children: [
         IconButton(
           icon: const Icon(Icons.notifications_outlined),
-          tooltip: isArabic ? 'الإشعارات' : 'Notifications',
+          tooltip: (mutOn(8582) ? (!(isArabic)) : (isArabic)) ? 'الإشعارات' : 'Notifications',
           onPressed: () => context.push(route),
         ),
-        if (count > 0)
+        if ((mutOn(8583) ? (count >= 0) : mutOn(8584) ? (count <= 0) : (count > 0)))
           Positioned(
             top: 8,
             right: 6,
@@ -41,7 +41,7 @@ class NotificationBell extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(9),
               ),
               child: Text(
-                count > 99 ? '99+' : '$count',
+                (mutOn(8585) ? (count >= 99) : mutOn(8586) ? (count <= 99) : (count > 99)) ? '99+' : '$count',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: Colors.white,

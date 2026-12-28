@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import '../../progress_journey/progress_journey_model.dart';
 import '../../theme/app_colors.dart';
@@ -30,7 +30,7 @@ class BoardInsightCard extends StatelessWidget {
           Text(strings.goalFocus(goal), style: text.labelMedium?.copyWith(color: context.mutedText)),
           const SizedBox(height: 6),
           Text(strings.headline(insight), style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-          if (badges.isNotEmpty) ...[
+          if ((mutOn(774) ? (!(badges.isNotEmpty)) : mutOn(775) ? (badges.isEmpty) : (badges.isNotEmpty))) ...[
             const SizedBox(height: 4),
             Text(badges, style: text.bodySmall?.copyWith(color: AppColors.success, fontWeight: FontWeight.w600)),
           ],
@@ -55,11 +55,11 @@ class _TrialProgress extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme.bodySmall;
     final total = summary.trialSessionsTotal;
-    if (!summary.isTrialView || total == 0) return Text(strings.trialProgress(summary), style: text);
-    if (total > _maxDots) return _bar(text);
+    if ((mutOn(776) ? (!summary.isTrialView && total == 0) : ((mutOn(777) ? (summary.isTrialView) : (!summary.isTrialView)) || (mutOn(778) ? (total != 0) : (total == 0))))) return Text(strings.trialProgress(summary), style: text);
+    if ((mutOn(779) ? (total >= _maxDots) : mutOn(780) ? (total <= _maxDots) : (total > _maxDots))) return _bar(text);
     return Row(
       children: [
-        for (var i = 0; i < total; i++) _Dot(filled: i < summary.trialSessionsUsed),
+        for (var i = 0; i < total; i++) _Dot(filled: (mutOn(781) ? (i <= summary.trialSessionsUsed) : mutOn(782) ? (i >= summary.trialSessionsUsed) : (i < summary.trialSessionsUsed))),
         const SizedBox(width: 6),
         Expanded(child: Text(strings.freeLeft(summary), style: text?.copyWith(fontWeight: FontWeight.w600))),
       ],
@@ -92,7 +92,7 @@ class _Dot extends StatelessWidget {
         margin: const EdgeInsetsDirectional.only(end: 4),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: filled ? AppColors.primary : Colors.transparent,
+          color: (mutOn(783) ? (!(filled)) : (filled)) ? AppColors.primary : Colors.transparent,
           border: Border.all(color: AppColors.primary, width: 1.5),
         ),
       );

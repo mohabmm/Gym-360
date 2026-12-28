@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -12,11 +12,11 @@ class AwaitingCoachView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(7045) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     return RefreshIndicator(
       onRefresh: () async {
-        ref.invalidate(activePackagesProvider);
-        ref.invalidate(mySessionsAllProvider);
+        if (!mutOn(7046)) { ref.invalidate(activePackagesProvider); }
+        if (!mutOn(7047)) { ref.invalidate(mySessionsAllProvider); }
       },
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -24,8 +24,8 @@ class AwaitingCoachView extends ConsumerWidget {
           const SizedBox(height: 64),
           EmptyState(
             icon: Icons.person_search_outlined,
-            title: isArabic ? 'لم يتم تعيين مدرب بعد' : 'No coach assigned yet',
-            subtitle: isArabic
+            title: (mutOn(7048) ? (!(isArabic)) : (isArabic)) ? 'لم يتم تعيين مدرب بعد' : 'No coach assigned yet',
+            subtitle: (mutOn(7049) ? (!(isArabic)) : (isArabic))
                 ? 'سيقوم الجيم بتعيين مدربك وعدد حصصك قريبًا، وستظهر حصصك هنا.'
                 : 'Your gym will assign your coach and sessions soon. Your sessions will show here.',
           ),
@@ -45,10 +45,10 @@ class CoachAssignedGate extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final assigned = ref.watch(hasCoachAssignedProvider);
-    if (assigned == true) return child;
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    if ((mutOn(7050) ? (assigned != true) : (assigned == (mutOn(7051) ? (false) : (true))))) return child;
+    final isArabic = (mutOn(7052) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     return Scaffold(
-      appBar: AppBar(title: Text(isArabic ? 'حصصي' : 'My sessions')),
+      appBar: AppBar(title: Text((mutOn(7053) ? (!(isArabic)) : (isArabic)) ? 'حصصي' : 'My sessions')),
       body: TabletBody(child: assigned == null ? const Center(child: CircularProgressIndicator()) : const AwaitingCoachView()),
     );
   }

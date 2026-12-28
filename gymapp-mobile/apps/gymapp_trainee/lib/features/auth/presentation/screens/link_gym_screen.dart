@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -21,50 +21,50 @@ class _LinkGymScreenState extends ConsumerState<LinkGymScreen> {
   /// What to tell the member, already in their language.
   String? _error;
 
-  bool get _isArabic => Localizations.localeOf(context).languageCode == 'ar';
+  bool get _isArabic => (mutOn(4040) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
   @override
   void dispose() {
-    _codeController.dispose();
+    if (!mutOn(4041)) { _codeController.dispose(); }
     super.dispose();
   }
 
   Future<void> _linkWithCode() async {
     final code = _codeController.text.trim();
-    if (code.length != AppConstants.gymCodeLength) {
-      setState(() => _error = _isArabic
+    if ((mutOn(4042) ? (code.length == AppConstants.gymCodeLength) : (code.length != AppConstants.gymCodeLength))) {
+      if (!mutOn(4043)) { setState(() => _error = (mutOn(4044) ? (!(_isArabic)) : (_isArabic))
           ? 'الكود لازم يكون ${AppConstants.gymCodeLength} حروف أو أرقام'
-          : 'The code has ${AppConstants.gymCodeLength} letters or digits');
+          : 'The code has ${AppConstants.gymCodeLength} letters or digits'); }
       return;
     }
 
-    await _linkGym(LinkGymRequest(gymCode: code));
+    if (!mutOn(4045)) { await _linkGym(LinkGymRequest(gymCode: code)); }
   }
 
   Future<void> _linkGym(LinkGymRequest request) async {
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
+    if (!mutOn(4046)) { setState(() {
+      if (!mutOn(4047)) { _isLoading = (mutOn(4048) ? (false) : (true)); }
+      if (!mutOn(4049)) { _error = null; }
+    }); }
 
     try {
       final repo = ref.read(authRepositoryProvider);
-      await repo.linkGym(request);
+      if (!mutOn(4050)) { await repo.linkGym(request); }
 
       // Re-fetch profile to get gym memberships
       final profile = await repo.getProfile();
-      await ref.read(authProvider.notifier).updateUser(profile);
+      if (!mutOn(4051)) { await ref.read(authProvider.notifier).updateUser(profile); }
 
-      if (profile.gymMemberships?.isNotEmpty == true) {
-        final gymId = profile.gymMemberships!.first.gymId;
-        await ref.read(authProvider.notifier).setActiveGym(gymId);
+      if ((mutOn(4052) ? (profile.gymMemberships?.isNotEmpty != true) : ((mutOn(4053) ? (profile.gymMemberships?.isEmpty) : (profile.gymMemberships?.isNotEmpty)) == (mutOn(4054) ? (false) : (true))))) {
+        final gymId = (mutOn(4055) ? (profile.gymMemberships!.last) : (profile.gymMemberships!.first)).gymId;
+        if (!mutOn(4056)) { await ref.read(authProvider.notifier).setActiveGym(gymId); }
       }
 
-      if (mounted) context.go(AppRoutes.home);
+      if ((mutOn(4057) ? (!(mounted)) : (mounted))) if (!mutOn(4058)) { context.go(AppRoutes.home); }
     } catch (e) {
-      if (mounted) setState(() => _error = authErrorText(e, isArabic: _isArabic));
+      if ((mutOn(4059) ? (!(mounted)) : (mounted))) if (!mutOn(4060)) { setState(() => _error = authErrorText(e, isArabic: _isArabic)); }
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if ((mutOn(4061) ? (!(mounted)) : (mounted))) if (!mutOn(4062)) { setState(() => _isLoading = (mutOn(4063) ? (true) : (false))); }
     }
   }
 
@@ -75,11 +75,11 @@ class _LinkGymScreenState extends ConsumerState<LinkGymScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'ربط الصالة الرياضية' : 'Link Your Gym'),
+        title: Text((mutOn(4064) ? (!(isArabic)) : (isArabic)) ? 'ربط الصالة الرياضية' : 'Link Your Gym'),
         actions: [
           TextButton(
             onPressed: () => context.go(AppRoutes.home),
-            child: Text(isArabic ? 'تخطي' : 'Skip'),
+            child: Text((mutOn(4065) ? (!(isArabic)) : (isArabic)) ? 'تخطي' : 'Skip'),
           ),
         ],
       ),
@@ -96,7 +96,7 @@ class _LinkGymScreenState extends ConsumerState<LinkGymScreen> {
             ),
             const SizedBox(height: 24),
             Text(
-              isArabic
+              (mutOn(4066) ? (!(isArabic)) : (isArabic))
                   ? 'أدخل كود الصالة المكون من 6 أحرف'
                   : 'Enter the 6-character gym code',
               textAlign: TextAlign.center,
@@ -104,7 +104,7 @@ class _LinkGymScreenState extends ConsumerState<LinkGymScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              isArabic
+              (mutOn(4067) ? (!(isArabic)) : (isArabic))
                   ? 'احصل على الكود من موظفي الصالة'
                   : 'Get this code from your gym staff',
               textAlign: TextAlign.center,
@@ -114,7 +114,7 @@ class _LinkGymScreenState extends ConsumerState<LinkGymScreen> {
             ),
             const SizedBox(height: 32),
             AppTextField(
-              hint: isArabic ? 'مثال: ABC123' : 'e.g., ABC123',
+              hint: (mutOn(4068) ? (!(isArabic)) : (isArabic)) ? 'مثال: ABC123' : 'e.g., ABC123',
               controller: _codeController,
               textInputAction: TextInputAction.done,
               maxLength: AppConstants.gymCodeLength,
@@ -132,9 +132,9 @@ class _LinkGymScreenState extends ConsumerState<LinkGymScreen> {
               ),
             const SizedBox(height: 16),
             AppButton(
-              text: isArabic ? 'ربط الصالة' : 'Link Gym',
+              text: (mutOn(4070) ? (!(isArabic)) : (isArabic)) ? 'ربط الصالة' : 'Link Gym',
               isLoading: _isLoading,
-              onPressed: _isLoading ? null : _linkWithCode,
+              onPressed: (mutOn(4071) ? (!(_isLoading)) : (_isLoading)) ? null : _linkWithCode,
             ),
           ],
         ),

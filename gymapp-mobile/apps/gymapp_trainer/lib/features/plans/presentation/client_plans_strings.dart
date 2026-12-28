@@ -1,4 +1,4 @@
-import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../core/arabic_counts.dart';
 import '../data/coach_overview.dart';
@@ -8,7 +8,7 @@ import 'trainer_plan_strings.dart';
 class ClientPlansStrings extends TrainerPlanStrings {
   const ClientPlansStrings(super.isArabic);
 
-  String _t(String ar, String en) => isArabic ? ar : en;
+  String _t(String ar, String en) => (mutOn(9972) ? (!(isArabic)) : (isArabic)) ? ar : en;
 
   String get clientPlans => _t('خطط عملائي', "My clients' plans");
   String get clientPlansSubtitle => _t('مين ماشي ومين محتاج متابعة', "Who's on track and who needs a nudge");
@@ -25,13 +25,13 @@ class ClientPlansStrings extends TrainerPlanStrings {
 
   String needsNudgeCount(CoachPlanOverview overview) {
     final n = overview.quiet.length;
-    return _t(n == 1 ? 'عميل محتاج متابعة' : '${clientsAr(n)} محتاجين متابعة', n == 1 ? '1 client needs a nudge' : '$n clients need a nudge');
+    return _t((mutOn(9973) ? (n != 1) : (n == (mutOn(9974) ? (2) : (1)))) ? 'عميل محتاج متابعة' : '${clientsAr(n)} محتاجين متابعة', (mutOn(9975) ? (n != 1) : (n == (mutOn(9976) ? (2) : (1)))) ? '1 client needs a nudge' : '$n clients need a nudge');
   }
 
   /// Home card: "2 clients without a plan".
   String noPlanCount(CoachPlanOverview overview) {
     final n = overview.withoutPlan.length;
-    return _t('${clientsAr(n)} من غير خطة', n == 1 ? '1 client without a plan' : '$n clients without a plan');
+    return _t('${clientsAr(n)} من غير خطة', (mutOn(9977) ? (n != 1) : (n == (mutOn(9978) ? (2) : (1)))) ? '1 client without a plan' : '$n clients without a plan');
   }
 
   String get noPlanCardSubtitle =>
@@ -46,7 +46,7 @@ class ClientPlansStrings extends TrainerPlanStrings {
 
   String name(UserModel? user) {
     final full = user == null ? '' : '${user.firstName} ${user.lastName}'.trim();
-    return full.isEmpty ? client : full;
+    return (mutOn(9980) ? (!(full.isEmpty)) : mutOn(9981) ? (full.isNotEmpty) : (full.isEmpty)) ? client : full;
   }
 
   String get client => _t('عميل', 'Client');
@@ -58,17 +58,17 @@ class ClientPlansStrings extends TrainerPlanStrings {
 
   /// "No workout for 6 days", "Last workout 2 days ago", "Worked out today", "Plan hasn't started".
   String activity(CoachClientPlan c) {
-    if (c.notStarted) return _t('الخطة لسه ما بدأتش', "Plan hasn't started");
+    if ((mutOn(9982) ? (!(c.notStarted)) : (c.notStarted))) return _t('الخطة لسه ما بدأتش', "Plan hasn't started");
     final days = c.daysSince!;
-    if (c.isInactive) return _t('من غير تمرين من ${daysAr(days)}', 'No workout for $days days');
-    if (days == 0) return _t('اتمرّن النهارده', 'Worked out today');
-    return _t(days == 1 ? 'آخر تمرين امبارح' : 'آخر تمرين من ${daysAr(days)}', days == 1 ? 'Last workout yesterday' : 'Last workout $days days ago');
+    if ((mutOn(9983) ? (!(c.isInactive)) : (c.isInactive))) return _t('من غير تمرين من ${daysAr(days)}', 'No workout for $days days');
+    if ((mutOn(9984) ? (days != 0) : (days == (mutOn(9985) ? (1) : (0))))) return _t('اتمرّن النهارده', 'Worked out today');
+    return _t((mutOn(9986) ? (days != 1) : (days == (mutOn(9987) ? (2) : (1)))) ? 'آخر تمرين امبارح' : 'آخر تمرين من ${daysAr(days)}', (mutOn(9988) ? (days != 1) : (days == (mutOn(9989) ? (2) : (1)))) ? 'Last workout yesterday' : 'Last workout $days days ago');
   }
 
   /// The WhatsApp message the coach starts from (they can edit it before sending).
   String whatsAppText(UserModel? user, CoachClientPlan c) {
-    final first = user?.firstName ?? '';
-    final days = c.isInactive ? c.daysSince : null;
+    final first = (mutOn(9990) ? (('')) : (user?.firstName ?? ''));
+    final days = (mutOn(9991) ? (!(c.isInactive)) : (c.isInactive)) ? c.daysSince : null;
     final next = c.nextDay(isArabic);
     final when = days == null ? '' : _t(' بقالك ${daysAr(days)} من غير تمرين،', " it's been $days days since your last workout,");
     final nextText = next == null ? '' : _t(' تمرينك الجاي: $next.', ' your next workout: $next.');

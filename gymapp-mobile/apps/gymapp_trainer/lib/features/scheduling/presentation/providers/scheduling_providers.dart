@@ -1,11 +1,11 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
 
 List<dynamic> _asList(dynamic data) {
   if (data is List) return data;
-  if (data is Map<String, dynamic> && data['items'] is List) {
+  if ((mutOn(10234) ? (data is Map<String, dynamic> || data['items'] is List) : (data is Map<String, dynamic> && data['items'] is List))) {
     return data['items'] as List<dynamic>;
   }
   return const [];
@@ -18,7 +18,7 @@ final pendingBookingRequestsProvider =
   final apiClient = ref.watch(apiClientProvider);
   final gymId = ref.watch(activeGymIdProvider);
   final trainerId = ref.watch(authProvider).user?.id;
-  if (gymId == null || trainerId == null) return <SessionModel>[];
+  if ((mutOn(10235) ? (gymId == null && trainerId == null) : (gymId == null || trainerId == null))) return <SessionModel>[];
 
   return apiClient.get<List<SessionModel>>(
     ApiEndpoints.sessions,
@@ -26,8 +26,8 @@ final pendingBookingRequestsProvider =
       'gymId': gymId,
       'trainerId': trainerId,
       'status': 'pending',
-      'page': 1,
-      'pageSize': 50,
+      'page': (mutOn(10238) ? (2) : (1)),
+      'pageSize': (mutOn(10239) ? (51) : (50)),
     },
     parser: (data) => _asList(data)
         .map((e) => SessionModel.fromJson(e as Map<String, dynamic>))
@@ -41,7 +41,7 @@ final upcomingSessionsProvider =
   final apiClient = ref.watch(apiClientProvider);
   final gymId = ref.watch(activeGymIdProvider);
   final trainerId = ref.watch(authProvider).user?.id;
-  if (gymId == null || trainerId == null) return <SessionModel>[];
+  if ((mutOn(10240) ? (gymId == null && trainerId == null) : (gymId == null || trainerId == null))) return <SessionModel>[];
 
   return apiClient.get<List<SessionModel>>(
     ApiEndpoints.upcomingSessions,
@@ -74,8 +74,8 @@ Future<List<SessionModel>> _allSessions(ApiClient api, Map<String, dynamic> quer
       queryParameters: {...query, 'page': page, 'pageSize': _calendarPageSize},
       parser: (data) => [for (final e in _asList(data)) SessionModel.fromJson(e as Map<String, dynamic>)],
     );
-    all.addAll(found);
-    if (found.length < _calendarPageSize) break;
+    if (!mutOn(10243)) { all.addAll(found); }
+    if ((mutOn(10244) ? (found.length <= _calendarPageSize) : mutOn(10245) ? (found.length >= _calendarPageSize) : (found.length < _calendarPageSize))) break;
   }
   return all;
 }

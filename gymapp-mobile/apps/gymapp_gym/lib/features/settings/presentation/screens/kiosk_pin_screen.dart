@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -24,9 +24,9 @@ class _KioskPinScreenState extends ConsumerState<KioskPinScreen> {
 
   @override
   void dispose() {
-    _currentCtrl.dispose();
-    _newCtrl.dispose();
-    _confirmCtrl.dispose();
+    if (!mutOn(17438)) { _currentCtrl.dispose(); }
+    if (!mutOn(17439)) { _newCtrl.dispose(); }
+    if (!mutOn(17440)) { _confirmCtrl.dispose(); }
     super.dispose();
   }
 
@@ -34,131 +34,131 @@ class _KioskPinScreenState extends ConsumerState<KioskPinScreen> {
       RegExp(r'^\d{4,8}$').hasMatch(v);
 
   Future<void> _save({required bool isSet, required bool isArabic}) async {
-    setState(() => _error = null);
+    if (!mutOn(17441)) { setState(() => _error = null); }
 
     final newPin = PackageNumbers.western(_newCtrl.text);
     final confirmPin = PackageNumbers.western(_confirmCtrl.text);
     final currentPin = PackageNumbers.western(_currentCtrl.text);
 
-    if (!_isPinShape(newPin)) {
-      setState(() => _error = isArabic
+    if ((mutOn(17442) ? (_isPinShape(newPin)) : (!_isPinShape(newPin)))) {
+      if (!mutOn(17443)) { setState(() => _error = (mutOn(17444) ? (!(isArabic)) : (isArabic))
           ? 'يجب أن يكون PIN بين 4 و 8 أرقام'
-          : 'PIN must be 4–8 digits');
+          : 'PIN must be 4–8 digits'); }
       return;
     }
-    if (newPin != confirmPin) {
-      setState(() => _error = isArabic
+    if ((mutOn(17445) ? (newPin == confirmPin) : (newPin != confirmPin))) {
+      if (!mutOn(17446)) { setState(() => _error = (mutOn(17447) ? (!(isArabic)) : (isArabic))
           ? 'تأكيد PIN غير مطابق'
-          : 'New PIN and confirmation do not match');
+          : 'New PIN and confirmation do not match'); }
       return;
     }
-    if (isSet && !_isPinShape(currentPin)) {
-      setState(() => _error = isArabic
+    if ((mutOn(17448) ? (isSet || !_isPinShape(currentPin)) : (isSet && (mutOn(17449) ? (_isPinShape(currentPin)) : (!_isPinShape(currentPin)))))) {
+      if (!mutOn(17450)) { setState(() => _error = (mutOn(17451) ? (!(isArabic)) : (isArabic))
           ? 'أدخل PIN الحالي'
-          : 'Enter the current PIN');
+          : 'Enter the current PIN'); }
       return;
     }
 
-    setState(() => _saving = true);
+    if (!mutOn(17452)) { setState(() => _saving = (mutOn(17453) ? (false) : (true))); }
     try {
       final apiClient = ref.read(apiClientProvider);
       final gymId = ref.read(currentGymIdProvider);
-      await apiClient.putVoid(
+      if (!mutOn(17454)) { await apiClient.putVoid(
         ApiEndpoints.kioskPin(GymId(gymId)),
         data: {
           'newPin': newPin,
-          if (isSet) 'currentPin': currentPin,
+          if ((mutOn(17455) ? (!(isSet)) : (isSet))) 'currentPin': currentPin,
         },
-      );
-      if (!mounted) return;
-      ref.invalidate(kioskPinInfoProvider);
-      _currentCtrl.clear();
-      _newCtrl.clear();
-      _confirmCtrl.clear();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(isArabic ? 'تم حفظ PIN' : 'PIN saved')),
-      );
+      ); }
+      if ((mutOn(17456) ? (mounted) : (!mounted))) return;
+      if (!mutOn(17457)) { ref.invalidate(kioskPinInfoProvider); }
+      if (!mutOn(17458)) { _currentCtrl.clear(); }
+      if (!mutOn(17459)) { _newCtrl.clear(); }
+      if (!mutOn(17460)) { _confirmCtrl.clear(); }
+      if (!mutOn(17461)) { ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text((mutOn(17462) ? (!(isArabic)) : (isArabic)) ? 'تم حفظ PIN' : 'PIN saved')),
+      ); }
     } on ApiException catch (e) {
       final msg = e is ForbiddenException
-          ? (isArabic
+          ? ((mutOn(17464) ? (!(isArabic)) : (isArabic))
               ? 'ليس لديك صلاحية لتغيير PIN الكيوسك'
               : 'You do not have permission to change the Kiosk PIN')
           : staffErrorText(e, isArabic: isArabic);
-      if (mounted) setState(() => _error = msg);
+      if ((mutOn(17465) ? (!(mounted)) : (mounted))) if (!mutOn(17466)) { setState(() => _error = msg); }
     } finally {
-      if (mounted) setState(() => _saving = false);
+      if ((mutOn(17467) ? (!(mounted)) : (mounted))) if (!mutOn(17468)) { setState(() => _saving = (mutOn(17469) ? (true) : (false))); }
     }
   }
 
   Future<void> _remove({required bool isArabic}) async {
     final currentPin = PackageNumbers.western(_currentCtrl.text);
-    if (!_isPinShape(currentPin)) {
-      setState(() => _error = isArabic
+    if ((mutOn(17470) ? (_isPinShape(currentPin)) : (!_isPinShape(currentPin)))) {
+      if (!mutOn(17471)) { setState(() => _error = (mutOn(17472) ? (!(isArabic)) : (isArabic))
           ? 'أدخل PIN الحالي للإزالة'
-          : 'Enter the current PIN to remove it');
+          : 'Enter the current PIN to remove it'); }
       return;
     }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(isArabic ? 'إزالة PIN' : 'Remove PIN'),
-        content: Text(isArabic
+        title: Text((mutOn(17473) ? (!(isArabic)) : (isArabic)) ? 'إزالة PIN' : 'Remove PIN'),
+        content: Text((mutOn(17474) ? (!(isArabic)) : (isArabic))
             ? 'سيتم الخروج من وضع الكيوسك بدون PIN. هل أنت متأكد؟'
             : 'Kiosk mode will exit without a PIN. Are you sure?'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(isArabic ? 'إلغاء' : 'Cancel'),
+            onPressed: () => Navigator.of(ctx).pop((mutOn(17475) ? (true) : (false))),
+            child: Text((mutOn(17476) ? (!(isArabic)) : (isArabic)) ? 'إلغاء' : 'Cancel'),
           ),
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
+            onPressed: () => Navigator.of(ctx).pop((mutOn(17477) ? (false) : (true))),
             child: Text(
-              isArabic ? 'إزالة' : 'Remove',
+              (mutOn(17478) ? (!(isArabic)) : (isArabic)) ? 'إزالة' : 'Remove',
               style: const TextStyle(color: AppColors.error),
             ),
           ),
         ],
       ),
     );
-    if (confirmed != true) return;
+    if ((mutOn(17479) ? (confirmed == true) : (confirmed != (mutOn(17480) ? (false) : (true))))) return;
 
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
+    if (!mutOn(17481)) { setState(() {
+      if (!mutOn(17482)) { _saving = (mutOn(17483) ? (false) : (true)); }
+      if (!mutOn(17484)) { _error = null; }
+    }); }
     try {
       final apiClient = ref.read(apiClientProvider);
       final gymId = ref.read(currentGymIdProvider);
-      await apiClient.delete(
+      if (!mutOn(17485)) { await apiClient.delete(
         ApiEndpoints.kioskPin(GymId(gymId)),
         data: {'currentPin': currentPin},
-      );
-      if (!mounted) return;
-      ref.invalidate(kioskPinInfoProvider);
-      _currentCtrl.clear();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(isArabic ? 'تمت إزالة PIN' : 'PIN removed')),
-      );
+      ); }
+      if ((mutOn(17486) ? (mounted) : (!mounted))) return;
+      if (!mutOn(17487)) { ref.invalidate(kioskPinInfoProvider); }
+      if (!mutOn(17488)) { _currentCtrl.clear(); }
+      if (!mutOn(17489)) { ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text((mutOn(17490) ? (!(isArabic)) : (isArabic)) ? 'تمت إزالة PIN' : 'PIN removed')),
+      ); }
     } on ApiException catch (e) {
       final msg = e is ForbiddenException
-          ? (isArabic
+          ? ((mutOn(17492) ? (!(isArabic)) : (isArabic))
               ? 'ليس لديك صلاحية لإزالة PIN الكيوسك'
               : 'You do not have permission to remove the Kiosk PIN')
           : staffErrorText(e, isArabic: isArabic);
-      if (mounted) setState(() => _error = msg);
+      if ((mutOn(17493) ? (!(mounted)) : (mounted))) if (!mutOn(17494)) { setState(() => _error = msg); }
     } finally {
-      if (mounted) setState(() => _saving = false);
+      if ((mutOn(17495) ? (!(mounted)) : (mounted))) if (!mutOn(17496)) { setState(() => _saving = (mutOn(17497) ? (true) : (false))); }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(17498) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final info = ref.watch(kioskPinInfoProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'رقم PIN الكيوسك' : 'Kiosk PIN'),
+        title: Text((mutOn(17499) ? (!(isArabic)) : (isArabic)) ? 'رقم PIN الكيوسك' : 'Kiosk PIN'),
       ),
       body: TabletBody(child: info.when(
         data: (i) {
@@ -171,11 +171,11 @@ class _KioskPinScreenState extends ConsumerState<KioskPinScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isSet
-                          ? (isArabic
+                      (mutOn(17500) ? (!(isSet)) : (isSet))
+                          ? ((mutOn(17501) ? (!(isArabic)) : (isArabic))
                               ? 'PIN مضبوط. سيطلب عند الخروج من الكيوسك.'
                               : 'PIN is set. It will be required to exit kiosk mode.')
-                          : (isArabic
+                          : ((mutOn(17502) ? (!(isArabic)) : (isArabic))
                               ? 'لا يوجد PIN. سيتم الخروج من الكيوسك بدون سؤال. نوصي بضبط PIN لحماية الجهاز.'
                               : 'No PIN is set. Kiosk mode will exit without prompting. Set a PIN to protect the device.'),
                       style: Theme.of(context).textTheme.bodyMedium,
@@ -189,30 +189,30 @@ class _KioskPinScreenState extends ConsumerState<KioskPinScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isSet
-                          ? (isArabic ? 'تغيير PIN' : 'Change PIN')
-                          : (isArabic ? 'ضبط PIN' : 'Set PIN'),
+                      (mutOn(17503) ? (!(isSet)) : (isSet))
+                          ? ((mutOn(17504) ? (!(isArabic)) : (isArabic)) ? 'تغيير PIN' : 'Change PIN')
+                          : ((mutOn(17505) ? (!(isArabic)) : (isArabic)) ? 'ضبط PIN' : 'Set PIN'),
                       style: Theme.of(context)
                           .textTheme
                           .titleMedium
                           ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 12),
-                    if (isSet) ...[
+                    if ((mutOn(17506) ? (!(isSet)) : (isSet))) ...[
                       _PinField(
                         controller: _currentCtrl,
-                        label: isArabic ? 'PIN الحالي' : 'Current PIN',
+                        label: (mutOn(17507) ? (!(isArabic)) : (isArabic)) ? 'PIN الحالي' : 'Current PIN',
                       ),
                       const SizedBox(height: 12),
                     ],
                     _PinField(
                       controller: _newCtrl,
-                      label: isArabic ? 'PIN جديد' : 'New PIN',
+                      label: (mutOn(17508) ? (!(isArabic)) : (isArabic)) ? 'PIN جديد' : 'New PIN',
                     ),
                     const SizedBox(height: 12),
                     _PinField(
                       controller: _confirmCtrl,
-                      label: isArabic ? 'تأكيد PIN الجديد' : 'Confirm new PIN',
+                      label: (mutOn(17509) ? (!(isArabic)) : (isArabic)) ? 'تأكيد PIN الجديد' : 'Confirm new PIN',
                     ),
                     if (_error != null) ...[
                       const SizedBox(height: 12),
@@ -225,31 +225,31 @@ class _KioskPinScreenState extends ConsumerState<KioskPinScreen> {
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton(
-                        onPressed: _saving
+                        onPressed: (mutOn(17511) ? (!(_saving)) : (_saving))
                             ? null
                             : () =>
                                 _save(isSet: isSet, isArabic: isArabic),
-                        child: _saving
+                        child: (mutOn(17512) ? (!(_saving)) : (_saving))
                             ? const SizedBox(
                                 height: 20,
                                 width: 20,
                                 child: CircularProgressIndicator(
                                     strokeWidth: 2),
                               )
-                            : Text(isArabic ? 'حفظ' : 'Save'),
+                            : Text((mutOn(17513) ? (!(isArabic)) : (isArabic)) ? 'حفظ' : 'Save'),
                       ),
                     ),
                   ],
                 ),
               ),
-              if (isSet) ...[
+              if ((mutOn(17514) ? (!(isSet)) : (isSet))) ...[
                 const SizedBox(height: 16),
                 AppCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        isArabic ? 'إزالة PIN' : 'Remove PIN',
+                        (mutOn(17515) ? (!(isArabic)) : (isArabic)) ? 'إزالة PIN' : 'Remove PIN',
                         style: Theme.of(context)
                             .textTheme
                             .titleMedium
@@ -257,7 +257,7 @@ class _KioskPinScreenState extends ConsumerState<KioskPinScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        isArabic
+                        (mutOn(17516) ? (!(isArabic)) : (isArabic))
                             ? 'أدخل PIN الحالي ثم اضغط إزالة.'
                             : 'Enter the current PIN, then tap Remove.',
                       ),
@@ -265,13 +265,13 @@ class _KioskPinScreenState extends ConsumerState<KioskPinScreen> {
                       SizedBox(
                         width: double.infinity,
                         child: OutlinedButton(
-                          onPressed: _saving
+                          onPressed: (mutOn(17517) ? (!(_saving)) : (_saving))
                               ? null
                               : () => _remove(isArabic: isArabic),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppColors.error,
                           ),
-                          child: Text(isArabic ? 'إزالة PIN' : 'Remove PIN'),
+                          child: Text((mutOn(17518) ? (!(isArabic)) : (isArabic)) ? 'إزالة PIN' : 'Remove PIN'),
                         ),
                       ),
                     ],
@@ -283,7 +283,7 @@ class _KioskPinScreenState extends ConsumerState<KioskPinScreen> {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
-          message: isArabic ? 'خطأ في التحميل' : 'Error loading kiosk PIN',
+          message: (mutOn(17519) ? (!(isArabic)) : (isArabic)) ? 'خطأ في التحميل' : 'Error loading kiosk PIN',
           onRetry: () => ref.invalidate(kioskPinInfoProvider),
         ),
       )),

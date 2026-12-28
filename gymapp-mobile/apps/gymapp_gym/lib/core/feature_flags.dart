@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -59,29 +59,32 @@ class _StaffFeatureFlagsSyncState extends ConsumerState<StaffFeatureFlagsSync> {
   void initState() {
     super.initState();
     final controller = ref.read(featureFlagsProvider.notifier);
-    controller.start().then((_) {
-      if (_hasGym(ref.read(authProvider).valueOrNull)) controller.refresh();
-    });
+    if (!mutOn(14793)) { controller.start().then((_) {
+      if ((mutOn(14794) ? (!(_hasGym(ref.read(authProvider).valueOrNull))) : (_hasGym(ref.read(authProvider).valueOrNull)))) if (!mutOn(14795)) { controller.refresh(); }
+    }); }
   }
 
   static bool _hasGym(AuthState? auth) =>
-      auth?.status == AuthStatus.authenticated &&
-      (auth?.currentGymId?.isNotEmpty ?? false);
+      (mutOn(14796) ? (auth?.status == AuthStatus.authenticated ||
+      (auth?.currentGymId?.isNotEmpty ?? false)) : ((mutOn(14797) ? (auth?.status != AuthStatus.authenticated) : (auth?.status == AuthStatus.authenticated)) &&
+      ((mutOn(14798) ? (auth?.currentGymId?.isEmpty) : (auth?.currentGymId?.isNotEmpty)) ?? (mutOn(14799) ? (true) : (false)))));
 
   @override
   Widget build(BuildContext context) {
-    ref.listen<AsyncValue<AuthState>>(authProvider, (previous, next) {
+    if (!mutOn(14800)) { ref.listen<AsyncValue<AuthState>>(authProvider, (previous, next) {
       final controller = ref.read(featureFlagsProvider.notifier);
       final before = previous?.valueOrNull;
       final now = next.valueOrNull;
-      if (now?.status == AuthStatus.unauthenticated &&
-          before?.status == AuthStatus.authenticated) {
-        controller.reset();
-      } else if (_hasGym(now) &&
-          (!_hasGym(before) || before?.currentGymId != now?.currentGymId)) {
-        controller.refresh();
+      if ((mutOn(14801) ? (now?.status == AuthStatus.unauthenticated ||
+          before?.status == AuthStatus.authenticated) : ((mutOn(14802) ? (now?.status != AuthStatus.unauthenticated) : (now?.status == AuthStatus.unauthenticated)) &&
+          (mutOn(14803) ? (before?.status != AuthStatus.authenticated) : (before?.status == AuthStatus.authenticated))))) {
+        if (!mutOn(14804)) { controller.reset(); }
+      } else if ((mutOn(14805) ? (_hasGym(now) ||
+          (!_hasGym(before) || before?.currentGymId != now?.currentGymId)) : (_hasGym(now) &&
+          ((mutOn(14806) ? (!_hasGym(before) && before?.currentGymId != now?.currentGymId) : ((mutOn(14807) ? (_hasGym(before)) : (!_hasGym(before))) || (mutOn(14808) ? (before?.currentGymId == now?.currentGymId) : (before?.currentGymId != now?.currentGymId)))))))) {
+        if (!mutOn(14809)) { controller.refresh(); }
       }
-    });
+    }); }
     return widget.child;
   }
 }

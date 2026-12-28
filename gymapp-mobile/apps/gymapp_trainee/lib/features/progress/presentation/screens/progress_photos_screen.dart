@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:go_router/go_router.dart';
@@ -15,23 +15,23 @@ class ProgressPhotosScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(5919) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final photosAsync = ref.watch(progressPhotosProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'صور التقدم' : 'Progress Photos'),
+        title: Text((mutOn(5920) ? (!(isArabic)) : (isArabic)) ? 'صور التقدم' : 'Progress Photos'),
         actions: [
-          if (ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptSuccessStories))
+          if ((mutOn(5921) ? (!(ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptSuccessStories))) : (ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptSuccessStories))))
             IconButton(
               key: const Key('share_story_action'),
-              tooltip: isArabic ? 'شارك قصتك' : 'Share your story',
+              tooltip: (mutOn(5922) ? (!(isArabic)) : (isArabic)) ? 'شارك قصتك' : 'Share your story',
               icon: const Icon(Icons.auto_awesome_outlined),
               onPressed: () => context.push(AppRoutes.shareMyStory),
             ),
           IconButton(
             icon: const Icon(Icons.add_a_photo),
-            tooltip: isArabic ? 'ضيف صورة' : 'Add a photo',
+            tooltip: (mutOn(5923) ? (!(isArabic)) : (isArabic)) ? 'ضيف صورة' : 'Add a photo',
             onPressed: () => addProgressPhoto(context),
           ),
         ],
@@ -40,14 +40,14 @@ class ProgressPhotosScreen extends ConsumerWidget {
         onRefresh: () async => ref.invalidate(progressPhotosProvider),
         child: photosAsync.when(
           data: (photoSets) {
-            if (photoSets.isEmpty) {
+            if ((mutOn(5924) ? (!(photoSets.isEmpty)) : mutOn(5925) ? (photoSets.isNotEmpty) : (photoSets.isEmpty))) {
               return EmptyState(
                 icon: Icons.photo_library_outlined,
-                title: isArabic ? 'لا توجد صور بعد' : 'No photos yet',
-                subtitle: isArabic
+                title: (mutOn(5926) ? (!(isArabic)) : (isArabic)) ? 'لا توجد صور بعد' : 'No photos yet',
+                subtitle: (mutOn(5927) ? (!(isArabic)) : (isArabic))
                     ? 'ارفع صورتك الأولى لمتابعة تقدمك'
                     : 'Upload your first photo to track your progress',
-                actionLabel: isArabic ? 'ضيف أول صورة' : 'Add the first photo',
+                actionLabel: (mutOn(5928) ? (!(isArabic)) : (isArabic)) ? 'ضيف أول صورة' : 'Add the first photo',
                 onAction: () => addProgressPhoto(context),
               );
             }
@@ -80,7 +80,7 @@ class ProgressPhotosScreen extends ConsumerWidget {
                           left: 4,
                           right: 4,
                           child: Text(
-                            DateFormat(set.date.year == DateTime.now().year ? 'dd/MM' : 'dd/MM/yyyy').format(set.date),
+                            DateFormat((mutOn(5930) ? (set.date.year != DateTime.now().year) : (set.date.year == DateTime.now().year)) ? 'dd/MM' : 'dd/MM/yyyy').format(set.date),
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 10,
@@ -113,11 +113,11 @@ class ProgressPhotosScreen extends ConsumerWidget {
 
   void _showPhotoDetail(
       BuildContext context, ProgressPhotoSetModel set, bool isArabic) {
-    showModalBottomSheet(
+    if (!mutOn(5931)) { showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       builder: (_) => _PhotoDetailSheet(set: set, isArabic: isArabic),
-    );
+    ); }
   }
 }
 
@@ -152,7 +152,7 @@ class _PhotoDetailSheet extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                DateFormatter.formatLong(set.date, locale: isArabic ? 'ar' : 'en'),
+                DateFormatter.formatLong(set.date, locale: (mutOn(5932) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en'),
                 style: Theme.of(context)
                     .textTheme
                     .titleMedium
@@ -164,7 +164,7 @@ class _PhotoDetailSheet extends StatelessWidget {
                   children: [
                     for (final (angle, ar, en) in photoAngles)
                       if (switch (angle) { 'side' => set.side, 'back' => set.back, _ => set.front } case final photo?)
-                        Expanded(child: _PhotoView(photo: photo, day: set.date, label: isArabic ? ar : en, isArabic: isArabic)),
+                        Expanded(child: _PhotoView(photo: photo, day: set.date, label: (mutOn(5933) ? (!(isArabic)) : (isArabic)) ? ar : en, isArabic: isArabic)),
                   ],
                 ),
               ),
@@ -186,7 +186,7 @@ class _PhotoView extends ConsumerWidget {
 
   /// The sheet shows one day's photos as they were: once one changes, back to the list.
   Future<void> _closeAfter(BuildContext context, Future<bool> change) async {
-    if (await change && context.mounted) Navigator.pop(context);
+    if ((mutOn(5934) ? (await change || context.mounted) : (await change && context.mounted))) if (!mutOn(5935)) { Navigator.pop(context); }
   }
 
   @override
@@ -209,12 +209,12 @@ class _PhotoView extends ConsumerWidget {
           Text(label, style: Theme.of(context).textTheme.bodySmall),
           Wrap(alignment: WrapAlignment.center, children: [
             IconButton(
-              tooltip: isArabic ? 'عدّل يوم الصورة' : 'Change the day',
+              tooltip: (mutOn(5936) ? (!(isArabic)) : (isArabic)) ? 'عدّل يوم الصورة' : 'Change the day',
               icon: const Icon(Icons.edit_calendar_outlined),
               onPressed: () => _closeAfter(context, changeProgressPhotoDay(context, photo, day)),
             ),
             IconButton(
-              tooltip: isArabic ? 'امسح الصورة' : 'Delete the photo',
+              tooltip: (mutOn(5937) ? (!(isArabic)) : (isArabic)) ? 'امسح الصورة' : 'Delete the photo',
               icon: const Icon(Icons.delete_outline),
               onPressed: () => _closeAfter(context, deleteProgressPhoto(context, photo)),
             ),

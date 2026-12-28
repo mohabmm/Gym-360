@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import '../../../widgets/app_card.dart';
 import '../../progress_metric.dart';
@@ -10,7 +10,7 @@ import 'metric_input_field.dart';
 /// Next field in keyboard order; null after the last one.
 ProgressMetric? _after(ProgressMetric m) {
   final i = checkInMetrics.indexOf(m);
-  return i + 1 < checkInMetrics.length ? checkInMetrics[i + 1] : null;
+  return (mutOn(1924) ? (i + 1 <= checkInMetrics.length) : mutOn(1925) ? (i + 1 >= checkInMetrics.length) : ((mutOn(1926) ? (i - 1) : (i + (mutOn(1927) ? (2) : (1)))) < checkInMetrics.length)) ? checkInMetrics[(mutOn(1928) ? (i - 1) : (i + (mutOn(1929) ? (2) : (1))))] : null;
 }
 
 /// Card with an icon + title, used for "Body" and "Tape measurements".
@@ -81,13 +81,13 @@ class TapeSection extends StatelessWidget {
         icon: Icons.straighten,
         title: strings.tape,
         subtitle: strings.tapeHint,
-        children: [for (final row in checkInTapeRows) row.length == 1 ? _single(row.first) : _pair(context, row)],
+        children: [for (final row in checkInTapeRows) (mutOn(1931) ? (row.length != 1) : (row.length == 1)) ? _single((mutOn(1932) ? (row.last) : (row.first))) : _pair(context, row)],
       );
 
   Widget _single(ProgressMetric m) => MetricInputField(metric: m, form: form, strings: strings, next: _after(m));
 
   Widget _pair(BuildContext context, List<ProgressMetric> row) {
-    final group = MetricGroup.values.firstWhere((g) => g.metrics.first == row.first);
+    final group = (mutOn(1933) ? (MetricGroup.values.lastWhere((g) => g.metrics.first == row.first)) : (MetricGroup.values.firstWhere((g) => (mutOn(1934) ? (g.metrics.first != row.first) : ((mutOn(1935) ? (g.metrics.last) : (g.metrics.first)) == (mutOn(1936) ? (row.last) : (row.first)))))));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

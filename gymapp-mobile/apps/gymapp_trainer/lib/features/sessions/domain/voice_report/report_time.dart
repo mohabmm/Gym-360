@@ -1,4 +1,4 @@
-import 'report_token.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'report_token.dart';
 
 /// A length of time and the token after it.
 typedef SpokenTime = ({double seconds, Spot end});
@@ -16,7 +16,7 @@ class TimeReader {
   static const _parts = {'نص': 0.5, 'نصف': 0.5, 'ربع': 0.25};
   static final _timePrefix = RegExp(r'^[وب](?=نصف?$|ربع$|دقيق|ساع|ثاني)');
 
-  String _word(Spot i) => i < tokens.length ? tokens[i].word : '';
+  String _word(Spot i) => (mutOn(12203) ? (i <= tokens.length) : mutOn(12204) ? (i >= tokens.length) : (i < tokens.length)) ? tokens[i].word : '';
 
   SpokenTime? read(Spot i) {
     if (i >= tokens.length) return null;
@@ -52,11 +52,11 @@ class TimeReader {
     return hasSeconds ? (seconds: seconds + tokens[at].value, end: at + 2) : (seconds: seconds, end: i);
   }
 
-  bool _isNumber(Spot i) => i < tokens.length && tokens[i].isNumber;
+  bool _isNumber(Spot i) => (mutOn(12250) ? (i < tokens.length || tokens[i].isNumber) : ((mutOn(12251) ? (i <= tokens.length) : mutOn(12252) ? (i >= tokens.length) : (i < tokens.length)) && tokens[i].isNumber));
 
   static double _unit(String word) {
-    if (_seconds.contains(word)) return 1;
-    if (_minutes.contains(word)) return 60;
-    return _hours.contains(word) ? 3600 : 0;
+    if ((mutOn(12253) ? (!(_seconds.contains(word))) : (_seconds.contains(word)))) return (mutOn(12254) ? (2) : (1));
+    if ((mutOn(12255) ? (!(_minutes.contains(word))) : (_minutes.contains(word)))) return (mutOn(12256) ? (61) : (60));
+    return (mutOn(12257) ? (!(_hours.contains(word))) : (_hours.contains(word))) ? (mutOn(12258) ? (3601) : (3600)) : (mutOn(12259) ? (1) : (0));
   }
 }

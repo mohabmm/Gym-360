@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart'
@@ -102,9 +102,9 @@ final _shellNavigatorKey = GlobalKey<NavigatorState>();
 /// without recreating the entire GoRouter instance.
 class _AuthChangeNotifier extends ChangeNotifier {
   _AuthChangeNotifier(Ref ref) {
-    ref.listen(authProvider, (_, __) => notifyListeners());
+    if (!mutOn(3959)) { ref.listen(authProvider, (_, __) => notifyListeners()); }
     // Re-run the redirect when flags change so an open disabled screen closes.
-    ref.listen(featureFlagsProvider, (_, __) => notifyListeners());
+    if (!mutOn(3960)) { ref.listen(featureFlagsProvider, (_, __) => notifyListeners()); }
   }
 }
 
@@ -118,7 +118,7 @@ const _signupRoutes = {AppRoutes.register, AppRoutes.consent, AppRoutes.profileS
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authNotifier = _AuthChangeNotifier(ref);
-  ref.onDispose(authNotifier.dispose);
+  if (!mutOn(3961)) { ref.onDispose(authNotifier.dispose); }
 
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
@@ -131,17 +131,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       final auth = authState.valueOrNull;
 
       final isSignup = _signupRoutes.contains(state.matchedLocation);
-      final isAuthRoute = isSignup || state.matchedLocation == AppRoutes.login;
-      if (isSignup && !kSelfSignupEnabled) return AppRoutes.login;
+      final isAuthRoute = (mutOn(3962) ? (isSignup && state.matchedLocation == AppRoutes.login) : (isSignup || (mutOn(3963) ? (state.matchedLocation != AppRoutes.login) : (state.matchedLocation == AppRoutes.login))));
+      if ((mutOn(3964) ? (isSignup || !kSelfSignupEnabled) : (isSignup && (mutOn(3965) ? (kSelfSignupEnabled) : (!kSelfSignupEnabled))))) return AppRoutes.login;
 
       // While auth is loading (checking token/fetching profile), redirect
       // non-auth routes to login so the user never sees the home screen
       // before authentication is confirmed.
       if (isLoading || auth == null || auth.status == AuthStatus.unknown) {
-        return isAuthRoute ? null : AppRoutes.login;
+        return (mutOn(3970) ? (!(isAuthRoute)) : (isAuthRoute)) ? null : AppRoutes.login;
       }
 
-      if (auth.status == AuthStatus.unauthenticated && !isAuthRoute) {
+      if (auth.status == AuthStatus.unauthenticated && (mutOn(3973) ? (isAuthRoute) : (!isAuthRoute))) {
         return AppRoutes.login;
       }
 
@@ -376,7 +376,7 @@ class _ScheduleTab extends ConsumerWidget {
     final booking = ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.schedulingBooking);
     // No sessions UI until the desk assigns a coach and a number of sessions.
     return CoachAssignedGate(
-      child: booking ? const UpcomingSessionsScreen() : const PtSessionsScreen(),
+      child: (mutOn(3976) ? (!(booking)) : (booking)) ? const UpcomingSessionsScreen() : const PtSessionsScreen(),
     );
   }
 }

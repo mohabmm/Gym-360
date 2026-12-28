@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -21,17 +21,17 @@ class ProgressDashboardScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(5864) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final showStrength = ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptExerciseProgress);
-    final title = Text(isArabic ? 'تقدمي' : 'My Progress');
+    final title = Text((mutOn(5865) ? (!(isArabic)) : (isArabic)) ? 'تقدمي' : 'My Progress');
     final actions = [
       IconButton(
         icon: const Icon(Icons.add),
-        tooltip: isArabic ? 'تسجيل قياس' : 'Log Measurement',
+        tooltip: (mutOn(5866) ? (!(isArabic)) : (isArabic)) ? 'تسجيل قياس' : 'Log Measurement',
         onPressed: () => context.push(AppRoutes.logMeasurements),
       ),
     ];
-    if (!showStrength) {
+    if ((mutOn(5867) ? (showStrength) : (!showStrength))) {
       return Scaffold(appBar: AppBar(title: title, actions: actions), body: TabletBody(child: const _BodyTab()));
     }
     return DefaultTabController(
@@ -41,9 +41,9 @@ class ProgressDashboardScreen extends ConsumerWidget {
           title: title,
           actions: actions,
           bottom: TabBar(tabs: [
-            Tab(key: const Key('progress_tab_overview'), text: isArabic ? 'نظرة عامة' : 'Overview'),
-            Tab(key: const Key('progress_tab_strength'), text: isArabic ? 'القوة' : 'Strength'),
-            Tab(key: const Key('progress_tab_body'), text: isArabic ? 'الجسم' : 'Body'),
+            Tab(key: const Key('progress_tab_overview'), text: (mutOn(5868) ? (!(isArabic)) : (isArabic)) ? 'نظرة عامة' : 'Overview'),
+            Tab(key: const Key('progress_tab_strength'), text: (mutOn(5869) ? (!(isArabic)) : (isArabic)) ? 'القوة' : 'Strength'),
+            Tab(key: const Key('progress_tab_body'), text: (mutOn(5870) ? (!(isArabic)) : (isArabic)) ? 'الجسم' : 'Body'),
           ]),
         ),
         body: TabletBody(child: const TabBarView(children: [
@@ -62,7 +62,7 @@ class _BodyTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(5871) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final flags = ref.watch(featureFlagsProvider);
     final showStreaks = flags.isEnabled(FeatureFlagKeys.gamificationStreaks);
     final showCheckIns = flags.isEnabled(FeatureFlagKeys.gymAttendance);
@@ -71,14 +71,14 @@ class _BodyTab extends ConsumerWidget {
 
     return RefreshIndicator(
       onRefresh: () async {
-        refreshProgress(appOf(context));
-        if (showPhotos) ref.invalidate(progressPhotosProvider);
-        await reloadOrSay(context, [ref.read(progressJourneyProvider.future)]);
+        if (!mutOn(5872)) { refreshProgress(appOf(context)); }
+        if ((mutOn(5873) ? (!(showPhotos)) : (showPhotos))) if (!mutOn(5874)) { ref.invalidate(progressPhotosProvider); }
+        if (!mutOn(5875)) { await reloadOrSay(context, [ref.read(progressJourneyProvider.future)]); }
       },
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          if (showStreaks || showCheckIns || showPhotos)
+          if ((mutOn(5876) ? (showStreaks || showCheckIns && showPhotos) : ((mutOn(5877) ? (showStreaks && showCheckIns) : (showStreaks || showCheckIns)) || showPhotos)))
             _ExtrasSection(
               showStreaks: showStreaks,
               showCheckIns: showCheckIns,
@@ -88,11 +88,11 @@ class _BodyTab extends ConsumerWidget {
           const _ConversionSection(),
           const _JourneySection(),
           const SizedBox(height: 12),
-          if (showInBody) ...[
+          if ((mutOn(5878) ? (!(showInBody)) : (showInBody))) ...[
             InBodyCard(isArabic: isArabic),
             const SizedBox(height: 12),
           ],
-          if (showPhotos) _PhotosRow(isArabic: isArabic),
+          if ((mutOn(5879) ? (!(showPhotos)) : (showPhotos))) _PhotosRow(isArabic: isArabic),
         ],
       ),
     );
@@ -118,7 +118,7 @@ class _JourneySection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(5885) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final coach = ref.watch(assignedCoachProvider);
     return ref.watch(progressJourneyProvider).when(
           skipError: ref.watch(keepLastDataProvider),
@@ -169,23 +169,23 @@ class _ExtrasSection extends ConsumerWidget {
 
   /// pt.strength_wins hides cards that would only show a 0 (they read as "you did nothing").
   Widget _extras(ProgressDashboardModel dashboard, {required bool hideZeros}) {
-    final noStreak = dashboard.currentWorkoutStreak == 0 && dashboard.longestWorkoutStreak == 0;
-    final streaks = showStreaks && !(hideZeros && noStreak);
-    final checkIns = showCheckIns && !(hideZeros && dashboard.currentCheckInStreak == 0);
-    final photos = showPhotos && !(hideZeros && dashboard.photoCount == 0);
-    if (!streaks && !checkIns && !photos) return const SizedBox.shrink();
+    final noStreak = (mutOn(5886) ? (dashboard.currentWorkoutStreak == 0 || dashboard.longestWorkoutStreak == 0) : ((mutOn(5887) ? (dashboard.currentWorkoutStreak != 0) : (dashboard.currentWorkoutStreak == 0)) && (mutOn(5888) ? (dashboard.longestWorkoutStreak != 0) : (dashboard.longestWorkoutStreak == 0))));
+    final streaks = (mutOn(5889) ? (showStreaks || !(hideZeros && noStreak)) : (showStreaks && (mutOn(5890) ? ((hideZeros && noStreak)) : (!((mutOn(5891) ? (hideZeros || noStreak) : (hideZeros && noStreak)))))));
+    final checkIns = (mutOn(5892) ? (showCheckIns || !(hideZeros && dashboard.currentCheckInStreak == 0)) : (showCheckIns && (mutOn(5893) ? ((hideZeros && dashboard.currentCheckInStreak == 0)) : (!((mutOn(5894) ? (hideZeros || dashboard.currentCheckInStreak == 0) : (hideZeros && (mutOn(5895) ? (dashboard.currentCheckInStreak != 0) : (dashboard.currentCheckInStreak == 0)))))))));
+    final photos = (mutOn(5896) ? (showPhotos || !(hideZeros && dashboard.photoCount == 0)) : (showPhotos && (mutOn(5897) ? ((hideZeros && dashboard.photoCount == 0)) : (!((mutOn(5898) ? (hideZeros || dashboard.photoCount == 0) : (hideZeros && (mutOn(5899) ? (dashboard.photoCount != 0) : (dashboard.photoCount == 0)))))))));
+    if ((mutOn(5900) ? (!streaks && !checkIns || !photos) : ((mutOn(5901) ? (!streaks || !checkIns) : ((mutOn(5902) ? (streaks) : (!streaks)) && (mutOn(5903) ? (checkIns) : (!checkIns)))) && (mutOn(5904) ? (photos) : (!photos))))) return const SizedBox.shrink();
     return Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: Column(
               children: [
-                if (streaks)
+                if ((mutOn(5905) ? (!(streaks)) : (streaks)))
                   _StreakCard(
                     currentStreak: dashboard.currentWorkoutStreak,
                     longestStreak: dashboard.longestWorkoutStreak,
                     isArabic: isArabic,
                   ),
-                if (checkIns || photos) ...[
-                  if (streaks) const SizedBox(height: 8),
+                if ((mutOn(5906) ? (checkIns && photos) : (checkIns || photos))) ...[
+                  if ((mutOn(5907) ? (!(streaks)) : (streaks))) const SizedBox(height: 8),
                   _Counters(dashboard: dashboard, showCheckIns: checkIns, showPhotos: photos, isArabic: isArabic),
                 ],
               ],
@@ -211,21 +211,21 @@ class _Counters extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        if (showCheckIns)
+        if ((mutOn(5908) ? (!(showCheckIns)) : (showCheckIns)))
           Expanded(
             child: StatCard(
-              label: isArabic ? 'أيام الحضور' : 'Check-In Streak',
+              label: (mutOn(5909) ? (!(isArabic)) : (isArabic)) ? 'أيام الحضور' : 'Check-In Streak',
               value: '${dashboard.currentCheckInStreak}',
               icon: Icons.event_available,
               iconColor: Colors.green,
               compact: true,
             ),
           ),
-        if (showCheckIns && showPhotos) const SizedBox(width: 8),
-        if (showPhotos)
+        if ((mutOn(5910) ? (showCheckIns || showPhotos) : (showCheckIns && showPhotos))) const SizedBox(width: 8),
+        if ((mutOn(5911) ? (!(showPhotos)) : (showPhotos)))
           Expanded(
             child: StatCard(
-              label: isArabic ? 'الصور' : 'Photos',
+              label: (mutOn(5912) ? (!(isArabic)) : (isArabic)) ? 'الصور' : 'Photos',
               value: '${dashboard.photoCount}',
               icon: Icons.photo_library_outlined,
               iconColor: Colors.purple,
@@ -249,7 +249,7 @@ class _PhotosRow extends StatelessWidget {
           const IconTile(Icons.photo_camera_rounded, tone: IconTileTone.quiet),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(isArabic ? 'صور التقدم' : 'Progress photos',
+            child: Text((mutOn(5913) ? (!(isArabic)) : (isArabic)) ? 'صور التقدم' : 'Progress photos',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
           ),
           Icon(Icons.chevron_right, color: context.mutedText),
@@ -283,7 +283,7 @@ class _StreakCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    isArabic ? 'السلسلة الحالية' : 'Current Streak',
+                    (mutOn(5914) ? (!(isArabic)) : (isArabic)) ? 'السلسلة الحالية' : 'Current Streak',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   Text(
@@ -300,7 +300,7 @@ class _StreakCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  isArabic ? 'أطول سلسلة' : 'Longest',
+                  (mutOn(5915) ? (!(isArabic)) : (isArabic)) ? 'أطول سلسلة' : 'Longest',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 Text(
@@ -320,4 +320,4 @@ class _StreakCard extends StatelessWidget {
 
 /// A streak length in words: "يومين", "5 أيام", "12 يوم" / "1 day", "5 days".
 String streakDays(int days, {required bool isArabic}) =>
-    isArabic ? ArabicNoun.days.of(days) : (days == 1 ? '1 day' : '$days days');
+    (mutOn(5916) ? (!(isArabic)) : (isArabic)) ? ArabicNoun.days.of(days) : ((mutOn(5917) ? (days != 1) : (days == (mutOn(5918) ? (2) : (1)))) ? '1 day' : '$days days');

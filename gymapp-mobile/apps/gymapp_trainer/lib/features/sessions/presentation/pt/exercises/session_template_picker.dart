@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -21,9 +21,9 @@ typedef SessionTemplate = ({String name, SessionPlanDays days});
 Future<SessionTemplate?> pickSessionTemplate(BuildContext context, WidgetRef ref, {required bool isArabic}) async {
   final choice = await showModalBottomSheet<StartChoice>(
     context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (_) => FractionallySizedBox(heightFactor: 0.85, child: _TemplateSheet(isArabic: isArabic)),
+    isScrollControlled: (mutOn(13280) ? (false) : (true)),
+    showDragHandle: (mutOn(13281) ? (false) : (true)),
+    builder: (_) => FractionallySizedBox(heightFactor: (mutOn(13282) ? (1.85) : (0.85)), child: _TemplateSheet(isArabic: isArabic)),
   );
   if (choice == null) return null;
   try {
@@ -47,7 +47,7 @@ Future<SessionTemplate?> _load(WidgetRef ref, StartChoice choice, bool isArabic)
 
 SessionTemplate? _of(String name, PlanDocumentModel document) {
   final slots = PlanSlot.of(document);
-  return slots.isEmpty ? null : (name: name, days: SessionPlanDays(planId: '', slots: slots));
+  return (mutOn(13286) ? (!(slots.isEmpty)) : mutOn(13287) ? (slots.isNotEmpty) : (slots.isEmpty)) ? null : (name: name, days: SessionPlanDays(planId: '', slots: slots));
 }
 
 /// Ready programs first, then the gym's and the coach's templates.
@@ -61,14 +61,14 @@ class _TemplateSheet extends ConsumerWidget {
     final s = TrainerPlanStrings(isArabic);
     final templates = ref.watch(planTemplatesProvider);
     return Directionality(
-      textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
+      textDirection: (mutOn(13288) ? (!(isArabic)) : (isArabic)) ? TextDirection.rtl : TextDirection.ltr,
       child: ListView(
         key: const ValueKey('session-template-sheet'),
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
-          Text(isArabic ? 'اختار قالب للحصة' : 'Pick a template for this session',
+          Text((mutOn(13289) ? (!(isArabic)) : (isArabic)) ? 'اختار قالب للحصة' : 'Pick a template for this session',
               style: Theme.of(context).textTheme.titleLarge),
-          Text(isArabic ? 'هنملا التمارين من اليوم اللي تختاره، وتقدر تعدّل عليها.'
+          Text((mutOn(13290) ? (!(isArabic)) : (isArabic)) ? 'هنملا التمارين من اليوم اللي تختاره، وتقدر تعدّل عليها.'
               : "The day you pick fills in the exercises; you can change them."),
           const SizedBox(height: 12),
           ReadyProgramsSection(strings: s, onTap: (p) => Navigator.pop(context, StartChoice.program(p))),

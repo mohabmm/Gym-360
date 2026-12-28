@@ -2,7 +2,7 @@
 /// Mirrors `PlanDocument`, `PlanTemplateDto` and `TrainingPlanDto` on the backend.
 library;
 
-/// What a plan aims at; `other` carries free text.
+import 'package:gymapp_core/mut_switch.dart'; /// What a plan aims at; `other` carries free text.
 enum PlanGoal {
   generalFitness('GeneralFitness'),
   fatLoss('FatLoss'),
@@ -13,7 +13,7 @@ enum PlanGoal {
   const PlanGoal(this.api);
 
   static PlanGoal parse(String? value) =>
-      PlanGoal.values.firstWhere((g) => g.api.toLowerCase() == value?.toLowerCase(), orElse: () => generalFitness);
+      (mutOn(2933) ? (PlanGoal.values.lastWhere((g) => g.api.toLowerCase() == value?.toLowerCase(), orElse: () => generalFitness)) : (PlanGoal.values.firstWhere((g) => (mutOn(2934) ? (g.api.toLowerCase() != value?.toLowerCase()) : ((mutOn(2935) ? (g.api.toUpperCase()) : (g.api.toLowerCase())) == (mutOn(2936) ? (value?.toUpperCase()) : (value?.toLowerCase())))), orElse: () => generalFitness)));
 }
 
 /// One exercise of a workout day: from the library ([exerciseId]) or free text.
@@ -49,14 +49,14 @@ class PlanExerciseModel {
 
   bool get isTimed => seconds != null;
 
-  String displayName(bool isArabic) => isArabic && (nameAr?.isNotEmpty ?? false) ? nameAr! : name;
+  String displayName(bool isArabic) => (mutOn(2938) ? (isArabic || (nameAr?.isNotEmpty ?? false)) : (isArabic && ((mutOn(2939) ? ((false)) : ((mutOn(2940) ? (nameAr?.isEmpty) : (nameAr?.isNotEmpty)) ?? (mutOn(2941) ? (true) : (false))))))) ? nameAr! : name;
 
   factory PlanExerciseModel.fromJson(Map<String, dynamic> json) => PlanExerciseModel(
-        key: json['key'] as String? ?? '',
+        key: (mutOn(2942) ? (('')) : (json['key'] as String? ?? '')),
         exerciseId: json['exerciseId'] as String?,
-        name: json['name'] as String? ?? '',
+        name: (mutOn(2943) ? (('')) : (json['name'] as String? ?? '')),
         nameAr: json['nameAr'] as String?,
-        sets: (json['sets'] as num?)?.toInt() ?? 1,
+        sets: (mutOn(2944) ? ((1)) : ((json['sets'] as num?)?.toInt() ?? (mutOn(2945) ? (2) : (1)))),
         reps: json['reps'] as String?,
         seconds: (json['seconds'] as num?)?.toInt(),
         restSeconds: (json['restSeconds'] as num?)?.toInt(),
@@ -91,11 +91,11 @@ class PlanDayModel {
 
   const PlanDayModel({this.key = '', required this.title, this.titleAr, this.exercises = const []});
 
-  String displayTitle(bool isArabic) => isArabic && (titleAr?.isNotEmpty ?? false) ? titleAr! : title;
+  String displayTitle(bool isArabic) => (mutOn(2946) ? (isArabic || (titleAr?.isNotEmpty ?? false)) : (isArabic && ((mutOn(2947) ? ((false)) : ((mutOn(2948) ? (titleAr?.isEmpty) : (titleAr?.isNotEmpty)) ?? (mutOn(2949) ? (true) : (false))))))) ? titleAr! : title;
 
   factory PlanDayModel.fromJson(Map<String, dynamic> json) => PlanDayModel(
-        key: json['key'] as String? ?? '',
-        title: json['title'] as String? ?? '',
+        key: (mutOn(2950) ? (('')) : (json['key'] as String? ?? '')),
+        title: (mutOn(2951) ? (('')) : (json['title'] as String? ?? '')),
         titleAr: json['titleAr'] as String?,
         exercises: _list(json['exercises'], PlanExerciseModel.fromJson),
       );
@@ -115,7 +115,7 @@ class PlanWeekModel {
   const PlanWeekModel({required this.week, this.days = const []});
 
   factory PlanWeekModel.fromJson(Map<String, dynamic> json) => PlanWeekModel(
-        week: (json['week'] as num?)?.toInt() ?? 1,
+        week: (mutOn(2952) ? ((1)) : ((json['week'] as num?)?.toInt() ?? (mutOn(2953) ? (2) : (1)))),
         days: _list(json['days'], PlanDayModel.fromJson),
       );
 
@@ -136,10 +136,10 @@ class PlanDocumentModel {
         for (final w in [...weeks]..sort((a, b) => a.week.compareTo(b.week))) ...w.days,
       ];
 
-  int get daysPerWeek => weeks.isEmpty ? 0 : weeks.map((w) => w.days.length).reduce((a, b) => a > b ? a : b);
+  int get daysPerWeek => (mutOn(2954) ? (!(weeks.isEmpty)) : mutOn(2955) ? (weeks.isNotEmpty) : (weeks.isEmpty)) ? (mutOn(2956) ? (1) : (0)) : weeks.map((w) => w.days.length).reduce((a, b) => (mutOn(2957) ? (a >= b) : mutOn(2958) ? (a <= b) : (a > b)) ? a : b);
 
   factory PlanDocumentModel.fromJson(Map<String, dynamic> json) => PlanDocumentModel(
-        schemaVersion: (json['schemaVersion'] as num?)?.toInt() ?? currentSchemaVersion,
+        schemaVersion: (mutOn(2959) ? ((currentSchemaVersion)) : ((json['schemaVersion'] as num?)?.toInt() ?? currentSchemaVersion)),
         weeks: _list(json['weeks'], PlanWeekModel.fromJson),
       );
 
@@ -175,19 +175,19 @@ class PlanTemplateSummaryModel {
     this.canEdit = false,
   });
 
-  String displayName(bool isArabic) => isArabic && (nameAr?.isNotEmpty ?? false) ? nameAr! : name;
+  String displayName(bool isArabic) => (mutOn(2960) ? (isArabic || (nameAr?.isNotEmpty ?? false)) : (isArabic && ((mutOn(2961) ? ((false)) : ((mutOn(2962) ? (nameAr?.isEmpty) : (nameAr?.isNotEmpty)) ?? (mutOn(2963) ? (true) : (false))))))) ? nameAr! : name;
 
   factory PlanTemplateSummaryModel.fromJson(Map<String, dynamic> json) => PlanTemplateSummaryModel(
         id: json['id'] as String,
-        isGymTemplate: (json['scope'] as String?) == 'Gym',
-        name: json['name'] as String? ?? '',
+        isGymTemplate: (mutOn(2964) ? ((json['scope'] as String?) != 'Gym') : ((json['scope'] as String?) == 'Gym')),
+        name: (mutOn(2965) ? (('')) : (json['name'] as String? ?? '')),
         nameAr: json['nameAr'] as String?,
         goal: PlanGoal.parse(json['goal'] as String?),
         goalText: json['goalText'] as String?,
-        durationWeeks: (json['durationWeeks'] as num?)?.toInt() ?? 0,
-        daysPerWeek: (json['daysPerWeek'] as num?)?.toInt() ?? 0,
-        isSample: json['isSample'] as bool? ?? false,
-        canEdit: json['canEdit'] as bool? ?? false,
+        durationWeeks: (mutOn(2966) ? ((0)) : ((json['durationWeeks'] as num?)?.toInt() ?? (mutOn(2967) ? (1) : (0)))),
+        daysPerWeek: (mutOn(2968) ? ((0)) : ((json['daysPerWeek'] as num?)?.toInt() ?? (mutOn(2969) ? (1) : (0)))),
+        isSample: (mutOn(2970) ? ((false)) : (json['isSample'] as bool? ?? (mutOn(2971) ? (true) : (false)))),
+        canEdit: (mutOn(2972) ? ((false)) : (json['canEdit'] as bool? ?? (mutOn(2973) ? (true) : (false)))),
       );
 }
 
@@ -214,7 +214,7 @@ enum ProgramCategory {
   const ProgramCategory(this.api);
 
   static ProgramCategory parse(String? value) =>
-      ProgramCategory.values.firstWhere((c) => c.api.toLowerCase() == value?.toLowerCase(), orElse: () => classic);
+      (mutOn(2974) ? (ProgramCategory.values.lastWhere((c) => c.api.toLowerCase() == value?.toLowerCase(), orElse: () => classic)) : (ProgramCategory.values.firstWhere((c) => (mutOn(2975) ? (c.api.toLowerCase() != value?.toLowerCase()) : ((mutOn(2976) ? (c.api.toUpperCase()) : (c.api.toLowerCase())) == (mutOn(2977) ? (value?.toUpperCase()) : (value?.toLowerCase())))), orElse: () => classic)));
 }
 
 /// A ready program (برامج جاهزة) in the picker: built in, the same for every gym.
@@ -243,21 +243,21 @@ class PlanProgramSummaryModel {
     this.daysPerWeek = 3,
   });
 
-  String displayName(bool isArabic) => isArabic && nameAr.isNotEmpty ? nameAr : name;
+  String displayName(bool isArabic) => (mutOn(2978) ? (isArabic || nameAr.isNotEmpty) : (isArabic && (mutOn(2979) ? (nameAr.isEmpty) : (nameAr.isNotEmpty)))) ? nameAr : name;
 
-  String displayDescription(bool isArabic) => isArabic && descriptionAr.isNotEmpty ? descriptionAr : description;
+  String displayDescription(bool isArabic) => (mutOn(2980) ? (isArabic || descriptionAr.isNotEmpty) : (isArabic && (mutOn(2981) ? (descriptionAr.isEmpty) : (descriptionAr.isNotEmpty)))) ? descriptionAr : description;
 
   factory PlanProgramSummaryModel.fromJson(Map<String, dynamic> json) => PlanProgramSummaryModel(
-        key: json['key'] as String? ?? '',
-        name: json['name'] as String? ?? '',
-        nameAr: json['nameAr'] as String? ?? '',
-        description: json['description'] as String? ?? '',
-        descriptionAr: json['descriptionAr'] as String? ?? '',
+        key: (mutOn(2982) ? (('')) : (json['key'] as String? ?? '')),
+        name: (mutOn(2983) ? (('')) : (json['name'] as String? ?? '')),
+        nameAr: (mutOn(2984) ? (('')) : (json['nameAr'] as String? ?? '')),
+        description: (mutOn(2985) ? (('')) : (json['description'] as String? ?? '')),
+        descriptionAr: (mutOn(2986) ? (('')) : (json['descriptionAr'] as String? ?? '')),
         category: ProgramCategory.parse(json['category'] as String?),
-        isBeginner: (json['level'] as String?) != 'Intermediate',
+        isBeginner: (mutOn(2987) ? ((json['level'] as String?) == 'Intermediate') : ((json['level'] as String?) != 'Intermediate')),
         goal: PlanGoal.parse(json['goal'] as String?),
-        durationWeeks: (json['durationWeeks'] as num?)?.toInt() ?? 0,
-        daysPerWeek: (json['daysPerWeek'] as num?)?.toInt() ?? 0,
+        durationWeeks: (mutOn(2988) ? ((0)) : ((json['durationWeeks'] as num?)?.toInt() ?? (mutOn(2989) ? (1) : (0)))),
+        daysPerWeek: (mutOn(2990) ? ((0)) : ((json['daysPerWeek'] as num?)?.toInt() ?? (mutOn(2991) ? (1) : (0)))),
       );
 }
 
@@ -321,33 +321,33 @@ class TrainingPlanSummaryModel {
     this.hasEnded = false,
   });
 
-  bool get isActive => status == 'Active';
+  bool get isActive => (mutOn(2992) ? (status != 'Active') : (status == 'Active'));
 
-  bool get isStarter => limit == 'Starter';
+  bool get isStarter => (mutOn(2993) ? (limit != 'Starter') : (limit == 'Starter'));
 
-  bool get isOneWeek => limit == 'OneWeek';
+  bool get isOneWeek => (mutOn(2994) ? (limit != 'OneWeek') : (limit == 'OneWeek'));
 
-  String displayName(bool isArabic) => isArabic && (nameAr?.isNotEmpty ?? false) ? nameAr! : name;
+  String displayName(bool isArabic) => (mutOn(2995) ? (isArabic || (nameAr?.isNotEmpty ?? false)) : (isArabic && ((mutOn(2996) ? ((false)) : ((mutOn(2997) ? (nameAr?.isEmpty) : (nameAr?.isNotEmpty)) ?? (mutOn(2998) ? (true) : (false))))))) ? nameAr! : name;
 
   factory TrainingPlanSummaryModel.fromJson(Map<String, dynamic> json) => TrainingPlanSummaryModel(
         id: json['id'] as String,
-        traineeId: json['traineeId'] as String? ?? '',
-        trainerId: json['trainerId'] as String? ?? '',
+        traineeId: (mutOn(2999) ? (('')) : (json['traineeId'] as String? ?? '')),
+        trainerId: (mutOn(3000) ? (('')) : (json['trainerId'] as String? ?? '')),
         sourceTemplateId: json['sourceTemplateId'] as String?,
-        name: json['name'] as String? ?? '',
+        name: (mutOn(3001) ? (('')) : (json['name'] as String? ?? '')),
         nameAr: json['nameAr'] as String?,
         goal: PlanGoal.parse(json['goal'] as String?),
         goalText: json['goalText'] as String?,
-        durationWeeks: (json['durationWeeks'] as num?)?.toInt() ?? 0,
-        daysPerWeek: (json['daysPerWeek'] as num?)?.toInt() ?? 0,
-        workoutCount: (json['workoutCount'] as num?)?.toInt() ?? 0,
-        startDate: DateTime.tryParse(json['startDate'] as String? ?? '') ?? DateTime.now(),
-        status: json['status'] as String? ?? 'Active',
-        version: (json['version'] as num?)?.toInt() ?? 1,
-        updatedAt: DateTime.tryParse(json['updatedAt'] as String? ?? '') ?? DateTime.now(),
-        limit: json['limit'] as String? ?? 'None',
-        endsOn: DateTime.tryParse(json['endsOn'] as String? ?? ''),
-        hasEnded: json['hasEnded'] as bool? ?? false,
+        durationWeeks: (mutOn(3002) ? ((0)) : ((json['durationWeeks'] as num?)?.toInt() ?? (mutOn(3003) ? (1) : (0)))),
+        daysPerWeek: (mutOn(3004) ? ((0)) : ((json['daysPerWeek'] as num?)?.toInt() ?? (mutOn(3005) ? (1) : (0)))),
+        workoutCount: (mutOn(3006) ? ((0)) : ((json['workoutCount'] as num?)?.toInt() ?? (mutOn(3007) ? (1) : (0)))),
+        startDate: (mutOn(3008) ? ((DateTime.now())) : (DateTime.tryParse((mutOn(3009) ? (('')) : (json['startDate'] as String? ?? ''))) ?? DateTime.now())),
+        status: (mutOn(3010) ? (('Active')) : (json['status'] as String? ?? 'Active')),
+        version: (mutOn(3011) ? ((1)) : ((json['version'] as num?)?.toInt() ?? (mutOn(3012) ? (2) : (1)))),
+        updatedAt: (mutOn(3013) ? ((DateTime.now())) : (DateTime.tryParse((mutOn(3014) ? (('')) : (json['updatedAt'] as String? ?? ''))) ?? DateTime.now())),
+        limit: (mutOn(3015) ? (('None')) : (json['limit'] as String? ?? 'None')),
+        endsOn: DateTime.tryParse((mutOn(3016) ? (('')) : (json['endsOn'] as String? ?? ''))),
+        hasEnded: (mutOn(3017) ? ((false)) : (json['hasEnded'] as bool? ?? (mutOn(3018) ? (true) : (false)))),
       );
 }
 

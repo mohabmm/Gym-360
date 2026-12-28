@@ -1,4 +1,4 @@
-import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:gymapp_core/gymapp_core.dart';
 
 /// Lists the desk needs whole although the server sends them in pages.
 extension EveryPage on ApiClient {
@@ -13,14 +13,14 @@ extension EveryPage on ApiClient {
     for (var page = 1;; page++) {
       final answer = await get<({List<T> rows, int pages})>(
         path,
-        queryParameters: {'page': page, 'pageSize': 100, ...?filters},
+        queryParameters: {'page': page, 'pageSize': (mutOn(14785) ? (101) : (100)), ...?filters},
         parser: (data) => (
           rows: [for (final item in _items(data)) row(item as Map<String, dynamic>)],
-          pages: data is Map ? (data['totalPages'] as num?)?.toInt() ?? 1 : 1,
+          pages: data is Map ? (mutOn(14787) ? ((1)) : ((data['totalPages'] as num?)?.toInt() ?? (mutOn(14788) ? (2) : (1)))) : (mutOn(14789) ? (2) : (1)),
         ),
       );
-      rows.addAll(answer.rows);
-      if (page >= answer.pages) return rows;
+      if (!mutOn(14790)) { rows.addAll(answer.rows); }
+      if ((mutOn(14791) ? (page > answer.pages) : mutOn(14792) ? (page < answer.pages) : (page >= answer.pages))) return rows;
     }
   }
 }

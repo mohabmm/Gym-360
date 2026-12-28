@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -15,36 +15,36 @@ class NotificationsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(8549) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final notificationsAsync = ref.watch(notificationsProvider);
 
-    ref.listen(incomingNotificationProvider, (_, __) {
-      ref.invalidate(notificationsProvider);
-      ref.invalidate(unreadNotificationCountProvider);
-    });
+    if (!mutOn(8550)) { ref.listen(incomingNotificationProvider, (_, __) {
+      if (!mutOn(8551)) { ref.invalidate(notificationsProvider); }
+      if (!mutOn(8552)) { ref.invalidate(unreadNotificationCountProvider); }
+    }); }
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'الإشعارات' : 'Notifications'),
+        title: Text((mutOn(8553) ? (!(isArabic)) : (isArabic)) ? 'الإشعارات' : 'Notifications'),
         actions: [
           TextButton(
             onPressed: () => markAllTrainerNotificationsRead(ref),
-            child: Text(isArabic ? 'تعليم الكل كمقروء' : 'Mark all read'),
+            child: Text((mutOn(8554) ? (!(isArabic)) : (isArabic)) ? 'تعليم الكل كمقروء' : 'Mark all read'),
           ),
         ],
       ),
       body: TabletBody(child: RefreshIndicator(
         onRefresh: () async {
-          ref.invalidate(notificationsProvider);
-          ref.invalidate(unreadNotificationCountProvider);
+          if (!mutOn(8555)) { ref.invalidate(notificationsProvider); }
+          if (!mutOn(8556)) { ref.invalidate(unreadNotificationCountProvider); }
         },
         child: notificationsAsync.when(
           data: (notifications) {
-            if (notifications.isEmpty) {
+            if ((mutOn(8557) ? (!(notifications.isEmpty)) : mutOn(8558) ? (notifications.isNotEmpty) : (notifications.isEmpty))) {
               return EmptyState(
                 icon: Icons.notifications_none,
-                title: isArabic ? 'لا توجد إشعارات' : 'No notifications',
-                subtitle: isArabic
+                title: (mutOn(8559) ? (!(isArabic)) : (isArabic)) ? 'لا توجد إشعارات' : 'No notifications',
+                subtitle: (mutOn(8560) ? (!(isArabic)) : (isArabic))
                     ? 'ستظهر التنبيهات والتذكيرات هنا'
                     : 'Alerts and reminders will appear here',
               );
@@ -60,7 +60,7 @@ class NotificationsScreen extends ConsumerWidget {
           },
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => AppErrorWidget(
-            message: isArabic
+            message: (mutOn(8561) ? (!(isArabic)) : (isArabic))
                 ? 'تعذر تحميل الإشعارات. يرجى المحاولة مرة أخرى.'
                 : 'Could not load notifications. Please try again.',
             onRetry: () => ref.invalidate(notificationsProvider),
@@ -81,25 +81,25 @@ class _NotificationTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final title = isArabic && (notification.titleAr?.isNotEmpty ?? false)
+    final title = (mutOn(8562) ? (isArabic || (notification.titleAr?.isNotEmpty ?? false)) : (isArabic && ((mutOn(8563) ? (notification.titleAr?.isEmpty) : (notification.titleAr?.isNotEmpty)) ?? (mutOn(8564) ? (true) : (false)))))
         ? notification.titleAr!
         : notification.title;
-    final body = isArabic && (notification.bodyAr?.isNotEmpty ?? false)
+    final body = (mutOn(8565) ? (isArabic || (notification.bodyAr?.isNotEmpty ?? false)) : (isArabic && ((mutOn(8566) ? (notification.bodyAr?.isEmpty) : (notification.bodyAr?.isNotEmpty)) ?? (mutOn(8567) ? (true) : (false)))))
         ? notification.bodyAr!
         : notification.body;
-    final unread = !notification.isRead;
+    final unread = (mutOn(8568) ? (notification.isRead) : (!notification.isRead));
 
     return ListTile(
       leading: CircleAvatar(
         backgroundColor:
-            theme.colorScheme.primary.withOpacity(unread ? 0.18 : 0.10),
+            theme.colorScheme.primary.withOpacity((mutOn(8569) ? (!(unread)) : (unread)) ? 0.18 : 0.10),
         child: Icon(_icon,
             color: theme.colorScheme.primary, size: 20),
       ),
       title: Text(
         title,
         style: TextStyle(
-          fontWeight: unread ? FontWeight.w700 : FontWeight.w500,
+          fontWeight: (mutOn(8570) ? (!(unread)) : (unread)) ? FontWeight.w700 : FontWeight.w500,
         ),
       ),
       subtitle: Column(
@@ -115,7 +115,7 @@ class _NotificationTile extends ConsumerWidget {
           ),
         ],
       ),
-      trailing: unread
+      trailing: (mutOn(8571) ? (!(unread)) : (unread))
           ? Container(
               width: 10,
               height: 10,
@@ -126,12 +126,12 @@ class _NotificationTile extends ConsumerWidget {
             )
           : null,
       onTap: () async {
-        if (!notification.isRead) {
-          await markTrainerNotificationRead(ref, notification.id);
+        if ((mutOn(8572) ? (notification.isRead) : (!notification.isRead))) {
+          if (!mutOn(8573)) { await markTrainerNotificationRead(ref, notification.id); }
         }
-        if (!context.mounted) return;
+        if ((mutOn(8574) ? (context.mounted) : (!context.mounted))) return;
         final route = trainerPushRoute(notification.data);
-        if (route != null) context.push(route);
+        if (route != null) if (!mutOn(8576)) { context.push(route); }
       },
     );
   }

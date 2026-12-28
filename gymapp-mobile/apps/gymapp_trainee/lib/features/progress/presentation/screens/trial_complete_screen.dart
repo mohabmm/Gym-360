@@ -1,4 +1,4 @@
-import 'dart:ui' as ui;
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,42 +20,42 @@ import '../providers/progress_providers.dart';
 final trialSourcePackageIdProvider = Provider.autoDispose<String?>((ref) {
   final finished = ref.watch(finishedTrialProvider);
   if (finished != null) return finished.id;
-  final all = ref.watch(allPackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
-  final renew = ref.watch(trialStageOverProvider) ? PackageBalance.of(all).renewPackageId : null;
+  final all = (mutOn(5999) ? ((const <SessionPackageModel>[])) : (ref.watch(allPackagesProvider).valueOrNull ?? const <SessionPackageModel>[]));
+  final renew = (mutOn(6000) ? (!(ref.watch(trialStageOverProvider))) : (ref.watch(trialStageOverProvider))) ? PackageBalance.of(all).renewPackageId : null;
   if (renew != null) return renew;
   final recap = ref.watch(myTrialRecapProvider).valueOrNull;
   if (recap != null) return recap.packageId;
-  return all.where((p) => p.isTrial).firstOrNull?.id;
+  return (mutOn(6003) ? (all.where((p) => p.isTrial).lastOrNull) : (all.where((p) => p.isTrial).firstOrNull))?.id;
 });
 
-String? _clean(String? s) => s == null || s.trim().isEmpty ? null : s.trim();
+String? _clean(String? s) => s == null || (mutOn(6006) ? (s.trim().isNotEmpty) : (s.trim().isEmpty)) ? null : s.trim();
 
 /// The coach's trial plan while it still applies. A member who already bought a package is
 /// renewing: the trial, and the coach who gave it, are behind them (they may train with
 /// another coach now), so nothing here is taken from it.
 final trialRecapInPlayProvider = Provider.autoDispose<TrialRecapModel?>(
-    (ref) => ref.watch(trialStageOverProvider) ? null : ref.watch(myTrialRecapProvider).valueOrNull);
+    (ref) => (mutOn(6007) ? (!(ref.watch(trialStageOverProvider))) : (ref.watch(trialStageOverProvider))) ? null : ref.watch(myTrialRecapProvider).valueOrNull);
 
 /// What the newest package that names a coach says of them ([read] picks the id or the name).
 String? _fromNewestPackage(Ref ref, String? Function(SessionPackageModel package) read) {
-  final all = ref.watch(allPackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
-  return PackageBalance.newestFirst(all).map((p) => _clean(read(p))).whereType<String>().firstOrNull;
+  final all = (mutOn(6008) ? ((const <SessionPackageModel>[])) : (ref.watch(allPackagesProvider).valueOrNull ?? const <SessionPackageModel>[]));
+  return (mutOn(6009) ? (PackageBalance.newestFirst(all).map((p) => _clean(read(p))).whereType<String>().lastOrNull) : (PackageBalance.newestFirst(all).map((p) => _clean(read(p))).whereType<String>().firstOrNull));
 }
 
 /// Who the member would write to: the coach who sent the trial plan, else the coach of their
 /// newest package, else the one the desk assigned. Null when no coach is known yet.
 final trialCoachIdProvider = Provider.autoDispose<String?>((ref) =>
-    _clean(ref.watch(trialRecapInPlayProvider)?.trainerId) ??
-    _fromNewestPackage(ref, (p) => p.trainerId) ??
-    _clean(ref.watch(assignedCoachProvider).id));
+    (mutOn(6010) ? ((_clean(ref.watch(assignedCoachProvider).id))) : ((mutOn(6011) ? ((_fromNewestPackage(ref, (p) => p.trainerId))) : (_clean(ref.watch(trialRecapInPlayProvider)?.trainerId) ??
+    _fromNewestPackage(ref, (p) => p.trainerId))) ??
+    _clean(ref.watch(assignedCoachProvider).id))));
 
 /// The same coach by name, for the button and the lines that name them.
 final trialCoachNameProvider = Provider.autoDispose<String?>((ref) =>
-    _clean(ref.watch(trialRecapInPlayProvider)?.trainerName) ??
-    _fromNewestPackage(ref, (p) => p.trainerName) ??
-    ref.watch(myCoachNameProvider));
+    (mutOn(6012) ? ((ref.watch(myCoachNameProvider))) : ((mutOn(6013) ? ((_fromNewestPackage(ref, (p) => p.trainerName))) : (_clean(ref.watch(trialRecapInPlayProvider)?.trainerName) ??
+    _fromNewestPackage(ref, (p) => p.trainerName))) ??
+    ref.watch(myCoachNameProvider))));
 
-String _t(BuildContext c, String ar, String en) => Localizations.localeOf(c).languageCode == 'ar' ? ar : en;
+String _t(BuildContext c, String ar, String en) => (mutOn(6014) ? (Localizations.localeOf(c).languageCode != 'ar') : (Localizations.localeOf(c).languageCode == 'ar')) ? ar : en;
 
 /// After the free trial: what it achieved, the coach's plan, the gym's packages (coach's pick
 /// marked) and one button that tells the desk which package the member wants.
@@ -71,7 +71,7 @@ class _TrialCompleteScreenState extends ConsumerState<TrialCompleteScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(6015) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final recap = ref.watch(trialRecapInPlayProvider);
     final coach = ref.watch(trialCoachNameProvider);
     final board = ref.watch(myExerciseProgressProvider).valueOrNull;
@@ -86,19 +86,19 @@ class _TrialCompleteScreenState extends ConsumerState<TrialCompleteScreen> {
       isArabic: isArabic,
       appBar: AppBar(
         title: Text(
-          renewing ? _t(context, 'جدّد باقتك', 'Renew your package') : _t(context, 'خلصت التجربة 🎉', 'Trial complete 🎉'),
+          (mutOn(6016) ? (!(renewing)) : (renewing)) ? _t(context, 'جدّد باقتك', 'Renew your package') : _t(context, 'خلصت التجربة 🎉', 'Trial complete 🎉'),
           key: const Key('trial_complete_title'),
         ),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          if (board != null && !renewing) _TrialSummary(board: board),
+          if (board != null && (mutOn(6019) ? (renewing) : (!renewing))) _TrialSummary(board: board),
           if (recap != null) ...[
             const SizedBox(height: 12),
             _CoachPlan(recap: recap, coach: coach),
           ],
-          if (board != null && board.exercises.isNotEmpty) ...[
+          if (board != null && (mutOn(6023) ? (board.exercises.isEmpty) : (board.exercises.isNotEmpty))) ...[
             const SizedBox(height: 12),
             _LockedForecast(board: board),
           ],
@@ -117,20 +117,20 @@ class _TrialCompleteScreenState extends ConsumerState<TrialCompleteScreen> {
             data: (list) {
               final active = list.where((t) => t.isActive).toList()
                 ..sort((a, b) => a.sessionCount.compareTo(b.sessionCount));
-              if (active.isEmpty) {
+              if ((mutOn(6024) ? (!(active.isEmpty)) : mutOn(6025) ? (active.isNotEmpty) : (active.isEmpty))) {
                 return Text(
                     _t(context, 'الاستقبال هيعرض عليك الباقات.', 'The desk will walk you through the packages.'),
                     key: const Key('trial_no_packages'));
               }
               final pick = active.where((t) => t.sessionCount == recap?.recommendedSessions).firstOrNull;
-              final asked = mine?.pending == true ? matchingTemplate(active, mine!) : null;
+              final asked = mine?.pending == (mutOn(6029) ? (false) : (true)) ? matchingTemplate(active, mine!) : null;
               final selected = _selected ?? asked?.id ?? pick?.id ?? active[active.length ~/ 2].id;
               return Column(children: [
                 for (final t in active)
                   GymPackageOption(
                     keyPrefix: 'trial_package_',
                     template: t,
-                    selected: t.id == selected,
+                    selected: (mutOn(6030) ? (t.id != selected) : (t.id == selected)),
                     coachPick: identical(t, pick),
                     onTap: () => setState(() => _selected = t.id),
                   ),
@@ -144,7 +144,7 @@ class _TrialCompleteScreenState extends ConsumerState<TrialCompleteScreen> {
                       final base = coach == null
                           ? _t(context, 'كمّل مع مدربك', 'Continue with your coach')
                           : _t(context, 'كمّل مع كابتن $coach', 'Continue with Coach $coach');
-                      final chosen = active.where((t) => t.id == selected).firstOrNull;
+                      final chosen = active.where((t) => (mutOn(6034) ? (t.id != selected) : (t.id == selected))).firstOrNull;
                       return chosen == null ? base : '$base · ${packageDisplayName(chosen.name, isArabic)}';
                     }(),
                   ),
@@ -173,7 +173,7 @@ class _AskCoachFirst extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final coachId = ref.watch(trialCoachIdProvider);
     final chatOn = ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.communicationChat);
-    if (!chatOn || coachId == null) return _AskAtTheGym(coach: coach);
+    if ((mutOn(6037) ? (chatOn) : (!chatOn)) || coachId == null) return _AskAtTheGym(coach: coach);
     return OutlinedButton.icon(
       key: const Key('trial_message_coach'),
       onPressed: () => _open(context, ref, coachId),
@@ -184,15 +184,15 @@ class _AskCoachFirst extends ConsumerWidget {
 
   Future<void> _open(BuildContext context, WidgetRef ref, String coachId) async {
     final opened = await openConversationWith(ref, coachId);
-    if (!context.mounted) return;
-    if (opened) {
-      context.push(AppRoutes.chat);
+    if ((mutOn(6039) ? (context.mounted) : (!context.mounted))) return;
+    if ((mutOn(6040) ? (!(opened)) : (opened))) {
+      if (!mutOn(6041)) { context.push(AppRoutes.chat); }
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+    if (!mutOn(6042)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(_t(context, 'المحادثة مافتحتش. جرّب تاني، أو اسأل الاستقبال في الجيم.',
           "The chat didn't open. Try again, or ask the desk at the gym.")),
-    ));
+    )); }
   }
 }
 
@@ -230,7 +230,7 @@ class _TrialSummary extends StatelessWidget {
     final entries = board.exercises.expand((e) => e.entries).where((e) => ids.contains(e.sessionId));
     final kg = entries.fold(0.0, (sum, e) => sum + (e.volume ?? 0));
     final records = entries.where((e) => e.isPersonalBest).length;
-    final strings = ExerciseProgressStrings(Localizations.localeOf(context).languageCode == 'ar');
+    final strings = ExerciseProgressStrings((mutOn(6044) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
     Widget stat(String value, String label) => Expanded(
           child: Column(children: [
             Text(value, style: text.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w900)),
@@ -246,9 +246,9 @@ class _TrialSummary extends StatelessWidget {
             style: text.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
         const SizedBox(height: 12),
         Row(children: [
-          stat('${trial.length}', _t(context, ArabicCount.sessions.noun(trial.length), trial.length == 1 ? 'session' : 'sessions')),
-          stat(kg > 0 ? strings.thousands(kg) : '-', _t(context, 'كجم رفعتها', 'kg lifted')),
-          stat('$records', _t(context, ArabicCount.records.noun(records), records == 1 ? 'record' : 'records')),
+          stat('${trial.length}', _t(context, ArabicCount.sessions.noun(trial.length), (mutOn(6045) ? (trial.length != 1) : (trial.length == 1)) ? 'session' : 'sessions')),
+          stat((mutOn(6046) ? (kg >= 0) : mutOn(6047) ? (kg <= 0) : (kg > 0)) ? strings.thousands(kg) : '-', _t(context, 'كجم رفعتها', 'kg lifted')),
+          stat('$records', _t(context, ArabicCount.records.noun(records), (mutOn(6048) ? (records != 1) : (records == 1)) ? 'record' : 'records')),
         ]),
       ]),
     );
@@ -325,8 +325,8 @@ class _LockedForecast extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final lift = ([...board.exercises]..sort((a, b) => b.entries.length.compareTo(a.entries.length))).first;
+    final isArabic = (mutOn(6050) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final lift = (mutOn(6051) ? (([...board.exercises]..sort((a, b) => b.entries.length.compareTo(a.entries.length))).last) : (([...board.exercises]..sort((a, b) => b.entries.length.compareTo(a.entries.length))).first));
     final name = lift.displayName(isArabic);
     return AppCard(
       key: const Key('trial_locked_forecast'),
@@ -346,7 +346,7 @@ class _LockedForecast extends StatelessWidget {
               ),
             ),
             Positioned.fill(child: Container(color: Colors.white.withValues(alpha: 0.45))),
-            Column(mainAxisSize: MainAxisSize.min, children: [
+            Column(mainAxisSize: (mutOn(6052) ? (MainAxisSize.max) : (MainAxisSize.min)), children: [
               const CircleAvatar(
                   radius: 20,
                   backgroundColor: AppColors.secondary,
@@ -385,16 +385,16 @@ class _RisingLinePainter extends CustomPainter {
     Offset at(double x, double y) => Offset(size.width * x, size.height * y);
     final path = Path()..moveTo(at(0.03, 0.86).dx, at(0.03, 0.86).dy);
     for (final p in [at(0.2, 0.8), at(0.35, 0.72)]) {
-      path.lineTo(p.dx, p.dy);
+      if (!mutOn(6053)) { path.lineTo(p.dx, p.dy); }
     }
-    canvas.drawPath(path, done);
+    if (!mutOn(6054)) { canvas.drawPath(path, done); }
     final next = Path()..moveTo(at(0.35, 0.72).dx, at(0.35, 0.72).dy);
     for (final p in [at(0.5, 0.6), at(0.65, 0.45), at(0.8, 0.32), at(0.97, 0.14)]) {
-      next.lineTo(p.dx, p.dy);
+      if (!mutOn(6055)) { next.lineTo(p.dx, p.dy); }
     }
-    canvas.drawPath(next, ahead);
+    if (!mutOn(6056)) { canvas.drawPath(next, ahead); }
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => (mutOn(6057) ? (true) : (false));
 }

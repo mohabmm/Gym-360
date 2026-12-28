@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/plan_features_model.dart';
 import '../constants/feature_codes.dart';
@@ -56,7 +56,7 @@ class FeatureGate extends ConsumerWidget {
 
     return features.when(
       data: (planFeatures) {
-        if (planFeatures.isEnabled(featureCode)) {
+        if ((mutOn(3624) ? (!(planFeatures.isEnabled(featureCode))) : (planFeatures.isEnabled(featureCode)))) {
           return child;
         }
         return lockedWidget ??
@@ -66,7 +66,7 @@ class FeatureGate extends ConsumerWidget {
                   requiredPlan ?? FeatureCodes.requiredPlanFor(featureCode),
             );
       },
-      loading: () => showLoadingShimmer
+      loading: () => (mutOn(3625) ? (!(showLoadingShimmer)) : (showLoadingShimmer))
           ? const ShimmerCard(height: 200)
           : const SizedBox.shrink(),
       // Fail-open: show feature if can't check

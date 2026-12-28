@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../templates/diet_templates_api.dart';
 import 'diet_api.dart';
@@ -31,13 +31,13 @@ class ClientDestination extends DietDestination {
 
   @override
   String title(DietEditorStrings s, DietDraft draft, String? client) =>
-      client != null ? s.planOf(client) : (draft.isEdit ? s.editDiet : s.writeTitle);
+      client != null ? s.planOf(client) : ((mutOn(8895) ? (!(draft.isEdit)) : (draft.isEdit)) ? s.editDiet : s.writeTitle);
 
   @override
-  String saveLabel(DietEditorStrings s, DietDraft draft, String? client) => draft.isEdit ? s.saveEdit : s.sendTo(client);
+  String saveLabel(DietEditorStrings s, DietDraft draft, String? client) => (mutOn(8896) ? (!(draft.isEdit)) : (draft.isEdit)) ? s.saveEdit : s.sendTo(client);
 
   @override
-  String savedText(DietEditorStrings s, DietDraft draft) => draft.isEdit ? s.edited : s.sent;
+  String savedText(DietEditorStrings s, DietDraft draft) => (mutOn(8897) ? (!(draft.isEdit)) : (draft.isEdit)) ? s.edited : s.sent;
 
   @override
   Future<void> save(WidgetRef ref, DietDraft draft) => ref.read(dietApiProvider).write(clientId: clientId, draft: draft);

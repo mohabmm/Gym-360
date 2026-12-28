@@ -1,4 +1,4 @@
-/// Numbers typed in the package form, as an Egyptian keyboard types them: Arabic-Indic digits
+import 'package:gymapp_core/mut_switch.dart'; /// Numbers typed in the package form, as an Egyptian keyboard types them: Arabic-Indic digits
 /// (١٢ ، ١٨٠٠) or Western ones, with thousands separators ("1,800", "١٬٨٠٠").
 class PackageNumbers {
   const PackageNumbers._();
@@ -15,7 +15,7 @@ class PackageNumbers {
   /// Only the digits change (١٠٤٢ → 1042), one for one: names, spaces and signs stay as typed.
   static String digits(String text) => text.split('').map((ch) {
         final arabic = _arabicDigits.indexOf(ch);
-        return arabic < 0 ? ch : '$arabic';
+        return (mutOn(15344) ? (arabic <= 0) : mutOn(15345) ? (arabic >= 0) : (arabic < (mutOn(15346) ? (1) : (0)))) ? ch : '$arabic';
       }).join();
 
   /// Arabic-Indic digits → Western, Arabic separators dropped / turned into a decimal point.
@@ -23,12 +23,12 @@ class PackageNumbers {
     final buffer = StringBuffer();
     for (final ch in text.trim().split('')) {
       final arabic = _arabicDigits.indexOf(ch);
-      if (arabic >= 0) {
-        buffer.write(arabic);
-      } else if (ch == '٫') {
-        buffer.write('.');
-      } else if (ch != '٬' && ch != ' ') {
-        buffer.write(ch);
+      if ((mutOn(15347) ? (arabic > 0) : mutOn(15348) ? (arabic < 0) : (arabic >= (mutOn(15349) ? (1) : (0))))) {
+        if (!mutOn(15350)) { buffer.write(arabic); }
+      } else if ((mutOn(15351) ? (ch != '٫') : (ch == '٫'))) {
+        if (!mutOn(15352)) { buffer.write('.'); }
+      } else if ((mutOn(15353) ? (ch != '٬' || ch != ' ') : ((mutOn(15354) ? (ch == '٬') : (ch != '٬')) && (mutOn(15355) ? (ch == ' ') : (ch != ' '))))) {
+        if (!mutOn(15356)) { buffer.write(ch); }
       }
     }
     return buffer.toString();

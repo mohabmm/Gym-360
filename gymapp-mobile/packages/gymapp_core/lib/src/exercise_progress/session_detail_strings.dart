@@ -1,10 +1,10 @@
-import '../utils/arabic_counts.dart';
+import 'package:gymapp_core/mut_switch.dart'; import '../utils/arabic_counts.dart';
 import 'exercise_progress_strings.dart';
 import 'progress_amounts.dart';
 
 /// Arabic-first labels for one session on "My Progress": its card in the feed and its sets against last time.
 extension SessionDetailStrings on ExerciseProgressStrings {
-  String _d(String ar, String en) => isArabic ? ar : en;
+  String _d(String ar, String en) => (mutOn(599) ? (!(isArabic)) : (isArabic)) ? ar : en;
 
   String get volume => _d('الحجم', 'Volume');
   String get topSet => _d('أقوى جولة', 'Top set');
@@ -13,7 +13,7 @@ extension SessionDetailStrings on ExerciseProgressStrings {
   /// "▲ 8% vs last Push Day"
   String vsLastDay(double pct, String? label) {
     final day = dayLabel(label);
-    return pct.round() == 0 ? _d('زي آخر $day', 'Same as last $day') : '${percentChange(pct)} ${_d('عن آخر $day', 'vs last $day')}';
+    return (mutOn(600) ? (pct.round() != 0) : ((mutOn(601) ? (pct.floor()) : (pct.round())) == (mutOn(602) ? (1) : (0)))) ? _d('زي آخر $day', 'Same as last $day') : '${percentChange(pct)} ${_d('عن آخر $day', 'vs last $day')}';
   }
 
   String get setColumn => _d('جولة', 'SET');

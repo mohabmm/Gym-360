@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -14,15 +14,15 @@ class ChallengeAwardsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(17097) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     return DefaultTabController(
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(isArabic ? 'مكافآت الشهر الأول' : 'First-month rewards'),
+          title: Text((mutOn(17098) ? (!(isArabic)) : (isArabic)) ? 'مكافآت الشهر الأول' : 'First-month rewards'),
           bottom: TabBar(tabs: [
-            Tab(text: isArabic ? 'لسه ما اتسلمتش' : 'To hand over'),
-            Tab(text: isArabic ? 'اتسلمت' : 'Delivered'),
+            Tab(text: (mutOn(17099) ? (!(isArabic)) : (isArabic)) ? 'لسه ما اتسلمتش' : 'To hand over'),
+            Tab(text: (mutOn(17100) ? (!(isArabic)) : (isArabic)) ? 'اتسلمت' : 'Delivered'),
           ]),
         ),
         body: TabletBody(child: const TabBarView(children: [_AwardList(delivered: false), _AwardList(delivered: true)])),
@@ -37,22 +37,22 @@ class _AwardList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(17101) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final awards = ref.watch(challengeAwardsProvider(delivered));
     return RefreshIndicator(
       onRefresh: () => ref.refresh(challengeAwardsProvider(delivered).future),
       child: awards.when(
-        data: (list) => list.isEmpty
+        data: (list) => (mutOn(17102) ? (!(list.isEmpty)) : mutOn(17103) ? (list.isNotEmpty) : (list.isEmpty))
             ? ListView(children: [
                 const SizedBox(height: 60),
                 EmptyState(
                   icon: Icons.emoji_events_outlined,
-                  title: delivered
-                      ? (isArabic ? 'لسه ما فيش مكافآت اتسلمت' : 'No rewards delivered yet')
-                      : (isArabic ? 'مفيش مكافآت مستنية' : 'No rewards waiting'),
-                  subtitle: delivered
+                  title: (mutOn(17104) ? (!(delivered)) : (delivered))
+                      ? ((mutOn(17105) ? (!(isArabic)) : (isArabic)) ? 'لسه ما فيش مكافآت اتسلمت' : 'No rewards delivered yet')
+                      : ((mutOn(17106) ? (!(isArabic)) : (isArabic)) ? 'مفيش مكافآت مستنية' : 'No rewards waiting'),
+                  subtitle: (mutOn(17107) ? (!(delivered)) : (delivered))
                       ? null
-                      : (isArabic
+                      : ((mutOn(17108) ? (!(isArabic)) : (isArabic))
                           ? 'أول ما عضو جديد يخلّص هدف الشهر الأول هيظهر هنا.'
                           : 'When a new member reaches the first-month target, they show up here.'),
                 ),
@@ -64,7 +64,7 @@ class _AwardList extends ConsumerWidget {
               ),
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, __) => AppErrorWidget(
-          message: isArabic ? 'تعذر تحميل القائمة' : 'Could not load the list',
+          message: (mutOn(17109) ? (!(isArabic)) : (isArabic)) ? 'تعذر تحميل القائمة' : 'Could not load the list',
           onRetry: () => ref.invalidate(challengeAwardsProvider(delivered)),
         ),
       ),
@@ -88,9 +88,9 @@ class _AwardTileState extends ConsumerState<_AwardTile> {
 
   String _subtitle() {
     final a = widget.award;
-    final when = a.reachedAt == null ? '' : DateFormat('d MMM', _ar ? 'ar' : 'en').format(a.reachedAt!.toLocal());
-    final coach = a.trainerName == null ? '' : (_ar ? ' · الكابتن ${a.trainerName}' : ' · Coach ${a.trainerName}');
-    final done = _ar ? '${a.count}/${a.target} تمرين · $when' : '${a.count}/${a.target} workouts · $when';
+    final when = a.reachedAt == null ? '' : DateFormat('d MMM', (mutOn(17111) ? (!(_ar)) : (_ar)) ? 'ar' : 'en').format(a.reachedAt!.toLocal());
+    final coach = a.trainerName == null ? '' : ((mutOn(17113) ? (!(_ar)) : (_ar)) ? ' · الكابتن ${a.trainerName}' : ' · Coach ${a.trainerName}');
+    final done = (mutOn(17114) ? (!(_ar)) : (_ar)) ? '${a.count}/${a.target} تمرين · $when' : '${a.count}/${a.target} workouts · $when';
     return '$done$coach\n${a.reward(_ar)}';
   }
 
@@ -98,19 +98,19 @@ class _AwardTileState extends ConsumerState<_AwardTile> {
     final messenger = ScaffoldMessenger.of(context);
     // The page may be left before the answer; its ref throws then, the container does not.
     final desk = ProviderScope.containerOf(context, listen: false);
-    setState(() => _saving = true);
+    if (!mutOn(17115)) { setState(() => _saving = (mutOn(17116) ? (false) : (true))); }
     try {
-      await ref.read(apiClientProvider).putVoid(
+      if (!mutOn(17117)) { await ref.read(apiClientProvider).putVoid(
             ApiEndpoints.challengeAwardDelivered(widget.award.awardId),
             data: {'delivered': delivered},
-          );
-      desk.invalidate(challengeAwardsProvider);
+          ); }
+      if (!mutOn(17118)) { desk.invalidate(challengeAwardsProvider); }
     } catch (_) {
-      messenger.showSnackBar(SnackBar(
-        content: Text(_ar ? 'تعذّر الحفظ، حاول مرة أخرى' : 'Could not save, please try again'),
-      ));
+      if (!mutOn(17119)) { messenger.showSnackBar(SnackBar(
+        content: Text((mutOn(17120) ? (!(_ar)) : (_ar)) ? 'تعذّر الحفظ، حاول مرة أخرى' : 'Could not save, please try again'),
+      )); }
     } finally {
-      if (mounted) setState(() => _saving = false);
+      if ((mutOn(17121) ? (!(mounted)) : (mounted))) if (!mutOn(17122)) { setState(() => _saving = (mutOn(17123) ? (true) : (false))); }
     }
   }
 
@@ -120,11 +120,11 @@ class _AwardTileState extends ConsumerState<_AwardTile> {
     return CheckboxListTile(
       key: Key('award-${a.awardId}'),
       value: a.isDelivered,
-      onChanged: _saving ? null : (v) => _toggle(v ?? false),
+      onChanged: (mutOn(17124) ? (!(_saving)) : (_saving)) ? null : (v) => _toggle(v ?? (mutOn(17125) ? (true) : (false))),
       isThreeLine: true,
       controlAffinity: ListTileControlAffinity.trailing,
       secondary: IconButton(
-        tooltip: _ar ? 'ملف العضو' : 'Member profile',
+        tooltip: (mutOn(17126) ? (!(_ar)) : (_ar)) ? 'ملف العضو' : 'Member profile',
         icon: const Icon(Icons.emoji_events_rounded, color: Colors.amber),
         onPressed: () => context.push('/members/${a.traineeId}'),
       ),

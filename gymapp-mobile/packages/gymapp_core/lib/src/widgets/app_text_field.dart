@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../constants/app_constants.dart';
 
@@ -60,7 +60,7 @@ class AppTextField extends StatelessWidget {
 
   /// A left-to-right value on a right-to-left screen still starts at the screen's own side.
   TextAlign _alignFor(BuildContext context) {
-    if (textDirection == null || textDirection == Directionality.of(context)) return TextAlign.start;
+    if ((mutOn(3553) ? (textDirection == null && textDirection == Directionality.of(context)) : (textDirection == null || (mutOn(3555) ? (textDirection != Directionality.of(context)) : (textDirection == Directionality.of(context)))))) return TextAlign.start;
     return TextAlign.end;
   }
 
@@ -68,7 +68,7 @@ class AppTextField extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
+      mainAxisSize: (mutOn(3556) ? (MainAxisSize.max) : (MainAxisSize.min)),
       children: [
         if (label != null)
           Padding(
@@ -138,10 +138,10 @@ class _AppPasswordFieldState extends State<AppPasswordField> {
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final tooltip = _obscure
-        ? (isArabic ? 'إظهار كلمة المرور' : 'Show password')
-        : (isArabic ? 'إخفاء كلمة المرور' : 'Hide password');
+    final isArabic = (mutOn(3558) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final tooltip = (mutOn(3559) ? (!(_obscure)) : (_obscure))
+        ? ((mutOn(3560) ? (!(isArabic)) : (isArabic)) ? 'إظهار كلمة المرور' : 'Show password')
+        : ((mutOn(3561) ? (!(isArabic)) : (isArabic)) ? 'إخفاء كلمة المرور' : 'Hide password');
     return AppTextField(
       label: widget.label,
       hint: widget.hint,
@@ -153,14 +153,14 @@ class _AppPasswordFieldState extends State<AppPasswordField> {
       keyboardType: TextInputType.visiblePassword,
       suffixIcon: IconButton(
         icon: Icon(
-          _obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+          (mutOn(3562) ? (!(_obscure)) : (_obscure)) ? Icons.visibility_off_outlined : Icons.visibility_outlined,
           size: AppConstants.iconSizeMedium,
           // Explicit semanticLabel so screen readers announce the action
           // even when tooltip isn't surfaced (common on iOS VoiceOver).
           semanticLabel: tooltip,
         ),
         tooltip: tooltip,
-        onPressed: () => setState(() => _obscure = !_obscure),
+        onPressed: () => setState(() => _obscure = (mutOn(3563) ? (_obscure) : (!_obscure))),
       ),
     );
   }
@@ -188,18 +188,18 @@ class AppSearchField extends StatelessWidget {
       hint: hint,
       onChanged: onChanged,
       prefixIcon: const Icon(Icons.search, size: AppConstants.iconSizeMedium),
-      suffixIcon: controller?.text.isNotEmpty == true
+      suffixIcon: (mutOn(3564) ? (controller?.text.isNotEmpty != true) : ((mutOn(3565) ? (controller?.text.isEmpty) : (controller?.text.isNotEmpty)) == (mutOn(3566) ? (false) : (true))))
           ? Builder(
               builder: (ctx) {
                 final isArabic =
-                    Localizations.localeOf(ctx).languageCode == 'ar';
+                    (mutOn(3567) ? (Localizations.localeOf(ctx).languageCode != 'ar') : (Localizations.localeOf(ctx).languageCode == 'ar'));
                 return IconButton(
                   icon: const Icon(Icons.clear,
                       size: AppConstants.iconSizeMedium),
-                  tooltip: isArabic ? 'مسح' : 'Clear',
+                  tooltip: (mutOn(3568) ? (!(isArabic)) : (isArabic)) ? 'مسح' : 'Clear',
                   onPressed: () {
-                    controller?.clear();
-                    onClear?.call();
+                    if (!mutOn(3569)) { controller?.clear(); }
+                    if (!mutOn(3570)) { onClear?.call(); }
                   },
                 );
               },

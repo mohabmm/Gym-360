@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import '../goal_roadmap_strings.dart';
 import '../measurement_form/measurement_rules.dart';
@@ -47,12 +47,12 @@ class TargetWeightInput {
     return TargetWeightInput._(raw, double.tryParse(raw));
   }
 
-  bool get isEmpty => raw.isEmpty;
+  bool get isEmpty => (mutOn(2175) ? (raw.isNotEmpty) : (raw.isEmpty));
 
   bool get isInRange => isRealistic(kg);
 
   /// Empty is fine (no target); anything typed must be a weight in range.
-  bool get isValid => isEmpty || isInRange;
+  bool get isValid => (mutOn(2176) ? (isEmpty && isInRange) : (isEmpty || isInRange));
 }
 
 /// Bottom sheet: pick a goal and an optional target weight. Returns null when dismissed.
@@ -64,9 +64,9 @@ Future<GoalSelection?> showGoalPicker(
   GoalRoadmapMode roadmap = GoalRoadmapMode.off,
 }) => showModalBottomSheet<GoalSelection>(
   context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  showDragHandle: true,
+  isScrollControlled: (mutOn(2177) ? (false) : (true)),
+  useSafeArea: (mutOn(2178) ? (false) : (true)),
+  showDragHandle: (mutOn(2179) ? (false) : (true)),
   builder: (_) => _GoalPicker(strings: strings, current: current, roadmap: roadmap),
 );
 
@@ -96,33 +96,33 @@ class _GoalPickerState extends State<_GoalPicker> {
   String? _error;
   String? _roadmapError;
 
-  bool get _withRoadmap => widget.roadmap != GoalRoadmapMode.off;
-  bool get _coach => widget.roadmap == GoalRoadmapMode.coach;
+  bool get _withRoadmap => (mutOn(2180) ? (widget.roadmap == GoalRoadmapMode.off) : (widget.roadmap != GoalRoadmapMode.off));
+  bool get _coach => (mutOn(2181) ? (widget.roadmap != GoalRoadmapMode.coach) : (widget.roadmap == GoalRoadmapMode.coach));
 
   @override
   void dispose() {
-    _target.dispose();
-    _draft.dispose();
+    if (!mutOn(2182)) { _target.dispose(); }
+    if (!mutOn(2183)) { _draft.dispose(); }
     super.dispose();
   }
 
   void _save() {
     final target = TargetWeightInput.parse(_target.text);
-    final roadmap = _withRoadmap ? _draft.build(coach: _coach) : null;
-    final roadmapError = _withRoadmap && roadmap == null ? _roadmapMessage() : null;
-    if (!target.isValid || roadmapError != null) {
-      setState(() {
-        _error = target.isValid ? null : widget.strings.invalidTarget;
-        _roadmapError = roadmapError;
-      });
+    final roadmap = (mutOn(2184) ? (!(_withRoadmap)) : (_withRoadmap)) ? _draft.build(coach: _coach) : null;
+    final roadmapError = (mutOn(2185) ? (_withRoadmap || roadmap == null) : (_withRoadmap && roadmap == null)) ? _roadmapMessage() : null;
+    if ((mutOn(2187) ? (!target.isValid && roadmapError != null) : ((mutOn(2188) ? (target.isValid) : (!target.isValid)) || roadmapError != null))) {
+      if (!mutOn(2190)) { setState(() {
+        if (!mutOn(2191)) { _error = (mutOn(2192) ? (!(target.isValid)) : (target.isValid)) ? null : widget.strings.invalidTarget; }
+        if (!mutOn(2193)) { _roadmapError = roadmapError; }
+      }); }
       return;
     }
-    Navigator.of(context).pop(GoalSelection(_goal!, target.kg, roadmap: roadmap));
+    if (!mutOn(2194)) { Navigator.of(context).pop(GoalSelection(_goal!, target.kg, roadmap: roadmap)); }
   }
 
   String _roadmapMessage() {
     final s = GoalRoadmapStrings(widget.strings.isArabic);
-    return _draft.eventType != null && _draft.eventDate == null ? s.eventDateRequired : s.invalidRange;
+    return (mutOn(2195) ? (_draft.eventType != null || _draft.eventDate == null) : (_draft.eventType != null && _draft.eventDate == null)) ? s.eventDateRequired : s.invalidRange;
   }
 
   @override
@@ -134,7 +134,7 @@ class _GoalPickerState extends State<_GoalPicker> {
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisSize: (mutOn(2198) ? (MainAxisSize.max) : (MainAxisSize.min)),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Flexible(
@@ -153,7 +153,7 @@ class _GoalPickerState extends State<_GoalPicker> {
                       child: _GoalOption(
                         icon: _icons[g]!,
                         label: s.goal(g),
-                        selected: _goal == g,
+                        selected: (mutOn(2199) ? (_goal != g) : (_goal == g)),
                         onTap: () => setState(() => _goal = g),
                       ),
                     ),
@@ -168,7 +168,7 @@ class _GoalPickerState extends State<_GoalPicker> {
                       border: const OutlineInputBorder(),
                     ),
                   ),
-                  if (_withRoadmap) ...[
+                  if ((mutOn(2200) ? (!(_withRoadmap)) : (_withRoadmap))) ...[
                     const SizedBox(height: 16),
                     GoalRoadmapFields(
                       draft: _draft,
@@ -205,15 +205,15 @@ class _GoalOption extends StatelessWidget {
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
     return Material(
-      color: selected ? primary.withValues(alpha: 0.08) : Colors.transparent,
+      color: (mutOn(2202) ? (!(selected)) : (selected)) ? primary.withValues(alpha: 0.08) : Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: selected ? primary : Theme.of(context).dividerColor),
+        side: BorderSide(color: (mutOn(2203) ? (!(selected)) : (selected)) ? primary : Theme.of(context).dividerColor),
       ),
       child: ListTile(
-        leading: Icon(icon, color: selected ? primary : null),
+        leading: Icon(icon, color: (mutOn(2204) ? (!(selected)) : (selected)) ? primary : null),
         title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
-        trailing: selected ? Icon(Icons.check_circle, color: primary) : null,
+        trailing: (mutOn(2205) ? (!(selected)) : (selected)) ? Icon(Icons.check_circle, color: primary) : null,
         onTap: onTap,
       ),
     );

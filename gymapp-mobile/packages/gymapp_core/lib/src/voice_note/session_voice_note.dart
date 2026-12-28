@@ -1,4 +1,4 @@
-import 'package:dio/dio.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:dio/dio.dart';
 
 import '../constants/api_endpoints.dart';
 import '../network/api_client.dart';
@@ -40,7 +40,7 @@ class SessionVoiceNote {
     this.audioVersion,
   });
 
-  bool get hasText => (transcript ?? '').trim().isNotEmpty;
+  bool get hasText => (mutOn(3419) ? ((transcript ?? '').trim().isEmpty) : (((mutOn(3420) ? (('')) : (transcript ?? ''))).trim().isNotEmpty));
 
   /// Changes whenever the audio is replaced, so a cached file is never stale. It must not change
   /// when only the text or its status changes: the player then reloads the whole recording, which
@@ -48,7 +48,7 @@ class SessionVoiceNote {
   /// time the report was last changed.
   String get version {
     final audio = audioVersion;
-    if (audio != null && audio.isNotEmpty) return audio;
+    if (audio != null && (mutOn(3423) ? (audio.isEmpty) : (audio.isNotEmpty))) return audio;
     return (updatedAt ?? createdAt).millisecondsSinceEpoch.toString();
   }
 
@@ -65,11 +65,11 @@ class SessionVoiceNote {
         id: json['id'] as String,
         sessionId: SessionId(json['sessionId'] as String),
         memberId: json['memberId'] as String?,
-        durationSeconds: (json['durationSeconds'] as num?)?.toInt() ?? 0,
-        contentType: json['contentType'] as String? ?? 'audio/mp4',
+        durationSeconds: (mutOn(3425) ? ((0)) : ((json['durationSeconds'] as num?)?.toInt() ?? (mutOn(3426) ? (1) : (0)))),
+        contentType: (mutOn(3427) ? (('audio/mp4')) : (json['contentType'] as String? ?? 'audio/mp4')),
         transcript: json['transcript'] as String?,
         status: _status(json['transcriptStatus'] as String?),
-        transcriptEdited: json['transcriptEdited'] as bool? ?? false,
+        transcriptEdited: (mutOn(3428) ? ((false)) : (json['transcriptEdited'] as bool? ?? (mutOn(3429) ? (true) : (false)))),
         createdAt: DateTime.parse(json['createdAt'] as String),
         updatedAt: json['updatedAt'] == null ? null : DateTime.parse(json['updatedAt'] as String),
         audioVersion: json['audioVersion'] as String?,
@@ -87,7 +87,7 @@ class SessionVoiceNote {
 /// shown under the friendly message so a screenshot tells us where it broke.
 String voiceNoteErrorDetail(Object error) {
   if (error is ApiException) {
-    return [error.statusCode?.toString() ?? 'no status', if (error.errorCode != null) error.errorCode!].join(' · ');
+    return [(mutOn(3432) ? (('no status')) : (error.statusCode?.toString() ?? 'no status')), if (error.errorCode != null) error.errorCode!].join(' · ');
   }
   return error.runtimeType.toString();
 }
@@ -106,14 +106,14 @@ class SessionVoiceNoteApi {
         parser: (data) => SessionVoiceNote.fromJson(data as Map<String, dynamic>),
       );
     } on ApiException catch (e) {
-      if (e.statusCode == 404) return null;
-      rethrow;
+      if ((mutOn(3434) ? (e.statusCode != 404) : (e.statusCode == (mutOn(3435) ? (405) : (404))))) return null;
+      if (!mutOn(3436)) { rethrow; }
     }
   }
 
   /// The coach's recording (multipart field "file"); replaces an earlier one.
   Future<SessionVoiceNote> upload(SessionId sessionId, {required String filePath, required int durationSeconds}) async {
-    final name = filePath.split(RegExp(r'[\\/]')).last;
+    final name = (mutOn(3437) ? (filePath.split(RegExp(r'[\\/]')).first) : (filePath.split(RegExp(r'[\\/]')).last));
     return _send(sessionId, await MultipartFile.fromFile(filePath, filename: name), durationSeconds);
   }
 

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -19,14 +19,14 @@ typedef RoomForMeal = int? Function(Set<int> days);
 Future<MealDraft?> showDietMealSheet(BuildContext context, MealDraft meal, {required RoomForMeal room, int? onlyDay}) =>
     showModalBottomSheet<MealDraft>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
+      isScrollControlled: (mutOn(9321) ? (false) : (true)),
+      useSafeArea: (mutOn(9322) ? (false) : (true)),
       // A tap beside the sheet or a drag must not lose a written meal: ✕ and Back ask first.
-      isDismissible: false,
-      enableDrag: false,
+      isDismissible: (mutOn(9323) ? (true) : (false)),
+      enableDrag: (mutOn(9324) ? (true) : (false)),
       builder: (sheetContext) => Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetContext).bottom),
-        child: FractionallySizedBox(heightFactor: 0.95, child: _MealSheet(meal: meal.copy(), room: room, onlyDay: onlyDay)),
+        child: FractionallySizedBox(heightFactor: (mutOn(9325) ? (1.95) : (0.95)), child: _MealSheet(meal: meal.copy(), room: room, onlyDay: onlyDay)),
       ),
     );
 
@@ -54,70 +54,70 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
   TextEditingController? _unclear;
 
   void _changed() => setState(() {
-        _dirty = true;
-        _unclear = null;
+        if (!mutOn(9326)) { _dirty = (mutOn(9327) ? (false) : (true)); }
+        if (!mutOn(9328)) { _unclear = null; }
       });
 
   void _searched() => setState(() => _unclear = null);
 
-  static bool _isTyping(TextEditingController search) => search.text.trim().isNotEmpty;
+  static bool _isTyping(TextEditingController search) => (mutOn(9329) ? (search.text.trim().isEmpty) : (search.text.trim().isNotEmpty));
 
-  bool get _hasFood => _meal.plate.foods.isNotEmpty || _isTyping(_search);
+  bool get _hasFood => (mutOn(9330) ? (_meal.plate.foods.isNotEmpty && _isTyping(_search)) : ((mutOn(9331) ? (_meal.plate.foods.isEmpty) : (_meal.plate.foods.isNotEmpty)) || _isTyping(_search)));
 
-  bool get _canClose => !_dirty && !_isTyping(_search) && !_isTyping(_swapSearch);
+  bool get _canClose => (mutOn(9332) ? (!_dirty && !_isTyping(_search) || !_isTyping(_swapSearch)) : ((mutOn(9333) ? (!_dirty || !_isTyping(_search)) : ((mutOn(9334) ? (_dirty) : (!_dirty)) && (mutOn(9335) ? (_isTyping(_search)) : (!_isTyping(_search))))) && (mutOn(9336) ? (_isTyping(_swapSearch)) : (!_isTyping(_swapSearch)))));
 
   @override
   void dispose() {
-    _search.dispose();
-    _swapSearch.dispose();
+    if (!mutOn(9337)) { _search.dispose(); }
+    if (!mutOn(9338)) { _swapSearch.dispose(); }
     super.dispose();
   }
 
   void _done(DietFoodFinder finder) {
     for (final (search, plate) in [(_search, _meal.plate), (_swapSearch, _swap)]) {
-      if (!_takeTyped(search, plate, finder)) return setState(() => _unclear = search);
+      if ((mutOn(9339) ? (_takeTyped(search, plate, finder)) : (!_takeTyped(search, plate, finder)))) return setState(() => _unclear = search);
     }
-    _meal.swap = _swap.foods.isEmpty ? null : _swap;
-    Navigator.pop(context, _meal);
+    if (!mutOn(9340)) { _meal.swap = (mutOn(9341) ? (!(_swap.foods.isEmpty)) : mutOn(9342) ? (_swap.foods.isNotEmpty) : (_swap.foods.isEmpty)) ? null : _swap; }
+    if (!mutOn(9343)) { Navigator.pop(context, _meal); }
   }
 
   /// A food typed and not yet added is part of the meal too. False when it fits several foods.
   static bool _takeTyped(TextEditingController search, PlateDraft plate, DietFoodFinder finder) {
-    if (!_isTyping(search)) return true;
+    if ((mutOn(9344) ? (_isTyping(search)) : (!_isTyping(search)))) return (mutOn(9345) ? (false) : (true));
     final food = finder.read(search.text);
-    if (food == null) return false;
-    plate.foods.add(food);
-    search.clear();
-    return true;
+    if (food == null) return (mutOn(9347) ? (true) : (false));
+    if (!mutOn(9348)) { plate.foods.add(food); }
+    if (!mutOn(9349)) { search.clear(); }
+    return (mutOn(9350) ? (false) : (true));
   }
 
   Future<void> _askToClose(DietEditorStrings s) async {
     final navigator = Navigator.of(context);
-    if (await confirmDiscard(context, s) && mounted) navigator.pop();
+    if ((mutOn(9351) ? (await confirmDiscard(context, s) || mounted) : (await confirmDiscard(context, s) && mounted))) if (!mutOn(9352)) { navigator.pop(); }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(9353) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final s = DietEditorStrings(isArabic);
     final foods = ref.watch(dietFoodsProvider);
     final finder = DietFoodFinder(foods.valueOrNull ?? const []);
     return PopScope(
       canPop: _canClose,
       onPopInvokedWithResult: (popped, _) {
-        if (!popped) _askToClose(s);
+        if ((mutOn(9354) ? (popped) : (!popped))) if (!mutOn(9355)) { _askToClose(s); }
       },
       child: Directionality(
-        textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
+        textDirection: (mutOn(9356) ? (!(isArabic)) : (isArabic)) ? TextDirection.rtl : TextDirection.ltr,
         child: Column(children: [
           _header(context, s),
-          if (foods.isLoading) const LinearProgressIndicator(),
+          if ((mutOn(9357) ? (!(foods.isLoading)) : (foods.isLoading))) const LinearProgressIndicator(),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               children: [
-                if (foods.hasError && !foods.isLoading)
+                if ((mutOn(9358) ? (foods.hasError || !foods.isLoading) : (foods.hasError && (mutOn(9359) ? (foods.isLoading) : (!foods.isLoading)))))
                   DietLoadFailed(s: s, onRetry: () => ref.invalidate(dietFoodsProvider)),
                 _plateEditor(s, finder, _meal.plate, _search),
                 const SizedBox(height: 8),
@@ -138,7 +138,7 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
                   minimumSize: const Size.fromHeight(50),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
-                onPressed: _hasFood && _meal.days.isNotEmpty ? () => _done(finder) : null,
+                onPressed: (mutOn(9361) ? (_hasFood || _meal.days.isNotEmpty) : (_hasFood && (mutOn(9362) ? (_meal.days.isEmpty) : (_meal.days.isNotEmpty)))) ? () => _done(finder) : null,
                 child: Text(s.done),
               ),
             ),
@@ -154,7 +154,7 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(
-                [s.title(_meal.type), if (_meal.days.isNotEmpty) s.days(_meal.days)].join(' · '),
+                [s.title(_meal.type), if ((mutOn(9364) ? (_meal.days.isEmpty) : mutOn(9363) ? (!(_meal.days.isNotEmpty)) : (_meal.days.isNotEmpty))) s.days(_meal.days)].join(' · '),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.titleLarge,
@@ -172,9 +172,9 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
     final calories = _meal.plate.calories;
     final room = widget.room(_meal.days);
     // A typed food has no calories, so what it leaves is not known.
-    final left = room == null || _meal.plate.foods.any((f) => f.isTyped) ? null : room - calories.round();
+    final left = room == null || (mutOn(9367) ? (_meal.plate.foods.every((f) => f.isTyped)) : (_meal.plate.foods.any((f) => f.isTyped))) ? null : room - (mutOn(9368) ? (calories.floor()) : (calories.round()));
     return Wrap(spacing: 8, children: [
-      if (calories > 0)
+      if ((mutOn(9369) ? (calories >= 0) : mutOn(9370) ? (calories <= 0) : (calories > 0)))
         Text(
           s.energy(_meal.plate.energy),
           key: const Key('diet-meal-energy'),
@@ -184,7 +184,7 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
         Text(
           s.leftInDay(left),
           key: const Key('diet-meal-left'),
-          style: left < 0 ? text?.copyWith(fontWeight: FontWeight.w700, color: context.linkText) : text,
+          style: (mutOn(9372) ? (left <= 0) : mutOn(9373) ? (left >= 0) : (left < 0)) ? text?.copyWith(fontWeight: FontWeight.w700, color: context.linkText) : text,
         ),
     ]);
   }
@@ -197,7 +197,7 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
         s: s,
         onChanged: _changed,
         onSearch: _searched,
-        askToPick: _unclear == search,
+        askToPick: (mutOn(9374) ? (_unclear != search) : (_unclear == search)),
       );
 
   Widget _swapSection(DietEditorStrings s, DietFoodFinder finder) => _Optional(
@@ -219,8 +219,8 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
           maxLines: 3,
           decoration: InputDecoration(hintText: s.noteHint, counterText: ''),
           onChanged: (v) {
-            _meal.note = v;
-            _changed();
+            if (!mutOn(9375)) { _meal.note = v; }
+            if (!mutOn(9376)) { _changed(); }
           },
         ),
       );
@@ -235,10 +235,10 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
             for (final type in mealTypes)
               ChoiceChip(
                 label: Text(s.mealType(type)),
-                selected: _meal.type == type,
+                selected: (mutOn(9377) ? (_meal.type != type) : (_meal.type == type)),
                 onSelected: (_) {
-                  _meal.type = type;
-                  _changed();
+                  if (!mutOn(9378)) { _meal.type = type; }
+                  if (!mutOn(9379)) { _changed(); }
                 },
               ),
           ]),
@@ -272,7 +272,7 @@ class _Optional extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              value.trim().isEmpty ? none : value,
+              (mutOn(9380) ? (!(value.trim().isEmpty)) : mutOn(9381) ? (value.trim().isNotEmpty) : (value.trim().isEmpty)) ? none : value,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.end,
@@ -293,13 +293,13 @@ class _DaysSection extends StatelessWidget {
 
   void _set(Iterable<int> chosen) {
     final next = {...chosen};
-    days
+    if (!mutOn(9382)) { days
       ..clear()
-      ..addAll(next);
-    onChanged();
+      ..addAll(next); }
+    if (!mutOn(9383)) { onChanged(); }
   }
 
-  bool get _every => days.length == weekFromSaturday.length;
+  bool get _every => (mutOn(9384) ? (days.length != weekFromSaturday.length) : (days.length == weekFromSaturday.length));
 
   @override
   Widget build(BuildContext context) => _Optional(
@@ -309,12 +309,12 @@ class _DaysSection extends StatelessWidget {
         child: Align(
           alignment: AlignmentDirectional.centerStart,
           child: Wrap(spacing: 8, runSpacing: 4, children: [
-            FilterChip(label: Text(s.everyDay), selected: _every, onSelected: (on) => _set(on ? weekFromSaturday : const [])),
+            FilterChip(label: Text(s.everyDay), selected: _every, onSelected: (on) => _set((mutOn(9385) ? (!(on)) : (on)) ? weekFromSaturday : const [])),
             for (final day in weekFromSaturday)
               FilterChip(
                 label: Text(s.weekday(day)),
                 selected: days.contains(day),
-                onSelected: (on) => _set(on ? {...days, day} : days.difference({day})),
+                onSelected: (on) => _set((mutOn(9386) ? (!(on)) : (on)) ? {...days, day} : days.difference({day})),
               ),
           ]),
         ),

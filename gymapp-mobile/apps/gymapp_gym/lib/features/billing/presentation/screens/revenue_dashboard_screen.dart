@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -8,13 +8,13 @@ import '../providers/billing_provider.dart';
 /// The revenue list previously printed the raw camelCase-spaced enum, leaking
 /// English into the Arabic-first UI. Mirrors the record-payment chip labels.
 String _purposeLabel(String purpose, bool isArabic) {
-  switch (purpose.toLowerCase().replaceAll(RegExp(r'[\s_\-]'), '')) {
+  switch ((mutOn(15675) ? (purpose.toUpperCase()) : (purpose.toLowerCase())).replaceAll(RegExp(r'[\s_\-]'), '')) {
     case 'membership':
-      return isArabic ? 'اشتراك' : 'Membership';
+      return (mutOn(15676) ? (!(isArabic)) : (isArabic)) ? 'اشتراك' : 'Membership';
     case 'sessionpackage':
-      return isArabic ? 'باقة حصص' : 'Session Package';
+      return (mutOn(15677) ? (!(isArabic)) : (isArabic)) ? 'باقة حصص' : 'Session Package';
     case 'product':
-      return isArabic ? 'منتج' : 'Product';
+      return (mutOn(15678) ? (!(isArabic)) : (isArabic)) ? 'منتج' : 'Product';
     default:
       return purpose;
   }
@@ -28,19 +28,19 @@ class RevenueDashboardScreen extends ConsumerWidget {
     final payments = ref.watch(paymentsProvider);
     final total = ref.watch(revenueTotalProvider);
     final period = ref.watch(revenuePeriodProvider);
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(15679) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'لوحة الإيرادات' : 'Revenue Dashboard'),
+        title: Text((mutOn(15680) ? (!(isArabic)) : (isArabic)) ? 'لوحة الإيرادات' : 'Revenue Dashboard'),
       ),
       body: TabletBody(child: payments.when(
         data: (page) {
           final items = page.items;
           return RefreshIndicator(
             onRefresh: () {
-              ref.invalidate(revenueTotalProvider);
+              if (!mutOn(15681)) { ref.invalidate(revenueTotalProvider); }
               return ref.refresh(paymentsProvider.future);
             },
             child: ListView(
@@ -57,7 +57,7 @@ class RevenueDashboardScreen extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: StatCard(
-                        label: isArabic ? 'إجمالي المدفوعات' : 'Total Revenue',
+                        label: (mutOn(15682) ? (!(isArabic)) : (isArabic)) ? 'إجمالي المدفوعات' : 'Total Revenue',
                         value: total.when(
                           data: (v) => v == null ? '—' : NumberFormatter.formatCurrency(Egp(v)),
                           loading: () => '...',
@@ -70,7 +70,7 @@ class RevenueDashboardScreen extends ConsumerWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: StatCard(
-                        label: isArabic ? 'عدد المعاملات' : 'Transactions',
+                        label: (mutOn(15684) ? (!(isArabic)) : (isArabic)) ? 'عدد المعاملات' : 'Transactions',
                         value: '${page.totalCount}',
                         icon: Icons.receipt_long,
                         iconColor: AppColors.info,
@@ -80,13 +80,13 @@ class RevenueDashboardScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 20),
                 Text(
-                  isArabic ? 'المدفوعات الأخيرة' : 'Recent Payments',
+                  (mutOn(15685) ? (!(isArabic)) : (isArabic)) ? 'المدفوعات الأخيرة' : 'Recent Payments',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 12),
-                ...items.take(20).map((p) => AppCard(
+                ...(mutOn(15686) ? (items.skip(20)) : (items.take(20))).map((p) => AppCard(
                       margin: const EdgeInsets.only(bottom: 8),
                       child: ListTile(
                         contentPadding: EdgeInsets.zero,
@@ -103,7 +103,7 @@ class RevenueDashboardScreen extends ConsumerWidget {
                           ),
                         ),
                         title: Text(
-                          (p.memberName != null && p.memberName!.isNotEmpty)
+                          ((mutOn(15687) ? (p.memberName != null || p.memberName!.isNotEmpty) : (p.memberName != null && (mutOn(15689) ? (p.memberName!.isEmpty) : (p.memberName!.isNotEmpty)))))
                               ? p.memberName!
                               : NumberFormatter.formatCurrency(Egp(p.amount)),
                           style: theme.textTheme.titleSmall?.copyWith(
@@ -113,7 +113,7 @@ class RevenueDashboardScreen extends ConsumerWidget {
                         subtitle: Text(
                           [
                             NumberFormatter.formatCurrency(Egp(p.amount)),
-                            if (p.purpose.isNotEmpty)
+                            if ((mutOn(15690) ? (!(p.purpose.isNotEmpty)) : mutOn(15691) ? (p.purpose.isEmpty) : (p.purpose.isNotEmpty)))
                               _purposeLabel(p.purpose, isArabic),
                             if (p.day != null)
                               DateFormatter.formatShort(p.day!),
@@ -128,10 +128,10 @@ class RevenueDashboardScreen extends ConsumerWidget {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
-          message: isArabic ? 'خطأ في تحميل البيانات' : 'Error loading data',
+          message: (mutOn(15693) ? (!(isArabic)) : (isArabic)) ? 'خطأ في تحميل البيانات' : 'Error loading data',
           onRetry: () {
-            ref.invalidate(paymentsProvider);
-            ref.invalidate(revenueTotalProvider);
+            if (!mutOn(15694)) { ref.invalidate(paymentsProvider); }
+            if (!mutOn(15695)) { ref.invalidate(revenueTotalProvider); }
           },
         ),
       )),
@@ -139,7 +139,7 @@ class RevenueDashboardScreen extends ConsumerWidget {
   }
 
   Color _statusColor(String status) {
-    switch (status.toLowerCase()) {
+    switch ((mutOn(15696) ? (status.toUpperCase()) : (status.toLowerCase()))) {
       case 'completed':
         return AppColors.success;
       case 'voided':
@@ -217,7 +217,7 @@ class _PeriodChips extends StatelessWidget {
         for (final p in RevenuePeriod.values)
           ChoiceChip(
             label: Text(_label(p)),
-            selected: p == period,
+            selected: (mutOn(15710) ? (p != period) : (p == period)),
             onSelected: (_) => onSelected(p),
           ),
       ],

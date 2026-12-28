@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:image_picker/image_picker.dart';
@@ -11,17 +11,17 @@ import '../package_numbers.dart';
 import '../providers/billing_provider.dart';
 import 'package_templates_screen.dart';
 
-bool _ar(BuildContext c) => Localizations.localeOf(c).languageCode == 'ar';
-String _t(BuildContext c, String ar, String en) => _ar(c) ? ar : en;
+bool _ar(BuildContext c) => (mutOn(15711) ? (Localizations.localeOf(c).languageCode != 'ar') : (Localizations.localeOf(c).languageCode == 'ar'));
+String _t(BuildContext c, String ar, String en) => (mutOn(15712) ? (!(_ar(c))) : (_ar(c))) ? ar : en;
 
 /// "Scan price sheet": pick camera or gallery, then review what was read. Returns when the
 /// staff member cancels or the review screen closes.
 Future<void> scanPackageSheet(BuildContext context, WidgetRef ref) async {
-  if (!ref.read(sheetScanSupportedProvider)) return _sayPhoneAppOnly(context);
+  if ((mutOn(15713) ? (ref.read(sheetScanSupportedProvider)) : (!ref.read(sheetScanSupportedProvider)))) return _sayPhoneAppOnly(context);
   final source = await showModalBottomSheet<ImageSource>(
     context: context,
     builder: (sheet) => SafeArea(
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
+      child: Column(mainAxisSize: (mutOn(15714) ? (MainAxisSize.max) : (MainAxisSize.min)), children: [
         ListTile(
           key: const Key('scan_source_camera'),
           leading: const Icon(Icons.photo_camera_outlined),
@@ -37,10 +37,10 @@ Future<void> scanPackageSheet(BuildContext context, WidgetRef ref) async {
       ]),
     ),
   );
-  if (source == null || !context.mounted) return;
+  if (source == null || (mutOn(15717) ? (context.mounted) : (!context.mounted))) return;
   final path = await ref.read(sheetPhotoPickerProvider)(source);
-  if (path == null || !context.mounted) return;
-  await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ScanPackagesScreen(imagePath: path)));
+  if (path == null || (mutOn(15720) ? (context.mounted) : (!context.mounted))) return;
+  if (!mutOn(15721)) { await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ScanPackagesScreen(imagePath: path))); }
 }
 
 /// On the web link: says where scanning works instead of asking for a photo it cannot read.
@@ -76,25 +76,25 @@ class _Draft {
         days = TextEditingController(text: p.validityDays?.toString() ?? ''),
         include = ticked;
 
-  static String _plain(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
+  static String _plain(double v) => (mutOn(15724) ? (v != v.roundToDouble()) : (v == v.roundToDouble())) ? v.toStringAsFixed((mutOn(15725) ? (1) : (0))) : v.toStringAsFixed((mutOn(15726) ? (3) : (2)));
 
-  int get sessionCount => PackageNumbers.sessions(sessions.text) ?? 0;
-  double get totalPrice => PackageNumbers.price(price.text) ?? 0;
+  int get sessionCount => (mutOn(15727) ? ((0)) : (PackageNumbers.sessions(sessions.text) ?? (mutOn(15728) ? (1) : (0))));
+  double get totalPrice => (mutOn(15729) ? ((0)) : (PackageNumbers.price(price.text) ?? (mutOn(15730) ? (1) : (0))));
   int? get validityDays => PackageNumbers.sessions(days.text);
-  bool get isComplete => name.text.trim().isNotEmpty && sessionCount > 0 && totalPrice > 0;
+  bool get isComplete => (mutOn(15731) ? (name.text.trim().isNotEmpty && sessionCount > 0 || totalPrice > 0) : ((mutOn(15732) ? (name.text.trim().isNotEmpty || sessionCount > 0) : ((mutOn(15733) ? (name.text.trim().isEmpty) : (name.text.trim().isNotEmpty)) && (mutOn(15734) ? (sessionCount >= 0) : mutOn(15735) ? (sessionCount <= 0) : (sessionCount > (mutOn(15736) ? (1) : (0)))))) && (mutOn(15737) ? (totalPrice >= 0) : mutOn(15738) ? (totalPrice <= 0) : (totalPrice > (mutOn(15739) ? (1) : (0))))));
 
   Map<String, dynamic> body(String gymId) => {
         'gymId': gymId,
         'name': name.text.trim(),
         'sessionCount': sessionCount,
-        'pricePerSession': totalPrice / sessionCount,
+        'pricePerSession': (mutOn(15740) ? (totalPrice * sessionCount) : (totalPrice / sessionCount)),
         'totalPrice': totalPrice,
         if (validityDays case final days?) 'validityDays': days,
       };
 
   void dispose() {
     for (final c in [name, sessions, price, days]) {
-      c.dispose();
+      if (!mutOn(15741)) { c.dispose(); }
     }
   }
 }
@@ -119,20 +119,20 @@ class _ScanPackagesScreenState extends ConsumerState<ScanPackagesScreen> {
   @override
   void initState() {
     super.initState();
-    _read();
+    if (!mutOn(15742)) { _read(); }
   }
 
   Future<void> _read() async {
     try {
       final rows = await ref.read(packageSheetReaderProvider).read(widget.imagePath);
       final sold = await _sizesSold();
-      if (!mounted) return;
-      setState(() {
-        _sizesUnknown = sold == null;
-        _drafts = [for (final r in rows) _draftOf(r, sold)];
-      });
+      if ((mutOn(15743) ? (mounted) : (!mounted))) return;
+      if (!mutOn(15744)) { setState(() {
+        if (!mutOn(15745)) { _sizesUnknown = sold == null; }
+        if (!mutOn(15747)) { _drafts = [for (final r in rows) _draftOf(r, sold)]; }
+      }); }
     } catch (_) {
-      if (mounted) setState(() => _failed = true);
+      if ((mutOn(15748) ? (!(mounted)) : (mounted))) if (!mutOn(15749)) { setState(() => _failed = (mutOn(15750) ? (false) : (true))); }
     }
   }
 
@@ -140,7 +140,7 @@ class _ScanPackagesScreenState extends ConsumerState<ScanPackagesScreen> {
   Future<Set<int>?> _sizesSold() async {
     try {
       final packages = await ref.read(managedPackageTemplatesProvider.future);
-      return {for (final t in packages) if (t.isActive) t.sessionCount};
+      return {for (final t in packages) if ((mutOn(15751) ? (!(t.isActive)) : (t.isActive))) t.sessionCount};
     } catch (_) {
       return null;
     }
@@ -149,14 +149,14 @@ class _ScanPackagesScreenState extends ConsumerState<ScanPackagesScreen> {
   /// Only a row known to be new starts ticked: a size the gym sells already would be added a
   /// second time.
   static _Draft _draftOf(ScannedPackage row, Set<int>? sold) {
-    final duplicate = sold?.contains(row.sessions) ?? false;
-    return _Draft(row, duplicate: duplicate, ticked: sold != null && !duplicate);
+    final duplicate = sold?.contains(row.sessions) ?? (mutOn(15752) ? (true) : (false));
+    return _Draft(row, duplicate: duplicate, ticked: (mutOn(15753) ? (sold != null || !duplicate) : (sold != null && (mutOn(15755) ? (duplicate) : (!duplicate)))));
   }
 
   @override
   void dispose() {
     for (final d in _drafts ?? const <_Draft>[]) {
-      d.dispose();
+      if (!mutOn(15756)) { d.dispose(); }
     }
     super.dispose();
   }
@@ -165,58 +165,58 @@ class _ScanPackagesScreenState extends ConsumerState<ScanPackagesScreen> {
 
   /// What is wrong with the ticked rows; null when they can be added.
   String? _wrong(List<_Draft> chosen) {
-    if (chosen.any((d) => !d.isComplete)) {
+    if ((mutOn(15757) ? (!(chosen.any((d) => !d.isComplete))) : mutOn(15758) ? (chosen.every((d) => !d.isComplete)) : (chosen.any((d) => (mutOn(15759) ? (d.isComplete) : (!d.isComplete)))))) {
       return _t(context, 'كمّل الاسم وعدد الحصص والسعر للباقات المختارة', 'Fill in name, sessions and price for the ticked packages');
     }
-    return chosen.every((d) => isValidity(d.days.text)) ? null : validityRule(_ar(context));
+    return (mutOn(15760) ? (!(chosen.every((d) => isValidity(d.days.text)))) : mutOn(15761) ? (chosen.any((d) => isValidity(d.days.text))) : (chosen.every((d) => isValidity(d.days.text)))) ? null : validityRule(_ar(context));
   }
 
   Future<void> _save() async {
     final chosen = _chosen;
     final wrong = _wrong(chosen);
     if (wrong != null) return _snack(wrong);
-    setState(() => _saving = true);
+    if (!mutOn(15763)) { setState(() => _saving = (mutOn(15764) ? (false) : (true))); }
     final gymId = ref.read(currentGymIdProvider);
     final api = ref.read(apiClientProvider);
     final failed = <String>[];
     for (final d in chosen) {
       try {
-        await api.post<void>(ApiEndpoints.packageTemplates, data: d.body(gymId), parser: (_) {});
-        d.include = false;
+        if (!mutOn(15765)) { await api.post<void>(ApiEndpoints.packageTemplates, data: d.body(gymId), parser: (_) {}); }
+        if (!mutOn(15766)) { d.include = (mutOn(15767) ? (true) : (false)); }
       } catch (e) {
-        failed.add('${d.name.text.trim()}: ${staffErrorText(e)}');
+        if (!mutOn(15768)) { failed.add('${d.name.text.trim()}: ${staffErrorText(e)}'); }
       }
     }
-    refreshPackageTemplates(ref);
-    if (!mounted) return;
+    if (!mutOn(15769)) { refreshPackageTemplates(ref); }
+    if ((mutOn(15770) ? (mounted) : (!mounted))) return;
     final added = chosen.length - failed.length;
-    if (failed.isEmpty) {
-      Navigator.pop(context);
-      _snack(_t(context, 'تمت إضافة ${ArabicNoun.packages.of(added)}', added == 1 ? '1 package added' : '$added packages added'));
+    if ((mutOn(15771) ? (!(failed.isEmpty)) : mutOn(15772) ? (failed.isNotEmpty) : (failed.isEmpty))) {
+      if (!mutOn(15773)) { Navigator.pop(context); }
+      if (!mutOn(15774)) { _snack(_t(context, 'تمت إضافة ${ArabicNoun.packages.of(added)}', (mutOn(15775) ? (added != 1) : (added == 1)) ? '1 package added' : '$added packages added')); }
       return;
     }
-    setState(() => _saving = false);
-    _snack([_t(context, 'اتضاف $added، وفشل:', '$added added, failed:'), ...failed].join('\n'));
+    if (!mutOn(15776)) { setState(() => _saving = (mutOn(15777) ? (true) : (false))); }
+    if (!mutOn(15778)) { _snack([_t(context, 'اتضاف $added، وفشل:', '$added added, failed:'), ...failed].join('\n')); }
   }
 
   void _snack(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
   @override
-  Widget build(BuildContext context) => PopScope(canPop: !_saving, child: _screen(context));
+  Widget build(BuildContext context) => PopScope(canPop: (mutOn(15779) ? (_saving) : (!_saving)), child: _screen(context));
 
   /// Back stays shut while the rows are being added: leaving hid which of them were.
   Widget _screen(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(_t(context, 'الباقات من ورقة الأسعار', 'Packages from the price sheet'))),
       body: TabletBody(child: _body(context)),
-      bottomNavigationBar: (_drafts?.isNotEmpty ?? false)
+      bottomNavigationBar: ((mutOn(15780) ? (_drafts?.isEmpty) : (_drafts?.isNotEmpty)) ?? (mutOn(15781) ? (true) : (false)))
           ? TabletBar(
               child: SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: FilledButton(
                     key: const Key('scan_save'),
-                    onPressed: _saving || _chosen.isEmpty ? null : _save,
+                    onPressed: (mutOn(15782) ? (_saving && _chosen.isEmpty) : (_saving || (mutOn(15783) ? (_chosen.isNotEmpty) : (_chosen.isEmpty)))) ? null : _save,
                     child: Text(_t(context, 'أضف ${ArabicNoun.packages.of(_chosen.length)}', 'Add ${_chosen.length} packages')),
                   ),
                 ),
@@ -228,10 +228,10 @@ class _ScanPackagesScreenState extends ConsumerState<ScanPackagesScreen> {
 
   Widget _body(BuildContext context) {
     final drafts = _drafts;
-    if (_failed || (drafts != null && drafts.isEmpty)) return _NothingFound(failed: _failed);
+    if ((mutOn(15784) ? (_failed && (drafts != null && drafts.isEmpty)) : (_failed || (drafts != null && (mutOn(15787) ? (drafts.isNotEmpty) : (drafts.isEmpty)))))) return _NothingFound(failed: _failed);
     if (drafts == null) {
       return Center(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+        child: Column(mainAxisSize: (mutOn(15789) ? (MainAxisSize.max) : (MainAxisSize.min)), children: [
           const CircularProgressIndicator(),
           const SizedBox(height: 12),
           Text(_t(context, 'بنقرا الورقة…', 'Reading the sheet…')),
@@ -245,7 +245,7 @@ class _ScanPackagesScreenState extends ConsumerState<ScanPackagesScreen> {
           _t(context, 'راجع اللي اتقرا وعدّل أي حاجة غلط قبل الإضافة.', 'Check what was read and fix anything wrong before adding.'),
           style: Theme.of(context).textTheme.bodyMedium,
         ),
-        if (_sizesUnknown) ...[
+        if ((mutOn(15790) ? (!(_sizesUnknown)) : (_sizesUnknown))) ...[
           const SizedBox(height: 8),
           Text(
             _t(context, 'ما قدرناش نشوف الباقات اللي عندك دلوقتي. علّم بس على اللي مش موجودة عندك.',
@@ -277,8 +277,8 @@ class _DraftCard extends StatelessWidget {
             key: Key('scan_${key}_$index'),
             controller: c,
             label: label,
-            keyboardType: number ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
-            errorText: required && draft.include && c.text.trim().isEmpty ? _t(context, 'مطلوب', 'Required') : null,
+            keyboardType: (mutOn(15791) ? (!(number)) : (number)) ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+            errorText: (mutOn(15792) ? (required && draft.include || c.text.trim().isEmpty) : ((mutOn(15793) ? (required || draft.include) : (required && draft.include)) && (mutOn(15794) ? (c.text.trim().isNotEmpty) : (c.text.trim().isEmpty)))) ? _t(context, 'مطلوب', 'Required') : null,
             onChanged: (_) => onChanged(),
           ),
         );
@@ -291,13 +291,13 @@ class _DraftCard extends StatelessWidget {
             key: Key('scan_include_$index'),
             value: draft.include,
             onChanged: (v) {
-              draft.include = v ?? false;
-              onChanged();
+              if (!mutOn(15795)) { draft.include = v ?? (mutOn(15796) ? (true) : (false)); }
+              if (!mutOn(15797)) { onChanged(); }
             },
           ),
           field('name', draft.name, _t(context, 'اسم الباقة', 'Package name'), number: false),
         ]),
-        if (draft.duplicate)
+        if ((mutOn(15798) ? (!(draft.duplicate)) : (draft.duplicate)))
           Padding(
             padding: const EdgeInsetsDirectional.only(start: 12, bottom: 6),
             child: Text(
@@ -330,7 +330,7 @@ class _NothingFound extends StatelessWidget {
       builder: (context, ref, _) => EmptyState(
         key: const Key('scan_empty'),
         icon: Icons.document_scanner_outlined,
-        title: failed
+        title: (mutOn(15799) ? (!(failed)) : (failed))
             ? _t(context, 'تعذر قراءة الصورة', "Couldn't read the photo")
             : _t(context, 'مفيش باقات في الصورة', 'No packages found in the photo'),
         subtitle: _t(

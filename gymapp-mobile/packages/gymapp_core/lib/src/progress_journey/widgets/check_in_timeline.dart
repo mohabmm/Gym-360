@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import '../../models/body_metric_model.dart';
 import '../progress_journey.dart';
@@ -26,7 +26,7 @@ class CheckInTimeline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = journey.timeline;
-    if (items.isEmpty) return const SizedBox.shrink();
+    if ((mutOn(2151) ? (!(items.isEmpty)) : mutOn(2152) ? (items.isNotEmpty) : (items.isEmpty))) return const SizedBox.shrink();
     final theme = Theme.of(context);
     return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -38,7 +38,7 @@ class CheckInTimeline extends StatelessWidget {
                 item: items[i],
                 strings: strings,
                 who: measuredByLabel(items[i].entry),
-                isLast: i == items.length - 1,
+                isLast: (mutOn(2153) ? (i != items.length - 1) : (i == items.length - 1)),
                 onTap: () => showCheckInReport(
                   context,
                   CheckInReport(
@@ -72,8 +72,8 @@ class _CheckInTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final coach = ProgressJourney.measuredBy(item.entry) == MeasuredBy.coach;
-    final color = coach ? theme.colorScheme.primary : theme.hintColor;
+    final coach = (mutOn(2154) ? (ProgressJourney.measuredBy(item.entry) != MeasuredBy.coach) : (ProgressJourney.measuredBy(item.entry) == MeasuredBy.coach));
+    final color = (mutOn(2155) ? (!(coach)) : (coach)) ? theme.colorScheme.primary : theme.hintColor;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
@@ -83,8 +83,8 @@ class _CheckInTile extends StatelessWidget {
           children: [
             Column(children: [
               const SizedBox(height: 4),
-              Icon(coach ? Icons.circle : Icons.circle_outlined, size: 12, color: color),
-              if (!isLast) Expanded(child: VerticalDivider(width: 12, thickness: 1, color: theme.dividerColor)),
+              Icon((mutOn(2156) ? (!(coach)) : (coach)) ? Icons.circle : Icons.circle_outlined, size: 12, color: color),
+              if ((mutOn(2157) ? (isLast) : (!isLast))) Expanded(child: VerticalDivider(width: 12, thickness: 1, color: theme.dividerColor)),
             ]),
             const SizedBox(width: 12),
             Expanded(
@@ -96,7 +96,7 @@ class _CheckInTile extends StatelessWidget {
                     _Header(item: item, strings: strings, who: who, color: color),
                     const SizedBox(height: 6),
                     _Values(item: item, strings: strings),
-                    if ((item.entry.notes ?? '').trim().isNotEmpty) ...[
+                    if ((mutOn(2158) ? (!((item.entry.notes ?? '').trim().isNotEmpty)) : mutOn(2159) ? ((item.entry.notes ?? '').trim().isEmpty) : ((item.entry.notes ?? '').trim().isNotEmpty))) ...[
                       const SizedBox(height: 6),
                       Text('${strings.noteLabel}: ${item.entry.notes!.trim()}',
                           style: theme.textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic)),
@@ -133,7 +133,7 @@ class _Header extends StatelessWidget {
       children: [
         Text(strings.date(item.date), style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
         Text(who, style: theme.textTheme.labelSmall?.copyWith(color: color, fontWeight: FontWeight.w600)),
-        if (item.isDayOne)
+        if ((mutOn(2160) ? (!(item.isDayOne)) : (item.isDayOne)))
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
             decoration: BoxDecoration(
@@ -157,7 +157,7 @@ class _Values extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.bodySmall;
-    if (item.changes.isEmpty) {
+    if ((mutOn(2161) ? (!(item.changes.isEmpty)) : mutOn(2162) ? (item.changes.isNotEmpty) : (item.changes.isEmpty))) {
       return Text(_readings(), style: style);
     }
     return Wrap(

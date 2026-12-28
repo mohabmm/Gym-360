@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
 import '../exercise_progress_strings.dart';
@@ -10,7 +10,7 @@ import '../progress_milestone_strings.dart';
 Future<void> showMilestoneSheet(BuildContext context, {required Milestone milestone, required ExerciseProgressStrings strings}) =>
     showModalBottomSheet<void>(
       context: context,
-      showDragHandle: true,
+      showDragHandle: (mutOn(845) ? (false) : (true)),
       builder: (_) => MilestoneSheet(milestone: milestone, strings: strings),
     );
 
@@ -27,7 +27,7 @@ class MilestoneSheet extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisSize: (mutOn(846) ? (MainAxisSize.max) : (MainAxisSize.min)),
           children: [
             TweenAnimationBuilder<double>(
               tween: Tween(begin: 0.4, end: 1),
@@ -37,7 +37,7 @@ class MilestoneSheet extends StatelessWidget {
               child: CircleAvatar(
                 radius: 44,
                 backgroundColor: AppColors.accentGold,
-                child: Icon(milestone.isSessions ? Icons.workspace_premium : Icons.fitness_center, size: 44, color: AppColors.secondary),
+                child: Icon((mutOn(847) ? (!(milestone.isSessions)) : (milestone.isSessions)) ? Icons.workspace_premium : Icons.fitness_center, size: 44, color: AppColors.secondary),
               ),
             ),
             const SizedBox(height: 16),

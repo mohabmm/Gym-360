@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart'
@@ -82,7 +82,7 @@ class AppRoutes {
   static String sessionExercisesFor(String sessionId, String clientId, {String? planDay}) =>
       Uri(path: '/pt-sessions/$sessionId/exercises', queryParameters: {
         'clientId': clientId,
-        if (planDay != null && planDay.isNotEmpty) 'planDay': planDay,
+        if (planDay != null && (mutOn(7744) ? (planDay.isEmpty) : (planDay.isNotEmpty))) 'planDay': planDay,
       }).toString();
   /// pt.voice_session_log — the coach's voice report on one session.
   static const String sessionVoiceNote = '/pt-sessions/:sessionId/voice-note';
@@ -120,43 +120,43 @@ final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: AppRoutes.home,
-    debugLogDiagnostics: true,
+    debugLogDiagnostics: (mutOn(7745) ? (false) : (true)),
     observers: [TelemetryNavigatorObserver(ref.read(telemetryServiceProvider))],
     redirect: (context, state) {
       final authState = ref.read(authProvider);
-      final isAuth = authState.status == AuthStatus.authenticated;
-      final isPending = authState.status == AuthStatus.pending;
-      final isInitial = authState.status == AuthStatus.initial;
-      final isLoginRoute = state.matchedLocation == AppRoutes.login;
-      final isRegisterRoute = state.matchedLocation == AppRoutes.register;
+      final isAuth = (mutOn(7746) ? (authState.status != AuthStatus.authenticated) : (authState.status == AuthStatus.authenticated));
+      final isPending = (mutOn(7747) ? (authState.status != AuthStatus.pending) : (authState.status == AuthStatus.pending));
+      final isInitial = (mutOn(7748) ? (authState.status != AuthStatus.initial) : (authState.status == AuthStatus.initial));
+      final isLoginRoute = (mutOn(7749) ? (state.matchedLocation != AppRoutes.login) : (state.matchedLocation == AppRoutes.login));
+      final isRegisterRoute = (mutOn(7750) ? (state.matchedLocation != AppRoutes.register) : (state.matchedLocation == AppRoutes.register));
       final isPendingRoute =
-          state.matchedLocation == AppRoutes.pendingApproval;
+          (mutOn(7751) ? (state.matchedLocation != AppRoutes.pendingApproval) : (state.matchedLocation == AppRoutes.pendingApproval));
 
       // Startup: token is being validated via /profile. Don't kick the user
       // to /login before the check resolves — if it succeeds they stay on
       // /home, if it fails the next redirect pass will send them to /login.
-      if (isInitial) {
+      if ((mutOn(7752) ? (!(isInitial)) : (isInitial))) {
         return null;
       }
 
-      if (isPending && !isPendingRoute) {
+      if ((mutOn(7753) ? (isPending || !isPendingRoute) : (isPending && (mutOn(7754) ? (isPendingRoute) : (!isPendingRoute))))) {
         return AppRoutes.pendingApproval;
       }
 
-      if (!isAuth && !isPending && !isLoginRoute && !isRegisterRoute) {
+      if ((mutOn(7755) ? (!isAuth && !isPending && !isLoginRoute || !isRegisterRoute) : ((mutOn(7756) ? (!isAuth && !isPending || !isLoginRoute) : ((mutOn(7757) ? (!isAuth || !isPending) : ((mutOn(7758) ? (isAuth) : (!isAuth)) && (mutOn(7759) ? (isPending) : (!isPending)))) && (mutOn(7760) ? (isLoginRoute) : (!isLoginRoute)))) && (mutOn(7761) ? (isRegisterRoute) : (!isRegisterRoute))))) {
         return AppRoutes.login;
       }
 
-      if (isAuth && (isLoginRoute || isRegisterRoute || isPendingRoute)) {
+      if ((mutOn(7762) ? (isAuth || (isLoginRoute || isRegisterRoute || isPendingRoute)) : (isAuth && ((mutOn(7763) ? (isLoginRoute || isRegisterRoute && isPendingRoute) : ((mutOn(7764) ? (isLoginRoute && isRegisterRoute) : (isLoginRoute || isRegisterRoute)) || isPendingRoute)))))) {
         return AppRoutes.home;
       }
 
       // Once auth is resolved, force the very first post-auth navigation to
       // the Home tab. Otherwise a restored deep-link (e.g. a detail route
       // that previously 405'd) would re-crash the app on relaunch.
-      if (isAuth && !_coldStartRedirected) {
-        _coldStartRedirected = true;
-        if (state.matchedLocation != AppRoutes.home) {
+      if ((mutOn(7765) ? (isAuth || !_coldStartRedirected) : (isAuth && (mutOn(7766) ? (_coldStartRedirected) : (!_coldStartRedirected))))) {
+        if (!mutOn(7767)) { _coldStartRedirected = (mutOn(7768) ? (false) : (true)); }
+        if ((mutOn(7769) ? (state.matchedLocation == AppRoutes.home) : (state.matchedLocation != AppRoutes.home))) {
           return AppRoutes.home;
         }
       }
@@ -262,7 +262,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.workoutBuilder,
-        builder: (context, state) => WorkoutBuilderScreen(asTemplate: state.uri.queryParameters['template'] == 'true'),
+        builder: (context, state) => WorkoutBuilderScreen(asTemplate: (mutOn(7770) ? (state.uri.queryParameters['template'] != 'true') : (state.uri.queryParameters['template'] == 'true'))),
       ),
       GoRoute(
         path: AppRoutes.workoutBuilderEdit,
@@ -312,7 +312,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.sessionExercises,
         builder: (context, state) => SessionExercisesScreen(
           sessionId: state.pathParameters['sessionId']!,
-          clientId: state.uri.queryParameters['clientId'] ?? '',
+          clientId: (mutOn(7771) ? (('')) : (state.uri.queryParameters['clientId'] ?? '')),
           planDayKey: state.uri.queryParameters['planDay'],
         ),
       ),
@@ -397,32 +397,32 @@ final routerProvider = Provider<GoRouter>((ref) {
   // Call router.refresh() directly when auth state changes — more reliable
   // than refreshListenable which can miss state transitions in some Riverpod
   // versions.
-  ref.listen<AuthState>(authProvider, (_, __) => router.refresh());
+  if (!mutOn(7774)) { ref.listen<AuthState>(authProvider, (_, __) => router.refresh()); }
   // Re-run the redirect when flags change so an open disabled screen closes.
-  ref.listen<FeatureFlags>(featureFlagsProvider, (_, __) => router.refresh());
+  if (!mutOn(7775)) { ref.listen<FeatureFlags>(featureFlagsProvider, (_, __) => router.refresh()); }
 
   return router;
 });
 
 /// More-menu entries: icon, title, subtitle, route, owning flag.
 List<(IconData, String, String, String, String?)> _moreItems(bool ar) => [
-      (Icons.inventory_2_outlined, ar ? 'الباقات' : 'Packages', ar ? 'عرض باقات العملاء' : 'View client packages',
+      (Icons.inventory_2_outlined, (mutOn(7776) ? (!(ar)) : (ar)) ? 'الباقات' : 'Packages', (mutOn(7777) ? (!(ar)) : (ar)) ? 'عرض باقات العملاء' : 'View client packages',
           AppRoutes.clientPackages, FeatureFlagKeys.ptPackages),
-      (Icons.groups_outlined, ar ? 'خطط عملائي' : "My clients' plans", ar ? 'مين محتاج متابعة' : 'Who needs a nudge',
+      (Icons.groups_outlined, (mutOn(7778) ? (!(ar)) : (ar)) ? 'خطط عملائي' : "My clients' plans", (mutOn(7779) ? (!(ar)) : (ar)) ? 'مين محتاج متابعة' : 'Who needs a nudge',
           AppRoutes.clientPlans, FeatureFlagKeys.ptPlanAssignment),
-      (Icons.event_note_outlined, ar ? 'قوالب الخطط' : 'Plan templates', ar ? 'قوالب النادي وقوالبك' : 'Gym templates and yours',
+      (Icons.event_note_outlined, (mutOn(7780) ? (!(ar)) : (ar)) ? 'قوالب الخطط' : 'Plan templates', (mutOn(7781) ? (!(ar)) : (ar)) ? 'قوالب النادي وقوالبك' : 'Gym templates and yours',
           AppRoutes.planTemplates, FeatureFlagKeys.ptTrainingPlan),
-      (Icons.monetization_on_outlined, ar ? 'الأرباح' : 'Earnings', ar ? 'عرض الأرباح والحصص' : 'View earnings & sessions',
+      (Icons.monetization_on_outlined, (mutOn(7782) ? (!(ar)) : (ar)) ? 'الأرباح' : 'Earnings', (mutOn(7783) ? (!(ar)) : (ar)) ? 'عرض الأرباح والحصص' : 'View earnings & sessions',
           AppRoutes.earningsDashboard, FeatureFlagKeys.gymFinance),
-      (Icons.chat_outlined, ar ? 'المحادثات' : 'Chat', ar ? 'محادثات العملاء' : 'Client conversations',
+      (Icons.chat_outlined, (mutOn(7784) ? (!(ar)) : (ar)) ? 'المحادثات' : 'Chat', (mutOn(7785) ? (!(ar)) : (ar)) ? 'محادثات العملاء' : 'Client conversations',
           AppRoutes.chatList, FeatureFlagKeys.communicationChat),
-      (Icons.star_outline, ar ? 'تقييمي' : 'My Ratings', ar ? 'التقييمات والشارات' : 'Ratings & badges',
+      (Icons.star_outline, (mutOn(7786) ? (!(ar)) : (ar)) ? 'تقييمي' : 'My Ratings', (mutOn(7787) ? (!(ar)) : (ar)) ? 'التقييمات والشارات' : 'Ratings & badges',
           AppRoutes.myRatings, FeatureFlagKeys.ptCoachRatings),
-      (Icons.restaurant_outlined, ar ? 'خطط الأكل' : 'Diet plans', ar ? 'قوالبك، وابعتها لعملائك' : 'Your templates, ready to give',
+      (Icons.restaurant_outlined, (mutOn(7788) ? (!(ar)) : (ar)) ? 'خطط الأكل' : 'Diet plans', (mutOn(7789) ? (!(ar)) : (ar)) ? 'قوالبك، وابعتها لعملائك' : 'Your templates, ready to give',
           AppRoutes.dietTemplates, FeatureFlagKeys.nutrition),
-      (Icons.campaign_outlined, ar ? 'رسالة جماعية' : 'Broadcast', ar ? 'إرسال رسالة لجميع العملاء' : 'Message all clients',
+      (Icons.campaign_outlined, (mutOn(7790) ? (!(ar)) : (ar)) ? 'رسالة جماعية' : 'Broadcast', (mutOn(7791) ? (!(ar)) : (ar)) ? 'إرسال رسالة لجميع العملاء' : 'Message all clients',
           AppRoutes.broadcast, FeatureFlagKeys.communicationAnnouncements),
-      (Icons.notifications_outlined, ar ? 'الإشعارات' : 'Notifications', ar ? 'تنبيهات العملاء والباقات' : 'Client and package alerts',
+      (Icons.notifications_outlined, (mutOn(7792) ? (!(ar)) : (ar)) ? 'الإشعارات' : 'Notifications', (mutOn(7793) ? (!(ar)) : (ar)) ? 'تنبيهات العملاء والباقات' : 'Client and package alerts',
           AppRoutes.notifications, null),
     ];
 
@@ -433,18 +433,18 @@ class MoreMenuScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isArabic =
-        Localizations.localeOf(context).languageCode == 'ar';
+        (mutOn(7794) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final flags = ref.watch(featureFlagsProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'المزيد' : 'More'),
+        title: Text((mutOn(7795) ? (!(isArabic)) : (isArabic)) ? 'المزيد' : 'More'),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
         children: [
           // Only features that are on for this gym are listed.
-          for (final item in _moreItems(isArabic).where((i) => i.$5 == null || flags.isEnabled(i.$5!)))
+          for (final item in _moreItems(isArabic).where((i) => (mutOn(7796) ? (i.$5 == null && flags.isEnabled(i.$5!)) : (i.$5 == null || flags.isEnabled(i.$5!)))))
             _MoreMenuItem(
               icon: item.$1,
               title: item.$2,
@@ -454,14 +454,14 @@ class MoreMenuScreen extends ConsumerWidget {
           const Divider(height: 32),
           _MoreMenuItem(
             icon: Icons.person_outline,
-            title: isArabic ? 'الملف الشخصي' : 'Profile',
-            subtitle: isArabic ? 'تعديل بياناتك' : 'Edit your info',
+            title: (mutOn(7798) ? (!(isArabic)) : (isArabic)) ? 'الملف الشخصي' : 'Profile',
+            subtitle: (mutOn(7799) ? (!(isArabic)) : (isArabic)) ? 'تعديل بياناتك' : 'Edit your info',
             onTap: () => context.push(AppRoutes.profile),
           ),
           _MoreMenuItem(
             icon: Icons.settings_outlined,
-            title: isArabic ? 'الإعدادات' : 'Settings',
-            subtitle: isArabic ? 'اللغة والإشعارات' : 'Language & notifications',
+            title: (mutOn(7800) ? (!(isArabic)) : (isArabic)) ? 'الإعدادات' : 'Settings',
+            subtitle: (mutOn(7801) ? (!(isArabic)) : (isArabic)) ? 'اللغة والإشعارات' : 'Language & notifications',
             onTap: () => context.push(AppRoutes.settings),
           ),
         ],

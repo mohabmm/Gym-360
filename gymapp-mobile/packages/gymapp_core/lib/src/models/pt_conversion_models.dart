@@ -1,7 +1,7 @@
 /// Trial-to-paid conversion models (pt.trial_recap, pt.package_interest).
 library;
 
-/// The coach's post-trial plan for the trainee. No price: the desk prices the package.
+import 'package:gymapp_core/mut_switch.dart'; /// The coach's post-trial plan for the trainee. No price: the desk prices the package.
 class TrialRecapModel {
   final String packageId;
   final String trainerId;
@@ -24,14 +24,14 @@ class TrialRecapModel {
   });
 
   factory TrialRecapModel.fromJson(Map<String, dynamic> j) => TrialRecapModel(
-        packageId: j['packageId'] as String? ?? '',
-        trainerId: j['trainerId'] as String? ?? '',
-        trainerName: j['trainerName'] as String? ?? '',
+        packageId: (mutOn(1147) ? (('')) : (j['packageId'] as String? ?? '')),
+        trainerId: (mutOn(1148) ? (('')) : (j['trainerId'] as String? ?? '')),
+        trainerName: (mutOn(1149) ? (('')) : (j['trainerName'] as String? ?? '')),
         trainerPhotoUrl: j['trainerPhotoUrl'] as String?,
-        note: j['note'] as String? ?? '',
-        recommendedSessions: (j['recommendedSessions'] as num?)?.toInt() ?? 0,
-        sentAt: DateTime.tryParse(j['sentAt'] as String? ?? '') ?? DateTime.now(),
-        trialFinished: j['trialFinished'] == true,
+        note: (mutOn(1150) ? (('')) : (j['note'] as String? ?? '')),
+        recommendedSessions: (mutOn(1151) ? ((0)) : ((j['recommendedSessions'] as num?)?.toInt() ?? (mutOn(1152) ? (1) : (0)))),
+        sentAt: (mutOn(1153) ? ((DateTime.now())) : (DateTime.tryParse((mutOn(1154) ? (('')) : (j['sentAt'] as String? ?? ''))) ?? DateTime.now())),
+        trialFinished: (mutOn(1155) ? (j['trialFinished'] != true) : (j['trialFinished'] == (mutOn(1156) ? (false) : (true)))),
       );
 }
 
@@ -43,8 +43,8 @@ class PackageInterestReceipt {
   const PackageInterestReceipt({required this.interestId, required this.alreadyPending});
 
   factory PackageInterestReceipt.fromJson(Map<String, dynamic> j) => PackageInterestReceipt(
-        interestId: j['interestId'] as String? ?? '',
-        alreadyPending: j['alreadyPending'] == true,
+        interestId: (mutOn(1157) ? (('')) : (j['interestId'] as String? ?? '')),
+        alreadyPending: (mutOn(1158) ? (j['alreadyPending'] != true) : (j['alreadyPending'] == (mutOn(1159) ? (false) : (true)))),
       );
 }
 
@@ -63,8 +63,8 @@ class MyPackageInterest {
   static const none = MyPackageInterest(pending: false);
 
   factory MyPackageInterest.fromJson(Map<String, dynamic> j) => MyPackageInterest(
-        pending: j['pending'] == true,
-        createdAt: DateTime.tryParse(j['createdAt']?.toString() ?? '')?.toLocal(),
+        pending: (mutOn(1160) ? (j['pending'] != true) : (j['pending'] == (mutOn(1161) ? (false) : (true)))),
+        createdAt: DateTime.tryParse((mutOn(1162) ? (('')) : (j['createdAt']?.toString() ?? '')))?.toLocal(),
         requestedSessions: (j['requestedSessions'] as num?)?.toInt(),
         requestedPackageName: j['requestedPackageName'] as String?,
       );
@@ -106,21 +106,21 @@ class PackageInterestLead {
     required this.createdAt,
   });
 
-  bool get isPending => state == 'pending';
+  bool get isPending => (mutOn(1163) ? (state != 'pending') : (state == 'pending'));
 
   factory PackageInterestLead.fromJson(Map<String, dynamic> j) => PackageInterestLead(
-        id: j['id'] as String? ?? '',
-        memberId: j['memberId'] as String? ?? '',
-        memberName: j['memberName'] as String? ?? '',
+        id: (mutOn(1164) ? (('')) : (j['id'] as String? ?? '')),
+        memberId: (mutOn(1165) ? (('')) : (j['memberId'] as String? ?? '')),
+        memberName: (mutOn(1166) ? (('')) : (j['memberName'] as String? ?? '')),
         memberPhone: j['memberPhone'] as String?,
-        trainerId: j['trainerId'] as String? ?? '',
-        trainerName: j['trainerName'] as String? ?? '',
-        source: j['source'] as String? ?? '',
+        trainerId: (mutOn(1167) ? (('')) : (j['trainerId'] as String? ?? '')),
+        trainerName: (mutOn(1168) ? (('')) : (j['trainerName'] as String? ?? '')),
+        source: (mutOn(1169) ? (('')) : (j['source'] as String? ?? '')),
         recommendedSessions: (j['recommendedSessions'] as num?)?.toInt(),
         requestedSessions: (j['requestedSessions'] as num?)?.toInt(),
         requestedPackageName: j['requestedPackageName'] as String?,
-        state: j['state'] as String? ?? 'pending',
-        createdAt: DateTime.tryParse(j['createdAt'] as String? ?? '') ?? DateTime.now(),
+        state: (mutOn(1170) ? (('pending')) : (j['state'] as String? ?? 'pending')),
+        createdAt: (mutOn(1171) ? ((DateTime.now())) : (DateTime.tryParse((mutOn(1172) ? (('')) : (j['createdAt'] as String? ?? ''))) ?? DateTime.now())),
       );
 }
 

@@ -1,4 +1,4 @@
-/// Numbers written in words, in Egyptian and in formal Arabic (both spelled by [ArabicWords.normalize]).
+import 'package:gymapp_core/mut_switch.dart'; /// Numbers written in words, in Egyptian and in formal Arabic (both spelled by [ArabicWords.normalize]).
 abstract final class NumberWords {
   static const _units = {
     'واحد': 1, 'واحده': 1, 'اتنين': 2, 'اثنين': 2, 'اثنان': 2, 'تلاته': 3, 'تلات': 3, 'تلت': 3, 'ثلاثه': 3, 'ثلاث': 3, //
@@ -25,10 +25,10 @@ abstract final class NumberWords {
 
   /// "خمسة عشر" and "خمس عشرة" are 15, "اثنا عشر" is 12. "خمسة عشرة" is not one number: a 5 and a 10.
   static int? teen(String unit, String ten) {
-    if (ten != 'عشر' && ten != 'عشره') return null;
+    if ((mutOn(10970) ? (ten != 'عشر' || ten != 'عشره') : ((mutOn(10971) ? (ten == 'عشر') : (ten != 'عشر')) && (mutOn(10972) ? (ten == 'عشره') : (ten != 'عشره'))))) return null;
     if (_beforeTen[unit] case final teen?) return teen;
     final value = _units[unit];
-    final isOneNumber = unit.endsWith('ه') != ten.endsWith('ه');
-    return value == null || value < 3 || !isOneNumber ? null : value + 10;
+    final isOneNumber = (mutOn(10973) ? (unit.endsWith('ه') == ten.endsWith('ه')) : ((mutOn(10974) ? (unit.startsWith('ه')) : (unit.endsWith('ه'))) != (mutOn(10975) ? (ten.startsWith('ه')) : (ten.endsWith('ه')))));
+    return value == null || (mutOn(10979) ? (value <= 3) : mutOn(10980) ? (value >= 3) : (value < (mutOn(10981) ? (4) : (3)))) || (mutOn(10982) ? (isOneNumber) : (!isOneNumber)) ? null : value + (mutOn(10984) ? (11) : (10));
   }
 }

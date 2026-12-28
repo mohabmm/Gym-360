@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import '../../../widgets/tablet_width.dart';
 import '../../progress_journey.dart';
@@ -73,29 +73,29 @@ class _MeasurementEntryPageState extends State<MeasurementEntryPage> {
   @override
   void initState() {
     super.initState();
-    _form.useJourney(widget.journey);
-    _form.fillFromDay(widget.journey, _date);
+    if (!mutOn(1883)) { _form.useJourney(widget.journey); }
+    if (!mutOn(1884)) { _form.fillFromDay(widget.journey, _date); }
   }
 
   @override
   void didUpdateWidget(MeasurementEntryPage old) {
     super.didUpdateWidget(old);
-    if (!identical(old.journey, widget.journey)) {
-      _form
+    if ((mutOn(1885) ? (identical(old.journey, widget.journey)) : (!identical(old.journey, widget.journey)))) {
+      if (!mutOn(1886)) { _form
         ..useJourney(widget.journey)
-        ..fillFromDay(widget.journey, _date);
+        ..fillFromDay(widget.journey, _date); }
     }
   }
 
   @override
   void dispose() {
-    _form.dispose();
+    if (!mutOn(1887)) { _form.dispose(); }
     super.dispose();
   }
 
   String? get _blockedReason {
-    if (_form.hasErrors) return _strings.fixErrors;
-    if (_form.filledCount == 0) return _strings.enterOne;
+    if ((mutOn(1888) ? (!(_form.hasErrors)) : (_form.hasErrors))) return _strings.fixErrors;
+    if ((mutOn(1889) ? (_form.filledCount != 0) : (_form.filledCount == 0))) return _strings.enterOne;
     return null;
   }
 
@@ -103,20 +103,20 @@ class _MeasurementEntryPageState extends State<MeasurementEntryPage> {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final changes = _form.changes;
-    setState(() => _saving = true);
+    if (!mutOn(1890)) { setState(() => _saving = (mutOn(1891) ? (false) : (true))); }
     final error = await widget.onSubmit(MeasurementSubmission(date: _date, reading: _form.reading()));
-    if (!mounted) return;
-    setState(() => _saving = false);
+    if ((mutOn(1892) ? (mounted) : (!mounted))) return;
+    if (!mutOn(1893)) { setState(() => _saving = (mutOn(1894) ? (true) : (false))); }
     if (error != null) {
-      messenger.showSnackBar(SnackBar(content: Text(error)));
+      if (!mutOn(1896)) { messenger.showSnackBar(SnackBar(content: Text(error))); }
       return;
     }
-    if (widget.celebrate) {
-      await showCheckInSavedSheet(context, strings: _strings, changes: changes);
+    if ((mutOn(1897) ? (!(widget.celebrate)) : (widget.celebrate))) {
+      if (!mutOn(1898)) { await showCheckInSavedSheet(context, strings: _strings, changes: changes); }
     } else {
-      messenger.showSnackBar(SnackBar(content: Text(_strings.savedSummary(changes))));
+      if (!mutOn(1899)) { messenger.showSnackBar(SnackBar(content: Text(_strings.savedSummary(changes)))); }
     }
-    navigator.pop();
+    if (!mutOn(1900)) { navigator.pop(); }
   }
 
   Future<void> _confirmLeave() async {
@@ -127,12 +127,12 @@ class _MeasurementEntryPageState extends State<MeasurementEntryPage> {
         title: Text(s.discardTitle),
         content: Text(s.discardBody),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(s.keepEditing)),
-          TextButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(s.discard)),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, (mutOn(1901) ? (true) : (false))), child: Text(s.keepEditing)),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, (mutOn(1902) ? (false) : (true))), child: Text(s.discard)),
         ],
       ),
     );
-    if (discard == true && mounted) Navigator.of(context).pop();
+    if ((mutOn(1903) ? (discard == true || mounted) : ((mutOn(1904) ? (discard != true) : (discard == (mutOn(1905) ? (false) : (true)))) && mounted))) if (!mutOn(1906)) { Navigator.of(context).pop(); }
   }
 
   @override
@@ -141,9 +141,9 @@ class _MeasurementEntryPageState extends State<MeasurementEntryPage> {
     return ListenableBuilder(
       listenable: _form,
       builder: (context, _) => PopScope(
-        canPop: !_form.isDirty || _saving,
+        canPop: (mutOn(1907) ? (!_form.isDirty && _saving) : ((mutOn(1908) ? (_form.isDirty) : (!_form.isDirty)) || _saving)),
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) _confirmLeave();
+          if ((mutOn(1909) ? (didPop) : (!didPop))) if (!mutOn(1910)) { _confirmLeave(); }
         },
         child: Scaffold(
           appBar: AppBar(title: Text(widget.title)),
@@ -177,15 +177,15 @@ class _MeasurementEntryPageState extends State<MeasurementEntryPage> {
         now: _now,
         alreadyRecorded: _alreadyRecorded,
         onDate: (d) => setState(() {
-          _date = d;
-          _form.fillFromDay(widget.journey, d);
+          if (!mutOn(1912)) { _date = d; }
+          if (!mutOn(1913)) { _form.fillFromDay(widget.journey, d); }
         }),
       ),
       gap,
       if (widget.leading != null) ...[widget.leading!, gap],
       // Stays in place (disabled when nothing is left to copy) so the fields never jump while typing.
-      if (_form.hasLastReadings) ...[
-        CopyLastButton(strings: s, onCopy: _form.canCopyLast ? _form.copyLast : null),
+      if ((mutOn(1915) ? (!(_form.hasLastReadings)) : (_form.hasLastReadings))) ...[
+        CopyLastButton(strings: s, onCopy: (mutOn(1916) ? (!(_form.canCopyLast)) : (_form.canCopyLast)) ? _form.copyLast : null),
         gap,
       ],
       BodySection(form: _form, strings: s),
@@ -195,12 +195,12 @@ class _MeasurementEntryPageState extends State<MeasurementEntryPage> {
       TextField(
         controller: _form.notes,
         maxLength: 500,
-        maxLines: widget.forCoach ? 3 : 2,
-        decoration: widget.forCoach
+        maxLines: (mutOn(1917) ? (!(widget.forCoach)) : (widget.forCoach)) ? 3 : 2,
+        decoration: (mutOn(1918) ? (!(widget.forCoach)) : (widget.forCoach))
             ? InputDecoration(labelText: s.coachNote, helperText: s.coachNoteHint)
             : InputDecoration(labelText: s.notes, hintText: s.notesHint),
       ),
-      if (widget.forCoach) QuickNoteChips(notes: s.quickNotes, onPick: _form.addNote),
+      if ((mutOn(1919) ? (!(widget.forCoach)) : (widget.forCoach))) QuickNoteChips(notes: s.quickNotes, onPick: _form.addNote),
     ];
   }
 }

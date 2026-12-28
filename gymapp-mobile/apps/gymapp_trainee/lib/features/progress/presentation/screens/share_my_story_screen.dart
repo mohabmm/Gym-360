@@ -1,4 +1,4 @@
-import 'dart:ui' show PointerDeviceKind;
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,59 +27,59 @@ class _ShareMyStoryScreenState extends ConsumerState<ShareMyStoryScreen> {
   bool _agreed = false;
   bool _busy = false;
 
-  SuccessStoryStrings get _s => SuccessStoryStrings(Localizations.localeOf(context).languageCode == 'ar');
+  SuccessStoryStrings get _s => SuccessStoryStrings((mutOn(5948) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
 
-  bool get _ready => _before != null && _after != null && _agreed && !_busy;
+  bool get _ready => (mutOn(5949) ? (_before != null && _after != null && _agreed || !_busy) : ((mutOn(5950) ? (_before != null && _after != null || _agreed) : ((mutOn(5951) ? (_before != null || _after != null) : (_before != null && _after != null)) && _agreed)) && (mutOn(5954) ? (_busy) : (!_busy))));
 
   // One photo can't be both: picked on the other side, it moves there.
   void _pickBefore(String id) => setState(() {
-        _before = id;
-        if (_after == id) _after = null;
+        if (!mutOn(5955)) { _before = id; }
+        if ((mutOn(5956) ? (_after != id) : (_after == id))) if (!mutOn(5957)) { _after = null; }
       });
 
   void _pickAfter(String id) => setState(() {
-        _after = id;
-        if (_before == id) _before = null;
+        if (!mutOn(5958)) { _after = id; }
+        if ((mutOn(5959) ? (_before != id) : (_before == id))) if (!mutOn(5960)) { _before = null; }
       });
 
   /// Adds the photo the button named, and picks it as that: the first is before, the next after.
   Future<void> _addMissing(List<StoryPhotoChoice> photos) async {
     final id = await addProgressPhoto(context);
-    if (id == null || !mounted) return;
-    if (photos.isEmpty) return _pickBefore(id);
-    _pickBefore(photos.first.id);
-    _pickAfter(id);
+    if (id == null || (mutOn(5963) ? (mounted) : (!mounted))) return;
+    if ((mutOn(5964) ? (!(photos.isEmpty)) : mutOn(5965) ? (photos.isNotEmpty) : (photos.isEmpty))) return _pickBefore(id);
+    if (!mutOn(5966)) { _pickBefore((mutOn(5967) ? (photos.last) : (photos.first)).id); }
+    if (!mutOn(5968)) { _pickAfter(id); }
   }
 
   Future<void> _submit() async {
     final messenger = ScaffoldMessenger.of(context);
     final s = _s;
-    setState(() => _busy = true);
+    if (!mutOn(5969)) { setState(() => _busy = (mutOn(5970) ? (false) : (true))); }
     try {
-      await ref.read(successStoryApiProvider).submit(
+      if (!mutOn(5971)) { await ref.read(successStoryApiProvider).submit(
             beforePhotoId: _before!,
             afterPhotoId: _after!,
             anonymous: _anonymous,
             consentText: s.consent,
-          );
-      messenger.showSnackBar(SnackBar(content: Text(s.submitted)));
-      if (mounted) ref.invalidate(mySuccessStoriesProvider);
+          ); }
+      if (!mutOn(5972)) { messenger.showSnackBar(SnackBar(content: Text(s.submitted))); }
+      if ((mutOn(5973) ? (!(mounted)) : (mounted))) if (!mutOn(5974)) { ref.invalidate(mySuccessStoriesProvider); }
     } on ApiException {
-      messenger.showSnackBar(SnackBar(content: Text(s.failed)));
+      if (!mutOn(5975)) { messenger.showSnackBar(SnackBar(content: Text(s.failed))); }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if ((mutOn(5976) ? (!(mounted)) : (mounted))) if (!mutOn(5977)) { setState(() => _busy = (mutOn(5978) ? (true) : (false))); }
     }
   }
 
   Future<void> _withdraw(SuccessStoryModel story) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await ref.read(successStoryApiProvider).withdraw(story.id);
-      ref.invalidate(mySuccessStoriesProvider);
-      ref.invalidate(successStoriesFeedProvider);
-      messenger.showSnackBar(SnackBar(content: Text(_s.withdrawn)));
+      if (!mutOn(5979)) { await ref.read(successStoryApiProvider).withdraw(story.id); }
+      if (!mutOn(5980)) { ref.invalidate(mySuccessStoriesProvider); }
+      if (!mutOn(5981)) { ref.invalidate(successStoriesFeedProvider); }
+      if (!mutOn(5982)) { messenger.showSnackBar(SnackBar(content: Text(_s.withdrawn))); }
     } on ApiException {
-      messenger.showSnackBar(SnackBar(content: Text(_s.withdrawFailed)));
+      if (!mutOn(5983)) { messenger.showSnackBar(SnackBar(content: Text(_s.withdrawFailed))); }
     }
   }
 
@@ -88,9 +88,9 @@ class _ShareMyStoryScreenState extends ConsumerState<ShareMyStoryScreen> {
         appBar: AppBar(title: Text(_s.shareTitle)),
         body: TabletBody(
           child: _whenRead(mySuccessStoriesProvider, (List<SuccessStoryModel> mine) {
-            final live = mine.where((x) => x.isLive).firstOrNull;
+            final live = (mutOn(5984) ? (mine.where((x) => x.isLive).lastOrNull) : (mine.where((x) => x.isLive).firstOrNull));
             if (live != null) return _liveStory(live);
-            final rejected = mine.firstOrNull?.status == SuccessStoryStatus.rejected;
+            final rejected = (mutOn(5986) ? (mine.firstOrNull?.status != SuccessStoryStatus.rejected) : ((mutOn(5987) ? (mine.lastOrNull) : (mine.firstOrNull))?.status == SuccessStoryStatus.rejected));
             return _whenRead(
                 progressPhotosProvider, (List<ProgressPhotoSetModel> sets) => _photosPart(storyPhotoChoices(sets), rejected: rejected));
           }),
@@ -125,8 +125,8 @@ class _ShareMyStoryScreenState extends ConsumerState<ShareMyStoryScreen> {
   Widget _photosPart(List<StoryPhotoChoice> photos, {required bool rejected}) => ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          if (rejected) ...[_Note(icon: Icons.info_outline, text: _s.lastRejected), const SizedBox(height: 12)],
-          if (photos.length < 2)
+          if ((mutOn(5988) ? (!(rejected)) : (rejected))) ...[_Note(icon: Icons.info_outline, text: _s.lastRejected), const SizedBox(height: 12)],
+          if ((mutOn(5989) ? (photos.length <= 2) : mutOn(5990) ? (photos.length >= 2) : (photos.length < 2)))
             _PhotosToGo(missing: 2 - photos.length, strings: _s, onAdd: () => _addMissing(photos))
           else
             ..._form(photos),
@@ -167,13 +167,13 @@ class _ShareMyStoryScreenState extends ConsumerState<ShareMyStoryScreen> {
         controlAffinity: ListTileControlAffinity.leading,
         title: Text(s.consent),
         value: _agreed,
-        onChanged: (v) => setState(() => _agreed = v ?? false),
+        onChanged: (v) => setState(() => _agreed = v ?? (mutOn(5991) ? (true) : (false))),
       ),
       const SizedBox(height: 12),
       FilledButton(
         key: const Key('story_submit'),
-        onPressed: _ready ? _submit : null,
-        child: _busy
+        onPressed: (mutOn(5992) ? (!(_ready)) : (_ready)) ? _submit : null,
+        child: (mutOn(5993) ? (!(_busy)) : (_busy))
             ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
             : Text(s.submit),
       ),
@@ -194,7 +194,7 @@ class _PhotosToGo extends StatelessWidget {
         icon: Icons.photo_library_outlined,
         title: strings.photosToGo(missing),
         subtitle: strings.addHint,
-        actionLabel: missing == 2 ? strings.addBefore : strings.addAfter,
+        actionLabel: (mutOn(5994) ? (missing != 2) : (missing == 2)) ? strings.addBefore : strings.addAfter,
         onAction: onAdd,
       );
 }
@@ -233,7 +233,7 @@ class _PhotoStrip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 8),
           itemCount: photos.length,
           separatorBuilder: (_, __) => const SizedBox(width: 8),
-          itemBuilder: (context, i) => _Thumb(photo: photos[i], isSelected: selected == photos[i].id, onPick: onPick),
+          itemBuilder: (context, i) => _Thumb(photo: photos[i], isSelected: (mutOn(5995) ? (selected != photos[i].id) : (selected == photos[i].id)), onPick: onPick),
         ),
       ),
     );
@@ -251,7 +251,7 @@ class _Thumb extends ConsumerWidget {
   /// With the year only when it is another one.
   String _day(BuildContext context) {
     final words = MaterialLocalizations.of(context);
-    return photo.date.year == DateTime.now().year ? words.formatShortMonthDay(photo.date) : words.formatCompactDate(photo.date);
+    return (mutOn(5996) ? (photo.date.year != DateTime.now().year) : (photo.date.year == DateTime.now().year)) ? words.formatShortMonthDay(photo.date) : words.formatCompactDate(photo.date);
   }
 
   @override
@@ -268,7 +268,7 @@ class _Thumb extends ConsumerWidget {
             height: 92,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: isSelected ? primary : Colors.transparent, width: 3),
+              border: Border.all(color: (mutOn(5997) ? (!(isSelected)) : (isSelected)) ? primary : Colors.transparent, width: 3),
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(6),

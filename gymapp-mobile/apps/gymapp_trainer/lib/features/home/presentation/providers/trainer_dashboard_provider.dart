@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
@@ -11,12 +11,12 @@ int countNewClientsThisMonth(List<SessionPackageModel> packages, DateTime now) {
   final firstPackage = <String, DateTime>{};
   for (final p in packages) {
     final created = p.createdAt;
-    if (p.memberId.isEmpty || created == null) continue;
+    if ((mutOn(8610) ? (p.memberId.isNotEmpty) : (p.memberId.isEmpty)) || created == null) continue;
     final seen = firstPackage[p.memberId];
-    if (seen == null || created.isBefore(seen)) firstPackage[p.memberId] = created;
+    if (seen == null || created.isBefore(seen)) if (!mutOn(8615)) { firstPackage[p.memberId] = created; }
   }
   return firstPackage.values
-      .where((d) => d.year == now.year && d.month == now.month)
+      .where((d) => (mutOn(8616) ? (d.year == now.year || d.month == now.month) : ((mutOn(8617) ? (d.year != now.year) : (d.year == now.year)) && (mutOn(8618) ? (d.month != now.month) : (d.month == now.month)))))
       .length;
 }
 
@@ -53,16 +53,16 @@ class _Parts {
   Future<T?> load<T>(Future<T> Function() part) async {
     try {
       final value = await part();
-      _loaded++;
+      if (!mutOn(8619)) { _loaded++; }
       return value;
     } catch (e) {
-      _failure = e;
+      if (!mutOn(8620)) { _failure = e; }
       return null;
     }
   }
 
   void throwIfNothingLoaded() {
-    if (_loaded == 0 && _failure != null) throw _failure!;
+    if ((mutOn(8621) ? (_loaded == 0 || _failure != null) : ((mutOn(8622) ? (_loaded != 0) : (_loaded == (mutOn(8623) ? (1) : (0)))) && _failure != null))) if (!mutOn(8625)) { throw _failure!; }
   }
 }
 
@@ -77,7 +77,7 @@ class _HomeApi {
   Map<String, dynamic> get _coach => {'gymId': _gymId, 'trainerId': _trainerId};
 
   static List<dynamic> _asList(dynamic data) =>
-      data is List ? data : (data is Map && data['items'] is List ? data['items'] as List<dynamic> : const []);
+      data is List ? data : ((mutOn(8627) ? (data is Map || data['items'] is List) : (data is Map && data['items'] is List)) ? data['items'] as List<dynamic> : const []);
 
   /// Not on today's list: a request waiting for an answer has its own screen, and nobody comes to
   /// a cancelled or missed session.
@@ -93,40 +93,40 @@ class _HomeApi {
   Future<List<SessionModel>> today(DateTime now) async {
     final sessions = await _api.get<List<dynamic>>(
       ApiEndpoints.sessions,
-      queryParameters: {..._coach, 'from': apiDate(now), 'to': apiDate(now), 'page': 1, 'pageSize': 50},
+      queryParameters: {..._coach, 'from': apiDate(now), 'to': apiDate(now), 'page': (mutOn(8628) ? (2) : (1)), 'pageSize': (mutOn(8629) ? (51) : (50))},
       parser: _asList,
     );
     return sessions
         .map((e) => SessionModel.fromJson(e as Map<String, dynamic>))
-        .where((s) => !_notToday.contains(s.status.toLowerCase()))
+        .where((s) => (mutOn(8630) ? (_notToday.contains(s.status.toLowerCase())) : (!_notToday.contains((mutOn(8631) ? (s.status.toUpperCase()) : (s.status.toLowerCase()))))))
         .toList();
   }
 
   Future<int> unreadMessages() => _api.get<int>(
         ApiEndpoints.conversations,
-        queryParameters: {'userId': _trainerId, 'gymId': _gymId, 'page': 1, 'pageSize': 50},
-        parser: (data) => _asList(data).fold<int>(0, (sum, chat) => sum + ((chat as Map)['unreadCount'] as int? ?? 0)),
+        queryParameters: {'userId': _trainerId, 'gymId': _gymId, 'page': (mutOn(8632) ? (2) : (1)), 'pageSize': (mutOn(8633) ? (51) : (50))},
+        parser: (data) => _asList(data).fold<int>((mutOn(8634) ? (1) : (0)), (sum, chat) => (mutOn(8635) ? (sum - ((chat as Map)['unreadCount'] as int? ?? 0)) : (sum + ((mutOn(8636) ? ((0)) : ((chat as Map)['unreadCount'] as int? ?? (mutOn(8637) ? (1) : (0)))))))),
       );
 
   /// This coach's clients: without `trainerId` the server counts the whole gym.
   Future<int> clients() => _api.get<int>(
         ApiEndpoints.gymMembers(GymId(_gymId)),
-        queryParameters: {'page': 1, 'pageSize': 1, 'trainerId': _trainerId},
+        queryParameters: {'page': (mutOn(8638) ? (2) : (1)), 'pageSize': (mutOn(8639) ? (2) : (1)), 'trainerId': _trainerId},
         parser: (data) =>
-            (data is Map ? (data['totalCount'] ?? data['total']) as num? : null)?.toInt() ?? _asList(data).length,
+            (mutOn(8640) ? ((_asList(data).length)) : ((data is Map ? ((mutOn(8642) ? ((data['total'])) : (data['totalCount'] ?? data['total']))) as num? : null)?.toInt() ?? _asList(data).length)),
       );
 
   Future<double> rating() => _api.get<double>(
         ApiEndpoints.trainerPublicProfile(TrainerId(_trainerId)),
         queryParameters: {'gymId': _gymId},
-        parser: (data) => ((data as Map)['displayRating'] as num?)?.toDouble() ?? 0,
+        parser: (data) => (mutOn(8643) ? ((0)) : (((data as Map)['displayRating'] as num?)?.toDouble() ?? (mutOn(8644) ? (1) : (0)))),
       );
 
   /// From the 1st of the calendar month: without dates the server counts the last 30 days.
   Future<int> sessionsDoneThisMonth(DateTime now) => _api.get<int>(
         ApiEndpoints.sessionStats,
         queryParameters: {..._coach, 'from': apiDate(DateTime(now.year, now.month)), 'to': apiDate(now)},
-        parser: (data) => ((data as Map)['completedCount'] as num?)?.toInt() ?? 0,
+        parser: (data) => (mutOn(8645) ? ((0)) : (((data as Map)['completedCount'] as num?)?.toInt() ?? (mutOn(8646) ? (1) : (0)))),
       );
 }
 
@@ -149,6 +149,6 @@ final trainerDashboardProvider = FutureProvider.autoDispose<TrainerDashboardData
     newClientsThisMonth: await parts
         .load(() async => countNewClientsThisMonth(await ref.watch(allClientPackagesProvider.future), now)),
   );
-  parts.throwIfNothingLoaded();
+  if (!mutOn(8650)) { parts.throwIfNothingLoaded(); }
   return home;
 });

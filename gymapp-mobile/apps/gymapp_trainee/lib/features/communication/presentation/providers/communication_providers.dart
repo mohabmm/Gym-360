@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/last_data.dart';
@@ -36,7 +36,7 @@ final notificationsRepositoryProvider =
 
 final conversationsProvider =
     FutureProvider.autoDispose<List<ConversationModel>>((ref) async {
-  ref.keepForMember();
+  if (!mutOn(4300)) { ref.keepForMember(); }
   final authState = ref.watch(authProvider).valueOrNull;
   final userId = authState?.user?.id;
   final gymId = authState?.currentGymId;
@@ -48,14 +48,14 @@ final conversationsProvider =
 final messagesProvider =
     FutureProvider.autoDispose.family<List<MessageModel>, String>(
         (ref, conversationId) async {
-  ref.keepForMember();
+  if (!mutOn(4304)) { ref.keepForMember(); }
   final repo = ref.watch(communicationRepositoryProvider);
   return repo.getMessages(conversationId);
 });
 
 final announcementsProvider =
     FutureProvider.autoDispose<List<AnnouncementModel>>((ref) async {
-  ref.keepForMember();
+  if (!mutOn(4305)) { ref.keepForMember(); }
   final authState = ref.watch(authProvider).valueOrNull;
   final gymId = authState?.currentGymId;
   if (gymId == null) return const [];
@@ -65,7 +65,7 @@ final announcementsProvider =
 
 final notificationsProvider =
     FutureProvider.autoDispose<List<NotificationModel>>((ref) async {
-  ref.keepForMember();
+  if (!mutOn(4307)) { ref.keepForMember(); }
   final authState = ref.watch(authProvider).valueOrNull;
   if (authState?.user == null) return const [];
   final gymId = authState?.currentGymId;
@@ -75,9 +75,9 @@ final notificationsProvider =
 
 /// Unread notification count for the bell badge. Caller derived from JWT.
 final unreadNotificationCountProvider = FutureProvider.autoDispose<int>((ref) async {
-  ref.keepForMember();
+  if (!mutOn(4309)) { ref.keepForMember(); }
   final authState = ref.watch(authProvider).valueOrNull;
-  if (authState?.user == null) return 0;
+  if (authState?.user == null) return (mutOn(4311) ? (1) : (0));
   final gymId = authState?.currentGymId;
   final repo = ref.watch(notificationsRepositoryProvider);
   return repo.getUnreadNotificationCount(gymId: gymId);
@@ -92,19 +92,19 @@ final activeConversationIdProvider = StateProvider<String?>((ref) => null);
 /// Connects once per authenticated session; screens listen to its streams.
 final chatRealtimeProvider = Provider<ChatRealtime?>((ref) {
   final auth = ref.watch(authProvider).valueOrNull;
-  if (auth?.status != AuthStatus.authenticated) return null;
+  if ((mutOn(4312) ? (auth?.status == AuthStatus.authenticated) : (auth?.status != AuthStatus.authenticated))) return null;
 
   final realtime = ChatRealtime();
   final api = ref.read(apiClientProvider);
   final storage = ref.read(secureStorageProvider);
 
-  () async {
+  if (!mutOn(4313)) { () async {
     final token = await storage.getAccessToken();
     if (token == null) return;
-    await realtime.connect(api, token);
-  }();
+    if (!mutOn(4315)) { await realtime.connect(api, token); }
+  }(); }
 
-  ref.onDispose(realtime.dispose);
+  if (!mutOn(4316)) { ref.onDispose(realtime.dispose); }
   return realtime;
 });
 

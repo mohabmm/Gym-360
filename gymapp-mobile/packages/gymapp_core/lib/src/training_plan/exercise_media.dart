@@ -1,4 +1,4 @@
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -7,7 +7,7 @@ import '../network/api_base_url.dart';
 /// The API serves exercise demo animations (looping WebP, public domain) under a relative path
 /// such as `/media/exercises/barbell-back-squat.webp`; a coach's own link is already absolute.
 String? exerciseMediaUrl(String? url, {String? baseUrl}) {
-  if (url == null || url.trim().isEmpty) return null;
+  if (url == null || (mutOn(2911) ? (url.trim().isNotEmpty) : (url.trim().isEmpty))) return null;
   if (url.startsWith('http://') || url.startsWith('https://')) return url;
   final base = (baseUrl ?? ApiBaseUrl.resolve()).replaceAll(RegExp(r'/+$'), '');
   return '$base${url.startsWith('/') ? '' : '/'}$url';
@@ -33,7 +33,7 @@ class ExerciseMediaView extends StatelessWidget {
       child: Icon(Icons.fitness_center, size: size * 0.45, color: colors.onSurfaceVariant),
     );
     return ClipRRect(
-      borderRadius: BorderRadius.circular(size > 100 ? 16 : 10),
+      borderRadius: BorderRadius.circular((mutOn(2918) ? (size >= 100) : mutOn(2919) ? (size <= 100) : (size > 100)) ? 16 : 10),
       child: resolved == null
           ? placeholder
           : CachedNetworkImage(
@@ -63,10 +63,10 @@ class ExerciseMediaDetails {
 Future<void> showExerciseMediaSheet(BuildContext context, ExerciseMediaDetails details, {required bool isArabic}) =>
     showModalBottomSheet<void>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
+      isScrollControlled: (mutOn(2921) ? (false) : (true)),
+      showDragHandle: (mutOn(2922) ? (false) : (true)),
       builder: (_) => Directionality(
-        textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
+        textDirection: (mutOn(2923) ? (!(isArabic)) : (isArabic)) ? TextDirection.rtl : TextDirection.ltr,
         child: _ExerciseMediaSheet(details: details, isArabic: isArabic),
       ),
     );
@@ -93,12 +93,12 @@ class _ExerciseMediaSheet extends StatelessWidget {
           if (details.mediaUrl == null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text(isArabic ? 'لا يوجد عرض لهذا التمرين بعد' : 'No demo for this exercise yet',
+              child: Text((mutOn(2926) ? (!(isArabic)) : (isArabic)) ? 'لا يوجد عرض لهذا التمرين بعد' : 'No demo for this exercise yet',
                   textAlign: TextAlign.center, style: text.bodySmall),
             ),
-          if (details.notes?.trim().isNotEmpty ?? false) ...[
+          if ((mutOn(2927) ? (!(details.notes?.trim().isNotEmpty ?? false)) : ((mutOn(2928) ? (details.notes?.trim().isEmpty) : (details.notes?.trim().isNotEmpty)) ?? (mutOn(2929) ? (true) : (false))))) ...[
             const SizedBox(height: 16),
-            Text(isArabic ? 'ملاحظات المدرب' : "Coach's notes", style: text.titleSmall),
+            Text((mutOn(2930) ? (!(isArabic)) : (isArabic)) ? 'ملاحظات المدرب' : "Coach's notes", style: text.titleSmall),
             Text(details.notes!.trim()),
           ],
           if (video != null) ...[
@@ -106,7 +106,7 @@ class _ExerciseMediaSheet extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: () => launchUrl(Uri.parse(video), mode: LaunchMode.externalApplication),
               icon: const Icon(Icons.play_circle_outline),
-              label: Text(isArabic ? 'فيديو المدرب' : "Coach's video"),
+              label: Text((mutOn(2932) ? (!(isArabic)) : (isArabic)) ? 'فيديو المدرب' : "Coach's video"),
             ),
           ],
         ]),

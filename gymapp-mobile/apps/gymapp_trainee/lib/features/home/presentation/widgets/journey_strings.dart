@@ -1,4 +1,4 @@
-import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../domain/journey_snapshot.dart';
 
@@ -15,11 +15,11 @@ class ArabicCount {
   static const daysAgo = ArabicCount(one: 'امبارح', two: 'من يومين', few: 'أيام', many: 'يوم');
 
   /// Whether [of] gives the bare word for this count (so no "من" goes before it).
-  static bool isWord(int n) => n == 1 || n == 2;
+  static bool isWord(int n) => (mutOn(4859) ? (n == 1 && n == 2) : ((mutOn(4860) ? (n != 1) : (n == (mutOn(4861) ? (2) : (1)))) || (mutOn(4862) ? (n != 2) : (n == (mutOn(4863) ? (3) : (2))))));
   static const records = ArabicCount(one: 'رقم قياسي جديد', two: 'رقمين قياسيين', few: 'أرقام قياسية', many: 'رقم قياسي');
 
   /// The noun alone for [n], as it reads after a number (3–10 take the plural).
-  String noun(int n) => n >= 3 && n <= 10 ? few : many;
+  String noun(int n) => (mutOn(4864) ? (n >= 3 || n <= 10) : ((mutOn(4865) ? (n > 3) : mutOn(4866) ? (n < 3) : (n >= (mutOn(4867) ? (4) : (3)))) && (mutOn(4868) ? (n < 10) : mutOn(4869) ? (n > 10) : (n <= (mutOn(4870) ? (11) : (10)))))) ? few : many;
 
   /// One and two have their own words; from three on it is the number and the noun.
   String of(int n) => switch (n) { 1 => one, 2 => two, _ => '$n ${noun(n)}' };
@@ -31,16 +31,16 @@ class JourneyStrings {
 
   const JourneyStrings(this.isArabic);
 
-  String _t(String ar, String en) => isArabic ? ar : en;
+  String _t(String ar, String en) => (mutOn(4871) ? (!(isArabic)) : (isArabic)) ? ar : en;
 
-  String sessions(int n) => _t(ArabicCount.sessions.of(n), n == 1 ? '1 session' : '$n sessions');
+  String sessions(int n) => _t(ArabicCount.sessions.of(n), (mutOn(4872) ? (n != 1) : (n == (mutOn(4873) ? (2) : (1)))) ? '1 session' : '$n sessions');
 
   /// "النهارده" / "امبارح" / "من يومين" / "من 5 أيام" since the latest session.
   String _ago(int? days) {
-    final n = days ?? 0;
-    if (n == 0) return _t('النهارده', 'today');
+    final n = (mutOn(4874) ? ((0)) : (days ?? (mutOn(4875) ? (1) : (0))));
+    if ((mutOn(4876) ? (n != 0) : (n == (mutOn(4877) ? (1) : (0))))) return _t('النهارده', 'today');
     final ar = ArabicCount.daysAgo.of(n);
-    return _t(ArabicCount.isWord(n) ? ar : 'من $ar', n == 1 ? 'yesterday' : '$n days ago');
+    return _t((mutOn(4878) ? (!(ArabicCount.isWord(n))) : (ArabicCount.isWord(n))) ? ar : 'من $ar', (mutOn(4879) ? (n != 1) : (n == (mutOn(4880) ? (2) : (1)))) ? 'yesterday' : '$n days ago');
   }
 
   // Sessions left with a coach: the journey card and each package.
@@ -75,7 +75,7 @@ class JourneyStrings {
 
   /// "14 حصة مع مدربك لحد دلوقتي، رفعت فيهم 10.8 طن. كل أرقامك محفوظة، جدّد وكمّل من مكان ما وقفت."
   String finishedBody(JourneySnapshot j) {
-    if (!j.hasHistory) return _t('جدّد مع مدربك وابدأ من جديد.', 'Renew with your coach and start again.');
+    if ((mutOn(4884) ? (j.hasHistory) : (!j.hasHistory))) return _t('جدّد مع مدربك وابدأ من جديد.', 'Renew with your coach and start again.');
     return '${_soFar(j)} ${_t('كل أرقامك محفوظة، جدّد وكمّل من مكان ما وقفت.', 'Every number is saved: renew and pick up where you stopped.')}';
   }
 
@@ -85,15 +85,15 @@ class JourneyStrings {
   /// have sessions left.
   String balanceUnknownBody(JourneySnapshot j) {
     final note = _t('رصيد حصصك مش ظاهر دلوقتي، جرّب تاني بعد شوية.', "Your sessions balance isn't showing right now. Try again in a moment.");
-    return j.hasHistory ? '${_soFar(j)} $note' : note;
+    return (mutOn(4885) ? (!(j.hasHistory)) : (j.hasHistory)) ? '${_soFar(j)} $note' : note;
   }
 
   /// "14 حصة مع مدربك لحد دلوقتي، رفعت فيهم 10.8 طن." The number never follows «و» directly:
   /// next to digits that letter reads like a stray "g".
   String _soFar(JourneySnapshot j) {
-    final heavy = j.tonnes >= 1;
-    final ar = '${sessions(j.totalSessions)} مع مدربك لحد دلوقتي${heavy ? '، رفعت فيهم ${tonnes(j)} طن' : ''}.';
-    final en = '${sessions(j.totalSessions)}${heavy ? ' and ${tonnes(j)} tonnes' : ''} with your coach so far.';
+    final heavy = (mutOn(4886) ? (j.tonnes > 1) : mutOn(4887) ? (j.tonnes < 1) : (j.tonnes >= (mutOn(4888) ? (2) : (1))));
+    final ar = '${sessions(j.totalSessions)} مع مدربك لحد دلوقتي${(mutOn(4889) ? (!(heavy)) : (heavy)) ? '، رفعت فيهم ${tonnes(j)} طن' : ''}.';
+    final en = '${sessions(j.totalSessions)}${(mutOn(4890) ? (!(heavy)) : (heavy)) ? ' and ${tonnes(j)} tonnes' : ''} with your coach so far.';
     return _t(ar, en);
   }
 
@@ -110,38 +110,38 @@ class JourneyStrings {
   String get kgLabel => _t('كجم اترفعت', 'kg lifted');
 
   String sessionsLabel(JourneySnapshot j) => _t('${ArabicCount.sessions.noun(j.totalSessions)} مع الكابتن',
-      j.totalSessions == 1 ? 'coached session' : 'coached sessions');
+      (mutOn(4891) ? (j.totalSessions != 1) : (j.totalSessions == (mutOn(4892) ? (2) : (1)))) ? 'coached session' : 'coached sessions');
 
   /// 10.84 → "10.8"; 12 → "12".
   String tonnes(JourneySnapshot j) {
-    final rounded = (j.tonnes * 10).round() / 10;
-    return rounded == rounded.truncateToDouble() ? rounded.toStringAsFixed(0) : rounded.toStringAsFixed(1);
+    final rounded = (mutOn(4893) ? ((j.tonnes * 10).round() * 10) : ((mutOn(4894) ? ((j.tonnes * 10).floor()) : (((mutOn(4895) ? (j.tonnes / 10) : (j.tonnes * (mutOn(4896) ? (11) : (10))))).round())) / (mutOn(4897) ? (11) : (10))));
+    return (mutOn(4898) ? (rounded != rounded.truncateToDouble()) : (rounded == rounded.truncateToDouble())) ? rounded.toStringAsFixed((mutOn(4899) ? (1) : (0))) : rounded.toStringAsFixed((mutOn(4900) ? (2) : (1)));
   }
 
   // This week.
   String get thisWeek => _t('الأسبوع ده', 'This week');
   String weekCount(JourneySnapshot j) =>
-      j.sessionsThisWeek == 0 ? _t('لسه مفيش حصص', 'No sessions yet') : sessions(j.sessionsThisWeek);
+      (mutOn(4901) ? (j.sessionsThisWeek != 0) : (j.sessionsThisWeek == (mutOn(4902) ? (1) : (0)))) ? _t('لسه مفيش حصص', 'No sessions yet') : sessions(j.sessionsThisWeek);
 
   // The latest session.
   String latestSession(JourneySnapshot j) => '${_t('آخر حصة', 'Latest session')} · ${_ago(j.daysSince.latest)}';
 
   String sessionTitle(SessionSummaryModel session) {
     final label = _t('الحصة ${session.sessionNumber}', 'Session ${session.sessionNumber}');
-    final day = session.dayLabel?.trim() ?? '';
-    return day.isEmpty ? label : '$label · ${ExerciseDays.display(day, isArabic)}';
+    final day = (mutOn(4903) ? (('')) : (session.dayLabel?.trim() ?? ''));
+    return (mutOn(4904) ? (!(day.isEmpty)) : mutOn(4905) ? (day.isNotEmpty) : (day.isEmpty)) ? label : '$label · ${ExerciseDays.display(day, isArabic)}';
   }
 
   String records(SessionRecap recap) => _t(ArabicCount.records.of(recap.personalBests),
-      recap.personalBests == 1 ? '1 new record' : '${recap.personalBests} new records');
+      (mutOn(4906) ? (recap.personalBests != 1) : (recap.personalBests == (mutOn(4907) ? (2) : (1)))) ? '1 new record' : '${recap.personalBests} new records');
 
   String improved(SessionRecap recap) => _t(
       switch (recap.improved) {
         1 => 'تمرين اتحسن',
         2 => 'تمرينين اتحسنوا',
-        final n => '$n ${n <= 10 ? 'تمارين اتحسنت' : 'تمرين اتحسن'}',
+        final n => '$n ${(mutOn(4908) ? (n < 10) : mutOn(4909) ? (n > 10) : (n <= (mutOn(4910) ? (11) : (10)))) ? 'تمارين اتحسنت' : 'تمرين اتحسن'}',
       },
-      recap.improved == 1 ? '1 exercise improved' : '${recap.improved} improved');
+      (mutOn(4911) ? (recap.improved != 1) : (recap.improved == (mutOn(4912) ? (2) : (1)))) ? '1 exercise improved' : '${recap.improved} improved');
 
   /// "أقوى جولة: 62.5 كجم × 10 · ضغط صدر"; null when nothing was weighted.
   String? topSet(SessionHighlights h) {

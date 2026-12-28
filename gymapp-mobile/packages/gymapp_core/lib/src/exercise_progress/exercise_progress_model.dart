@@ -1,4 +1,4 @@
-import 'session_summary_model.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'session_summary_model.dart';
 
 /// pt.exercise_progress: backend `ExerciseProgressDto` from `GET /scheduling/me/exercise-progress`
 /// and `GET /scheduling/clients/{id}/exercise-progress`.
@@ -24,16 +24,16 @@ class ExerciseProgressModel {
       summary: ExerciseProgressSummaryModel.fromJson(_map(json['summary'])),
       days: _list(json['days'], TrainingDayModel.fromJson),
       exercises: exercises,
-      sessions: sessions.isEmpty ? SessionSummaryModel.fromEntries(exercises) : sessions,
+      sessions: (mutOn(50) ? (!(sessions.isEmpty)) : mutOn(51) ? (sessions.isNotEmpty) : (sessions.isEmpty)) ? SessionSummaryModel.fromEntries(exercises) : sessions,
     );
   }
 
-  bool get isEmpty => exercises.isEmpty;
+  bool get isEmpty => (mutOn(52) ? (exercises.isNotEmpty) : (exercises.isEmpty));
 
   /// The most recent session; null on an empty board.
-  SessionSummaryModel? get latestSession => sessions.isEmpty ? null : sessions.last;
+  SessionSummaryModel? get latestSession => (mutOn(53) ? (!(sessions.isEmpty)) : mutOn(54) ? (sessions.isNotEmpty) : (sessions.isEmpty)) ? null : (mutOn(55) ? (sessions.first) : (sessions.last));
 
-  ExerciseHistoryModel? exercise(String key) => exercises.where((e) => e.key == key).firstOrNull;
+  ExerciseHistoryModel? exercise(String key) => (mutOn(56) ? (exercises.where((e) => e.key == key).lastOrNull) : (exercises.where((e) => (mutOn(57) ? (e.key != key) : (e.key == key))).firstOrNull));
 
   /// The day's exercises in the order last trained; every exercise when [day] is null.
   List<ExerciseHistoryModel> exercisesFor(TrainingDayModel? day) {
@@ -66,14 +66,14 @@ class ExerciseProgressSummaryModel {
         sessionsLogged: _int(json['sessionsLogged']),
         trialSessionsUsed: _int(json['trialSessionsUsed']),
         trialSessionsTotal: _int(json['trialSessionsTotal']),
-        hasPaidPackage: json['hasPaidPackage'] == true,
-        isTrialView: json['isTrialView'] != false,
+        hasPaidPackage: (mutOn(60) ? (json['hasPaidPackage'] != true) : (json['hasPaidPackage'] == (mutOn(61) ? (false) : (true)))),
+        isTrialView: (mutOn(62) ? (json['isTrialView'] == false) : (json['isTrialView'] != (mutOn(63) ? (true) : (false)))),
         firstSessionDate: _date(json['firstSessionDate']),
         lastSessionDate: _date(json['lastSessionDate']),
       );
 
   /// Still on the free trial with sessions left to book.
-  bool get hasFreeSessionsLeft => isTrialView && trialSessionsUsed < trialSessionsTotal;
+  bool get hasFreeSessionsLeft => (mutOn(64) ? (isTrialView || trialSessionsUsed < trialSessionsTotal) : (isTrialView && (mutOn(65) ? (trialSessionsUsed <= trialSessionsTotal) : mutOn(66) ? (trialSessionsUsed >= trialSessionsTotal) : (trialSessionsUsed < trialSessionsTotal))));
 }
 
 class TrainingDayModel {
@@ -89,7 +89,7 @@ class TrainingDayModel {
         label: json['label']?.toString(),
         sessionsCount: _int(json['sessionsCount']),
         lastTrained: _date(json['lastTrained']),
-        exerciseKeys: (json['exerciseKeys'] as List? ?? const []).map((e) => e.toString()).toList(),
+        exerciseKeys: ((mutOn(67) ? ((const [])) : (json['exerciseKeys'] as List? ?? const []))).map((e) => e.toString()).toList(),
       );
 }
 
@@ -115,22 +115,22 @@ class ExerciseHistoryModel {
   });
 
   factory ExerciseHistoryModel.fromJson(Map<String, dynamic> json) => ExerciseHistoryModel(
-        key: json['key']?.toString() ?? '',
-        name: json['name']?.toString() ?? '',
+        key: (mutOn(68) ? (('')) : (json['key']?.toString() ?? '')),
+        name: (mutOn(69) ? (('')) : (json['name']?.toString() ?? '')),
         nameAr: json['nameAr']?.toString(),
         entries: _list(json['entries'], ExerciseEntryModel.fromJson),
         trend: ExerciseTrendModel.fromJson(_map(json['trend'])),
         nextTarget: ExerciseTargetModel.tryFromJson(json['nextTarget']),
-        muscleGroups: (json['muscleGroups'] as List? ?? const []).map((e) => e.toString()).toList(),
+        muscleGroups: ((mutOn(70) ? ((const [])) : (json['muscleGroups'] as List? ?? const []))).map((e) => e.toString()).toList(),
       );
 
   String displayName(bool isArabic) =>
-      isArabic && (nameAr?.trim().isNotEmpty ?? false) ? nameAr! : name;
+      (mutOn(71) ? (isArabic || (nameAr?.trim().isNotEmpty ?? false)) : (isArabic && ((mutOn(72) ? ((false)) : ((mutOn(73) ? (nameAr?.trim().isEmpty) : (nameAr?.trim().isNotEmpty)) ?? (mutOn(74) ? (true) : (false))))))) ? nameAr! : name;
 
-  ExerciseEntryModel? get latest => entries.isEmpty ? null : entries.last;
+  ExerciseEntryModel? get latest => (mutOn(75) ? (!(entries.isEmpty)) : mutOn(76) ? (entries.isNotEmpty) : (entries.isEmpty)) ? null : (mutOn(77) ? (entries.first) : (entries.last));
 
   /// Counted in seconds (plank) as last logged.
-  bool get isTimed => latest?.isTimed ?? false;
+  bool get isTimed => (mutOn(78) ? ((false)) : (latest?.isTimed ?? (mutOn(79) ? (true) : (false))));
 }
 
 /// How an exercise is counted: reps per set, or seconds held per set (plank).
@@ -139,7 +139,7 @@ enum ExerciseMeasure {
   time;
 
   static ExerciseMeasure parse(Object? raw) =>
-      raw?.toString().toLowerCase() == 'time' || raw == 1 ? ExerciseMeasure.time : ExerciseMeasure.reps;
+      (mutOn(80) ? (raw?.toString().toLowerCase() == 'time' && raw == 1) : ((mutOn(81) ? (raw?.toString().toLowerCase() != 'time') : ((mutOn(82) ? (raw?.toString().toUpperCase()) : (raw?.toString().toLowerCase())) == 'time')) || (mutOn(83) ? (raw != 1) : (raw == (mutOn(84) ? (2) : (1)))))) ? ExerciseMeasure.time : ExerciseMeasure.reps;
 }
 
 /// One set as the member did it: reps (or seconds for a timed exercise) and optional kg.
@@ -160,7 +160,7 @@ class ExerciseSetEntryModel {
         note: (json['note'] as String?)?.trim(),
       );
 
-  bool get hasNote => note?.isNotEmpty ?? false;
+  bool get hasNote => (mutOn(85) ? ((false)) : ((mutOn(86) ? (note?.isEmpty) : (note?.isNotEmpty)) ?? (mutOn(87) ? (true) : (false))));
 
   Map<String, dynamic> toJson() => {'reps': reps, 'weight': weight, 'seconds': seconds, 'note': note};
 }
@@ -214,16 +214,16 @@ class ExerciseEntryModel {
     this.hitPreviousTarget,
   });
 
-  bool get isTimed => measure == ExerciseMeasure.time;
+  bool get isTimed => (mutOn(88) ? (measure != ExerciseMeasure.time) : (measure == ExerciseMeasure.time));
 
   factory ExerciseEntryModel.fromJson(Map<String, dynamic> json) => ExerciseEntryModel(
-        sessionId: json['sessionId']?.toString() ?? '',
-        date: _date(json['date']) ?? DateTime.now(),
+        sessionId: (mutOn(89) ? (('')) : (json['sessionId']?.toString() ?? '')),
+        date: (mutOn(90) ? ((DateTime.now())) : (_date(json['date']) ?? DateTime.now())),
         sessionNumber: _int(json['sessionNumber']),
-        isTrialSession: json['isTrialSession'] == true,
+        isTrialSession: (mutOn(91) ? (json['isTrialSession'] != true) : (json['isTrialSession'] == (mutOn(92) ? (false) : (true)))),
         dayLabel: json['dayLabel']?.toString(),
         sets: _int(json['sets']),
-        reps: json['reps']?.toString() ?? '',
+        reps: (mutOn(93) ? (('')) : (json['reps']?.toString() ?? '')),
         totalReps: _int(json['totalReps']),
         weight: _double(json['weight']),
         volume: _double(json['volume']),
@@ -234,7 +234,7 @@ class ExerciseEntryModel {
         setEntries: _list(json['setEntries'], ExerciseSetEntryModel.fromJson),
         totalSeconds: (json['totalSeconds'] as num?)?.toInt(),
         bestSeconds: (json['bestSeconds'] as num?)?.toInt(),
-        isPersonalBest: json['isPersonalBest'] == true,
+        isPersonalBest: (mutOn(94) ? (json['isPersonalBest'] != true) : (json['isPersonalBest'] == (mutOn(95) ? (false) : (true)))),
         hitPreviousTarget: json['hitPreviousTarget'] as bool?,
       );
 }
@@ -280,7 +280,7 @@ class ExerciseTrendModel {
         latestVolume: _double(json['latestVolume']),
         volumeChangePercent: _double(json['volumeChangePercent']),
         latestEstimatedOneRepMax: _double(json['latestEstimatedOneRepMax']),
-        latestIsPersonalBest: json['latestIsPersonalBest'] == true,
+        latestIsPersonalBest: (mutOn(96) ? (json['latestIsPersonalBest'] != true) : (json['latestIsPersonalBest'] == (mutOn(97) ? (false) : (true)))),
         hitPreviousTarget: json['hitPreviousTarget'] as bool?,
         latestBestSeconds: (json['latestBestSeconds'] as num?)?.toInt(),
         bestSecondsEver: (json['bestSecondsEver'] as num?)?.toInt(),
@@ -299,7 +299,7 @@ class ExerciseTargetModel {
 
   const ExerciseTargetModel({this.sets, this.reps, this.weight, this.seconds});
 
-  bool get isEmpty => sets == null && (reps?.trim().isEmpty ?? true) && weight == null && seconds == null;
+  bool get isEmpty => (mutOn(98) ? (sets == null && (reps?.trim().isEmpty ?? true) && weight == null || seconds == null) : ((mutOn(99) ? (sets == null && (reps?.trim().isEmpty ?? true) || weight == null) : ((mutOn(100) ? (sets == null || (reps?.trim().isEmpty ?? true)) : (sets == null && ((mutOn(102) ? ((true)) : ((mutOn(103) ? (reps?.trim().isNotEmpty) : (reps?.trim().isEmpty)) ?? (mutOn(104) ? (false) : (true))))))) && weight == null)) && seconds == null));
 
   static ExerciseTargetModel? tryFromJson(Object? json) {
     if (json is! Map) return null;
@@ -309,7 +309,7 @@ class ExerciseTargetModel {
       weight: _double(json['weight']),
       seconds: (json['seconds'] as num?)?.toInt(),
     );
-    return target.isEmpty ? null : target;
+    return (mutOn(108) ? (!(target.isEmpty)) : (target.isEmpty)) ? null : target;
   }
 
   Map<String, dynamic> toJson() => {'sets': sets, 'reps': reps, 'weight': weight, 'seconds': seconds};
@@ -320,7 +320,7 @@ Map<String, dynamic> _map(Object? raw) => raw is Map ? Map<String, dynamic>.from
 List<T> _list<T>(Object? raw, T Function(Map<String, dynamic>) parse) =>
     raw is List ? raw.whereType<Map>().map((e) => parse(Map<String, dynamic>.from(e))).toList() : <T>[];
 
-int _int(Object? raw) => (raw as num?)?.toInt() ?? 0;
+int _int(Object? raw) => (mutOn(112) ? ((0)) : ((raw as num?)?.toInt() ?? (mutOn(113) ? (1) : (0))));
 
 double? _double(Object? raw) => (raw as num?)?.toDouble();
 

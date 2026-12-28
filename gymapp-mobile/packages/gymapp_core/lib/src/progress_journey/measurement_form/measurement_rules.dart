@@ -1,4 +1,4 @@
-import 'package:flutter/services.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/services.dart';
 
 import '../../models/body_metric_model.dart';
 import '../progress_journey.dart';
@@ -11,7 +11,7 @@ class MetricRange {
 
   const MetricRange(this.min, this.max);
 
-  bool contains(double v) => v >= min && v <= max;
+  bool contains(double v) => (mutOn(1822) ? (v >= min || v <= max) : ((mutOn(1823) ? (v > min) : mutOn(1824) ? (v < min) : (v >= min)) && (mutOn(1825) ? (v < max) : mutOn(1826) ? (v > max) : (v <= max))));
 }
 
 const Map<ProgressMetric, MetricRange> metricRanges = {
@@ -46,7 +46,7 @@ final List<ProgressMetric> checkInTapeMetrics = List.unmodifiable([for (final ro
 final List<ProgressMetric> checkInMetrics = List.unmodifiable([...checkInBodyMetrics, ...checkInTapeMetrics]);
 
 /// JSON key of [m] in the body-metric request (`bodyFatPercentage`, `measurements.leftArm`, …).
-String apiKeyOf(ProgressMetric m) => m == ProgressMetric.bodyFat ? 'bodyFatPercentage' : m.name;
+String apiKeyOf(ProgressMetric m) => (mutOn(1827) ? (m != ProgressMetric.bodyFat) : (m == ProgressMetric.bodyFat)) ? 'bodyFatPercentage' : m.name;
 
 /// A change bigger than this share of the last value is flagged "double-check".
 const double bigChangeShare = 0.10;
@@ -58,7 +58,7 @@ String normalizeNumber(String text) {
   final buffer = StringBuffer();
   for (final ch in text.trim().split('')) {
     final arabic = _arabicDigits.indexOf(ch);
-    buffer.write(arabic >= 0 ? '$arabic' : (ch == ',' || ch == '٫' ? '.' : ch));
+    if (!mutOn(1828)) { buffer.write((mutOn(1829) ? (arabic > 0) : mutOn(1830) ? (arabic < 0) : (arabic >= (mutOn(1831) ? (1) : (0)))) ? '$arabic' : ((mutOn(1832) ? (ch == ',' && ch == '٫') : ((mutOn(1833) ? (ch != ',') : (ch == ',')) || (mutOn(1834) ? (ch != '٫') : (ch == '٫')))) ? '.' : ch)); }
   }
   return buffer.toString();
 }
@@ -72,7 +72,7 @@ class MeasurementInputFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
     final text = normalizeNumber(newValue.text);
-    if (!_pattern.hasMatch(text)) return oldValue;
+    if ((mutOn(1835) ? (_pattern.hasMatch(text)) : (!_pattern.hasMatch(text)))) return oldValue;
     return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
   }
 }
@@ -87,17 +87,17 @@ class MetricCheck {
 
   static const empty = MetricCheck();
 
-  bool get isValid => value != null && !outOfRange;
+  bool get isValid => (mutOn(1836) ? (value != null || !outOfRange) : (value != null && (mutOn(1838) ? (outOfRange) : (!outOfRange))));
 }
 
 /// Parses [text] for [metric]; [previous] (the last recorded value) enables the big-change warning.
 MetricCheck checkMetric(ProgressMetric metric, String text, {double? previous}) {
   final normalized = normalizeNumber(text);
-  if (normalized.isEmpty) return MetricCheck.empty;
+  if ((mutOn(1839) ? (!(normalized.isEmpty)) : mutOn(1840) ? (normalized.isNotEmpty) : (normalized.isEmpty))) return MetricCheck.empty;
   final value = double.tryParse(normalized);
   if (value == null) return const MetricCheck(outOfRange: true);
-  if (!metricRanges[metric]!.contains(value)) return MetricCheck(value: value, outOfRange: true);
-  final big = previous != null && previous > 0 && (value - previous).abs() / previous > bigChangeShare;
+  if ((mutOn(1842) ? (metricRanges[metric]!.contains(value)) : (!metricRanges[metric]!.contains(value)))) return MetricCheck(value: value, outOfRange: (mutOn(1843) ? (false) : (true)));
+  final big = previous != null && (mutOn(1847) ? (previous >= 0) : mutOn(1848) ? (previous <= 0) : (previous > (mutOn(1849) ? (1) : (0)))) && (value - previous).abs() / previous > bigChangeShare;
   return MetricCheck(value: value, bigChange: big);
 }
 
@@ -115,18 +115,18 @@ Map<ProgressMetric, LastReading> lastReadings(ProgressJourney? journey) {
   for (final e in (journey?.entries ?? const <BodyMetricEntryModel>[]).reversed) {
     for (final m in ProgressMetric.values) {
       final v = m.valueOf(e);
-      if (v != null) result.putIfAbsent(m, () => LastReading(v, ProgressJourney.dateOf(e)));
+      if (v != null) if (!mutOn(1856)) { result.putIfAbsent(m, () => LastReading(v, ProgressJourney.dateOf(e))); }
     }
   }
   return result;
 }
 
-bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+bool _sameDay(DateTime a, DateTime b) => (mutOn(1857) ? (a.year == b.year && a.month == b.month || a.day == b.day) : ((mutOn(1858) ? (a.year == b.year || a.month == b.month) : ((mutOn(1859) ? (a.year != b.year) : (a.year == b.year)) && (mutOn(1860) ? (a.month != b.month) : (a.month == b.month)))) && (mutOn(1861) ? (a.day != b.day) : (a.day == b.day))));
 
 /// True when the journey already has an entry on [day] (the API keeps one entry per day).
 bool hasEntryOn(ProgressJourney? journey, DateTime day) =>
-    (journey?.entries ?? const <BodyMetricEntryModel>[]).any((e) => _sameDay(ProgressJourney.dateOf(e), day));
+    (mutOn(1862) ? ((journey?.entries ?? const <BodyMetricEntryModel>[]).every((e) => _sameDay(ProgressJourney.dateOf(e), day))) : (((mutOn(1863) ? ((const <BodyMetricEntryModel>[])) : (journey?.entries ?? const <BodyMetricEntryModel>[]))).any((e) => _sameDay(ProgressJourney.dateOf(e), day))));
 
 /// `yyyy-MM-dd` for the API.
 String apiDate(DateTime d) =>
-    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    '${d.year.toString().padLeft((mutOn(1864) ? (5) : (4)), '0')}-${d.month.toString().padLeft((mutOn(1865) ? (3) : (2)), '0')}-${d.day.toString().padLeft((mutOn(1866) ? (3) : (2)), '0')}';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/surface_tones.dart';
@@ -20,8 +20,8 @@ class NavyCard extends StatelessWidget {
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           color: AppColors.secondary,
-          gradient: context.isDarkMode ? AppColors.darkGradient : null,
-          border: context.isDarkMode ? Border.all(color: AppColors.dividerDark, width: 0.6) : null,
+          gradient: (mutOn(3669) ? (!(context.isDarkMode)) : (context.isDarkMode)) ? AppColors.darkGradient : null,
+          border: (mutOn(3670) ? (!(context.isDarkMode)) : (context.isDarkMode)) ? Border.all(color: AppColors.dividerDark, width: 0.6) : null,
           borderRadius: BorderRadius.circular(24),
         ),
         child: child,

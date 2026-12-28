@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
 import '../exercise_progress_model.dart';
@@ -13,12 +13,12 @@ Future<void> showExerciseHistorySheet(
 }) =>
     showModalBottomSheet<void>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
+      isScrollControlled: (mutOn(803) ? (false) : (true)),
+      showDragHandle: (mutOn(804) ? (false) : (true)),
       builder: (context) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.6,
-        maxChildSize: 0.9,
+        expand: (mutOn(805) ? (true) : (false)),
+        initialChildSize: (mutOn(806) ? (1.6) : (0.6)),
+        maxChildSize: (mutOn(807) ? (1.9) : (0.9)),
         builder: (context, controller) => ListView(
           controller: controller,
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
@@ -45,7 +45,7 @@ class _EntryTile extends StatelessWidget {
       strings.session(entry.sessionNumber),
       strings.date(entry.date),
       if (entry.dayLabel != null) strings.dayLabel(entry.dayLabel),
-      if (entry.isTrialSession) strings.trial,
+      if ((mutOn(809) ? (!(entry.isTrialSession)) : (entry.isTrialSession))) strings.trial,
     ].join(' · ');
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
@@ -56,7 +56,7 @@ class _EntryTile extends StatelessWidget {
           const SizedBox(height: 2),
           Text(strings.entryLine(entry), style: text.titleSmall),
           for (final note in strings.setNotes(entry)) _Line(icon: Icons.chat_bubble_outline, text: note),
-          if (entry.notes?.trim().isNotEmpty ?? false)
+          if ((mutOn(810) ? (!(entry.notes?.trim().isNotEmpty ?? false)) : ((mutOn(811) ? (entry.notes?.trim().isEmpty) : (entry.notes?.trim().isNotEmpty)) ?? (mutOn(812) ? (true) : (false)))))
             _Line(icon: Icons.sticky_note_2_outlined, text: '${strings.coachNote}: ${entry.notes!.trim()}'),
           if (entry.target != null)
             _Line(icon: Icons.flag_outlined, text: '${strings.nextTarget}: ${strings.target(entry.target!)}'),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
 import '../exercise_progress_strings.dart';
@@ -16,8 +16,8 @@ class DeltaBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = delta.isUp ? AppColors.success : (delta.isFirstTime ? AppColors.info : AppColors.grey600);
+    final color = (mutOn(784) ? (!(delta.isUp)) : (delta.isUp)) ? AppColors.success : ((mutOn(785) ? (!(delta.isFirstTime)) : (delta.isFirstTime)) ? AppColors.info : AppColors.grey600);
     final label = strings.delta(delta);
-    return ProgressBadge(prefix == null ? label : '$prefix: $label', color, icon: delta.isUp ? Icons.arrow_upward : null);
+    return ProgressBadge(prefix == null ? label : '$prefix: $label', color, icon: (mutOn(787) ? (!(delta.isUp)) : (delta.isUp)) ? Icons.arrow_upward : null);
   }
 }

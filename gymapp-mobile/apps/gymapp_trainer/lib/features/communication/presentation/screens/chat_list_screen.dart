@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -12,29 +12,29 @@ class ChatListScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(8442) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final conversationsAsync = ref.watch(conversationsProvider);
     final auth = ref.watch(authProvider);
 
     // Refresh the list (unread badges, last-message preview) when a new_message
     // push arrives while the list is open.
-    ref.listen(incomingChatMessageProvider, (_, __) {
-      ref.invalidate(conversationsProvider);
-    });
+    if (!mutOn(8443)) { ref.listen(incomingChatMessageProvider, (_, __) {
+      if (!mutOn(8444)) { ref.invalidate(conversationsProvider); }
+    }); }
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'المحادثات' : 'Messages'),
+        title: Text((mutOn(8445) ? (!(isArabic)) : (isArabic)) ? 'المحادثات' : 'Messages'),
       ),
       body: TabletBody(child: RefreshIndicator(
         onRefresh: () async => ref.invalidate(conversationsProvider),
         child: conversationsAsync.when(
           data: (conversations) {
-            if (conversations.isEmpty) {
+            if ((mutOn(8446) ? (!(conversations.isEmpty)) : mutOn(8447) ? (conversations.isNotEmpty) : (conversations.isEmpty))) {
               return EmptyState(
                 icon: Icons.chat_outlined,
-                title: isArabic ? 'لا توجد محادثات' : 'No conversations',
-                subtitle: isArabic
+                title: (mutOn(8448) ? (!(isArabic)) : (isArabic)) ? 'لا توجد محادثات' : 'No conversations',
+                subtitle: (mutOn(8449) ? (!(isArabic)) : (isArabic))
                     ? 'ستظهر محادثاتك مع العملاء هنا'
                     : 'Your client conversations will appear here',
               );
@@ -45,7 +45,7 @@ class ChatListScreen extends ConsumerWidget {
               itemBuilder: (context, index) {
                 final conv = conversations[index];
                 final myId = auth.user?.id ?? '';
-                final other = conv.participants.firstWhere(
+                final other = (mutOn(8450) ? (conv.participants.lastWhere(
                   (p) => p.userId != myId,
                   orElse: () => conv.participants.isNotEmpty
                       ? conv.participants.first
@@ -54,11 +54,20 @@ class ChatListScreen extends ConsumerWidget {
                           name: '',
                           role: '',
                         ),
-                );
-                final displayName = other.name.isNotEmpty
+                )) : (conv.participants.firstWhere(
+                  (p) => (mutOn(8451) ? (p.userId == myId) : (p.userId != myId)),
+                  orElse: () => (mutOn(8452) ? (!(conv.participants.isNotEmpty)) : mutOn(8453) ? (conv.participants.isEmpty) : (conv.participants.isNotEmpty))
+                      ? (mutOn(8454) ? (conv.participants.last) : (conv.participants.first))
+                      : const ConversationParticipantModel(
+                          userId: '',
+                          name: '',
+                          role: '',
+                        ),
+                )));
+                final displayName = (mutOn(8455) ? (!(other.name.isNotEmpty)) : mutOn(8456) ? (other.name.isEmpty) : (other.name.isNotEmpty))
                     ? other.name
-                    : (isArabic ? 'محادثة' : 'Conversation');
-                final hasUnread = conv.unreadCount > 0;
+                    : ((mutOn(8457) ? (!(isArabic)) : (isArabic)) ? 'محادثة' : 'Conversation');
+                final hasUnread = (mutOn(8458) ? (conv.unreadCount >= 0) : mutOn(8459) ? (conv.unreadCount <= 0) : (conv.unreadCount > 0));
 
                 return ListTile(
                   leading: AvatarWidget(
@@ -70,7 +79,7 @@ class ChatListScreen extends ConsumerWidget {
                     displayName,
                     style: TextStyle(
                       fontWeight:
-                          hasUnread ? FontWeight.w700 : FontWeight.w400,
+                          (mutOn(8460) ? (!(hasUnread)) : (hasUnread)) ? FontWeight.w700 : FontWeight.w400,
                     ),
                   ),
                   subtitle: conv.lastMessage != null
@@ -79,7 +88,7 @@ class ChatListScreen extends ConsumerWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontWeight: hasUnread
+                            fontWeight: (mutOn(8462) ? (!(hasUnread)) : (hasUnread))
                                 ? FontWeight.w600
                                 : FontWeight.w400,
                           ),
@@ -94,7 +103,7 @@ class ChatListScreen extends ConsumerWidget {
                           whenText(conv.lastMessage!.sentAt, isArabic: isArabic),
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
-                      if (hasUnread)
+                      if ((mutOn(8464) ? (!(hasUnread)) : (hasUnread)))
                         Container(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 6, vertical: 2),
@@ -126,7 +135,7 @@ class ChatListScreen extends ConsumerWidget {
             ),
           ),
           error: (e, _) => AppErrorWidget(
-            message: isArabic
+            message: (mutOn(8465) ? (!(isArabic)) : (isArabic))
                 ? 'تعذر تحميل المحادثات. يرجى المحاولة مرة أخرى.'
                 : 'Could not load conversations. Please try again.',
             onRetry: () => ref.invalidate(conversationsProvider),

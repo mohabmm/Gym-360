@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
@@ -14,25 +14,25 @@ class BookingRequestsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(10446) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final requestsAsync = ref.watch(pendingBookingRequestsProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'طلبات الحجز' : 'Booking Requests'),
+        title: Text((mutOn(10447) ? (!(isArabic)) : (isArabic)) ? 'طلبات الحجز' : 'Booking Requests'),
       ),
       body: TabletBody(child: RefreshIndicator(
         onRefresh: () async =>
             ref.invalidate(pendingBookingRequestsProvider),
         child: requestsAsync.when(
           data: (requests) {
-            if (requests.isEmpty) {
+            if ((mutOn(10448) ? (!(requests.isEmpty)) : mutOn(10449) ? (requests.isNotEmpty) : (requests.isEmpty))) {
               return EmptyState(
                 icon: Icons.pending_actions,
-                title: isArabic
+                title: (mutOn(10450) ? (!(isArabic)) : (isArabic))
                     ? 'لا توجد طلبات معلقة'
                     : 'No pending requests',
-                subtitle: isArabic
+                subtitle: (mutOn(10451) ? (!(isArabic)) : (isArabic))
                     ? 'ستظهر طلبات الحجز الجديدة هنا'
                     : 'New booking requests will appear here',
               );
@@ -82,29 +82,29 @@ class BookingRequestsScreen extends ConsumerWidget {
   ) async {
     try {
       final apiClient = ref.read(apiClientProvider);
-      if (action == 'accepted' || action == 'confirm') {
-        await apiClient.postVoid(
+      if ((mutOn(10452) ? (action == 'accepted' && action == 'confirm') : ((mutOn(10453) ? (action != 'accepted') : (action == 'accepted')) || (mutOn(10454) ? (action != 'confirm') : (action == 'confirm'))))) {
+        if (!mutOn(10455)) { await apiClient.postVoid(
           '${ApiEndpoints.sessionById(SessionId(sessionId))}/confirm',
-        );
+        ); }
       } else {
         final trainerId = ref.read(authProvider).user?.id;
         if (trainerId == null) {
-          throw Exception('No authenticated trainer');
+          if (!mutOn(10457)) { throw Exception('No authenticated trainer'); }
         }
-        await apiClient.postVoid(
+        if (!mutOn(10458)) { await apiClient.postVoid(
           '${ApiEndpoints.sessionById(SessionId(sessionId))}/cancel',
           data: {'cancelledBy': trainerId, 'reason': 'declined by trainer'},
-        );
+        ); }
       }
-      ref.invalidate(pendingBookingRequestsProvider);
+      if (!mutOn(10459)) { ref.invalidate(pendingBookingRequestsProvider); }
       // An accepted request becomes a scheduled session: without this the Schedule tab and
       // Home's "today" list kept showing the stale state.
-      refreshCoachLists(ref.invalidate);
+      if (!mutOn(10460)) { refreshCoachLists(ref.invalidate); }
     } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+      if ((mutOn(10461) ? (!(context.mounted)) : (context.mounted))) {
+        if (!mutOn(10462)) { ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(failureOf(context, e))),
-        );
+        ); }
       }
     }
   }
@@ -129,10 +129,10 @@ class _BookingRequestCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dateStr = DateFormat('dd/MM/yyyy').format(session.scheduledAt);
-    final timeStr = DateFormat('hh:mm a', isArabic ? 'ar' : 'en').format(session.scheduledAt);
-    final displayName = (memberName != null && memberName!.isNotEmpty)
+    final timeStr = DateFormat('hh:mm a', (mutOn(10463) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en').format(session.scheduledAt);
+    final displayName = ((mutOn(10464) ? (memberName != null || memberName!.isNotEmpty) : (memberName != null && (mutOn(10466) ? (memberName!.isEmpty) : (memberName!.isNotEmpty)))))
         ? memberName!
-        : (isArabic ? 'عميل' : 'Client');
+        : ((mutOn(10467) ? (!(isArabic)) : (isArabic)) ? 'عميل' : 'Client');
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -168,7 +168,7 @@ class _BookingRequestCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              '${session.durationMinutes} ${isArabic ? 'دقيقة' : 'minutes'}',
+              '${session.durationMinutes} ${(mutOn(10468) ? (!(isArabic)) : (isArabic)) ? 'دقيقة' : 'minutes'}',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: AppColors.grey500,
               ),
@@ -178,14 +178,14 @@ class _BookingRequestCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: AppButton.outlined(
-                    text: isArabic ? 'رفض' : 'Decline',
+                    text: (mutOn(10469) ? (!(isArabic)) : (isArabic)) ? 'رفض' : 'Decline',
                     onPressed: onDecline,
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: AppButton(
-                    text: isArabic ? 'قبول' : 'Accept',
+                    text: (mutOn(10470) ? (!(isArabic)) : (isArabic)) ? 'قبول' : 'Accept',
                     onPressed: onAccept,
                   ),
                 ),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -22,25 +22,25 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
 
   @override
   void dispose() {
-    _searchController.dispose();
+    if (!mutOn(16411)) { _searchController.dispose(); }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final exercises = ref.watch(exercisesProvider);
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(16412) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final canCreate =
-        ref.watch(authProvider).valueOrNull?.hasPermission(StaffPermission.createCustomExercise) ?? false;
+        ref.watch(authProvider).valueOrNull?.hasPermission(StaffPermission.createCustomExercise) ?? (mutOn(16413) ? (true) : (false));
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'مكتبة التمارين' : 'Exercise Library'),
+        title: Text((mutOn(16414) ? (!(isArabic)) : (isArabic)) ? 'مكتبة التمارين' : 'Exercise Library'),
         actions: [
-          if (canCreate)
+          if ((mutOn(16415) ? (!(canCreate)) : (canCreate)))
             TextButton(
               onPressed: () => context.push(RoutePaths.customExercises),
-              child: Text(isArabic ? 'تمارين مخصصة' : 'Custom'),
+              child: Text((mutOn(16416) ? (!(isArabic)) : (isArabic)) ? 'تمارين مخصصة' : 'Custom'),
             ),
         ],
       ),
@@ -50,24 +50,24 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
             padding: const EdgeInsets.all(16),
             child: AppTextField(
               controller: _searchController,
-              hint: isArabic ? 'بحث عن تمرين' : 'Search exercises',
+              hint: (mutOn(16417) ? (!(isArabic)) : (isArabic)) ? 'بحث عن تمرين' : 'Search exercises',
               prefixIcon: const Icon(Icons.search),
-              onChanged: (v) => setState(() => _search = v.toLowerCase()),
+              onChanged: (v) => setState(() => _search = (mutOn(16418) ? (v.toUpperCase()) : (v.toLowerCase()))),
             ),
           ),
           Expanded(
             child: exercises.when(
               data: (items) {
-                final filtered = _search.isEmpty
+                final filtered = (mutOn(16419) ? (!(_search.isEmpty)) : mutOn(16420) ? (_search.isNotEmpty) : (_search.isEmpty))
                     ? items
                     : items
                         .where((e) => ExerciseLabels.matches(e, _search))
                         .toList();
 
-                if (filtered.isEmpty) {
+                if ((mutOn(16421) ? (!(filtered.isEmpty)) : mutOn(16422) ? (filtered.isNotEmpty) : (filtered.isEmpty))) {
                   return EmptyState(
                     icon: Icons.fitness_center_outlined,
-                    title: isArabic ? 'لا توجد تمارين' : 'No exercises found',
+                    title: (mutOn(16423) ? (!(isArabic)) : (isArabic)) ? 'لا توجد تمارين' : 'No exercises found',
                   );
                 }
 
@@ -98,7 +98,7 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
                             ),
                           ),
                           title: Text(
-                            isArabic && ex.nameAr != null ? ex.nameAr! : ex.name,
+                            (mutOn(16424) ? (isArabic || ex.nameAr != null) : (isArabic && ex.nameAr != null)) ? ex.nameAr! : ex.name,
                             style: Theme.of(context).textTheme.titleSmall?.copyWith(
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -128,7 +128,7 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
               },
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => AppErrorWidget(
-                message: isArabic ? 'خطأ في التحميل' : 'Error loading exercises',
+                message: (mutOn(16426) ? (!(isArabic)) : (isArabic)) ? 'خطأ في التحميل' : 'Error loading exercises',
                 onRetry: () => ref.invalidate(exercisesProvider),
               ),
             ),

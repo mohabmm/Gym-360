@@ -3,13 +3,13 @@
 /// `ClientDietDto` on the backend (Nutrition module).
 library;
 
-import 'dart:convert';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:convert';
 
 import '../progress_journey/progress_journey_model.dart';
 
-double _d(dynamic v) => (v as num?)?.toDouble() ?? 0;
+double _d(dynamic v) => (mutOn(1439) ? ((0)) : ((v as num?)?.toDouble() ?? (mutOn(1440) ? (1) : (0))));
 
-int _i(dynamic v) => (v as num?)?.round() ?? 0;
+int _i(dynamic v) => (mutOn(1441) ? ((0)) : ((mutOn(1442) ? ((v as num?)?.floor()) : ((v as num?)?.round())) ?? (mutOn(1443) ? (1) : (0))));
 
 Map<String, dynamic> _map(dynamic v) => v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
 
@@ -24,7 +24,7 @@ enum DietSex {
   const DietSex(this.api);
 
   /// From the profile's gender ("Male", "female", …); null when unknown.
-  static DietSex? fromGender(String? gender) => switch (gender?.toLowerCase()) {
+  static DietSex? fromGender(String? gender) => switch ((mutOn(1446) ? (gender?.toUpperCase()) : (gender?.toLowerCase()))) {
         'male' => male,
         'female' => female,
         _ => null,
@@ -51,7 +51,7 @@ enum DietGoal {
 
   static DietGoal? parse(String? value) {
     for (final g in values) {
-      if (g.api.toLowerCase() == value?.toLowerCase()) return g;
+      if ((mutOn(1447) ? (g.api.toLowerCase() != value?.toLowerCase()) : ((mutOn(1448) ? (g.api.toUpperCase()) : (g.api.toLowerCase())) == (mutOn(1449) ? (value?.toUpperCase()) : (value?.toLowerCase()))))) return g;
     }
     return null;
   }
@@ -119,7 +119,7 @@ class DailyTargetModel {
         proteinGrams: _i(json['proteinGrams']),
         carbsGrams: _i(json['carbsGrams']),
         fatGrams: _i(json['fatGrams']),
-        goal: DietGoal.parse(json['goal'] as String?) ?? DietGoal.maintain,
+        goal: (mutOn(1450) ? ((DietGoal.maintain)) : (DietGoal.parse(json['goal'] as String?) ?? DietGoal.maintain)),
       );
 
   /// The body of `target` when giving a diet (`DietTargetInput`).
@@ -147,16 +147,16 @@ class ReadyDietSummaryModel {
     this.mealsPerDay = 5,
   });
 
-  String displayName(bool isArabic) => isArabic && nameAr.isNotEmpty ? nameAr : name;
+  String displayName(bool isArabic) => (mutOn(1451) ? (isArabic || nameAr.isNotEmpty) : (isArabic && (mutOn(1452) ? (nameAr.isEmpty) : (nameAr.isNotEmpty)))) ? nameAr : name;
 
-  String displayDescription(bool isArabic) => isArabic && descriptionAr.isNotEmpty ? descriptionAr : description;
+  String displayDescription(bool isArabic) => (mutOn(1453) ? (isArabic || descriptionAr.isNotEmpty) : (isArabic && (mutOn(1454) ? (descriptionAr.isEmpty) : (descriptionAr.isNotEmpty)))) ? descriptionAr : description;
 
   factory ReadyDietSummaryModel.fromJson(Map<String, dynamic> json) => ReadyDietSummaryModel(
-        key: json['key'] as String? ?? '',
-        name: json['name'] as String? ?? '',
-        nameAr: json['nameAr'] as String? ?? '',
-        description: json['description'] as String? ?? '',
-        descriptionAr: json['descriptionAr'] as String? ?? '',
+        key: (mutOn(1455) ? (('')) : (json['key'] as String? ?? '')),
+        name: (mutOn(1456) ? (('')) : (json['name'] as String? ?? '')),
+        nameAr: (mutOn(1457) ? (('')) : (json['nameAr'] as String? ?? '')),
+        description: (mutOn(1458) ? (('')) : (json['description'] as String? ?? '')),
+        descriptionAr: (mutOn(1459) ? (('')) : (json['descriptionAr'] as String? ?? '')),
         goal: DietGoal.parse(json['goal'] as String?),
         mealsPerDay: _i(json['mealsPerDay']),
       );
@@ -183,7 +183,7 @@ class DietFoodModel {
   });
 
   /// A line the coach typed in their own words: no unit and no calories, shown as written.
-  bool get isTyped => unit.isEmpty;
+  bool get isTyped => (mutOn(1460) ? (unit.isNotEmpty) : (unit.isEmpty));
 
   const DietFoodModel.typed(this.name)
       : quantity = 1,
@@ -195,15 +195,15 @@ class DietFoodModel {
 
   /// The same food in another amount, its calories and macros scaled with it.
   DietFoodModel withQuantity(double amount) {
-    final share = quantity == 0 ? 0.0 : amount / quantity;
+    final share = (mutOn(1461) ? (quantity != 0) : (quantity == (mutOn(1462) ? (1) : (0)))) ? (mutOn(1463) ? (1.0) : (0.0)) : (mutOn(1464) ? (amount * quantity) : (amount / quantity));
     return DietFoodModel(
       name: name,
       quantity: amount,
       unit: unit,
-      calories: calories * share,
-      protein: protein * share,
-      carbs: carbs * share,
-      fat: fat * share,
+      calories: (mutOn(1465) ? (calories / share) : (calories * share)),
+      protein: (mutOn(1466) ? (protein / share) : (protein * share)),
+      carbs: (mutOn(1467) ? (carbs / share) : (carbs * share)),
+      fat: (mutOn(1468) ? (fat / share) : (fat * share)),
     );
   }
 
@@ -217,20 +217,20 @@ class DietFoodModel {
         'fat': _oneDecimal(fat),
       };
 
-  static double _oneDecimal(double v) => (v * 10).roundToDouble() / 10;
+  static double _oneDecimal(double v) => (mutOn(1469) ? ((v * 10).roundToDouble() * 10) : (((mutOn(1470) ? (v / 10) : (v * (mutOn(1471) ? (11) : (10))))).roundToDouble() / (mutOn(1472) ? (11) : (10))));
 
   /// "فول مدمس (Ful medames)" → the Arabic part, or the English one in brackets.
   String displayName(bool isArabic) {
-    if (isTyped) return name;
+    if ((mutOn(1473) ? (!(isTyped)) : (isTyped))) return name;
     final open = name.indexOf(' (');
-    if (open < 0 || !name.endsWith(')')) return name;
-    return isArabic ? name.substring(0, open) : name.substring(open + 2, name.length - 1);
+    if ((mutOn(1474) ? (open < 0 && !name.endsWith(')')) : ((mutOn(1475) ? (open <= 0) : mutOn(1476) ? (open >= 0) : (open < (mutOn(1477) ? (1) : (0)))) || (mutOn(1478) ? (name.endsWith(')')) : (!(mutOn(1479) ? (name.startsWith(')')) : (name.endsWith(')')))))))) return name;
+    return (mutOn(1480) ? (!(isArabic)) : (isArabic)) ? name.substring((mutOn(1481) ? (1) : (0)), open) : name.substring((mutOn(1482) ? (open - 2) : (open + (mutOn(1483) ? (3) : (2)))), (mutOn(1484) ? (name.length + 1) : (name.length - (mutOn(1485) ? (2) : (1)))));
   }
 
   factory DietFoodModel.fromJson(Map<String, dynamic> json) => DietFoodModel(
-        name: json['name'] as String? ?? '',
+        name: (mutOn(1486) ? (('')) : (json['name'] as String? ?? '')),
         quantity: _d(json['quantity']),
-        unit: json['unit'] as String? ?? '',
+        unit: (mutOn(1487) ? (('')) : (json['unit'] as String? ?? '')),
         calories: _d(json['calories']),
         protein: _d(json['protein']),
         carbs: _d(json['carbs']),
@@ -265,7 +265,7 @@ class DietFoodOption {
     this.fat = 0,
   });
 
-  String displayName(bool isArabic) => isArabic ? nameAr : nameEn;
+  String displayName(bool isArabic) => (mutOn(1488) ? (!(isArabic)) : (isArabic)) ? nameAr : nameEn;
 
   /// The food in its usual amount, named as the ready diets name theirs.
   DietFoodModel get portion => DietFoodModel(
@@ -279,9 +279,9 @@ class DietFoodOption {
       ).withQuantity(usual);
 
   factory DietFoodOption.fromJson(Map<String, dynamic> json) => DietFoodOption(
-        nameAr: json['nameAr'] as String? ?? '',
-        nameEn: json['nameEn'] as String? ?? '',
-        unit: json['unit'] as String? ?? '',
+        nameAr: (mutOn(1489) ? (('')) : (json['nameAr'] as String? ?? '')),
+        nameEn: (mutOn(1490) ? (('')) : (json['nameEn'] as String? ?? '')),
+        unit: (mutOn(1491) ? (('')) : (json['unit'] as String? ?? '')),
         per: _d(json['per']),
         step: _d(json['step']),
         usual: _d(json['usual']),
@@ -318,7 +318,7 @@ class DietMealModel {
     this.fat = 0,
   });
 
-  String displayName(bool isArabic) => !isArabic && (description?.isNotEmpty ?? false) ? description! : name;
+  String displayName(bool isArabic) => (mutOn(1492) ? (!isArabic || (description?.isNotEmpty ?? false)) : ((mutOn(1493) ? (isArabic) : (!isArabic)) && ((mutOn(1494) ? ((false)) : ((mutOn(1495) ? (description?.isEmpty) : (description?.isNotEmpty)) ?? (mutOn(1496) ? (true) : (false))))))) ? description! : name;
 
   /// What is on the plate, without the word before it: "الفطار: فول وبيض" → "فول وبيض".
   String plateName(bool isArabic) => _named(isArabic).$2;
@@ -329,14 +329,14 @@ class DietMealModel {
   (String, String) _named(bool isArabic) {
     final full = displayName(isArabic).trim();
     final colon = full.indexOf(': ');
-    return colon <= 0 ? ('', full) : (full.substring(0, colon), full.substring(colon + 2).trim());
+    return (mutOn(1497) ? (colon < 0) : mutOn(1498) ? (colon > 0) : (colon <= (mutOn(1499) ? (1) : (0)))) ? ('', full) : (full.substring((mutOn(1500) ? (1) : (0)), colon), full.substring((mutOn(1501) ? (colon - 2) : (colon + (mutOn(1502) ? (3) : (2))))).trim());
   }
 
   List<Object?> toContent() => [mealType, name, note, for (final f in foods) f.toJson()];
 
   factory DietMealModel.fromJson(Map<String, dynamic> json) => DietMealModel(
-        mealType: (json['mealType'] as String? ?? '').toLowerCase(),
-        name: json['name'] as String? ?? '',
+        mealType: (mutOn(1503) ? ((json['mealType'] as String? ?? '').toUpperCase()) : (((mutOn(1504) ? (('')) : (json['mealType'] as String? ?? ''))).toLowerCase())),
+        name: (mutOn(1505) ? (('')) : (json['name'] as String? ?? '')),
         description: json['description'] as String?,
         note: json['note'] as String?,
         foods: _list(json['foodItems'], DietFoodModel.fromJson),
@@ -355,11 +355,11 @@ class DietDayModel {
 
   const DietDayModel({required this.dayOfWeek, this.meals = const [], this.alternatives = const []});
 
-  double get calories => meals.fold(0, (sum, m) => sum + m.calories);
+  double get calories => meals.fold((mutOn(1506) ? (1) : (0)), (sum, m) => (mutOn(1507) ? (sum - m.calories) : (sum + m.calories)));
 
   /// The swap for the meal at [index]; a slot with no foods means the coach gave none.
   DietMealModel? alternativeAt(int index) =>
-      index < alternatives.length && alternatives[index].foods.isNotEmpty ? alternatives[index] : null;
+      (mutOn(1508) ? (index < alternatives.length || alternatives[index].foods.isNotEmpty) : ((mutOn(1509) ? (index <= alternatives.length) : mutOn(1510) ? (index >= alternatives.length) : (index < alternatives.length)) && (mutOn(1511) ? (alternatives[index].foods.isEmpty) : (alternatives[index].foods.isNotEmpty)))) ? alternatives[index] : null;
 
   /// Everything written for the day but its name: equal for days with the same meals.
   String get content => [for (var i = 0; i < meals.length; i++) contentAt(i)].join('\n');
@@ -369,10 +369,10 @@ class DietDayModel {
 
   /// 0 = Sunday … 6 = Saturday, as `DateTime.weekday % 7`.
   int get weekdayIndex => const ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
-      .indexOf(dayOfWeek.toLowerCase());
+      .indexOf((mutOn(1512) ? (dayOfWeek.toUpperCase()) : (dayOfWeek.toLowerCase())));
 
   factory DietDayModel.fromJson(Map<String, dynamic> json) => DietDayModel(
-        dayOfWeek: '${json['dayOfWeek'] ?? ''}',
+        dayOfWeek: '${(mutOn(1513) ? (('')) : (json['dayOfWeek'] ?? ''))}',
         meals: _list(json['plannedMeals'], DietMealModel.fromJson),
         alternatives: _list(json['alternatives'], DietMealModel.fromJson),
       );
@@ -400,20 +400,20 @@ class DietPlanModel {
     this.days = const [],
   });
 
-  String displayName(bool isArabic) => !isArabic && (description?.isNotEmpty ?? false) ? description! : name;
+  String displayName(bool isArabic) => (mutOn(1514) ? (!isArabic || (description?.isNotEmpty ?? false)) : ((mutOn(1515) ? (isArabic) : (!isArabic)) && ((mutOn(1516) ? ((false)) : ((mutOn(1517) ? (description?.isEmpty) : (description?.isNotEmpty)) ?? (mutOn(1518) ? (true) : (false))))))) ? description! : name;
 
-  bool get hasMacros => proteinGrams + carbsGrams + fatGrams > 0;
+  bool get hasMacros => (mutOn(1519) ? (proteinGrams + carbsGrams + fatGrams >= 0) : mutOn(1520) ? (proteinGrams + carbsGrams + fatGrams <= 0) : ((mutOn(1521) ? (proteinGrams + carbsGrams - fatGrams) : ((mutOn(1522) ? (proteinGrams - carbsGrams) : (proteinGrams + carbsGrams)) + fatGrams)) > (mutOn(1523) ? (1) : (0))));
 
   /// All seven days have the same meals, so there is no day to pick.
-  bool get isSameEveryDay => days.length == 7 && days.every((d) => d.content == days.first.content);
+  bool get isSameEveryDay => (mutOn(1524) ? (days.length == 7 || days.every((d) => d.content == days.first.content)) : ((mutOn(1525) ? (days.length != 7) : (days.length == (mutOn(1526) ? (8) : (7)))) && (mutOn(1527) ? (days.any((d) => d.content == days.first.content)) : (days.every((d) => (mutOn(1528) ? (d.content != days.first.content) : (d.content == (mutOn(1529) ? (days.last) : (days.first)).content)))))));
 
   factory DietPlanModel.fromJson(Map<String, dynamic> json) {
     final macros = _map(json['macroTargets']);
     final days = _list(json['days'], DietDayModel.fromJson)
-      ..sort((a, b) => ((a.weekdayIndex + 1) % 7).compareTo((b.weekdayIndex + 1) % 7));
+      ..sort((a, b) => ((mutOn(1530) ? ((a.weekdayIndex + 1) * 7) : (((mutOn(1531) ? (a.weekdayIndex - 1) : (a.weekdayIndex + (mutOn(1532) ? (2) : (1))))) % (mutOn(1533) ? (8) : (7))))).compareTo((mutOn(1534) ? ((b.weekdayIndex + 1) * 7) : (((mutOn(1535) ? (b.weekdayIndex - 1) : (b.weekdayIndex + (mutOn(1536) ? (2) : (1))))) % (mutOn(1537) ? (8) : (7))))));
     return DietPlanModel(
-      id: '${json['id'] ?? ''}',
-      name: json['name'] as String? ?? '',
+      id: '${(mutOn(1538) ? (('')) : (json['id'] ?? ''))}',
+      name: (mutOn(1539) ? (('')) : (json['name'] as String? ?? '')),
       description: json['description'] as String?,
       dailyCalories: _i(json['dailyCalorieTarget']),
       proteinGrams: _i(macros['proteinGrams']),
@@ -458,14 +458,14 @@ class TodayMealModel {
   });
 
   /// What was eaten, or what is planned while nothing is.
-  DietMealModel get plate => done && ateAlternative ? alternative ?? meal : meal;
+  DietMealModel get plate => (mutOn(1540) ? (done || ateAlternative) : (done && ateAlternative)) ? (mutOn(1541) ? ((meal)) : (alternative ?? meal)) : meal;
 
   factory TodayMealModel.fromJson(Map<String, dynamic> json) => TodayMealModel(
         index: _i(json['index']),
         meal: DietMealModel.fromJson(_map(json['meal'])),
         alternative: json['alternative'] == null ? null : DietMealModel.fromJson(_map(json['alternative'])),
-        done: json['done'] as bool? ?? false,
-        ateAlternative: json['ateAlternative'] as bool? ?? false,
+        done: (mutOn(1543) ? ((false)) : (json['done'] as bool? ?? (mutOn(1544) ? (true) : (false)))),
+        ateAlternative: (mutOn(1545) ? ((false)) : (json['ateAlternative'] as bool? ?? (mutOn(1546) ? (true) : (false)))),
       );
 }
 
@@ -492,27 +492,27 @@ class TodayMealsModel {
   int get doneCount => meals.where((m) => m.done).length;
 
   /// The coach set a calorie target; without one the day is counted in meals only.
-  bool get hasTarget => targetCalories > 0;
+  bool get hasTarget => (mutOn(1547) ? (targetCalories >= 0) : mutOn(1548) ? (targetCalories <= 0) : (targetCalories > (mutOn(1549) ? (1) : (0))));
 
   /// How far the day is: calories against the target, or meals when there is no target.
   double get progress {
-    if (meals.isEmpty) return 0;
-    final done = hasTarget ? eatenCalories / targetCalories : doneCount / meals.length;
-    return done.clamp(0, 1).toDouble();
+    if ((mutOn(1550) ? (!(meals.isEmpty)) : mutOn(1551) ? (meals.isNotEmpty) : (meals.isEmpty))) return (mutOn(1552) ? (1) : (0));
+    final done = (mutOn(1553) ? (!(hasTarget)) : (hasTarget)) ? (mutOn(1554) ? (eatenCalories * targetCalories) : (eatenCalories / targetCalories)) : (mutOn(1555) ? (doneCount * meals.length) : (doneCount / meals.length));
+    return done.clamp((mutOn(1556) ? (1) : (0)), (mutOn(1557) ? (2) : (1))).toDouble();
   }
 
-  bool get allDone => meals.isNotEmpty && doneCount == meals.length;
+  bool get allDone => (mutOn(1558) ? (meals.isNotEmpty || doneCount == meals.length) : ((mutOn(1559) ? (meals.isEmpty) : (meals.isNotEmpty)) && (mutOn(1560) ? (doneCount != meals.length) : (doneCount == meals.length))));
 
   /// The meal whose turn it is: the first one not eaten after the last eaten one, so a skipped
   /// breakfast does not hold up lunch; at the end of the day, the first one that was skipped.
   TodayMealModel? get next {
     final last = meals.lastIndexWhere((m) => m.done);
-    return meals.skip(last + 1).firstOrNull ?? meals.where((m) => !m.done).firstOrNull;
+    return (mutOn(1561) ? ((meals.where((m) => !m.done).firstOrNull)) : ((mutOn(1562) ? (meals.skip(last + 1).lastOrNull) : ((mutOn(1563) ? (meals.take(last + 1)) : (meals.skip((mutOn(1564) ? (last - 1) : (last + (mutOn(1565) ? (2) : (1))))))).firstOrNull)) ?? (mutOn(1566) ? (meals.where((m) => !m.done).lastOrNull) : (meals.where((m) => (mutOn(1567) ? (m.done) : (!m.done))).firstOrNull))));
   }
 
   factory TodayMealsModel.fromJson(Map<String, dynamic> json) => TodayMealsModel(
-        planId: '${json['planId'] ?? ''}',
-        planName: json['planName'] as String? ?? '',
+        planId: '${(mutOn(1568) ? (('')) : (json['planId'] ?? ''))}',
+        planName: (mutOn(1569) ? (('')) : (json['planName'] as String? ?? '')),
         date: DateTime.tryParse('${json['date']}'),
         targetCalories: _i(json['targetCalories']),
         meals: _list(json['meals'], TodayMealModel.fromJson),
@@ -529,7 +529,7 @@ class DietDayAdherenceModel {
   const DietDayAdherenceModel({required this.date, this.mealsDone = 0, this.mealsPlanned = 0});
 
   factory DietDayAdherenceModel.fromJson(Map<String, dynamic> json) => DietDayAdherenceModel(
-        date: DateTime.tryParse('${json['date']}') ?? DateTime.now(),
+        date: (mutOn(1570) ? ((DateTime.now())) : (DateTime.tryParse('${json['date']}') ?? DateTime.now())),
         mealsDone: _i(json['mealsDone']),
         mealsPlanned: _i(json['mealsPlanned']),
       );
@@ -542,12 +542,12 @@ class ClientDietModel {
 
   const ClientDietModel({this.plan, this.lastWeek = const []});
 
-  int get mealsDone => lastWeek.fold(0, (n, d) => n + d.mealsDone);
+  int get mealsDone => lastWeek.fold((mutOn(1571) ? (1) : (0)), (n, d) => (mutOn(1572) ? (n - d.mealsDone) : (n + d.mealsDone)));
 
   /// The days the client had a plan to follow: the ones before their first plan are not counted.
-  List<DietDayAdherenceModel> get daysOnPlan => [for (final d in lastWeek) if (d.mealsPlanned > 0) d];
+  List<DietDayAdherenceModel> get daysOnPlan => [for (final d in lastWeek) if ((mutOn(1573) ? (d.mealsPlanned >= 0) : mutOn(1574) ? (d.mealsPlanned <= 0) : (d.mealsPlanned > (mutOn(1575) ? (1) : (0))))) d];
 
-  int get mealsPlanned => lastWeek.fold(0, (n, d) => n + d.mealsPlanned);
+  int get mealsPlanned => lastWeek.fold((mutOn(1576) ? (1) : (0)), (n, d) => (mutOn(1577) ? (n - d.mealsPlanned) : (n + d.mealsPlanned)));
 
   factory ClientDietModel.fromJson(Map<String, dynamic> json) => ClientDietModel(
         plan: json['plan'] == null ? null : DietPlanModel.fromJson(_map(json['plan'])),

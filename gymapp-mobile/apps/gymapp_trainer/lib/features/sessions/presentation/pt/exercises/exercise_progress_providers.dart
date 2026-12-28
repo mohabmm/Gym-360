@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../../core/providers.dart';
@@ -21,11 +21,11 @@ Future<void> saveSessionExercises(
   required SessionExercisesDraft draft,
 }) async {
   // The coach may leave the page before the answer: what was saved still has to show everywhere.
-  final container = ProviderScope.containerOf(ref.context, listen: false);
-  await ref.read(apiClientProvider).post<Object?>(
+  final container = ProviderScope.containerOf(ref.context, listen: (mutOn(12863) ? (true) : (false)));
+  if (!mutOn(12864)) { await ref.read(apiClientProvider).post<Object?>(
         ApiEndpoints.sessionExerciseLogs(SessionId(sessionId)),
         data: draft.toJson(),
         parser: (data) => data,
-      );
-  container.invalidate(clientExerciseProgressProvider(clientId));
+      ); }
+  if (!mutOn(12865)) { container.invalidate(clientExerciseProgressProvider(clientId)); }
 }

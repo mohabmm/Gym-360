@@ -1,4 +1,4 @@
-import 'package:fl_chart/fl_chart.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -20,7 +20,7 @@ class WeeklyActivityChart extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(4939) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final sessionsAsync = ref.watch(mySessionsAllProvider);
 
     return Container(
@@ -40,7 +40,7 @@ class WeeklyActivityChart extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            isArabic ? 'النشاط الأسبوعي' : 'Weekly Activity',
+            (mutOn(4940) ? (!(isArabic)) : (isArabic)) ? 'النشاط الأسبوعي' : 'Weekly Activity',
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w600,
             ),
@@ -52,7 +52,7 @@ class WeeklyActivityChart extends ConsumerWidget {
               final week = _Week.of(sessions, now ?? DateTime.now());
               return SizedBox(
                 height: 150,
-                child: week.trained.contains(true) ? _WeekBars(week: week, isArabic: isArabic) : _NothingYet(isArabic: isArabic),
+                child: (mutOn(4941) ? (!(week.trained.contains(true))) : (week.trained.contains((mutOn(4942) ? (false) : (true))))) ? _WeekBars(week: week, isArabic: isArabic) : _NothingYet(isArabic: isArabic),
               );
             },
             loading: () => const SizedBox(
@@ -63,7 +63,7 @@ class WeeklyActivityChart extends ConsumerWidget {
               height: 150,
               child: Center(
                 child: Text(
-                  isArabic
+                  (mutOn(4943) ? (!(isArabic)) : (isArabic))
                       ? 'تعذر تحميل البيانات'
                       : 'Could not load data',
                   style: theme.textTheme.bodySmall,
@@ -85,7 +85,7 @@ class _Week {
   const _Week(this.trained, this.today);
 
   factory _Week.of(List<SessionModel> sessions, DateTime now) {
-    final today = (now.weekday - DateTime.saturday + 7) % 7;
+    final today = (mutOn(4944) ? ((now.weekday - DateTime.saturday + 7) * 7) : (((mutOn(4945) ? (now.weekday - DateTime.saturday - 7) : ((mutOn(4946) ? (now.weekday + DateTime.saturday) : (now.weekday - DateTime.saturday)) + (mutOn(4947) ? (8) : (7))))) % (mutOn(4948) ? (8) : (7))));
     final saturday = _day(now).subtract(Duration(days: today));
     final days = {for (final s in sessions.where(SessionsBook.isAttended)) _day(s.scheduledAt)};
     return _Week([for (var i = 0; i < 7; i++) days.contains(saturday.add(Duration(days: i)))], today);
@@ -141,7 +141,7 @@ class _WeekBars extends StatelessWidget {
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              getTitlesWidget: (value, meta) => Text((isArabic ? _daysAr : _daysEn)[value.toInt()], style: theme.textTheme.bodySmall),
+              getTitlesWidget: (value, meta) => Text(((mutOn(4949) ? (!(isArabic)) : (isArabic)) ? _daysAr : _daysEn)[value.toInt()], style: theme.textTheme.bodySmall),
             ),
           ),
         ),
@@ -154,12 +154,12 @@ class _WeekBars extends StatelessWidget {
 
   BarChartGroupData _bar(int day, ColorScheme colors) {
     final trained = week.trained[day];
-    final color = trained
-        ? colors.primary.withOpacity(day == week.today ? 1 : 0.55)
+    final color = (mutOn(4950) ? (!(trained)) : (trained))
+        ? colors.primary.withOpacity((mutOn(4951) ? (day != week.today) : (day == week.today)) ? 1 : 0.55)
         : colors.onSurface.withOpacity(0.08);
     return BarChartGroupData(
       x: day,
-      barRods: [BarChartRodData(toY: trained ? 0.8 : 0.15, width: 24, borderRadius: BorderRadius.circular(6), color: color)],
+      barRods: [BarChartRodData(toY: (mutOn(4952) ? (!(trained)) : (trained)) ? 0.8 : 0.15, width: 24, borderRadius: BorderRadius.circular(6), color: color)],
     );
   }
 }

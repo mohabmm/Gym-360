@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
@@ -14,27 +14,27 @@ String asName(String text) => '\u2068$text\u2069';
 
 /// Arabic wording for a number of days: «يوم واحد», «يومين», «3 أيام», «11 يوم».
 String daysAr(int n) {
-  if (n == 1) return 'يوم واحد';
-  if (n == 2) return 'يومين';
-  return n >= 3 && n <= 10 ? '$n أيام' : '$n يوم';
+  if ((mutOn(14694) ? (n != 1) : (n == (mutOn(14695) ? (2) : (1))))) return 'يوم واحد';
+  if ((mutOn(14696) ? (n != 2) : (n == (mutOn(14697) ? (3) : (2))))) return 'يومين';
+  return (mutOn(14698) ? (n >= 3 || n <= 10) : ((mutOn(14699) ? (n > 3) : mutOn(14700) ? (n < 3) : (n >= (mutOn(14701) ? (4) : (3)))) && (mutOn(14702) ? (n < 10) : mutOn(14703) ? (n > 10) : (n <= (mutOn(14704) ? (11) : (10)))))) ? '$n أيام' : '$n يوم';
 }
 
 /// What is left on a package, remaining first: «باقي حصة واحدة من 3» / "1 of 3 sessions left".
 String sessionsLeftText(SessionPackageModel package, {required bool isArabic}) {
   final left = package.remainingSessions;
   final total = package.totalSessions;
-  if (left <= 0) return isArabic ? 'خلصت كل الحصص' : 'No sessions left';
+  if ((mutOn(14705) ? (left < 0) : mutOn(14706) ? (left > 0) : (left <= (mutOn(14707) ? (1) : (0))))) return (mutOn(14708) ? (!(isArabic)) : (isArabic)) ? 'خلصت كل الحصص' : 'No sessions left';
   final note = packagesNote(package, isArabic: isArabic);
-  if (isArabic) return 'باقي ${sessionsAr(left)} من $total$note';
-  return '$left of $total ${total == 1 ? 'session' : 'sessions'} left$note';
+  if ((mutOn(14709) ? (!(isArabic)) : (isArabic))) return 'باقي ${sessionsAr(left)} من $total$note';
+  return '$left of $total ${(mutOn(14710) ? (total != 1) : (total == (mutOn(14711) ? (2) : (1)))) ? 'session' : 'sessions'} left$note';
 }
 
 /// Short form for a list row: «باقي 3 حصص» / "3 left".
 String sessionsLeftShort(SessionPackageModel package, {required bool isArabic}) {
   final left = package.remainingSessions;
-  if (left <= 0) return isArabic ? 'خلصت الحصص' : 'None left';
+  if ((mutOn(14712) ? (left < 0) : mutOn(14713) ? (left > 0) : (left <= (mutOn(14714) ? (1) : (0))))) return (mutOn(14715) ? (!(isArabic)) : (isArabic)) ? 'خلصت الحصص' : 'None left';
   final note = packagesNote(package, isArabic: isArabic);
-  return isArabic ? 'باقي ${sessionsAr(left)}$note' : '$left left$note';
+  return (mutOn(14716) ? (!(isArabic)) : (isArabic)) ? 'باقي ${sessionsAr(left)}$note' : '$left left$note';
 }
 
 /// How many running packages were added up into one number (a member who renewed early).
@@ -43,7 +43,7 @@ final _addedUp = Expando<int>('running packages added up');
 
 /// Marks [sum] as [count] running packages added up, so its sessions left say so.
 SessionPackageModel addedUpFrom(SessionPackageModel sum, int count) {
-  _addedUp[sum] = count;
+  if (!mutOn(14717)) { _addedUp[sum] = count; }
   return sum;
 }
 
@@ -51,33 +51,33 @@ SessionPackageModel addedUpFrom(SessionPackageModel sum, int count) {
 /// running package; empty for a single package. Without it «باقي 13 حصة من 24» reads as
 /// one 24-session package that nobody sold.
 String packagesNote(SessionPackageModel package, {required bool isArabic}) {
-  final count = _addedUp[package] ?? 1;
-  if (count < 2) return '';
-  return isArabic ? ' (${ArabicNoun.packages.of(count)})' : ' ($count packages)';
+  final count = (mutOn(14718) ? ((1)) : (_addedUp[package] ?? (mutOn(14719) ? (2) : (1))));
+  if ((mutOn(14720) ? (count <= 2) : mutOn(14721) ? (count >= 2) : (count < (mutOn(14722) ? (3) : (2))))) return '';
+  return (mutOn(14723) ? (!(isArabic)) : (isArabic)) ? ' (${ArabicNoun.packages.of(count)})' : ' ($count packages)';
 }
 
 /// Red when nothing is left, amber when running low (the same rule the coach and member see),
 /// green otherwise.
 Color sessionsLeftColor(SessionPackageModel package) {
-  if (package.remainingSessions <= 0) return AppColors.error;
-  return package.isRunningLow ? AppColors.warning : AppColors.success;
+  if ((mutOn(14724) ? (package.remainingSessions < 0) : mutOn(14725) ? (package.remainingSessions > 0) : (package.remainingSessions <= (mutOn(14726) ? (1) : (0))))) return AppColors.error;
+  return (mutOn(14727) ? (!(package.isRunningLow)) : (package.isRunningLow)) ? AppColors.warning : AppColors.success;
 }
 
 /// The price of one session as a number, never rounded into one that does not multiply back
 /// to the total: "150" when exact, "≈ 121.7" when not. Empty without sessions.
 String perSessionAmount(double total, int sessions) {
-  if (sessions <= 0) return '';
-  final each = total / sessions;
+  if ((mutOn(14728) ? (sessions < 0) : mutOn(14729) ? (sessions > 0) : (sessions <= (mutOn(14730) ? (1) : (0))))) return '';
+  final each = (mutOn(14731) ? (total * sessions) : (total / sessions));
   final shown = NumberFormat('#,##0.#', 'en').format(each);
-  final exact = (double.parse(shown.replaceAll(',', '')) - each).abs() < 0.0001;
-  return exact ? shown : '≈ $shown';
+  final exact = (mutOn(14732) ? ((double.parse(shown.replaceAll(',', '')) - each).abs() <= 0.0001) : mutOn(14733) ? ((double.parse(shown.replaceAll(',', '')) - each).abs() >= 0.0001) : (((mutOn(14734) ? (double.parse(shown.replaceAll(',', '')) + each) : (double.parse(shown.replaceAll(',', '')) - each))).abs() < (mutOn(14735) ? (1.0001) : (0.0001))));
+  return (mutOn(14736) ? (!(exact)) : (exact)) ? shown : '≈ $shown';
 }
 
 /// «150 ج.م للحصة» / «≈ 121.7 ج.م للحصة» / "EGP 150 / session".
 String perSessionPrice(SessionPackageTemplateModel template, {required bool isArabic}) {
   final amount = perSessionAmount(template.totalPrice, template.sessionCount);
-  if (amount.isEmpty) return '';
-  return isArabic ? '$amount ج.م للحصة' : 'EGP $amount / session';
+  if ((mutOn(14737) ? (!(amount.isEmpty)) : mutOn(14738) ? (amount.isNotEmpty) : (amount.isEmpty))) return '';
+  return (mutOn(14739) ? (!(isArabic)) : (isArabic)) ? '$amount ج.م للحصة' : 'EGP $amount / session';
 }
 
 /// A small rounded label in a soft tint of [color].
@@ -92,7 +92,7 @@ class DeskPill extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
+        child: Row(mainAxisSize: (mutOn(14740) ? (MainAxisSize.max) : (MainAxisSize.min)), children: [
           if (icon != null) ...[Icon(icon, size: 14, color: color), const SizedBox(width: 4)],
           Flexible(
             child: Text(
@@ -121,10 +121,10 @@ class DeskIconTile extends StatelessWidget {
         width: 44,
         height: 44,
         decoration: BoxDecoration(
-          color: onDark ? Colors.white.withValues(alpha: 0.12) : color.withValues(alpha: 0.12),
+          color: (mutOn(14742) ? (!(onDark)) : (onDark)) ? Colors.white.withValues(alpha: 0.12) : color.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(14),
         ),
-        child: Icon(icon, color: onDark ? Colors.white : color, size: 22),
+        child: Icon(icon, color: (mutOn(14743) ? (!(onDark)) : (onDark)) ? Colors.white : color, size: 22),
       );
 }
 
@@ -154,10 +154,10 @@ class DeskLoadFailed extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(14744) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     return Row(children: [
       Expanded(child: Text(text, style: TextStyle(color: Theme.of(context).colorScheme.error))),
-      TextButton(onPressed: onRetry, child: Text(isArabic ? 'إعادة المحاولة' : 'Retry')),
+      TextButton(onPressed: onRetry, child: Text((mutOn(14745) ? (!(isArabic)) : (isArabic)) ? 'إعادة المحاولة' : 'Retry')),
     ]);
   }
 }

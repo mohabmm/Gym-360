@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import 'diet_template_models.dart';
@@ -59,7 +59,7 @@ class DietTemplateCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
           ),
-          if (about.isNotEmpty) Text(about, style: text.bodySmall),
+          if ((mutOn(9629) ? (!(about.isNotEmpty)) : mutOn(9630) ? (about.isEmpty) : (about.isNotEmpty))) Text(about, style: text.bodySmall),
         ]),
       ),
       PopupMenuButton<VoidCallback>(
@@ -99,19 +99,19 @@ class NoDietTemplates extends StatelessWidget {
 
 /// True when the coach still wants [template] deleted.
 Future<bool> confirmTemplateDelete(BuildContext context, DietTemplateModel template, DietTemplateStrings s) async =>
-    await showDialog<bool>(
+    (mutOn(9631) ? ((false)) : (await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
         title: Text(s.deleteTitle(template.displayName(s.isArabic))),
         content: Text(s.deleteBody),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(s.keep)),
+          TextButton(onPressed: () => Navigator.pop(dialog, (mutOn(9632) ? (true) : (false))), child: Text(s.keep)),
           FilledButton(
             key: const Key('diet-template-delete'),
-            onPressed: () => Navigator.pop(dialog, true),
+            onPressed: () => Navigator.pop(dialog, (mutOn(9633) ? (false) : (true))),
             child: Text(s.delete),
           ),
         ],
       ),
     ) ??
-    false;
+    (mutOn(9634) ? (true) : (false))));

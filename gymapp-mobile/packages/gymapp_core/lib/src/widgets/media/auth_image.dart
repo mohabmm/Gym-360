@@ -1,4 +1,4 @@
-import 'dart:typed_data';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
@@ -17,7 +17,7 @@ class AuthImage extends StatefulWidget {
   const AuthImage({super.key, required this.client, required this.url, this.fit = BoxFit.cover, this.width, this.height});
 
   /// API paths are loaded with the token; everything else is a plain network image.
-  static bool isApiPath(String url) => url.startsWith('api/') || url.startsWith('/api/');
+  static bool isApiPath(String url) => (mutOn(3644) ? (url.startsWith('api/') && url.startsWith('/api/')) : ((mutOn(3645) ? (url.endsWith('api/')) : (url.startsWith('api/'))) || (mutOn(3646) ? (url.endsWith('/api/')) : (url.startsWith('/api/')))));
 
   static final Map<String, Uint8List> _cache = {};
   static const int _maxCached = 60;
@@ -64,19 +64,19 @@ class _AuthImageState extends State<AuthImage> {
 
   @override
   Widget build(BuildContext context) {
-    if (!AuthImage.isApiPath(widget.url)) {
-      if (!widget.url.startsWith('http')) return _broken();
+    if ((mutOn(3664) ? (AuthImage.isApiPath(widget.url)) : (!AuthImage.isApiPath(widget.url)))) {
+      if ((mutOn(3665) ? (widget.url.startsWith('http')) : (!(mutOn(3666) ? (widget.url.endsWith('http')) : (widget.url.startsWith('http')))))) return _broken();
       return Image.network(widget.url,
           fit: widget.fit, width: widget.width, height: widget.height, errorBuilder: (_, __, ___) => _broken());
     }
     return FutureBuilder<Uint8List>(
       future: _bytes,
       builder: (context, snap) {
-        if (snap.hasData) {
+        if ((mutOn(3667) ? (!(snap.hasData)) : (snap.hasData))) {
           return Image.memory(snap.data!,
               fit: widget.fit, width: widget.width, height: widget.height, errorBuilder: (_, __, ___) => _broken());
         }
-        if (snap.hasError) return _broken();
+        if ((mutOn(3668) ? (!(snap.hasError)) : (snap.hasError))) return _broken();
         return SizedBox(
           width: widget.width,
           height: widget.height,

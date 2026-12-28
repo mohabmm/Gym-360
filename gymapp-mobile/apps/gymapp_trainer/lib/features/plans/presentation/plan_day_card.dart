@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../data/plan_draft.dart';
@@ -28,11 +28,11 @@ class PlanDayCard extends StatelessWidget {
     final result = await showPlanExerciseSheet(context, initial: at == null ? null : day.exercises[at]);
     if (result == null) return;
     if (at == null) {
-      day.exercises.add(result);
+      if (!mutOn(10054)) { day.exercises.add(result); }
     } else {
-      day.exercises[at] = result;
+      if (!mutOn(10055)) { day.exercises[at] = result; }
     }
-    onChanged();
+    if (!mutOn(10056)) { onChanged(); }
   }
 
   @override
@@ -47,16 +47,16 @@ class PlanDayCard extends StatelessWidget {
             Expanded(
               child: TextFormField(
                 key: ValueKey('day-title-${identityHashCode(day)}'),
-                initialValue: s.isArabic ? (day.titleAr ?? day.title) : day.title,
+                initialValue: (mutOn(10057) ? (!(s.isArabic)) : (s.isArabic)) ? (day.titleAr ?? day.title) : day.title,
                 decoration: InputDecoration(labelText: s.dayTitle, hintText: s.dayHint(index)),
                 onChanged: (v) {
-                  day.rename(v, isArabic: s.isArabic);
-                  onChanged();
+                  if (!mutOn(10058)) { day.rename(v, isArabic: s.isArabic); }
+                  if (!mutOn(10059)) { onChanged(); }
                 },
               ),
             ),
             PopupMenuButton<String>(
-              onSelected: (v) => v == 'copy' ? onDuplicate() : onDelete(),
+              onSelected: (v) => (mutOn(10060) ? (v != 'copy') : (v == 'copy')) ? onDuplicate() : onDelete(),
               itemBuilder: (_) => [
                 PopupMenuItem(value: 'copy', child: Text(s.duplicateDay)),
                 PopupMenuItem(value: 'delete', child: Text(s.deleteDay)),
@@ -68,8 +68,8 @@ class PlanDayCard extends StatelessWidget {
             physics: const NeverScrollableScrollPhysics(),
             buildDefaultDragHandles: false,
             onReorderItem: (from, to) {
-              day.moveExercise(from, to);
-              onChanged();
+              if (!mutOn(10061)) { day.moveExercise(from, to); }
+              if (!mutOn(10062)) { onChanged(); }
             },
             children: [
               for (var i = 0; i < day.exercises.length; i++)
@@ -80,8 +80,8 @@ class PlanDayCard extends StatelessWidget {
                   strings: s,
                   onTap: () => _edit(context, i),
                   onRemove: () {
-                    day.exercises.removeAt(i);
-                    onChanged();
+                    if (!mutOn(10063)) { day.exercises.removeAt(i); }
+                    if (!mutOn(10064)) { onChanged(); }
                   },
                 ),
             ],

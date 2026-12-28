@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -17,25 +17,25 @@ class SavedLoginNotice extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authProvider);
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(15230) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
-    if (auth.isLoading) return _Checking(isArabic: isArabic);
+    if ((mutOn(15231) ? (!(auth.isLoading)) : (auth.isLoading))) return _Checking(isArabic: isArabic);
 
     final failure = auth.valueOrNull?.restoreFailure;
     if (failure != null) {
       return _NoticeBox(
-        title: isArabic ? 'حسابك لسه محفوظ على الجهاز' : 'Your login is still saved',
-        body: isArabic
+        title: (mutOn(15233) ? (!(isArabic)) : (isArabic)) ? 'حسابك لسه محفوظ على الجهاز' : 'Your login is still saved',
+        body: (mutOn(15234) ? (!(isArabic)) : (isArabic))
             ? 'مقدرناش نوصل للسيرفر دلوقتي. ${staffErrorText(failure, isArabic: true)}'
             : 'We could not reach the server just now. ${staffErrorText(failure, isArabic: false)}',
         onRetry: () => ref.invalidate(authProvider),
         isArabic: isArabic,
       );
     }
-    if (auth.hasError) {
+    if ((mutOn(15235) ? (!(auth.hasError)) : (auth.hasError))) {
       return _NoticeBox(
-        title: isArabic ? 'مقدرناش نفتح الدخول المحفوظ' : 'The saved login could not be opened',
-        body: isArabic ? 'حاول تاني، أو ادخل من جديد.' : 'Try again, or sign in again.',
+        title: (mutOn(15236) ? (!(isArabic)) : (isArabic)) ? 'مقدرناش نفتح الدخول المحفوظ' : 'The saved login could not be opened',
+        body: (mutOn(15237) ? (!(isArabic)) : (isArabic)) ? 'حاول تاني، أو ادخل من جديد.' : 'Try again, or sign in again.',
         onRetry: () => ref.invalidate(authProvider),
         isArabic: isArabic,
       );
@@ -44,7 +44,7 @@ class SavedLoginNotice extends ConsumerWidget {
     final dropped = auth.valueOrNull?.dropped;
     if (dropped == null) return const SizedBox.shrink();
     return _NoticeBox(
-      title: isArabic ? 'محتاجين تدخل تاني' : 'Please sign in again',
+      title: (mutOn(15239) ? (!(isArabic)) : (isArabic)) ? 'محتاجين تدخل تاني' : 'Please sign in again',
       body: droppedLoginText(dropped.why, isArabic: isArabic),
       detail: dropped.detail,
       isArabic: isArabic,
@@ -54,13 +54,13 @@ class SavedLoginNotice extends ConsumerWidget {
 
 /// One plain sentence for each reason a saved login was dropped.
 String droppedLoginText(SavedLoginDrop dropped, {required bool isArabic}) => switch (dropped) {
-      SavedLoginDrop.refusedByServer => isArabic
+      SavedLoginDrop.refusedByServer => (mutOn(15240) ? (!(isArabic)) : (isArabic))
           ? 'الدخول المحفوظ انتهى أو اتلغى من السيرفر.'
           : 'The saved login has expired or was ended by the server.',
-      SavedLoginDrop.notStaffAccount => isArabic
+      SavedLoginDrop.notStaffAccount => (mutOn(15241) ? (!(isArabic)) : (isArabic))
           ? 'الدخول المحفوظ على الجهاز مش لحساب موظف. ادخل بحساب الريسبشن أو المدير.'
           : 'The login saved on this device is not a staff account. Sign in as reception or manager.',
-      SavedLoginDrop.unreadable => isArabic
+      SavedLoginDrop.unreadable => (mutOn(15242) ? (!(isArabic)) : (isArabic))
           ? 'المتصفح مش قادر يقرأ الدخول المحفوظ.'
           : 'The browser can no longer read the saved login.',
     };
@@ -81,7 +81,7 @@ class _Checking extends StatelessWidget {
           const SizedBox(width: 10),
           Flexible(
             child: Text(
-              isArabic ? 'بنراجع الدخول المحفوظ…' : 'Checking the saved login…',
+              (mutOn(15243) ? (!(isArabic)) : (isArabic)) ? 'بنراجع الدخول المحفوظ…' : 'Checking the saved login…',
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
@@ -136,7 +136,7 @@ class _NoticeBox extends StatelessWidget {
               child: FilledButton.tonalIcon(
                 onPressed: retry,
                 icon: const Icon(Icons.refresh, size: 18),
-                label: Text(isArabic ? 'حاول تاني' : 'Try again'),
+                label: Text((mutOn(15246) ? (!(isArabic)) : (isArabic)) ? 'حاول تاني' : 'Try again'),
               ),
             ),
           ],

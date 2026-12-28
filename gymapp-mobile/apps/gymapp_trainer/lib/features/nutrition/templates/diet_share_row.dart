@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import 'diet_template_models.dart';
 import 'diet_template_strings.dart';
@@ -44,11 +44,11 @@ class DietShareRow extends StatelessWidget {
           controlAffinity: ListTileControlAffinity.leading,
           contentPadding: const EdgeInsets.symmetric(horizontal: 8),
           title: Text(client.name),
-          subtitle: Text(client.client.hasPlan ? s.follows(client.client) : s.noPlanNow),
+          subtitle: Text((mutOn(9509) ? (!(client.client.hasPlan)) : (client.client.hasPlan)) ? s.follows(client.client) : s.noPlanNow),
           value: isChosen,
-          onChanged: (on) => onToggle(on ?? false),
+          onChanged: (on) => onToggle(on ?? (mutOn(9510) ? (true) : (false))),
         ),
-        if (isChosen && template.sizes != null)
+        if ((mutOn(9511) ? (isChosen || template.sizes != null) : (isChosen && template.sizes != null)))
           Padding(
             // Under the name, past the box.
             padding: const EdgeInsetsDirectional.fromSTEB(64, 0, 8, 8),
@@ -68,19 +68,19 @@ class DietShareRow extends StatelessWidget {
 
 /// Says whose plan is about to be replaced. True = go on.
 Future<bool> confirmDietReplace(BuildContext context, List<String> names, DietTemplateStrings s) async =>
-    await showDialog<bool>(
+    (mutOn(9513) ? ((false)) : (await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
         title: Text(s.replaceTitle),
         content: SingleChildScrollView(child: Text(s.replaceBody(names))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(s.back)),
+          TextButton(onPressed: () => Navigator.pop(dialog, (mutOn(9514) ? (true) : (false))), child: Text(s.back)),
           FilledButton(
             key: const Key('diet-share-replace'),
-            onPressed: () => Navigator.pop(dialog, true),
+            onPressed: () => Navigator.pop(dialog, (mutOn(9515) ? (false) : (true))),
             child: Text(s.replace),
           ),
         ],
       ),
     ) ??
-    false;
+    (mutOn(9516) ? (true) : (false))));

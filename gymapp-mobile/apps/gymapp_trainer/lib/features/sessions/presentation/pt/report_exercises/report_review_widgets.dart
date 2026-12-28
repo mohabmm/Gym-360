@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../domain/voice_report/arabic_words.dart';
@@ -29,13 +29,13 @@ class ReviewRowNotes extends StatelessWidget {
   String get _origin {
     final reported = row.reported;
     if (reported != null) return strings.heard(reported.heard.trim());
-    return row.isSaved ? strings.alreadySaved : strings.addedByCoach;
+    return (mutOn(13674) ? (!(row.isSaved)) : (row.isSaved)) ? strings.alreadySaved : strings.addedByCoach;
   }
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final arabicName = row.isOpen ? row.arabicName : null;
+    final arabicName = (mutOn(13675) ? (!(row.isOpen)) : (row.isOpen)) ? row.arabicName : null;
     return Padding(
       padding: const EdgeInsets.only(bottom: 6, top: 4),
       child: Column(
@@ -44,9 +44,9 @@ class ReviewRowNotes extends StatelessWidget {
           if (strings.isArabic && arabicName != null)
             Text(arabicName, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
           Text(_origin, style: text.bodySmall),
-          if (row.nameNeedsLook) _nameNote(context),
+          if ((mutOn(13678) ? (!(row.nameNeedsLook)) : (row.nameNeedsLook))) _nameNote(context),
           if (_numbersNote case final note?) ReviewWarning(note),
-          if (isRepeated) ReviewWarning(strings.repeated),
+          if ((mutOn(13679) ? (!(isRepeated)) : (isRepeated))) ReviewWarning(strings.repeated),
         ],
       ),
     );
@@ -55,24 +55,24 @@ class ReviewRowNotes extends StatelessWidget {
   String? get _numbersNote {
     final reported = row.reported;
     if (reported == null) return null;
-    if (row.draft.setsMissing.isNotEmpty) return strings.missingNumbers;
-    return reported.numbersNeedCheck ? strings.checkNumbers : null;
+    if ((mutOn(13681) ? (!(row.draft.setsMissing.isNotEmpty)) : mutOn(13682) ? (row.draft.setsMissing.isEmpty) : (row.draft.setsMissing.isNotEmpty))) return strings.missingNumbers;
+    return (mutOn(13683) ? (!(reported.numbersNeedCheck)) : (reported.numbersNeedCheck)) ? strings.checkNumbers : null;
   }
 
   Widget _nameNote(BuildContext context) {
     final reported = row.reported!;
-    final isUnknown = reported.certainty == NameMatch.none;
+    final isUnknown = (mutOn(13684) ? (reported.certainty != NameMatch.none) : (reported.certainty == NameMatch.none));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (isUnknown || reported.alternatives.isNotEmpty)
-          ReviewWarning(isUnknown ? strings.unknownName : strings.likelyName, isStrong: isUnknown),
+        if ((mutOn(13685) ? (isUnknown && reported.alternatives.isNotEmpty) : (isUnknown || (mutOn(13686) ? (reported.alternatives.isEmpty) : (reported.alternatives.isNotEmpty)))))
+          ReviewWarning((mutOn(13687) ? (!(isUnknown)) : (isUnknown)) ? strings.unknownName : strings.likelyName, isStrong: isUnknown),
         Wrap(
           spacing: 6,
           children: [
             for (final other in reported.alternatives)
               ActionChip(label: Text(other.display(strings.isArabic)), onPressed: () => onPick(other)),
-            if (canPick)
+            if ((mutOn(13688) ? (!(canPick)) : (canPick)))
               ActionChip(
                 key: const Key('review_pick_from_library'),
                 avatar: const Icon(Icons.search, size: 16),
@@ -106,7 +106,7 @@ class ReviewSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final arabicName = strings.isArabic ? row.arabicName : null;
+    final arabicName = (mutOn(13689) ? (!(strings.isArabic)) : (strings.isArabic)) ? row.arabicName : null;
     return AppCard(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
@@ -146,8 +146,8 @@ class ReviewWarning extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(isStrong ? Icons.error_outline : Icons.help_outline,
-                size: 18, color: isStrong ? Theme.of(context).colorScheme.error : AppColors.warning),
+            Icon((mutOn(13691) ? (!(isStrong)) : (isStrong)) ? Icons.error_outline : Icons.help_outline,
+                size: 18, color: (mutOn(13692) ? (!(isStrong)) : (isStrong)) ? Theme.of(context).colorScheme.error : AppColors.warning),
             const SizedBox(width: 6),
             Expanded(child: Text(message, style: Theme.of(context).textTheme.bodySmall)),
           ],
@@ -187,9 +187,9 @@ class SavedExercisesChoice extends StatelessWidget {
                 ButtonSegment(value: false, label: Text(strings.replaceSaved)),
               ],
               selected: {keep},
-              onSelectionChanged: (s) => onChanged(s.first),
+              onSelectionChanged: (s) => onChanged((mutOn(13693) ? (s.last) : (s.first))),
             ),
-            if (!keep) ReviewWarning(strings.replaceWarning, isStrong: true),
+            if ((mutOn(13694) ? (keep) : (!keep))) ReviewWarning(strings.replaceWarning, isStrong: true),
           ],
         ),
       );
@@ -240,12 +240,12 @@ Future<LibraryName?> pickLibraryExercise(
 }) =>
     showModalBottomSheet<LibraryName>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
+      isScrollControlled: (mutOn(13695) ? (false) : (true)),
+      showDragHandle: (mutOn(13696) ? (false) : (true)),
       builder: (_) => FractionallySizedBox(
-        heightFactor: 0.85,
+        heightFactor: (mutOn(13697) ? (1.85) : (0.85)),
         child: Directionality(
-          textDirection: strings.isArabic ? TextDirection.rtl : TextDirection.ltr,
+          textDirection: (mutOn(13698) ? (!(strings.isArabic)) : (strings.isArabic)) ? TextDirection.rtl : TextDirection.ltr,
           child: _LibrarySheet(library: library, strings: strings),
         ),
       ),
@@ -266,7 +266,7 @@ class _LibrarySheetState extends State<_LibrarySheet> {
 
   /// Finds "العقلة" when "عقله" is typed: letters people write in more than one way count as one.
   bool _matches(LibraryName e) =>
-      [e.name, e.nameAr ?? ''].any((name) => ArabicWords.normalize(name).contains(_query));
+      (mutOn(13699) ? ([e.name, e.nameAr ?? ''].every((name) => ArabicWords.normalize(name).contains(_query))) : ([e.name, e.nameAr ?? ''].any((name) => ArabicWords.normalize(name).contains(_query))));
 
   @override
   Widget build(BuildContext context) {
@@ -283,11 +283,11 @@ class _LibrarySheetState extends State<_LibrarySheet> {
           ),
         ),
         Expanded(
-          child: found.isEmpty ? Center(child: Text(widget.strings.noneFound)) : ListView.builder(
+          child: (mutOn(13700) ? (!(found.isEmpty)) : mutOn(13701) ? (found.isNotEmpty) : (found.isEmpty)) ? Center(child: Text(widget.strings.noneFound)) : ListView.builder(
             itemCount: found.length,
             itemBuilder: (_, i) => ListTile(
               title: Text(found[i].display(isArabic)),
-              subtitle: isArabic && found[i].nameAr != null ? Text(found[i].name) : null,
+              subtitle: (mutOn(13702) ? (isArabic || found[i].nameAr != null) : (isArabic && found[i].nameAr != null)) ? Text(found[i].name) : null,
               onTap: () => Navigator.pop(context, found[i]),
             ),
           ),

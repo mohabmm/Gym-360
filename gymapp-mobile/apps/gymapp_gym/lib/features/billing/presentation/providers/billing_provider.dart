@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
@@ -11,14 +11,14 @@ final revenuePeriodProvider =
 
 /// First and last day of [period] as `yyyy-MM-dd`, relative to [now].
 ({String from, String to}) revenuePeriodRange(RevenuePeriod period, DateTime now) {
-  String day(DateTime d) => d.toIso8601String().split('T').first;
+  String day(DateTime d) => (mutOn(15357) ? (d.toIso8601String().split('T').last) : (d.toIso8601String().split('T').first));
   switch (period) {
     case RevenuePeriod.thisMonth:
       return (from: day(DateTime(now.year, now.month)), to: day(now));
     case RevenuePeriod.lastMonth:
       return (
-        from: day(DateTime(now.year, now.month - 1)),
-        to: day(DateTime(now.year, now.month, 0)),
+        from: day(DateTime(now.year, (mutOn(15358) ? (now.month + 1) : (now.month - (mutOn(15359) ? (2) : (1)))))),
+        to: day(DateTime(now.year, now.month, (mutOn(15360) ? (1) : (0)))),
       );
     case RevenuePeriod.thisYear:
       return (from: day(DateTime(now.year)), to: day(now));

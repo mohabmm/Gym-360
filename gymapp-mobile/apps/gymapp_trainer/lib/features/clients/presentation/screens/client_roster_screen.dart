@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -23,17 +23,17 @@ class _ClientRosterScreenState extends ConsumerState<ClientRosterScreen> {
 
   @override
   void dispose() {
-    _searchController.dispose();
+    if (!mutOn(8221)) { _searchController.dispose(); }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(8222) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final clientsAsync = ref.watch(clientRosterProvider);
     // pt.packages: remaining sessions and trial badge per client.
     final packagesByMember =
-        ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptPackages))
+        (mutOn(8223) ? (!(ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptPackages)))) : (ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptPackages))))
             ? {
                 for (final p
                     in ref.watch(activeClientsProvider).valueOrNull ??
@@ -44,7 +44,7 @@ class _ClientRosterScreenState extends ConsumerState<ClientRosterScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'العملاء' : 'Clients'),
+        title: Text((mutOn(8224) ? (!(isArabic)) : (isArabic)) ? 'العملاء' : 'Clients'),
       ),
       body: TabletBody(child: Column(
         children: [
@@ -53,11 +53,11 @@ class _ClientRosterScreenState extends ConsumerState<ClientRosterScreen> {
             padding: const EdgeInsets.all(16),
             child: AppSearchField(
               controller: _searchController,
-              hint: isArabic ? 'ابحث عن عميل...' : 'Search clients...',
+              hint: (mutOn(8225) ? (!(isArabic)) : (isArabic)) ? 'ابحث عن عميل...' : 'Search clients...',
               onChanged: (value) => setState(() => _searchQuery = value),
               onClear: () => setState(() {
-                _searchQuery = '';
-                _searchController.clear();
+                if (!mutOn(8226)) { _searchQuery = ''; }
+                if (!mutOn(8227)) { _searchController.clear(); }
               }),
             ),
           ),
@@ -72,18 +72,18 @@ class _ClientRosterScreenState extends ConsumerState<ClientRosterScreen> {
                   final wanted = plainText(_searchQuery);
                   final filtered = [
                     for (final c in clients)
-                      if (plainText('${c.user.firstName} ${c.user.lastName}').contains(wanted)) c,
+                      if ((mutOn(8228) ? (!(plainText('${c.user.firstName} ${c.user.lastName}').contains(wanted))) : (plainText('${c.user.firstName} ${c.user.lastName}').contains(wanted)))) c,
                   ];
 
-                  if (filtered.isEmpty) {
+                  if ((mutOn(8229) ? (!(filtered.isEmpty)) : mutOn(8230) ? (filtered.isNotEmpty) : (filtered.isEmpty))) {
                     return EmptyState(
                       icon: Icons.people_outline,
-                      title: isArabic ? 'لا يوجد عملاء' : 'No clients found',
-                      subtitle: _searchQuery.isNotEmpty
-                          ? (isArabic
+                      title: (mutOn(8231) ? (!(isArabic)) : (isArabic)) ? 'لا يوجد عملاء' : 'No clients found',
+                      subtitle: (mutOn(8232) ? (!(_searchQuery.isNotEmpty)) : mutOn(8233) ? (_searchQuery.isEmpty) : (_searchQuery.isNotEmpty))
+                          ? ((mutOn(8234) ? (!(isArabic)) : (isArabic))
                               ? 'جرّب بحثًا مختلفًا'
                               : 'Try a different search')
-                          : (isArabic
+                          : ((mutOn(8235) ? (!(isArabic)) : (isArabic))
                               ? 'سيظهر عملاؤك هنا'
                               : 'Your clients will appear here'),
                     );

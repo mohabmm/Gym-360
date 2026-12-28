@@ -1,4 +1,4 @@
-import 'package:flutter/services.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/services.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 /// A number field that takes what any keyboard types. Arabic-Indic digits («١٢») and the Arabic
@@ -12,16 +12,16 @@ class NumberInputFormatter extends TextInputFormatter {
 
   const NumberInputFormatter({this.digits = 3, this.decimals = 0});
 
-  RegExp get _allowed => RegExp(decimals == 0 ? '^\\d{0,$digits}\$' : '^\\d{0,$digits}(\\.\\d{0,$decimals})?\$');
+  RegExp get _allowed => RegExp((mutOn(7615) ? (decimals != 0) : (decimals == (mutOn(7616) ? (1) : (0)))) ? '^\\d{0,$digits}\$' : '^\\d{0,$digits}(\\.\\d{0,$decimals})?\$');
 
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
     final text = normalizeNumber(newValue.text);
-    if (!_allowed.hasMatch(text)) return oldValue;
+    if ((mutOn(7617) ? (_allowed.hasMatch(text)) : (!_allowed.hasMatch(text)))) return oldValue;
     final offset = newValue.selection.baseOffset;
     return TextEditingValue(
       text: text,
-      selection: TextSelection.collapsed(offset: offset < 0 || offset > text.length ? text.length : offset),
+      selection: TextSelection.collapsed(offset: (mutOn(7618) ? (offset < 0 && offset > text.length) : ((mutOn(7619) ? (offset <= 0) : mutOn(7620) ? (offset >= 0) : (offset < (mutOn(7621) ? (1) : (0)))) || (mutOn(7622) ? (offset >= text.length) : mutOn(7623) ? (offset <= text.length) : (offset > text.length)))) ? text.length : offset),
     );
   }
 }

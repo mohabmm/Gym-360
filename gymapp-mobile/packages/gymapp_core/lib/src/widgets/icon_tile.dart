@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/surface_tones.dart';
@@ -28,9 +28,9 @@ class IconTile extends StatelessWidget {
     final dark = context.isDarkMode;
     final brand = Theme.of(context).colorScheme.primary;
     return switch (tone) {
-      IconTileTone.brand => (brand.withValues(alpha: dark ? 0.28 : 0.10), dark ? AppColors.white : brand),
-      IconTileTone.gold => (AppColors.accentGold.withValues(alpha: dark ? 0.20 : 0.14), AppColors.accentGold),
-      IconTileTone.good => (AppColors.success.withValues(alpha: dark ? 0.22 : 0.12), context.goodText),
+      IconTileTone.brand => (brand.withValues(alpha: (mutOn(3637) ? (!(dark)) : (dark)) ? 0.28 : 0.10), (mutOn(3638) ? (!(dark)) : (dark)) ? AppColors.white : brand),
+      IconTileTone.gold => (AppColors.accentGold.withValues(alpha: (mutOn(3639) ? (!(dark)) : (dark)) ? 0.20 : 0.14), AppColors.accentGold),
+      IconTileTone.good => (AppColors.success.withValues(alpha: (mutOn(3640) ? (!(dark)) : (dark)) ? 0.22 : 0.12), context.goodText),
       IconTileTone.quiet => (context.trackFill, context.chipText),
     };
   }

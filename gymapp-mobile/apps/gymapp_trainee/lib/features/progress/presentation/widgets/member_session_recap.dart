@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -35,7 +35,7 @@ class MemberSessionRecap extends ConsumerWidget {
       board: board,
       session: session,
       strings: strings,
-      gymName: ref.read(shareGymNameProvider) ?? (strings.isArabic ? 'الجيم' : 'My gym'),
+      gymName: ref.read(shareGymNameProvider) ?? ((mutOn(6139) ? (!(strings.isArabic)) : (strings.isArabic)) ? 'الجيم' : 'My gym'),
       coachName: ref.read(myCoachNameProvider),
     );
   }

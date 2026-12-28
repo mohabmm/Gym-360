@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
@@ -32,7 +32,7 @@ final trainerLeaderboardProvider =
     FutureProvider.autoDispose<List<CoachBoardEntry>>((ref) async {
   final apiClient = ref.watch(apiClientProvider);
   final gymId = ref.watch(currentGymIdProvider);
-  if (gymId.isEmpty) return const [];
+  if ((mutOn(16428) ? (!(gymId.isEmpty)) : mutOn(16429) ? (gymId.isNotEmpty) : (gymId.isEmpty))) return const [];
   final coaches = ref.watch(trainersProvider.future).catchError((Object _) => const <UserModel>[]);
   final rows = await apiClient.get<List<Map<String, dynamic>>>(
     ApiEndpoints.trainerLeaderboard,
@@ -50,7 +50,7 @@ final memberLeaderboardProvider =
     FutureProvider.autoDispose<List<LeaderboardEntryModel>>((ref) async {
   final apiClient = ref.watch(apiClientProvider);
   final gymId = ref.watch(currentGymIdProvider);
-  if (gymId.isEmpty) return const [];
+  if ((mutOn(16430) ? (!(gymId.isEmpty)) : mutOn(16431) ? (gymId.isNotEmpty) : (gymId.isEmpty))) return const [];
   final type = ref.watch(selectedMemberLeaderboardTypeProvider);
   final leaderboard = await apiClient.get<LeaderboardModel>(
     ApiEndpoints.leaderboardByType(LeaderboardType(type)),
@@ -77,7 +77,7 @@ final testimonialsProvider =
     FutureProvider.autoDispose<List<PendingTestimonialModel>>((ref) async {
   final apiClient = ref.watch(apiClientProvider);
   final gymId = ref.watch(currentGymIdProvider);
-  if (gymId.isEmpty) return const [];
+  if ((mutOn(16432) ? (!(gymId.isEmpty)) : mutOn(16433) ? (gymId.isNotEmpty) : (gymId.isEmpty))) return const [];
   return apiClient.get<List<PendingTestimonialModel>>(
     ApiEndpoints.testimonialsPending,
     queryParameters: {'gymId': gymId},

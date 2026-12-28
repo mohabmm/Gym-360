@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -25,20 +25,20 @@ class _AssignWorkoutScreenState extends ConsumerState<AssignWorkoutScreen> {
   Future<void> _assign(WorkoutModel workout) async {
     // A second tap before the button is redrawn as busy must not give it twice.
     if (_assigningId != null) return;
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    setState(() => _assigningId = workout.id);
+    final isArabic = (mutOn(8043) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    if (!mutOn(8044)) { setState(() => _assigningId = workout.id); }
     try {
       final apiClient = ref.read(apiClientProvider);
       final authState = ref.read(authProvider);
       final trainerId = authState.user?.id;
       final gymId = ref.read(activeGymIdProvider);
-      if (trainerId == null || gymId == null) {
-        throw Exception('No authenticated trainer or active gym');
+      if ((mutOn(8045) ? (trainerId == null && gymId == null) : (trainerId == null || gymId == null))) {
+        if (!mutOn(8048)) { throw Exception('No authenticated trainer or active gym'); }
       }
       final today = DateTime.now();
       final startDate =
           '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}T00:00:00';
-      await apiClient.postVoid(
+      if (!mutOn(8049)) { await apiClient.postVoid(
         ApiEndpoints.assignWorkout,
         data: {
           'clientId': widget.clientId,
@@ -47,36 +47,36 @@ class _AssignWorkoutScreenState extends ConsumerState<AssignWorkoutScreen> {
           'gymId': gymId,
           'startDate': startDate,
         },
-      );
+      ); }
       // The client's page behind this one lists it at once.
-      ref.invalidate(clientDetailProvider(widget.clientId));
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(isArabic
+      if (!mutOn(8050)) { ref.invalidate(clientDetailProvider(widget.clientId)); }
+      if ((mutOn(8051) ? (!(mounted)) : (mounted))) {
+        if (!mutOn(8052)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text((mutOn(8053) ? (!(isArabic)) : (isArabic))
               ? 'تم تعيين التمرين بنجاح'
               : 'Workout assigned successfully'),
-        ));
-        context.pop();
+        )); }
+        if (!mutOn(8054)) { context.pop(); }
       }
     } catch (e) {
-      if (mounted) {
+      if ((mutOn(8055) ? (!(mounted)) : (mounted))) {
         final msg = failureOf(context, e);
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(msg)));
+        if (!mutOn(8056)) { ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(msg))); }
       }
     } finally {
-      if (mounted) setState(() => _assigningId = null);
+      if ((mutOn(8057) ? (!(mounted)) : (mounted))) if (!mutOn(8058)) { setState(() => _assigningId = null); }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(8059) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final workoutsAsync = ref.watch(trainerWorkoutsProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'تعيين تمرين' : 'Assign Workout'),
+        title: Text((mutOn(8060) ? (!(isArabic)) : (isArabic)) ? 'تعيين تمرين' : 'Assign Workout'),
       ),
       body: TabletBody(child: workoutsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -85,9 +85,9 @@ class _AssignWorkoutScreenState extends ConsumerState<AssignWorkoutScreen> {
           onRetry: () => ref.invalidate(trainerWorkoutsProvider),
         ),
         data: (workouts) {
-          if (workouts.isEmpty) {
+          if ((mutOn(8061) ? (!(workouts.isEmpty)) : mutOn(8062) ? (workouts.isNotEmpty) : (workouts.isEmpty))) {
             return Center(
-              child: Text(isArabic
+              child: Text((mutOn(8063) ? (!(isArabic)) : (isArabic))
                   ? 'لا توجد تمارين. أنشئ تمريناً أولاً.'
                   : 'No workouts. Create one first.'),
             );
@@ -98,14 +98,14 @@ class _AssignWorkoutScreenState extends ConsumerState<AssignWorkoutScreen> {
             separatorBuilder: (_, __) => const SizedBox(height: 8),
             itemBuilder: (context, index) {
               final w = workouts[index];
-              final isAssigning = _assigningId == w.id;
+              final isAssigning = (mutOn(8064) ? (_assigningId != w.id) : (_assigningId == w.id));
               return Card(
                 child: ListTile(
                   title: Text(w.shownName(isArabic: isArabic)),
                   subtitle: Text(w.exercisesLabel(isArabic: isArabic)),
                   trailing: SizedBox(
                     width: 72,
-                    child: isAssigning
+                    child: (mutOn(8065) ? (!(isAssigning)) : (isAssigning))
                         ? const Center(
                             child: SizedBox(
                               width: 24,
@@ -120,7 +120,7 @@ class _AssignWorkoutScreenState extends ConsumerState<AssignWorkoutScreen> {
                             style: ElevatedButton.styleFrom(
                               padding: EdgeInsets.zero,
                             ),
-                            child: Text(isArabic ? 'تعيين' : 'Assign'),
+                            child: Text((mutOn(8067) ? (!(isArabic)) : (isArabic)) ? 'تعيين' : 'Assign'),
                           ),
                   ),
                 ),

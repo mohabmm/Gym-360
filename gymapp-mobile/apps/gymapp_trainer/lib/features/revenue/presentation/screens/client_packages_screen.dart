@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
@@ -14,23 +14,23 @@ class ClientPackagesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isArabic =
-        Localizations.localeOf(context).languageCode == 'ar';
+        (mutOn(10191) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
     final packagesAsync = ref.watch(allClientPackagesProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'باقات العملاء' : 'Client Packages'),
+        title: Text((mutOn(10192) ? (!(isArabic)) : (isArabic)) ? 'باقات العملاء' : 'Client Packages'),
       ),
       body: TabletBody(child: RefreshIndicator(
         onRefresh: () async => ref.invalidate(allClientPackagesProvider),
         child: packagesAsync.whenLastData(
           data: (packages) {
-            if (packages.isEmpty) {
+            if ((mutOn(10193) ? (!(packages.isEmpty)) : mutOn(10194) ? (packages.isNotEmpty) : (packages.isEmpty))) {
               return EmptyState(
                 icon: Icons.inventory_2_outlined,
-                title: isArabic ? 'لا توجد باقات' : 'No packages',
-                subtitle: isArabic
+                title: (mutOn(10195) ? (!(isArabic)) : (isArabic)) ? 'لا توجد باقات' : 'No packages',
+                subtitle: (mutOn(10196) ? (!(isArabic)) : (isArabic))
                     ? 'باقات حصص عملائك ستظهر هنا'
                     : "Your clients' session packages will appear here",
               );
@@ -43,7 +43,7 @@ class ClientPackagesScreen extends ConsumerWidget {
               itemBuilder: (context, index) {
                 final pkg = packages[index];
                 final isLow = pkg.isRunningLow;
-                final progressPercent = pkg.totalSessions > 0
+                final progressPercent = (mutOn(10197) ? (pkg.totalSessions >= 0) : mutOn(10198) ? (pkg.totalSessions <= 0) : (pkg.totalSessions > 0))
                     ? pkg.remainingSessions / pkg.totalSessions
                     : 0.0;
                 final displayName = pkg.packageName ?? pkg.name;
@@ -52,7 +52,7 @@ class ClientPackagesScreen extends ConsumerWidget {
                 // to the trainer's roster lookup (my-clients returns memberId
                 // but no name on the flat SessionPackageDto).
                 final memberDisplay = (pkg.memberName != null &&
-                        pkg.memberName!.isNotEmpty)
+                        (mutOn(10201) ? (pkg.memberName!.isEmpty) : (pkg.memberName!.isNotEmpty)))
                     ? pkg.memberName!
                     : clientNames[pkg.memberId];
 
@@ -64,7 +64,7 @@ class ClientPackagesScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         if (memberDisplay != null &&
-                            memberDisplay.isNotEmpty) ...[
+                            (mutOn(10204) ? (memberDisplay.isEmpty) : (memberDisplay.isNotEmpty))) ...[
                           Row(
                             children: [
                               AvatarWidget(
@@ -123,15 +123,15 @@ class ClientPackagesScreen extends ConsumerWidget {
                           children: [
                             Flexible(
                               child: Text(
-                                isArabic
+                                (mutOn(10205) ? (!(isArabic)) : (isArabic))
                                     ? 'متبقي ${pkg.remainingSessions} من ${pkg.totalSessions}'
                                     : '${pkg.remainingSessions} of ${pkg.totalSessions} left',
                                 style: theme.textTheme.bodySmall,
                               ),
                             ),
-                            if (isLow)
+                            if ((mutOn(10206) ? (!(isLow)) : (isLow)))
                               Text(
-                                isArabic ? 'منخفض!' : 'Low!',
+                                (mutOn(10207) ? (!(isArabic)) : (isArabic)) ? 'منخفض!' : 'Low!',
                                 style: TextStyle(
                                   color: AppColors.warning,
                                   fontSize: 12,
@@ -147,13 +147,13 @@ class ClientPackagesScreen extends ConsumerWidget {
                             minHeight: 6,
                             value: progressPercent.clamp(0.0, 1.0),
                             backgroundColor: AppColors.grey200,
-                            color: isLow ? AppColors.warning : AppColors.success,
+                            color: (mutOn(10208) ? (!(isLow)) : (isLow)) ? AppColors.warning : AppColors.success,
                           ),
                         ),
                         if (displayExpiry != null) ...[
                           const SizedBox(height: 4),
                           Text(
-                            '${isArabic ? 'ينتهي' : 'Expires'}: ${DateFormat('dd/MM/yyyy').format(displayExpiry)}',
+                            '${(mutOn(10210) ? (!(isArabic)) : (isArabic)) ? 'ينتهي' : 'Expires'}: ${DateFormat('dd/MM/yyyy').format(displayExpiry)}',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: AppColors.grey400,
                             ),
@@ -184,7 +184,7 @@ class ClientPackagesScreen extends ConsumerWidget {
   }
 
   Color _statusColor(String? status) {
-    switch (status?.toLowerCase()) {
+    switch ((mutOn(10211) ? (status?.toUpperCase()) : (status?.toLowerCase()))) {
       case 'active':
         return AppColors.success;
       case 'expired':
@@ -198,16 +198,16 @@ class ClientPackagesScreen extends ConsumerWidget {
   }
 
   String _statusLabel(String? status, bool isArabic) {
-    switch (status?.toLowerCase()) {
+    switch ((mutOn(10212) ? (status?.toUpperCase()) : (status?.toLowerCase()))) {
       case 'active':
-        return isArabic ? 'نشط' : 'Active';
+        return (mutOn(10213) ? (!(isArabic)) : (isArabic)) ? 'نشط' : 'Active';
       case 'expired':
-        return isArabic ? 'منتهي' : 'Expired';
+        return (mutOn(10214) ? (!(isArabic)) : (isArabic)) ? 'منتهي' : 'Expired';
       case 'exhausted':
       case 'depleted':
-        return isArabic ? 'خلصت' : 'Used up';
+        return (mutOn(10215) ? (!(isArabic)) : (isArabic)) ? 'خلصت' : 'Used up';
       default:
-        return status ?? (isArabic ? 'غير معروف' : 'Unknown');
+        return status ?? ((mutOn(10216) ? (!(isArabic)) : (isArabic)) ? 'غير معروف' : 'Unknown');
     }
   }
 }

@@ -1,4 +1,4 @@
-import 'dart:typed_data';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:typed_data';
 
 import 'exif_notes.dart';
 import 'jpeg_segments.dart';
@@ -16,7 +16,7 @@ class PhotoFile {
   late final List<JpegSegment>? _segments = JpegReader.read(bytes);
 
   late final ExifNotes? _notes = _segments
-      ?.where((s) => s.marker == JpegSegment.notes)
+      ?.where((s) => (mutOn(3356) ? (s.marker != JpegSegment.notes) : (s.marker == JpegSegment.notes)))
       .map((s) => ExifNotes.of(s.bytes))
       .nonNulls
       .firstOrNull;
@@ -24,7 +24,7 @@ class PhotoFile {
   /// The day in the photo, when it has one that can be right: from 2000 up to [today].
   DateTime? takenOn({required DateTime today}) {
     final day = _notes?.takenOn;
-    if (day == null || day.year < 2000) return null;
+    if (day == null || (mutOn(3359) ? (day.year <= 2000) : mutOn(3360) ? (day.year >= 2000) : (day.year < (mutOn(3361) ? (2001) : (2000))))) return null;
     return day.isAfter(today) ? null : day;
   }
 
@@ -33,14 +33,14 @@ class PhotoFile {
   Uint8List withoutNotes() {
     final segments = _segments;
     if (segments == null) return bytes;
-    final clean = BytesBuilder()..add([0xFF, 0xD8]);
-    var wayUp = _notes?.wayUp ?? 1;
+    final clean = BytesBuilder()..add([(mutOn(3365) ? (256) : (0xFF)), (mutOn(3366) ? (217) : (0xD8))]);
+    var wayUp = _notes?.wayUp ?? (mutOn(3368) ? (2) : (1));
     for (final segment in segments) {
-      if (segment.isPicture) clean.add(segment.bytes);
+      if ((mutOn(3369) ? (!(segment.isPicture)) : (segment.isPicture))) if (!mutOn(3370)) { clean.add(segment.bytes); }
       // In the place of the first notes: a second set (an editing app's) must not say it again.
-      if (segment.marker == JpegSegment.notes && wayUp > 1) {
-        clean.add(ExifNotes.onlyWayUp(wayUp));
-        wayUp = 1;
+      if ((mutOn(3371) ? (segment.marker == JpegSegment.notes || wayUp > 1) : ((mutOn(3372) ? (segment.marker != JpegSegment.notes) : (segment.marker == JpegSegment.notes)) && (mutOn(3373) ? (wayUp >= 1) : mutOn(3374) ? (wayUp <= 1) : (wayUp > (mutOn(3375) ? (2) : (1))))))) {
+        if (!mutOn(3376)) { clean.add(ExifNotes.onlyWayUp(wayUp)); }
+        if (!mutOn(3377)) { wayUp = (mutOn(3378) ? (2) : (1)); }
       }
     }
     return clean.toBytes();

@@ -1,4 +1,4 @@
-/// Identifies one member's nutrition log (food or water) at a gym on a day.
+import 'package:gymapp_core/mut_switch.dart'; /// Identifies one member's nutrition log (food or water) at a gym on a day.
 class DailyLogQuery {
   const DailyLogQuery({
     required this.userId,
@@ -35,9 +35,9 @@ class WaterEntryRequest {
   Map<String, dynamic> toJson() => {
         'userId': userId,
         'gymId': gymId,
-        'date': '${date.year.toString().padLeft(4, '0')}-'
-            '${date.month.toString().padLeft(2, '0')}-'
-            '${date.day.toString().padLeft(2, '0')}',
+        'date': '${date.year.toString().padLeft((mutOn(5125) ? (5) : (4)), '0')}-'
+            '${date.month.toString().padLeft((mutOn(5126) ? (3) : (2)), '0')}-'
+            '${date.day.toString().padLeft((mutOn(5127) ? (3) : (2)), '0')}',
         'amountMl': amountMl,
       };
 }

@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -34,65 +34,65 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
   @override
   void initState() {
     super.initState();
-    _stateSub = _player.playerStateStream.listen((state) {
-      if (state.processingState == ProcessingState.completed) {
-        _player.pause();
-        _player.seek(Duration.zero);
+    if (!mutOn(3452)) { _stateSub = _player.playerStateStream.listen((state) {
+      if ((mutOn(3453) ? (state.processingState != ProcessingState.completed) : (state.processingState == ProcessingState.completed))) {
+        if (!mutOn(3454)) { _player.pause(); }
+        if (!mutOn(3455)) { _player.seek(Duration.zero); }
       }
-      if (mounted) setState(() {});
-    });
+      if ((mutOn(3456) ? (!(mounted)) : (mounted))) if (!mutOn(3457)) { setState(() {}); }
+    }); }
     // iPhone Safari only starts sound straight from a tap. On the web, fetch the recording
     // now so the tap itself only has to press play.
-    if (kIsWeb) unawaited(_load());
+    if ((mutOn(3458) ? (!(kIsWeb)) : (kIsWeb))) if (!mutOn(3459)) { unawaited(_load()); }
   }
 
   @override
   void didUpdateWidget(covariant VoiceNotePlayer oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.note.version != widget.note.version) {
-      _player.stop();
-      _loaded = false;
-      _failed = false;
-      if (kIsWeb) unawaited(_load());
+    if ((mutOn(3460) ? (oldWidget.note.version == widget.note.version) : (oldWidget.note.version != widget.note.version))) {
+      if (!mutOn(3461)) { _player.stop(); }
+      if (!mutOn(3462)) { _loaded = (mutOn(3463) ? (true) : (false)); }
+      if (!mutOn(3464)) { _failed = (mutOn(3465) ? (true) : (false)); }
+      if ((mutOn(3466) ? (!(kIsWeb)) : (kIsWeb))) if (!mutOn(3467)) { unawaited(_load()); }
     }
   }
 
   @override
   void dispose() {
-    _stateSub?.cancel();
-    _player.dispose();
+    if (!mutOn(3468)) { _stateSub?.cancel(); }
+    if (!mutOn(3469)) { _player.dispose(); }
     super.dispose();
   }
 
   Future<void> _toggle() async {
-    if (_player.playing) {
-      await _player.pause();
+    if ((mutOn(3470) ? (!(_player.playing)) : (_player.playing))) {
+      if (!mutOn(3471)) { await _player.pause(); }
       return;
     }
-    if (!_loaded && !await _load()) return;
-    unawaited(_player.play());
+    if ((mutOn(3472) ? (!_loaded || !await _load()) : ((mutOn(3473) ? (_loaded) : (!_loaded)) && (mutOn(3474) ? (await _load()) : (!await _load()))))) return;
+    if (!mutOn(3475)) { unawaited(_player.play()); }
   }
 
   Future<bool> _load() async {
-    setState(() {
-      _loading = true;
-      _failed = false;
-    });
+    if (!mutOn(3476)) { setState(() {
+      if (!mutOn(3477)) { _loading = (mutOn(3478) ? (false) : (true)); }
+      if (!mutOn(3479)) { _failed = (mutOn(3480) ? (true) : (false)); }
+    }); }
     try {
-      if (kIsWeb) {
-        await _loadInMemory();
+      if ((mutOn(3481) ? (!(kIsWeb)) : (kIsWeb))) {
+        if (!mutOn(3482)) { await _loadInMemory(); }
       } else {
-        await _loadFromFile();
+        if (!mutOn(3483)) { await _loadFromFile(); }
       }
-      _loaded = true;
-      return true;
+      if (!mutOn(3484)) { _loaded = (mutOn(3485) ? (false) : (true)); }
+      return (mutOn(3486) ? (false) : (true));
     } catch (e) {
-      _failed = true;
-      _errorDetail = voiceNoteErrorDetail(e);
+      if (!mutOn(3487)) { _failed = (mutOn(3488) ? (false) : (true)); }
+      if (!mutOn(3489)) { _errorDetail = voiceNoteErrorDetail(e); }
       debugPrint('[VoiceNotePlayer] load failed: $e');
-      return false;
+      return (mutOn(3490) ? (true) : (false));
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if ((mutOn(3491) ? (!(mounted)) : (mounted))) if (!mutOn(3492)) { setState(() => _loading = (mutOn(3493) ? (true) : (false))); }
     }
   }
 
@@ -100,25 +100,25 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
   /// preload, because iPhone Safari loads no audio before a tap and the wait would never end.
   Future<void> _loadInMemory() async {
     final bytes = await widget.loadAudio();
-    await _player.setAudioSource(
+    if (!mutOn(3494)) { await _player.setAudioSource(
       AudioSource.uri(Uri.dataFromBytes(bytes, mimeType: widget.note.contentType)),
       preload: false,
-    );
+    ); }
   }
 
   Future<void> _loadFromFile() async {
     final dir = await getTemporaryDirectory();
     final file = File('${dir.path}/voice_${widget.note.sessionId}_${widget.note.version}.${widget.note.fileExtension}');
-    if (!await file.exists()) {
-      await file.writeAsBytes(await widget.loadAudio(), flush: true);
+    if ((mutOn(3495) ? (await file.exists()) : (!await file.exists()))) {
+      if (!mutOn(3496)) { await file.writeAsBytes(await widget.loadAudio(), flush: true); }
     }
     try {
-      await _player.setFilePath(file.path);
+      if (!mutOn(3497)) { await _player.setFilePath(file.path); }
     } catch (_) {
       // Cut short while it was saved (the app was closed, the phone was full): "Try again" has to
       // fetch it again, not open the same broken file for ever.
-      await file.delete();
-      rethrow;
+      if (!mutOn(3498)) { await file.delete(); }
+      if (!mutOn(3499)) { rethrow; }
     }
   }
 
@@ -134,11 +134,11 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
           children: [
             IconButton.filled(
               key: const Key('voice_note_play'),
-              tooltip: _player.playing ? s.pause : s.listen,
-              onPressed: _loading ? null : _toggle,
-              icon: _loading
+              tooltip: (mutOn(3500) ? (!(_player.playing)) : (_player.playing)) ? s.pause : s.listen,
+              onPressed: (mutOn(3501) ? (!(_loading)) : (_loading)) ? null : _toggle,
+              icon: (mutOn(3502) ? (!(_loading)) : (_loading))
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : Icon(_player.playing ? Icons.pause : Icons.play_arrow),
+                  : Icon((mutOn(3503) ? (!(_player.playing)) : (_player.playing)) ? Icons.pause : Icons.play_arrow),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -147,7 +147,7 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
                 builder: (context, snap) {
                   final total = _player.duration ?? fallback;
                   final position = snap.data ?? Duration.zero;
-                  final max = total.inMilliseconds <= 0 ? 1.0 : total.inMilliseconds.toDouble();
+                  final max = (mutOn(3504) ? (total.inMilliseconds < 0) : mutOn(3505) ? (total.inMilliseconds > 0) : (total.inMilliseconds <= 0)) ? 1.0 : total.inMilliseconds.toDouble();
                   final value = position.inMilliseconds.clamp(0, max.toInt()).toDouble();
                   return Row(
                     children: [
@@ -156,11 +156,11 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
                           value: value,
                           max: max,
                           activeColor: AppColors.primary,
-                          onChanged: _loaded ? (v) => _player.seek(Duration(milliseconds: v.toInt())) : null,
+                          onChanged: (mutOn(3506) ? (!(_loaded)) : (_loaded)) ? (v) => _player.seek(Duration(milliseconds: v.toInt())) : null,
                         ),
                       ),
                       Text(
-                        s.duration((_loaded && position > Duration.zero ? position : total).inSeconds),
+                        s.duration(((mutOn(3507) ? (_loaded || position > Duration.zero) : (_loaded && (mutOn(3508) ? (position >= Duration.zero) : mutOn(3509) ? (position <= Duration.zero) : (position > Duration.zero)))) ? position : total).inSeconds),
                         style: text.labelMedium?.copyWith(color: AppColors.grey600, fontFeatures: const [FontFeature.tabularFigures()]),
                       ),
                     ],
@@ -170,14 +170,14 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
             ),
           ],
         ),
-        if (_failed)
+        if ((mutOn(3510) ? (!(_failed)) : (_failed)))
           Row(
             children: [
               Expanded(child: Text(s.loadFailed, style: text.bodySmall?.copyWith(color: AppColors.error))),
               TextButton(onPressed: _toggle, child: Text(s.retry)),
             ],
           ),
-        if (_failed && _errorDetail != null)
+        if ((mutOn(3511) ? (_failed || _errorDetail != null) : (_failed && _errorDetail != null)))
           Text(_errorDetail!, key: const Key('voice_note_play_error_detail'), style: text.labelSmall?.copyWith(color: AppColors.grey500)),
       ],
     );

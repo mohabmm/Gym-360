@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -24,19 +24,20 @@ class _GymDashboard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // PT gyms (analytics off): the desk home replaces the analytics dashboard,
     // so none of the analytics endpoints are called.
-    if (!ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.analytics)) &&
-        ref.watch(currentGymIdProvider).isNotEmpty) {
+    if ((mutOn(16356) ? (!ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.analytics)) ||
+        ref.watch(currentGymIdProvider).isNotEmpty) : ((mutOn(16357) ? (ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.analytics))) : (!ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.analytics)))) &&
+        (mutOn(16358) ? (ref.watch(currentGymIdProvider).isEmpty) : (ref.watch(currentGymIdProvider).isNotEmpty))))) {
       return const PtDeskHome();
     }
     final dashboard = ref.watch(dashboardProvider);
     final gym = ref.watch(activeGymProvider);
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(16359) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final pagePad = context.responsivePagePadding;
 
-    final gymName = gym.valueOrNull?.name ?? (isArabic ? 'الصالة' : 'Gym');
-    final hasGym = ref.watch(currentGymIdProvider).isNotEmpty;
+    final gymName = gym.valueOrNull?.name ?? ((mutOn(16360) ? (!(isArabic)) : (isArabic)) ? 'الصالة' : 'Gym');
+    final hasGym = (mutOn(16361) ? (ref.watch(currentGymIdProvider).isEmpty) : (ref.watch(currentGymIdProvider).isNotEmpty));
 
-    if (!hasGym) {
+    if ((mutOn(16362) ? (hasGym) : (!hasGym))) {
       // Zeros here would read as "an empty gym"; say what is actually wrong
       // and point at Settings, where sign-out lives.
       return RtlScaffold(
@@ -44,13 +45,13 @@ class _GymDashboard extends ConsumerWidget {
         appBar: AppBar(title: Text(gymName)),
         body: EmptyState(
           icon: Icons.store_mall_directory_outlined,
-          title: isArabic
+          title: (mutOn(16363) ? (!(isArabic)) : (isArabic))
               ? 'هذا الحساب غير مرتبط بصالة'
               : 'This account is not linked to a gym',
-          subtitle: isArabic
+          subtitle: (mutOn(16364) ? (!(isArabic)) : (isArabic))
               ? 'اطلب من مالك الصالة اضافتك كموظف ثم سجل الدخول مرة أخرى.'
               : 'Ask the gym owner to add you as staff, then sign in again.',
-          actionLabel: isArabic ? 'الإعدادات' : 'Settings',
+          actionLabel: (mutOn(16365) ? (!(isArabic)) : (isArabic)) ? 'الإعدادات' : 'Settings',
           onAction: () => context.push(RoutePaths.gymProfile),
         ),
       );
@@ -62,17 +63,18 @@ class _GymDashboard extends ConsumerWidget {
         title: Text(gymName),
         actions: [
           // Without the attendance module the kiosk's address only leads back to this page.
-          if (ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.gymAttendance)))
+          if ((mutOn(16366) ? (!(ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.gymAttendance)))) : (ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.gymAttendance)))))
             IconButton(
               icon: const Icon(Icons.tablet_android),
-              tooltip: isArabic ? 'وضع الكيوسك' : 'Kiosk Mode',
+              tooltip: (mutOn(16367) ? (!(isArabic)) : (isArabic)) ? 'وضع الكيوسك' : 'Kiosk Mode',
               onPressed: () => context.go(RoutePaths.kiosk),
             ),
-          if (ref.watch(isFeatureEnabledProvider(
-              FeatureFlagKeys.communicationAnnouncements)))
+          if ((mutOn(16368) ? (!(ref.watch(isFeatureEnabledProvider(
+              FeatureFlagKeys.communicationAnnouncements)))) : (ref.watch(isFeatureEnabledProvider(
+              FeatureFlagKeys.communicationAnnouncements)))))
             IconButton(
               icon: const Icon(Icons.notifications_outlined),
-              tooltip: isArabic ? 'الإعلانات' : 'Announcements',
+              tooltip: (mutOn(16369) ? (!(isArabic)) : (isArabic)) ? 'الإعلانات' : 'Announcements',
               onPressed: () => context.push(RoutePaths.announcements),
             ),
         ],
@@ -109,7 +111,7 @@ class _GymDashboard extends ConsumerWidget {
         ),
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => AppErrorWidget(
-          message: isArabic ? 'خطأ في تحميل البيانات' : 'Error loading data',
+          message: (mutOn(16370) ? (!(isArabic)) : (isArabic)) ? 'خطأ في تحميل البيانات' : 'Error loading data',
           onRetry: () => ref.invalidate(dashboardProvider),
         ),
       ),
@@ -138,9 +140,9 @@ class _KpiRow extends StatelessWidget {
     final revenue = data.revenueThisMonth;
     return Column(
       children: [
-        if (showRevenue) ...[
+        if ((mutOn(16371) ? (!(showRevenue)) : (showRevenue))) ...[
           StatCard.gradient(
-            label: isArabic ? 'ايراد الشهر' : 'Revenue this month',
+            label: (mutOn(16372) ? (!(isArabic)) : (isArabic)) ? 'ايراد الشهر' : 'Revenue this month',
             value: revenue == null ? '—' : NumberFormatter.formatCurrency(Egp(revenue)),
             icon: TrendIcons.upRounded,
           ),
@@ -151,7 +153,7 @@ class _KpiRow extends StatelessWidget {
             Expanded(
               child: StatCard(
                 // Everyone on the gym's list, frozen ones too.
-                label: isArabic ? 'الأعضاء' : 'Members',
+                label: (mutOn(16374) ? (!(isArabic)) : (isArabic)) ? 'الأعضاء' : 'Members',
                 value: NumberFormatter.formatCompact(data.members),
                 icon: Icons.people_alt_rounded,
                 iconColor: AppColors.info,
@@ -160,7 +162,7 @@ class _KpiRow extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: StatCard(
-                label: isArabic ? 'حضور اليوم' : 'Check-ins today',
+                label: (mutOn(16375) ? (!(isArabic)) : (isArabic)) ? 'حضور اليوم' : 'Check-ins today',
                 value: data.todayCheckIns.toString(),
                 icon: Icons.login_rounded,
                 iconColor: AppColors.warning,
@@ -192,14 +194,14 @@ class _PeakHoursHeatmap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (data.isEmpty) return const SizedBox.shrink();
+    if ((mutOn(16376) ? (!(data.isEmpty)) : mutOn(16377) ? (data.isNotEmpty) : (data.isEmpty))) return const SizedBox.shrink();
     final theme = Theme.of(context);
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            isArabic ? 'أوقات الذروة' : 'Peak Hours',
+            (mutOn(16378) ? (!(isArabic)) : (isArabic)) ? 'أوقات الذروة' : 'Peak Hours',
             style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 12),
@@ -220,13 +222,13 @@ class _PeakHoursHeatmap extends StatelessWidget {
         for (final day in _gymWeek)
           SizedBox(
             height: _cell,
-            child: Center(child: Text(isArabic ? _dayLettersAr[day] : _dayNamesEn[day], style: theme.textTheme.labelSmall)),
+            child: Center(child: Text((mutOn(16379) ? (!(isArabic)) : (isArabic)) ? _dayLettersAr[day] : _dayNamesEn[day], style: theme.textTheme.labelSmall)),
           ),
       ]);
 
   Widget _grid(ThemeData theme) {
     final counts = {for (final entry in data) (entry.dayOfWeek, entry.hour): entry.count};
-    final busiest = counts.values.fold(1, (most, count) => count > most ? count : most);
+    final busiest = counts.values.fold(1, (most, count) => (mutOn(16380) ? (count >= most) : mutOn(16381) ? (count <= most) : (count > most)) ? count : most);
     return Column(children: [
       Row(children: [
         for (final hour in _gymHours)

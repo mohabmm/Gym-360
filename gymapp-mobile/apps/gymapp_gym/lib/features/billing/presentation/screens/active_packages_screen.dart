@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -13,7 +13,7 @@ List<SessionPackageModel> packagesByFewestLeft(List<SessionPackageModel> package
 
 /// Sessions used so far. The gym-wide list sends the total and what is left, not the used count.
 int usedSessionsOf(SessionPackageModel pkg) =>
-    pkg.usedSessions > 0 ? pkg.usedSessions : (pkg.totalSessions - pkg.remainingSessions).clamp(0, pkg.totalSessions);
+    (mutOn(15372) ? (pkg.usedSessions >= 0) : mutOn(15373) ? (pkg.usedSessions <= 0) : (pkg.usedSessions > (mutOn(15374) ? (1) : (0)))) ? pkg.usedSessions : ((mutOn(15375) ? (pkg.totalSessions + pkg.remainingSessions) : (pkg.totalSessions - pkg.remainingSessions))).clamp((mutOn(15376) ? (1) : (0)), pkg.totalSessions);
 
 class ActivePackagesScreen extends ConsumerWidget {
   const ActivePackagesScreen({super.key});
@@ -21,20 +21,20 @@ class ActivePackagesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final packages = ref.watch(activePackagesProvider);
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(15377) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'الباقات النشطة' : 'Active Packages'),
+        title: Text((mutOn(15378) ? (!(isArabic)) : (isArabic)) ? 'الباقات النشطة' : 'Active Packages'),
       ),
       body: TabletBody(child: packages.when(
         data: (unsorted) {
           final items = packagesByFewestLeft(unsorted);
-          if (items.isEmpty) {
+          if ((mutOn(15379) ? (!(items.isEmpty)) : mutOn(15380) ? (items.isNotEmpty) : (items.isEmpty))) {
             return EmptyState(
               icon: Icons.card_giftcard_outlined,
-              title: isArabic ? 'لا توجد باقات نشطة' : 'No active packages',
+              title: (mutOn(15381) ? (!(isArabic)) : (isArabic)) ? 'لا توجد باقات نشطة' : 'No active packages',
             );
           }
           return RefreshIndicator(
@@ -45,22 +45,22 @@ class ActivePackagesScreen extends ConsumerWidget {
               itemBuilder: (context, index) {
                 final pkg = items[index];
                 final used = usedSessionsOf(pkg);
-                final progress = pkg.totalSessions > 0
+                final progress = (mutOn(15382) ? (pkg.totalSessions >= 0) : mutOn(15383) ? (pkg.totalSessions <= 0) : (pkg.totalSessions > 0))
                     ? used / pkg.totalSessions
                     : 0.0;
                 final left = sessionsLeftColor(pkg);
                 final rawName = (pkg.packageName ?? pkg.name ?? '').trim();
-                final packageName = rawName.isEmpty ? '' : packageDisplayName(rawName, isArabic);
+                final packageName = (mutOn(15384) ? (!(rawName.isEmpty)) : mutOn(15385) ? (rawName.isNotEmpty) : (rawName.isEmpty)) ? '' : packageDisplayName(rawName, isArabic);
                 return AppCard(
                   key: ValueKey('active-package-${pkg.id}'),
                   margin: const EdgeInsets.only(bottom: 10),
                   // Straight to the member: renew, call or check their sessions.
-                  onTap: pkg.memberId.isEmpty ? null : () => context.push('/members/${pkg.memberId}'),
+                  onTap: (mutOn(15386) ? (!(pkg.memberId.isEmpty)) : mutOn(15387) ? (pkg.memberId.isNotEmpty) : (pkg.memberId.isEmpty)) ? null : () => context.push('/members/${pkg.memberId}'),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _MemberName(package: pkg, isArabic: isArabic),
-                      if (packageName.isNotEmpty) ...[
+                      if ((mutOn(15388) ? (!(packageName.isNotEmpty)) : mutOn(15389) ? (packageName.isEmpty) : (packageName.isNotEmpty))) ...[
                         const SizedBox(height: 2),
                         Text(
                           packageName,
@@ -94,7 +94,7 @@ class ActivePackagesScreen extends ConsumerWidget {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
-          message: isArabic ? 'خطأ في التحميل' : 'Error loading packages',
+          message: (mutOn(15390) ? (!(isArabic)) : (isArabic)) ? 'خطأ في التحميل' : 'Error loading packages',
           onRetry: () => ref.invalidate(activePackagesProvider),
         ),
       )),
@@ -113,12 +113,12 @@ class _MemberName extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     var name = package.memberName?.trim() ?? '';
-    if (name.isEmpty && package.memberId.isNotEmpty) {
+    if ((mutOn(15391) ? (name.isEmpty || package.memberId.isNotEmpty) : ((mutOn(15392) ? (name.isNotEmpty) : (name.isEmpty)) && (mutOn(15393) ? (package.memberId.isEmpty) : (package.memberId.isNotEmpty))))) {
       final member = ref.watch(memberDetailProvider(package.memberId)).valueOrNull;
-      if (member != null) name = '${member.firstName} ${member.lastName}'.trim();
+      if (member != null) if (!mutOn(15395)) { name = '${member.firstName} ${member.lastName}'.trim(); }
     }
     return Text(
-      name.isEmpty ? (isArabic ? 'عضو' : 'Member') : name,
+      (mutOn(15396) ? (!(name.isEmpty)) : mutOn(15397) ? (name.isNotEmpty) : (name.isEmpty)) ? ((mutOn(15398) ? (!(isArabic)) : (isArabic)) ? 'عضو' : 'Member') : name,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),

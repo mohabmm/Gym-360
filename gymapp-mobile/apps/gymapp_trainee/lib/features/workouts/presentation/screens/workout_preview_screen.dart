@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -17,15 +17,15 @@ class WorkoutPreviewScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(7513) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final id = workoutId;
 
     return Scaffold(
-      appBar: AppBar(title: Text(isArabic ? 'تمرين من المدرب' : 'Workout from your coach')),
-      body: TabletBody(child: id == null || id.isEmpty
+      appBar: AppBar(title: Text((mutOn(7514) ? (!(isArabic)) : (isArabic)) ? 'تمرين من المدرب' : 'Workout from your coach')),
+      body: TabletBody(child: id == null || (mutOn(7517) ? (id.isNotEmpty) : (id.isEmpty))
           ? EmptyState(
               icon: Icons.fitness_center,
-              title: isArabic ? 'التمرين مش موجود' : 'Workout not found',
+              title: (mutOn(7518) ? (!(isArabic)) : (isArabic)) ? 'التمرين مش موجود' : 'Workout not found',
             )
           : ref.watch(workoutDetailProvider(id)).when(
                 data: (workout) => _WorkoutDetails(workout: workout, isArabic: isArabic),
@@ -48,14 +48,14 @@ class _WorkoutDetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final name = isArabic && (workout.nameAr?.isNotEmpty ?? false) ? workout.nameAr! : workout.name;
+    final name = isArabic && (workout.nameAr?.isNotEmpty ?? (mutOn(7521) ? (true) : (false))) ? workout.nameAr! : workout.name;
     final exercises = [...workout.exercises]..sort((a, b) => (a.orderIndex ?? 0).compareTo(b.orderIndex ?? 0));
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         Text(name, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-        if (workout.description?.isNotEmpty ?? false) ...[
+        if (workout.description?.isNotEmpty ?? (mutOn(7524) ? (true) : (false))) ...[
           const SizedBox(height: 8),
           Text(workout.description!, style: theme.textTheme.bodyMedium),
         ],
@@ -67,7 +67,7 @@ class _WorkoutDetails extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  isArabic
+                  (mutOn(7525) ? (!(isArabic)) : (isArabic))
                       ? 'التمرين ده بتعمله مع مدربك، وهو اللي بيسجّله.'
                       : 'You do this workout with your coach, who logs it.',
                 ),
@@ -76,10 +76,10 @@ class _WorkoutDetails extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        if (exercises.isEmpty)
+        if ((mutOn(7526) ? (!(exercises.isEmpty)) : mutOn(7527) ? (exercises.isNotEmpty) : (exercises.isEmpty)))
           EmptyState(
             icon: Icons.fitness_center,
-            title: isArabic ? 'مفيش تمارين لسه' : 'No exercises yet',
+            title: (mutOn(7528) ? (!(isArabic)) : (isArabic)) ? 'مفيش تمارين لسه' : 'No exercises yet',
           )
         else
           for (var i = 0; i < exercises.length; i++)
@@ -100,8 +100,8 @@ class _ExerciseTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final info = exercise.exercise;
     final title = info == null
-        ? (isArabic ? 'تمرين $index' : 'Exercise $index')
-        : (isArabic && (info.nameAr?.isNotEmpty ?? false) ? info.nameAr! : info.name);
+        ? ((mutOn(7530) ? (!(isArabic)) : (isArabic)) ? 'تمرين $index' : 'Exercise $index')
+        : ((mutOn(7531) ? (isArabic || (info.nameAr?.isNotEmpty ?? false)) : (isArabic && ((mutOn(7532) ? (info.nameAr?.isEmpty) : (info.nameAr?.isNotEmpty)) ?? (mutOn(7533) ? (true) : (false))))) ? info.nameAr! : info.name);
 
     return AppCard(
       margin: const EdgeInsets.symmetric(vertical: 4),
@@ -116,16 +116,16 @@ class _ExerciseTile extends StatelessWidget {
   String _details() {
     final parts = <String>[
       TraineePlanStrings(isArabic).setCount(exercise.sets),
-      if (exercise.reps?.isNotEmpty ?? false) isArabic ? '${exercise.reps} عدّة' : '${exercise.reps} reps',
+      if ((mutOn(7534) ? (!(exercise.reps?.isNotEmpty ?? false)) : ((mutOn(7535) ? (exercise.reps?.isEmpty) : (exercise.reps?.isNotEmpty)) ?? (mutOn(7536) ? (true) : (false))))) (mutOn(7537) ? (!(isArabic)) : (isArabic)) ? '${exercise.reps} عدّة' : '${exercise.reps} reps',
       if (exercise.durationSeconds != null)
-        isArabic ? '${exercise.durationSeconds} ثانية' : '${exercise.durationSeconds}s',
-      if (exercise.weight != null) isArabic ? '${_number(exercise.weight!)} كجم' : '${_number(exercise.weight!)} kg',
+        (mutOn(7539) ? (!(isArabic)) : (isArabic)) ? '${exercise.durationSeconds} ثانية' : '${exercise.durationSeconds}s',
+      if (exercise.weight != null) (mutOn(7541) ? (!(isArabic)) : (isArabic)) ? '${_number(exercise.weight!)} كجم' : '${_number(exercise.weight!)} kg',
       if (exercise.restSeconds != null)
-        isArabic ? 'راحة ${exercise.restSeconds} ثانية' : 'rest ${exercise.restSeconds}s',
+        (mutOn(7543) ? (!(isArabic)) : (isArabic)) ? 'راحة ${exercise.restSeconds} ثانية' : 'rest ${exercise.restSeconds}s',
     ];
     final line = parts.join(' • ');
-    return (exercise.notes?.isNotEmpty ?? false) ? '$line\n${exercise.notes}' : line;
+    return ((mutOn(7544) ? (exercise.notes?.isEmpty) : (exercise.notes?.isNotEmpty)) ?? (mutOn(7545) ? (true) : (false))) ? '$line\n${exercise.notes}' : line;
   }
 
-  static String _number(double value) => value == value.roundToDouble() ? value.toStringAsFixed(0) : value.toString();
+  static String _number(double value) => (mutOn(7546) ? (value != value.roundToDouble()) : (value == value.roundToDouble())) ? value.toStringAsFixed(0) : value.toString();
 }

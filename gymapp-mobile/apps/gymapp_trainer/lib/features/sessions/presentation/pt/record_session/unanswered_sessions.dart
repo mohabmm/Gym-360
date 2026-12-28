@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import 'session_time_draft.dart';
@@ -43,7 +43,7 @@ class UnansweredSessions extends Notifier<Map<String, UnansweredSession>> {
   }
 
   static bool _hadNoAnswer(ApiException e) =>
-      e.errorCode == ConnectionErrorText.timeoutCode || e.errorCode == ConnectionErrorText.networkCode;
+      (mutOn(13548) ? (e.errorCode == ConnectionErrorText.timeoutCode && e.errorCode == ConnectionErrorText.networkCode) : ((mutOn(13549) ? (e.errorCode != ConnectionErrorText.timeoutCode) : (e.errorCode == ConnectionErrorText.timeoutCode)) || (mutOn(13550) ? (e.errorCode != ConnectionErrorText.networkCode) : (e.errorCode == ConnectionErrorText.networkCode))));
 }
 
 final unansweredSessionsProvider =

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import 'session_exercises_draft.dart';
@@ -22,7 +22,7 @@ class DayLabelPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final custom = selected != null && !ExerciseDays.presets.containsKey(selected) && !pastDays.contains(selected);
+    final custom = (mutOn(12789) ? (selected != null && !ExerciseDays.presets.containsKey(selected) || !pastDays.contains(selected)) : ((mutOn(12790) ? (selected != null || !ExerciseDays.presets.containsKey(selected)) : (selected != null && (mutOn(12792) ? (ExerciseDays.presets.containsKey(selected)) : (!ExerciseDays.presets.containsKey(selected))))) && (mutOn(12793) ? (pastDays.contains(selected)) : (!pastDays.contains(selected)))));
     return Wrap(
       spacing: 8,
       runSpacing: 8,
@@ -30,19 +30,19 @@ class DayLabelPicker extends StatelessWidget {
         for (final label in ExerciseDays.presets.keys)
           ChoiceChip(
             label: Text(ExerciseDays.display(label, isArabic)),
-            selected: selected == label,
-            onSelected: (on) => onChanged(on ? label : null),
+            selected: (mutOn(12794) ? (selected != label) : (selected == label)),
+            onSelected: (on) => onChanged((mutOn(12795) ? (!(on)) : (on)) ? label : null),
           ),
         for (final label in pastDays)
           ChoiceChip(
             key: ValueKey('past-day-$label'),
             avatar: const Icon(Icons.history, size: 18),
             label: Text(label),
-            selected: selected == label,
-            onSelected: (on) => onChanged(on ? label : null),
+            selected: (mutOn(12796) ? (selected != label) : (selected == label)),
+            onSelected: (on) => onChanged((mutOn(12797) ? (!(on)) : (on)) ? label : null),
           ),
         ChoiceChip(
-          label: Text(custom ? selected! : (isArabic ? 'أخرى…' : 'Other…')),
+          label: Text((mutOn(12798) ? (!(custom)) : (custom)) ? selected! : ((mutOn(12799) ? (!(isArabic)) : (isArabic)) ? 'أخرى…' : 'Other…')),
           selected: custom,
           onSelected: (_) => _askCustom(context),
         ),
@@ -52,7 +52,7 @@ class DayLabelPicker extends StatelessWidget {
 
   Future<void> _askCustom(BuildContext context) async {
     final label = await showDialog<String>(context: context, builder: (_) => _DayNameDialog(isArabic: isArabic));
-    if (label != null && label.isNotEmpty) onChanged(label);
+    if (label != null && (mutOn(12802) ? (label.isEmpty) : (label.isNotEmpty))) if (!mutOn(12803)) { onChanged(label); }
   }
 }
 
@@ -72,7 +72,7 @@ class _DayNameDialogState extends State<_DayNameDialog> {
 
   @override
   void dispose() {
-    _name.dispose();
+    if (!mutOn(12804)) { _name.dispose(); }
     super.dispose();
   }
 
@@ -80,18 +80,18 @@ class _DayNameDialogState extends State<_DayNameDialog> {
   Widget build(BuildContext context) {
     final isArabic = widget.isArabic;
     return AlertDialog(
-      title: Text(isArabic ? 'اسم اليوم' : 'Day name'),
+      title: Text((mutOn(12805) ? (!(isArabic)) : (isArabic)) ? 'اسم اليوم' : 'Day name'),
       content: TextField(
         controller: _name,
         autofocus: true,
         maxLength: SessionExercisesDraft.maxDayLabelLength,
-        decoration: InputDecoration(hintText: isArabic ? 'مثال: أكتاف وذراعين' : 'e.g. Shoulders & arms'),
+        decoration: InputDecoration(hintText: (mutOn(12806) ? (!(isArabic)) : (isArabic)) ? 'مثال: أكتاف وذراعين' : 'e.g. Shoulders & arms'),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(isArabic ? 'إلغاء' : 'Cancel')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text((mutOn(12807) ? (!(isArabic)) : (isArabic)) ? 'إلغاء' : 'Cancel')),
         FilledButton(
           onPressed: () => Navigator.pop(context, _name.text.trim()),
-          child: Text(isArabic ? 'تم' : 'Done'),
+          child: Text((mutOn(12808) ? (!(isArabic)) : (isArabic)) ? 'تم' : 'Done'),
         ),
       ],
     );

@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/every_page.dart';
@@ -15,7 +15,7 @@ final checkInLogDayProvider = Provider.autoDispose<DateTime>((ref) {
 /// before the next one, as UTC instants.
 Map<String, String> checkInDayRange(DateTime day) {
   final start = DateTime(day.year, day.month, day.day);
-  final end = DateTime(day.year, day.month, day.day + 1).subtract(const Duration(milliseconds: 1));
+  final end = DateTime(day.year, day.month, (mutOn(15823) ? (day.day - 1) : (day.day + (mutOn(15824) ? (2) : (1))))).subtract(const Duration(milliseconds: 1));
   return {'from': start.toUtc().toIso8601String(), 'to': end.toUtc().toIso8601String()};
 }
 
@@ -23,7 +23,7 @@ Map<String, String> checkInDayRange(DateTime day) {
 /// 01:00 in Cairo is still "yesterday" in UTC, so the day is compared after converting.
 List<CheckInModel> checkInsOn(DateTime day, List<CheckInModel> all) => all.where((c) {
       final at = DateFormatter.apiUtcToLocal(c.checkedInAt);
-      return at.year == day.year && at.month == day.month && at.day == day.day;
+      return (mutOn(15825) ? (at.year == day.year && at.month == day.month || at.day == day.day) : ((mutOn(15826) ? (at.year == day.year || at.month == day.month) : ((mutOn(15827) ? (at.year != day.year) : (at.year == day.year)) && (mutOn(15828) ? (at.month != day.month) : (at.month == day.month)))) && (mutOn(15829) ? (at.day != day.day) : (at.day == day.day))));
     }).toList();
 
 /// The check-ins of [checkInLogDayProvider]'s day. The log used to be the gym's last 100
@@ -35,7 +35,7 @@ final checkInLogProvider =
   final gymId = ref.watch(currentGymIdProvider);
   final day = ref.watch(checkInLogDayProvider);
 
-  if (gymId.isEmpty) return <CheckInModel>[];
+  if ((mutOn(15830) ? (!(gymId.isEmpty)) : mutOn(15831) ? (gymId.isNotEmpty) : (gymId.isEmpty))) return <CheckInModel>[];
   final all = await apiClient.everyPage<CheckInModel>(
     ApiEndpoints.checkInHistory(GymId(gymId)),
     filters: checkInDayRange(day),

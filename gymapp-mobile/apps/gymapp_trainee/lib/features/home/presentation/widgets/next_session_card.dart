@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -16,28 +16,31 @@ class NextSessionCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sessionsAsync = ref.watch(upcomingSessionsProvider);
     final theme = Theme.of(context);
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(4917) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
     return sessionsAsync.when(
       skipError: ref.watch(keepLastDataProvider),
       // This list follows the Schedule tab's, so its reload counts as a new load: keep the card.
       skipLoadingOnReload: ref.watch(keepLastDataProvider),
       data: (sessions) {
-        if (sessions.isEmpty) return const SizedBox.shrink();
+        if ((mutOn(4918) ? (!(sessions.isEmpty)) : mutOn(4919) ? (sessions.isNotEmpty) : (sessions.isEmpty))) return const SizedBox.shrink();
 
-        final next = sessions.first;
+        final next = (mutOn(4920) ? (sessions.last) : (sessions.first));
         final isToday = DateUtils.isSameDay(next.scheduledAt, DateTime.now());
         final memberships =
             ref.watch(authProvider).valueOrNull?.user?.gymMemberships ??
                 const [];
-        final trainerMatch = memberships.firstWhere(
+        final trainerMatch = (mutOn(4921) ? (memberships.lastWhere(
           (m) => m.assignedTrainerId == next.trainerId,
           orElse: () => const GymMembershipModel(gymId: ''),
-        );
+        )) : (memberships.firstWhere(
+          (m) => (mutOn(4922) ? (m.assignedTrainerId != next.trainerId) : (m.assignedTrainerId == next.trainerId)),
+          orElse: () => const GymMembershipModel(gymId: ''),
+        )));
         final trainerName = trainerMatch.assignedTrainerName?.trim();
-        final withTrainerLabel = (trainerName == null || trainerName.isEmpty)
-            ? (isArabic ? 'مع المدرب' : 'with Trainer')
-            : (isArabic ? 'مع $trainerName' : 'with $trainerName');
+        final withTrainerLabel = (trainerName == null || (mutOn(4925) ? (trainerName.isNotEmpty) : (trainerName.isEmpty)))
+            ? ((mutOn(4926) ? (!(isArabic)) : (isArabic)) ? 'مع المدرب' : 'with Trainer')
+            : ((mutOn(4927) ? (!(isArabic)) : (isArabic)) ? 'مع $trainerName' : 'with $trainerName');
 
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -64,14 +67,14 @@ class NextSessionCard extends ConsumerWidget {
                     width: 48,
                     height: 48,
                     decoration: BoxDecoration(
-                      color: isToday
+                      color: (mutOn(4928) ? (!(isToday)) : (isToday))
                           ? theme.colorScheme.primary.withOpacity(0.1)
                           : theme.colorScheme.secondary.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
                       Icons.calendar_today,
-                      color: isToday
+                      color: (mutOn(4929) ? (!(isToday)) : (isToday))
                           ? theme.colorScheme.primary
                           : theme.colorScheme.secondary,
                     ),
@@ -89,7 +92,7 @@ class NextSessionCard extends ConsumerWidget {
                     flag: FeatureFlagKeys.communicationChat,
                     child: IconButton(
                       icon: const Icon(Icons.chat_bubble_outline),
-                      tooltip: isArabic ? 'محادثة' : 'Chat',
+                      tooltip: (mutOn(4930) ? (!(isArabic)) : (isArabic)) ? 'محادثة' : 'Chat',
                       color: theme.colorScheme.primary,
                       onPressed: () => openChatWith(context, ref, next.trainerId),
                     ),
@@ -124,8 +127,8 @@ class _WithWhomAndWhen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1;
-    if (largeText) {
+    final largeText = (mutOn(4931) ? (MediaQuery.textScalerOf(context).scale(1) >= 1) : mutOn(4932) ? (MediaQuery.textScalerOf(context).scale(1) <= 1) : (MediaQuery.textScalerOf(context).scale(1) > 1));
+    if ((mutOn(4933) ? (!(largeText)) : (largeText))) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [_withWhom(context, maxLines: 2), const SizedBox(height: 4), _when(context, CrossAxisAlignment.start)],
@@ -143,7 +146,7 @@ class _WithWhomAndWhen extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          isArabic ? 'الجلسة القادمة' : 'Next Session',
+          (mutOn(4934) ? (!(isArabic)) : (isArabic)) ? 'الجلسة القادمة' : 'Next Session',
           style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.5)),
         ),
         const SizedBox(height: 2),
@@ -159,16 +162,16 @@ class _WithWhomAndWhen extends StatelessWidget {
 
   Widget _when(BuildContext context, CrossAxisAlignment side) {
     final theme = Theme.of(context);
-    final locale = isArabic ? 'ar' : 'en';
+    final locale = (mutOn(4935) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en';
     final isToday = DateUtils.isSameDay(at, DateTime.now());
     return Column(
       crossAxisAlignment: side,
       children: [
         Text(
-          isToday ? (isArabic ? 'اليوم' : 'Today') : DateFormatter.formatLong(at, locale: locale),
+          (mutOn(4936) ? (!(isToday)) : (isToday)) ? ((mutOn(4937) ? (!(isArabic)) : (isArabic)) ? 'اليوم' : 'Today') : DateFormatter.formatLong(at, locale: locale),
           style: theme.textTheme.bodySmall?.copyWith(
             fontWeight: FontWeight.w600,
-            color: isToday ? theme.colorScheme.primary : null,
+            color: (mutOn(4938) ? (!(isToday)) : (isToday)) ? theme.colorScheme.primary : null,
           ),
         ),
         Text(

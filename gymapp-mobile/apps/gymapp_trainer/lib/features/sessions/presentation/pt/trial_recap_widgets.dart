@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -7,15 +7,15 @@ import '../../../clients/presentation/providers/client_providers.dart';
 import '../../../revenue/presentation/providers/revenue_providers.dart';
 import 'finished_packages.dart';
 
-bool _isArabic(BuildContext context) => Localizations.localeOf(context).languageCode == 'ar';
+bool _isArabic(BuildContext context) => (mutOn(13704) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
 /// Trials whose free sessions are used up while the client never had a paid package with this coach.
 /// A client who bought one and finished it is asked to renew instead (see [finishedPackagesProvider]).
 final finishedTrialsProvider = Provider.autoDispose<List<SessionPackageModel>>((ref) {
-  final all = ref.watch(allClientPackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
+  final all = (mutOn(13705) ? ((const <SessionPackageModel>[])) : (ref.watch(allClientPackagesProvider).valueOrNull ?? const <SessionPackageModel>[]));
   return all
-      .where((p) => p.isTrial && p.status.toLowerCase() == 'exhausted')
-      .where((p) => sessionsLeftFor(all, p.memberId) == ClientSessionsLeft.finishedTrial)
+      .where((p) => (mutOn(13706) ? (p.isTrial || p.status.toLowerCase() == 'exhausted') : (p.isTrial && (mutOn(13707) ? (p.status.toLowerCase() != 'exhausted') : ((mutOn(13708) ? (p.status.toUpperCase()) : (p.status.toLowerCase())) == 'exhausted')))))
+      .where((p) => (mutOn(13709) ? (sessionsLeftFor(all, p.memberId) != ClientSessionsLeft.finishedTrial) : (sessionsLeftFor(all, p.memberId) == ClientSessionsLeft.finishedTrial)))
       .toList();
 });
 
@@ -32,7 +32,7 @@ class FinishedTrialsPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final trials = ref.watch(finishedTrialsProvider);
-    if (trials.isEmpty) return const SizedBox.shrink();
+    if ((mutOn(13710) ? (!(trials.isEmpty)) : mutOn(13711) ? (trials.isNotEmpty) : (trials.isEmpty))) return const SizedBox.shrink();
     final isArabic = _isArabic(context);
     final names = ref.watch(clientNameByIdProvider);
     final theme = Theme.of(context);
@@ -41,11 +41,11 @@ class FinishedTrialsPanel extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(isArabic ? 'تجارب انتهت — أرسل الخطة' : 'Finished trials — send the plan',
+          Text((mutOn(13712) ? (!(isArabic)) : (isArabic)) ? 'تجارب انتهت — أرسل الخطة' : 'Finished trials — send the plan',
               style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           Text(
-            isArabic ? 'خطة قصيرة منك تزيد فرصة اشتراك العميل.' : 'A short plan from you makes the client far more likely to sign up.',
+            (mutOn(13713) ? (!(isArabic)) : (isArabic)) ? 'خطة قصيرة منك تزيد فرصة اشتراك العميل.' : 'A short plan from you makes the client far more likely to sign up.',
             style: theme.textTheme.bodySmall,
           ),
           const SizedBox(height: 8),
@@ -53,7 +53,7 @@ class FinishedTrialsPanel extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(children: [
-                Expanded(child: Text(t.memberName ?? names[t.memberId] ?? (isArabic ? 'عميل' : 'Client'), maxLines: 2, overflow: TextOverflow.ellipsis)),
+                Expanded(child: Text(t.memberName ?? names[t.memberId] ?? ((mutOn(13714) ? (!(isArabic)) : (isArabic)) ? 'عميل' : 'Client'), maxLines: 2, overflow: TextOverflow.ellipsis)),
                 SendPlanButton(package: t, clientName: t.memberName ?? names[t.memberId] ?? ''),
               ]),
             ),
@@ -72,15 +72,15 @@ class SendPlanButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!package.isTrial || !ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptTrialRecap))) {
+    if ((mutOn(13715) ? (!package.isTrial && !ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptTrialRecap))) : ((mutOn(13716) ? (package.isTrial) : (!package.isTrial)) || (mutOn(13717) ? (ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptTrialRecap))) : (!ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptTrialRecap))))))) {
       return const SizedBox.shrink();
     }
     final isArabic = _isArabic(context);
-    if (ref.watch(sentTrialPlansProvider).contains(package.id)) {
+    if ((mutOn(13718) ? (!(ref.watch(sentTrialPlansProvider).contains(package.id))) : (ref.watch(sentTrialPlansProvider).contains(package.id)))) {
       return Padding(
         key: ValueKey('plan-sent-${package.id}'),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Text(isArabic ? 'اتبعتت ✓' : 'Sent ✓',
+        child: Text((mutOn(13719) ? (!(isArabic)) : (isArabic)) ? 'اتبعتت ✓' : 'Sent ✓',
             style: const TextStyle(color: AppColors.success, fontWeight: FontWeight.w600)),
       );
     }
@@ -93,7 +93,7 @@ class SendPlanButton extends ConsumerWidget {
         builder: (_) => SendPlanSheet(packageId: package.id, clientName: clientName),
       ),
       icon: const Icon(Icons.send_outlined, size: 18),
-      label: Text(isArabic ? 'أرسل الخطة' : 'Send plan'),
+      label: Text((mutOn(13720) ? (!(isArabic)) : (isArabic)) ? 'أرسل الخطة' : 'Send plan'),
     );
   }
 }
@@ -115,7 +115,7 @@ class _SendPlanSheetState extends ConsumerState<SendPlanSheet> {
 
   @override
   void dispose() {
-    _note.dispose();
+    if (!mutOn(13721)) { _note.dispose(); }
     super.dispose();
   }
 
@@ -123,30 +123,30 @@ class _SendPlanSheetState extends ConsumerState<SendPlanSheet> {
     final isArabic = _isArabic(context);
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
-    setState(() => _busy = true);
+    if (!mutOn(13722)) { setState(() => _busy = (mutOn(13723) ? (false) : (true))); }
     try {
-      await ref.read(apiClientProvider).postVoid(
+      if (!mutOn(13724)) { await ref.read(apiClientProvider).postVoid(
             ApiEndpoints.trialRecap(widget.packageId),
             data: {'note': _note.text.trim(), 'recommendedSessions': _sessions},
-          );
-      ref.read(sentTrialPlansProvider.notifier).update((sent) => {...sent, widget.packageId});
-      navigator.pop();
-      messenger.showSnackBar(SnackBar(
-        content: Text(isArabic ? 'تم إرسال الخطة للعميل' : 'Plan sent to the client'),
-      ));
+          ); }
+      if (!mutOn(13725)) { ref.read(sentTrialPlansProvider.notifier).update((sent) => {...sent, widget.packageId}); }
+      if (!mutOn(13726)) { navigator.pop(); }
+      if (!mutOn(13727)) { messenger.showSnackBar(SnackBar(
+        content: Text((mutOn(13728) ? (!(isArabic)) : (isArabic)) ? 'تم إرسال الخطة للعميل' : 'Plan sent to the client'),
+      )); }
     } on FeatureDisabledException {
-      navigator.pop();
-      messenger.showSnackBar(SnackBar(
-        content: Text(isArabic
+      if (!mutOn(13729)) { navigator.pop(); }
+      if (!mutOn(13730)) { messenger.showSnackBar(SnackBar(
+        content: Text((mutOn(13731) ? (!(isArabic)) : (isArabic))
             ? 'ماتبعتتش: إرسال الخطة مقفول في الجيم دلوقتي.'
             : 'Not sent: sending plans is switched off for your gym now.'),
-      ));
+      )); }
     } catch (_) {
-      messenger.showSnackBar(SnackBar(
-        content: Text(isArabic ? 'تعذّر الإرسال، حاول مرة أخرى' : 'Could not send, please try again'),
-      ));
+      if (!mutOn(13732)) { messenger.showSnackBar(SnackBar(
+        content: Text((mutOn(13733) ? (!(isArabic)) : (isArabic)) ? 'تعذّر الإرسال، حاول مرة أخرى' : 'Could not send, please try again'),
+      )); }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if ((mutOn(13734) ? (!(mounted)) : (mounted))) if (!mutOn(13735)) { setState(() => _busy = (mutOn(13736) ? (true) : (false))); }
     }
   }
 
@@ -154,7 +154,7 @@ class _SendPlanSheetState extends ConsumerState<SendPlanSheet> {
   Widget build(BuildContext context) {
     final isArabic = _isArabic(context);
     final theme = Theme.of(context);
-    final canSend = !_busy && _note.text.trim().isNotEmpty;
+    final canSend = (mutOn(13737) ? (!_busy || _note.text.trim().isNotEmpty) : ((mutOn(13738) ? (_busy) : (!_busy)) && (mutOn(13739) ? (_note.text.trim().isEmpty) : (_note.text.trim().isNotEmpty))));
 
     // Scrolls above the keyboard: on a short phone the note field, the sizes and the button do
     // not fit in what the keyboard leaves.
@@ -163,10 +163,10 @@ class _SendPlanSheetState extends ConsumerState<SendPlanSheet> {
         padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
         child: SingleChildScrollView(
           child: Column(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: (mutOn(13740) ? (MainAxisSize.max) : (MainAxisSize.min)),
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(isArabic ? 'خطة ${widget.clientName}' : "${widget.clientName}'s plan",
+              Text((mutOn(13741) ? (!(isArabic)) : (isArabic)) ? 'خطة ${widget.clientName}' : "${widget.clientName}'s plan",
                   style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: 12),
               TextField(
@@ -175,11 +175,11 @@ class _SendPlanSheetState extends ConsumerState<SendPlanSheet> {
                 maxLines: 4,
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
-                  labelText: isArabic ? 'ملاحظاتك وخطتك' : 'Your notes and plan',
-                  hintText: isArabic ? 'مثال: بداية قوية، نركز على الشكل الصحيح ٣ مرات أسبوعيًا' : 'e.g. Strong start, focus on form, 3x a week',
+                  labelText: (mutOn(13742) ? (!(isArabic)) : (isArabic)) ? 'ملاحظاتك وخطتك' : 'Your notes and plan',
+                  hintText: (mutOn(13743) ? (!(isArabic)) : (isArabic)) ? 'مثال: بداية قوية، نركز على الشكل الصحيح ٣ مرات أسبوعيًا' : 'e.g. Strong start, focus on form, 3x a week',
                 ),
               ),
-              Text(isArabic ? 'الباقة المقترحة' : 'Recommended package', style: theme.textTheme.labelLarge),
+              Text((mutOn(13744) ? (!(isArabic)) : (isArabic)) ? 'الباقة المقترحة' : 'Recommended package', style: theme.textTheme.labelLarge),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -187,8 +187,8 @@ class _SendPlanSheetState extends ConsumerState<SendPlanSheet> {
                 children: [
                   for (final n in recommendableSessionCounts)
                     ChoiceChip(
-                      label: Text(isArabic ? sessionsAr(n) : '$n sessions'),
-                      selected: _sessions == n,
+                      label: Text((mutOn(13745) ? (!(isArabic)) : (isArabic)) ? sessionsAr(n) : '$n sessions'),
+                      selected: (mutOn(13746) ? (_sessions != n) : (_sessions == n)),
                       onSelected: (_) => setState(() => _sessions = n),
                     ),
                 ],
@@ -197,8 +197,8 @@ class _SendPlanSheetState extends ConsumerState<SendPlanSheet> {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  onPressed: canSend ? _send : null,
-                  child: Text(isArabic ? 'إرسال للعميل' : 'Send to client'),
+                  onPressed: (mutOn(13747) ? (!(canSend)) : (canSend)) ? _send : null,
+                  child: Text((mutOn(13748) ? (!(isArabic)) : (isArabic)) ? 'إرسال للعميل' : 'Send to client'),
                 ),
               ),
             ],

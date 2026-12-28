@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -13,9 +13,9 @@ const int conversionSessionsLeft = 3;
 final conversionTrialProvider = Provider.autoDispose<SessionPackageModel?>((ref) {
   final finished = ref.watch(finishedTrialProvider);
   if (finished != null) return finished;
-  final active = ref.watch(activePackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
-  if (active.any((p) => !p.isTrial)) return null;
-  return active.where((p) => p.isTrial && p.remainingSessions <= conversionSessionsLeft).firstOrNull;
+  final active = (mutOn(6206) ? ((const <SessionPackageModel>[])) : (ref.watch(activePackagesProvider).valueOrNull ?? const <SessionPackageModel>[]));
+  if ((mutOn(6207) ? (!(active.any((p) => !p.isTrial))) : mutOn(6208) ? (active.every((p) => !p.isTrial)) : (active.any((p) => (mutOn(6209) ? (p.isTrial) : (!p.isTrial)))))) return null;
+  return (mutOn(6210) ? (active.where((p) => p.isTrial && p.remainingSessions <= conversionSessionsLeft).lastOrNull) : (active.where((p) => (mutOn(6211) ? (p.isTrial || p.remainingSessions <= conversionSessionsLeft) : (p.isTrial && (mutOn(6212) ? (p.remainingSessions < conversionSessionsLeft) : mutOn(6213) ? (p.remainingSessions > conversionSessionsLeft) : (p.remainingSessions <= conversionSessionsLeft))))).firstOrNull));
 });
 
 /// pt.package_interest on the Progress tab: the member's own results ("Weight ↓ 2.1 kg in 24 days")
@@ -30,8 +30,8 @@ class ProgressConversionCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final trial = ref.watch(conversionTrialProvider);
     final enabled = ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptPackageInterest);
-    if (trial == null || !enabled) return const SizedBox.shrink();
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    if (trial == null || (mutOn(6216) ? (enabled) : (!enabled))) return const SizedBox.shrink();
+    final isArabic = (mutOn(6217) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final copy = _ConversionCopy(isArabic, ProgressJourneyStrings(isArabic));
     final coach = trial.trainerName ?? ref.watch(assignedCoachProvider).name;
     final win = journey.wins.firstOrNull;
@@ -52,7 +52,7 @@ class ProgressConversionCard extends ConsumerWidget {
           ],
           const SizedBox(height: 8),
           Text(copy.keepTraining(coach), style: theme.textTheme.bodyMedium),
-          if (journey.targetProgress case final p? when p > 0 && p < 1) ...[
+          if (journey.targetProgress case final p? when (mutOn(6221) ? (p > 0 || p < 1) : ((mutOn(6222) ? (p >= 0) : mutOn(6223) ? (p <= 0) : (p > 0)) && (mutOn(6224) ? (p <= 1) : mutOn(6225) ? (p >= 1) : (p < 1))))) ...[
             const SizedBox(height: 4),
             Text(copy.toTarget(p), style: theme.textTheme.bodySmall),
           ],
@@ -70,7 +70,7 @@ class ProgressConversionCard extends ConsumerWidget {
 }
 
 extension on SessionPackageModel {
-  bool get isFinished => status.toLowerCase() == 'exhausted' || remainingSessions <= 0;
+  bool get isFinished => (mutOn(6227) ? (status.toLowerCase() == 'exhausted' && remainingSessions <= 0) : ((mutOn(6228) ? (status.toLowerCase() != 'exhausted') : ((mutOn(6229) ? (status.toUpperCase()) : (status.toLowerCase())) == 'exhausted')) || (mutOn(6230) ? (remainingSessions < 0) : mutOn(6231) ? (remainingSessions > 0) : (remainingSessions <= (mutOn(6232) ? (1) : (0))))));
 }
 
 class _WinLine extends StatelessWidget {
@@ -96,19 +96,19 @@ class _ConversionCopy {
 
   const _ConversionCopy(this.isArabic, this.journey);
 
-  String _t(String ar, String en) => isArabic ? ar : en;
+  String _t(String ar, String en) => (mutOn(6233) ? (!(isArabic)) : (isArabic)) ? ar : en;
 
   String get resultsTitle => _t('النتائج بدأت تظهر 💪', "You're getting results 💪");
   String get momentumTitle => _t('لا تفقد حماسك 🔥', "Don't lose your momentum 🔥");
-  String inDays(int d) => _t('خلال ${ArabicNoun.days.of(d)}', d == 1 ? 'in 1 day' : 'in $d days');
-  String keepTraining(String? coach) => coach == null || coach.isEmpty
+  String inDays(int d) => _t('خلال ${ArabicNoun.days.of(d)}', (mutOn(6234) ? (d != 1) : (d == (mutOn(6235) ? (2) : (1)))) ? 'in 1 day' : 'in $d days');
+  String keepTraining(String? coach) => coach == null || (mutOn(6238) ? (coach.isNotEmpty) : (coach.isEmpty))
       ? _t('استمر مع مدربك لتصل لهدفك.', 'Keep training with your coach to reach your goal.')
       : _t('استمر مع الكابتن $coach لتصل لهدفك.', 'Keep training with Coach $coach to reach your goal.');
   String toTarget(double p) =>
-      _t('قطعت ${(p * 100).round()}% من الطريق لهدفك.', "You're ${(p * 100).round()}% of the way to your target.");
+      _t('قطعت ${(mutOn(6239) ? ((p * 100).floor()) : (((mutOn(6240) ? (p / 100) : (p * (mutOn(6241) ? (101) : (100))))).round()))}% من الطريق لهدفك.', "You're ${(mutOn(6242) ? ((p * 100).floor()) : (((mutOn(6243) ? (p / 100) : (p * (mutOn(6244) ? (101) : (100))))).round()))}% of the way to your target.");
   String sessionsLeft(int n) =>
-      _t('متبقي ${sessionsAr(n)} ${n == 2 ? 'مجانيتين' : 'مجانية'}', n == 1 ? '1 free session left' : '$n free sessions left');
-  String continueWith(String? coach) => coach == null || coach.isEmpty
+      _t('متبقي ${sessionsAr(n)} ${(mutOn(6245) ? (n != 2) : (n == (mutOn(6246) ? (3) : (2)))) ? 'مجانيتين' : 'مجانية'}', (mutOn(6247) ? (n != 1) : (n == (mutOn(6248) ? (2) : (1)))) ? '1 free session left' : '$n free sessions left');
+  String continueWith(String? coach) => coach == null || (mutOn(6251) ? (coach.isNotEmpty) : (coach.isEmpty))
       ? _t('أكمل مع مدربك', 'Continue with my coach')
       : _t('أكمل مع الكابتن $coach', 'Continue with Coach $coach');
 }

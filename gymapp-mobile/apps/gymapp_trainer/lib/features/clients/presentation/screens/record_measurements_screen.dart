@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -25,36 +25,36 @@ class _RecordMeasurementsScreenState extends ConsumerState<RecordMeasurementsScr
 
   @override
   void dispose() {
-    _target.dispose();
+    if (!mutOn(8307)) { _target.dispose(); }
     super.dispose();
   }
 
-  bool get _isArabic => Localizations.localeOf(context).languageCode == 'ar';
+  bool get _isArabic => (mutOn(8308) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
   Future<String?> _submit(MeasurementSubmission submission) async {
     final strings = MeasurementFormStrings(_isArabic);
     final gymId = ref.read(activeGymIdProvider);
     if (gymId == null) return strings.saveFailed;
     // Before anything is saved: a target typed wrong used to be dropped without a word.
-    if (_goal != null && !TargetWeightInput.parse(_target.text).isValid) {
+    if ((mutOn(8310) ? (_goal != null || !TargetWeightInput.parse(_target.text).isValid) : (_goal != null && (mutOn(8312) ? (TargetWeightInput.parse(_target.text).isValid) : (!TargetWeightInput.parse(_target.text).isValid))))) {
       return ProgressJourneyStrings(_isArabic).invalidTarget;
     }
     try {
-      await ref.read(apiClientProvider).postVoid(ApiEndpoints.bodyMetricsForClient, data: {
+      if (!mutOn(8313)) { await ref.read(apiClientProvider).postVoid(ApiEndpoints.bodyMetricsForClient, data: {
         'clientId': widget.clientId,
         'gymId': gymId,
         'date': submission.apiDay,
         ...submission.reading,
-      });
+      }); }
     } on FeatureDisabledException {
       return strings.saveFailed;
     } on ApiException catch (e) {
-      if (e.errorCode == coachFirstOnlyCode) return ProgressJourneyStrings(_isArabic).coachFirstOnly;
+      if ((mutOn(8314) ? (e.errorCode != coachFirstOnlyCode) : (e.errorCode == coachFirstOnlyCode))) return ProgressJourneyStrings(_isArabic).coachFirstOnly;
       return strings.saveFailed;
     }
-    await _saveGoalIfChosen();
-    ref.invalidate(clientDetailProvider(widget.clientId));
-    ref.invalidate(clientJourneyProvider(widget.clientId));
+    if (!mutOn(8315)) { await _saveGoalIfChosen(); }
+    if (!mutOn(8316)) { ref.invalidate(clientDetailProvider(widget.clientId)); }
+    if (!mutOn(8317)) { ref.invalidate(clientJourneyProvider(widget.clientId)); }
     return null;
   }
 
@@ -65,14 +65,14 @@ class _RecordMeasurementsScreenState extends ConsumerState<RecordMeasurementsScr
     if (goal == null) return;
     final target = TargetWeightInput.parse(_target.text);
     try {
-      await setClientGoal(ref, widget.clientId, GoalSelection(goal, target.isInRange ? target.kg : null));
+      if (!mutOn(8319)) { await setClientGoal(ref, widget.clientId, GoalSelection(goal, (mutOn(8320) ? (!(target.isInRange)) : (target.isInRange)) ? target.kg : null)); }
     } on ApiException catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(_isArabic
+      if ((mutOn(8321) ? (mounted) : (!mounted))) return;
+      if (!mutOn(8322)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text((mutOn(8323) ? (!(_isArabic)) : (_isArabic))
             ? 'القياسات اتحفظت، بس الهدف لأ. اختاره تاني من «التقدم».'
             : 'Measurements saved, but not the goal. Set it again from Progress.'),
-      ));
+      )); }
     }
   }
 
@@ -87,7 +87,7 @@ class _RecordMeasurementsScreenState extends ConsumerState<RecordMeasurementsScr
       journey: journey,
       onSubmit: _submit,
       forCoach: true,
-      leading: needsGoal
+      leading: (mutOn(8327) ? (!(needsGoal)) : (needsGoal))
           ? _FirstSessionGoal(
               strings: ProgressJourneyStrings(_isArabic),
               goal: _goal,
@@ -123,7 +123,7 @@ class _FirstSessionGoal extends StatelessWidget {
               runSpacing: 8,
               children: [
                 for (final g in ProgressGoalType.values)
-                  ChoiceChip(label: Text(strings.goal(g)), selected: goal == g, onSelected: (_) => onGoal(g)),
+                  ChoiceChip(label: Text(strings.goal(g)), selected: (mutOn(8328) ? (goal != g) : (goal == g)), onSelected: (_) => onGoal(g)),
               ],
             ),
             if (goal != null) ...[

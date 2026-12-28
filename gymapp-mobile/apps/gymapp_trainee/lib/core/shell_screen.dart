@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -15,9 +15,9 @@ class ShellScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isSuspended = ref.watch(gymSuspendedProvider);
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(3977) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
-    if (isSuspended) {
+    if ((mutOn(3978) ? (!(isSuspended)) : (isSuspended))) {
       return const Scaffold(
         body: GymSuspensionOverlay(),
       );
@@ -59,19 +59,19 @@ class _BottomNav extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final flags = ref.watch(featureFlagsProvider);
-    final tabs = _tabs.where((t) => t.flag == null || flags.isEnabled(t.flag!)).toList();
+    final tabs = _tabs.where((t) => (mutOn(3979) ? (t.flag == null && flags.isEnabled(t.flag!)) : (t.flag == null || flags.isEnabled(t.flag!)))).toList();
     final location = GoRouterState.of(context).matchedLocation;
-    final current = tabs.lastIndexWhere((t) => t.path != AppRoutes.home && location.startsWith(t.path));
+    final current = tabs.lastIndexWhere((t) => (mutOn(3981) ? (t.path != AppRoutes.home || location.startsWith(t.path)) : ((mutOn(3982) ? (t.path == AppRoutes.home) : (t.path != AppRoutes.home)) && (mutOn(3983) ? (location.endsWith(t.path)) : (location.startsWith(t.path))))));
 
     return NavigationBar(
-      selectedIndex: current < 0 ? 0 : current,
+      selectedIndex: (mutOn(3984) ? (current <= 0) : mutOn(3985) ? (current >= 0) : (current < 0)) ? 0 : current,
       onDestinationSelected: (index) => context.go(tabs[index].path),
       destinations: [
         for (final t in tabs)
           NavigationDestination(
             icon: Icon(t.icon),
             selectedIcon: Icon(t.selectedIcon),
-            label: isArabic ? t.ar : t.en,
+            label: (mutOn(3986) ? (!(isArabic)) : (isArabic)) ? t.ar : t.en,
           ),
       ],
     );

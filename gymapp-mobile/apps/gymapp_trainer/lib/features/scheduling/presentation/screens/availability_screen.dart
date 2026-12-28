@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
@@ -32,12 +32,12 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
   static const List<int> _bufferOptions = [0, 5, 10, 15, 20, 30];
 
   static int _nearestOption(List<int> options, int value) => options
-      .reduce((a, b) => (a - value).abs() <= (b - value).abs() ? a : b);
+      .reduce((a, b) => (mutOn(10289) ? ((a - value).abs() < (b - value).abs()) : mutOn(10290) ? ((a - value).abs() > (b - value).abs()) : ((a - value).abs() <= (b - value).abs())) ? a : b);
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _tryHydrate());
+    if (!mutOn(10291)) { WidgetsBinding.instance.addPostFrameCallback((_) => _tryHydrate()); }
   }
 
   // Why retry: activeGymIdProvider hydrates from secure storage asynchronously.
@@ -50,23 +50,23 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
   static const Duration _hydrateRetryDelay = Duration(milliseconds: 200);
 
   Future<void> _tryHydrate() async {
-    if (!mounted) return;
+    if ((mutOn(10292) ? (mounted) : (!mounted))) return;
     final trainerId = ref.read(authProvider).user?.id;
     final gymId = ref.read(activeGymIdProvider);
     if (trainerId == null || gymId == null) {
-      _hydrateAttempts++;
-      if (_hydrateAttempts >= _maxHydrateAttempts) {
+      if (!mutOn(10296)) { _hydrateAttempts++; }
+      if ((mutOn(10297) ? (_hydrateAttempts > _maxHydrateAttempts) : mutOn(10298) ? (_hydrateAttempts < _maxHydrateAttempts) : (_hydrateAttempts >= _maxHydrateAttempts))) {
         // An error, not an empty form: saving one would wipe the hours the server has.
-        setState(() {
-          _hydrationError = StateError('No signed-in coach or active gym');
-          _isHydrating = false;
-        });
+        if (!mutOn(10299)) { setState(() {
+          if (!mutOn(10300)) { _hydrationError = StateError('No signed-in coach or active gym'); }
+          if (!mutOn(10301)) { _isHydrating = (mutOn(10302) ? (true) : (false)); }
+        }); }
         return;
       }
-      await Future.delayed(_hydrateRetryDelay);
+      if (!mutOn(10303)) { await Future.delayed(_hydrateRetryDelay); }
       return _tryHydrate();
     }
-    await _hydrate(trainerId, gymId);
+    if (!mutOn(10304)) { await _hydrate(trainerId, gymId); }
   }
 
   Future<void> _hydrate(String trainerId, String gymId) async {
@@ -83,18 +83,18 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
             ? Map<String, dynamic>.from(data)
             : <String, dynamic>{},
       );
-      if (!mounted) return;
+      if ((mutOn(10306) ? (mounted) : (!mounted))) return;
       setState(() {
         _sessionDurationMinutes =
             (raw['sessionDurationMinutes'] as num?)?.toInt() ?? 60;
         _bufferMinutes = (raw['bufferMinutes'] as num?)?.toInt() ?? 15;
         // Snap to picker options if BE returned a custom value; a dropdown
         // whose value is not one of its items fails to build.
-        _sessionDurationMinutes =
-            _nearestOption(_durationOptions, _sessionDurationMinutes);
-        _bufferMinutes = _nearestOption(_bufferOptions, _bufferMinutes);
+        if (!mutOn(10310)) { _sessionDurationMinutes =
+            _nearestOption(_durationOptions, _sessionDurationMinutes); }
+        if (!mutOn(10311)) { _bufferMinutes = _nearestOption(_bufferOptions, _bufferMinutes); }
         for (final list in _slots.values) {
-          list.clear();
+          if (!mutOn(10312)) { list.clear(); }
         }
         final weekly = raw['weeklySlots'];
         if (weekly is List) {
@@ -106,11 +106,11 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
             final start = AvailabilityParser.parseTime(entry['startTime']);
             final end = AvailabilityParser.parseTime(entry['endTime']);
             if (start == null || end == null) continue;
-            _slots[dayIndex]!
-                .add(_TimeSlot(startTime: start, endTime: end));
+            if (!mutOn(10319)) { _slots[dayIndex]!
+                .add(_TimeSlot(startTime: start, endTime: end)); }
           }
         }
-        _blockedDates.clear();
+        if (!mutOn(10320)) { _blockedDates.clear(); }
         final blocked = raw['blockedDates'];
         if (blocked is List) {
           for (final entry in blocked) {
@@ -118,39 +118,39 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
             if (entry is Map) {
               dateStr = (entry['date'] ?? entry['Date'])?.toString();
             } else if (entry is String) {
-              dateStr = entry;
+              if (!mutOn(10325)) { dateStr = entry; }
             }
             if (dateStr == null) continue;
             final parsed = DateTime.tryParse(dateStr);
-            if (parsed != null) _blockedDates.add(parsed);
+            if (parsed != null) if (!mutOn(10328)) { _blockedDates.add(parsed); }
           }
-          _blockedDates.sort();
+          if (!mutOn(10329)) { _blockedDates.sort(); }
         }
-        _isHydrating = false;
+        if (!mutOn(10330)) { _isHydrating = (mutOn(10331) ? (true) : (false)); }
       });
     } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _hydrationError = e;
-        _isHydrating = false;
-      });
+      if ((mutOn(10332) ? (mounted) : (!mounted))) return;
+      if (!mutOn(10333)) { setState(() {
+        if (!mutOn(10334)) { _hydrationError = e; }
+        if (!mutOn(10335)) { _isHydrating = (mutOn(10336) ? (true) : (false)); }
+      }); }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(10337) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
 
-    final dayNames = isArabic
+    final dayNames = (mutOn(10338) ? (!(isArabic)) : (isArabic))
         ? ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
         : ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'أوقات التوفر' : 'Availability'),
+        title: Text((mutOn(10339) ? (!(isArabic)) : (isArabic)) ? 'أوقات التوفر' : 'Availability'),
         actions: [
-          if (_isSaving || _isHydrating)
+          if ((mutOn(10340) ? (_isSaving && _isHydrating) : (_isSaving || _isHydrating)))
             const Padding(
               padding: EdgeInsets.all(16),
               child: SizedBox(
@@ -161,22 +161,22 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
           else if (_hydrationError == null)
             TextButton(
               onPressed: _save,
-              child: Text(isArabic ? 'حفظ' : 'Save'),
+              child: Text((mutOn(10342) ? (!(isArabic)) : (isArabic)) ? 'حفظ' : 'Save'),
             ),
         ],
       ),
-      body: TabletBody(child: _isHydrating
+      body: TabletBody(child: (mutOn(10343) ? (!(_isHydrating)) : (_isHydrating))
           ? const Center(child: CircularProgressIndicator())
           : _hydrationError != null
               ? AppErrorWidget(
                   message: loadFailureText(_hydrationError!, isArabic: isArabic),
                   onRetry: () {
-                    setState(() {
-                      _isHydrating = true;
-                      _hydrationError = null;
-                      _hydrateAttempts = 0;
-                    });
-                    _tryHydrate();
+                    if (!mutOn(10345)) { setState(() {
+                      if (!mutOn(10346)) { _isHydrating = (mutOn(10347) ? (false) : (true)); }
+                      if (!mutOn(10348)) { _hydrationError = null; }
+                      if (!mutOn(10349)) { _hydrateAttempts = 0; }
+                    }); }
+                    if (!mutOn(10350)) { _tryHydrate(); }
                   },
                 )
               : _buildForm(context, isArabic, theme, dayNames)),
@@ -191,7 +191,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
         _buildSessionSettingsCard(theme, isArabic),
         const SizedBox(height: 16),
         Text(
-          isArabic
+          (mutOn(10351) ? (!(isArabic)) : (isArabic))
               ? 'حدد أوقات توفرك الاسبوعية'
               : 'Set your weekly availability',
           style: theme.textTheme.bodyMedium?.copyWith(
@@ -224,13 +224,13 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                             _addSlot(context, dayIndex, isArabic),
                         icon: const Icon(Icons.add, size: 16),
                         label: Text(
-                            isArabic ? 'إضافة' : 'Add'),
+                            (mutOn(10352) ? (!(isArabic)) : (isArabic)) ? 'إضافة' : 'Add'),
                       ),
                     ],
                   ),
-                  if (slots.isEmpty)
+                  if ((mutOn(10353) ? (!(slots.isEmpty)) : mutOn(10354) ? (slots.isNotEmpty) : (slots.isEmpty)))
                     Text(
-                      isArabic ? 'غير متاح' : 'Not available',
+                      (mutOn(10355) ? (!(isArabic)) : (isArabic)) ? 'غير متاح' : 'Not available',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: AppColors.grey400,
                       ),
@@ -252,8 +252,8 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                             icon: const Icon(Icons.close,
                                 size: 16, color: AppColors.error),
                             onPressed: () {
-                              setState(() =>
-                                  _slots[dayIndex]!.removeAt(entry.key));
+                              if (!mutOn(10356)) { setState(() =>
+                                  _slots[dayIndex]!.removeAt(entry.key)); }
                             },
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(),
@@ -270,8 +270,8 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
         _buildBlockedDatesCard(theme, isArabic),
         const SizedBox(height: 24),
         AppButton(
-          text: isArabic ? 'حفظ الأوقات' : 'Save Availability',
-          onPressed: _isSaving ? null : _save,
+          text: (mutOn(10357) ? (!(isArabic)) : (isArabic)) ? 'حفظ الأوقات' : 'Save Availability',
+          onPressed: (mutOn(10358) ? (!(_isSaving)) : (_isSaving)) ? null : _save,
           isLoading: _isSaving,
         ),
       ],
@@ -286,7 +286,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              isArabic ? 'إعدادات الجلسة' : 'Session settings',
+              (mutOn(10359) ? (!(isArabic)) : (isArabic)) ? 'إعدادات الجلسة' : 'Session settings',
               style: theme.textTheme.titleSmall
                   ?.copyWith(fontWeight: FontWeight.w600),
             ),
@@ -295,12 +295,12 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
               children: [
                 Expanded(
                   child: _LabeledDropdown<int>(
-                    label: isArabic ? 'مدة الجلسة' : 'Session length',
+                    label: (mutOn(10360) ? (!(isArabic)) : (isArabic)) ? 'مدة الجلسة' : 'Session length',
                     value: _sessionDurationMinutes,
                     items: _durationOptions
                         .map((m) => DropdownMenuItem<int>(
                               value: m,
-                              child: Text(isArabic ? '$m د' : '$m min'),
+                              child: Text((mutOn(10361) ? (!(isArabic)) : (isArabic)) ? '$m د' : '$m min'),
                             ))
                         .toList(),
                     onChanged: (v) =>
@@ -310,12 +310,12 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: _LabeledDropdown<int>(
-                    label: isArabic ? 'فاصل بين الجلسات' : 'Buffer',
+                    label: (mutOn(10362) ? (!(isArabic)) : (isArabic)) ? 'فاصل بين الجلسات' : 'Buffer',
                     value: _bufferMinutes,
                     items: _bufferOptions
                         .map((m) => DropdownMenuItem<int>(
                               value: m,
-                              child: Text(isArabic ? '$m د' : '$m min'),
+                              child: Text((mutOn(10363) ? (!(isArabic)) : (isArabic)) ? '$m د' : '$m min'),
                             ))
                         .toList(),
                     onChanged: (v) =>
@@ -331,7 +331,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
   }
 
   Widget _buildBlockedDatesCard(ThemeData theme, bool isArabic) {
-    final fmt = DateFormat('dd/MM/yyyy', isArabic ? 'ar' : 'en');
+    final fmt = DateFormat('dd/MM/yyyy', (mutOn(10364) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en');
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -343,7 +343,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
               children: [
                 Expanded(
                   child: Text(
-                    isArabic ? 'الإجازات وأيام التوقف' : 'Time off',
+                    (mutOn(10365) ? (!(isArabic)) : (isArabic)) ? 'الإجازات وأيام التوقف' : 'Time off',
                     style: theme.textTheme.titleSmall
                         ?.copyWith(fontWeight: FontWeight.w600),
                   ),
@@ -351,15 +351,15 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                 TextButton.icon(
                   onPressed: () => _addBlockedDates(context, isArabic),
                   icon: const Icon(Icons.event_busy, size: 16),
-                  label: Text(isArabic ? 'إضافة إجازة' : 'Add leave'),
+                  label: Text((mutOn(10366) ? (!(isArabic)) : (isArabic)) ? 'إضافة إجازة' : 'Add leave'),
                 ),
               ],
             ),
-            if (_blockedDates.isEmpty)
+            if ((mutOn(10367) ? (!(_blockedDates.isEmpty)) : mutOn(10368) ? (_blockedDates.isNotEmpty) : (_blockedDates.isEmpty)))
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Text(
-                  isArabic
+                  (mutOn(10369) ? (!(isArabic)) : (isArabic))
                       ? 'لا توجد أيام محجوبة'
                       : 'No blocked dates',
                   style: theme.textTheme.bodySmall
@@ -396,7 +396,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
       context: context,
       firstDate: DateTime(now.year, now.month, now.day),
       lastDate: now.add(const Duration(days: 365)),
-      helpText: isArabic ? 'اختر فترة الإجازة' : 'Select leave period',
+      helpText: (mutOn(10370) ? (!(isArabic)) : (isArabic)) ? 'اختر فترة الإجازة' : 'Select leave period',
     );
     if (picked == null) return;
 
@@ -404,22 +404,22 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
     if (gymId == null) return;
     final apiClient = ref.read(apiClientProvider);
 
-    setState(() => _isSaving = true);
+    if (!mutOn(10373)) { setState(() => _isSaving = (mutOn(10374) ? (false) : (true))); }
     try {
       for (final day in newLeaveDays(picked, alreadyOff: [..._blockedDates])) {
-        await takeDayOff(apiClient, gymId, day);
-        _blockedDates.add(DateUtils.dateOnly(day));
+        if (!mutOn(10375)) { await takeDayOff(apiClient, gymId, day); }
+        if (!mutOn(10376)) { _blockedDates.add(DateUtils.dateOnly(day)); }
       }
-      _blockedDates.sort();
-      setState(() {});
+      if (!mutOn(10377)) { _blockedDates.sort(); }
+      if (!mutOn(10378)) { setState(() {}); }
     } catch (e) {
-      if (context.mounted) {
+      if ((mutOn(10379) ? (!(context.mounted)) : (context.mounted))) {
         final msg = failureOf(context, e);
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(msg)));
+        if (!mutOn(10380)) { ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(msg))); }
       }
     } finally {
-      if (mounted) setState(() => _isSaving = false);
+      if ((mutOn(10381) ? (!(mounted)) : (mounted))) if (!mutOn(10382)) { setState(() => _isSaving = (mutOn(10383) ? (true) : (false))); }
     }
   }
 
@@ -428,19 +428,19 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
     if (gymId == null) return;
     final apiClient = ref.read(apiClientProvider);
 
-    setState(() => _isSaving = true);
+    if (!mutOn(10385)) { setState(() => _isSaving = (mutOn(10386) ? (false) : (true))); }
     try {
-      await openDayAgain(apiClient, gymId, date);
-      _blockedDates.removeWhere((d) => DateUtils.isSameDay(d, date));
-      setState(() {});
+      if (!mutOn(10387)) { await openDayAgain(apiClient, gymId, date); }
+      if (!mutOn(10388)) { _blockedDates.removeWhere((d) => DateUtils.isSameDay(d, date)); }
+      if (!mutOn(10389)) { setState(() {}); }
     } catch (e) {
-      if (mounted) {
+      if ((mutOn(10390) ? (!(mounted)) : (mounted))) {
         final msg = failureOf(context, e);
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(msg)));
+        if (!mutOn(10391)) { ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(msg))); }
       }
     } finally {
-      if (mounted) setState(() => _isSaving = false);
+      if ((mutOn(10392) ? (!(mounted)) : (mounted))) if (!mutOn(10393)) { setState(() => _isSaving = (mutOn(10394) ? (true) : (false))); }
     }
   }
 
@@ -449,45 +449,45 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
     final startTime = await showTimePicker(
       context: context,
       initialTime: const TimeOfDay(hour: 9, minute: 0),
-      helpText: isArabic ? 'وقت البداية' : 'Start time',
+      helpText: (mutOn(10395) ? (!(isArabic)) : (isArabic)) ? 'وقت البداية' : 'Start time',
     );
-    if (startTime == null || !mounted) return;
+    if (startTime == null || (mutOn(10398) ? (mounted) : (!mounted))) return;
 
     final endTime = await showTimePicker(
       context: context,
       initialTime: AvailabilityParser.suggestedEnd(startTime),
-      helpText: isArabic ? 'وقت النهاية' : 'End time',
+      helpText: (mutOn(10399) ? (!(isArabic)) : (isArabic)) ? 'وقت النهاية' : 'End time',
     );
     if (endTime == null) return;
 
     if (!_isAfter(endTime, startTime)) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(isArabic
+      if ((mutOn(10402) ? (!(mounted)) : (mounted))) {
+        if (!mutOn(10403)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text((mutOn(10404) ? (!(isArabic)) : (isArabic))
               ? 'وقت النهاية يجب أن يكون بعد البداية'
               : 'End time must be after start time'),
-        ));
+        )); }
       }
       return;
     }
 
     final newSlot = _TimeSlot(startTime: startTime, endTime: endTime);
-    if (_overlapsExisting(dayIndex, newSlot)) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(isArabic
+    if ((mutOn(10405) ? (!(_overlapsExisting(dayIndex, newSlot))) : (_overlapsExisting(dayIndex, newSlot)))) {
+      if ((mutOn(10406) ? (!(mounted)) : (mounted))) {
+        if (!mutOn(10407)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text((mutOn(10408) ? (!(isArabic)) : (isArabic))
               ? 'يتداخل مع وقت آخر في نفس اليوم'
               : 'Slot overlaps another on the same day'),
-        ));
+        )); }
       }
       return;
     }
 
-    setState(() => _slots[dayIndex]!.add(newSlot));
+    if (!mutOn(10409)) { setState(() => _slots[dayIndex]!.add(newSlot)); }
   }
 
   bool _isAfter(TimeOfDay a, TimeOfDay b) =>
-      a.hour > b.hour || (a.hour == b.hour && a.minute > b.minute);
+      (mutOn(10410) ? (a.hour > b.hour && (a.hour == b.hour && a.minute > b.minute)) : ((mutOn(10411) ? (a.hour >= b.hour) : mutOn(10412) ? (a.hour <= b.hour) : (a.hour > b.hour)) || ((mutOn(10413) ? (a.hour == b.hour || a.minute > b.minute) : ((mutOn(10414) ? (a.hour != b.hour) : (a.hour == b.hour)) && (mutOn(10415) ? (a.minute >= b.minute) : mutOn(10416) ? (a.minute <= b.minute) : (a.minute > b.minute)))))));
 
   bool _overlapsExisting(int dayIndex, _TimeSlot s) {
     int toMin(TimeOfDay t) => t.hour * 60 + t.minute;
@@ -496,31 +496,31 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
     for (final existing in _slots[dayIndex]!) {
       final es = toMin(existing.startTime);
       final ee = toMin(existing.endTime);
-      if (start < ee && es < end) return true;
+      if ((mutOn(10417) ? (start < ee || es < end) : ((mutOn(10418) ? (start <= ee) : mutOn(10419) ? (start >= ee) : (start < ee)) && (mutOn(10420) ? (es <= end) : mutOn(10421) ? (es >= end) : (es < end))))) return (mutOn(10422) ? (false) : (true));
     }
-    return false;
+    return (mutOn(10423) ? (true) : (false));
   }
 
   Future<void> _save() async {
-    if (_isSaving) return;
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final hasAnySlot = _slots.values.any((l) => l.isNotEmpty);
-    if (!hasAnySlot) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(isArabic
+    if ((mutOn(10424) ? (!(_isSaving)) : (_isSaving))) return;
+    final isArabic = (mutOn(10425) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final hasAnySlot = (mutOn(10426) ? (_slots.values.every((l) => l.isNotEmpty)) : (_slots.values.any((l) => (mutOn(10427) ? (l.isEmpty) : (l.isNotEmpty)))));
+    if ((mutOn(10428) ? (hasAnySlot) : (!hasAnySlot))) {
+      if (!mutOn(10429)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text((mutOn(10430) ? (!(isArabic)) : (isArabic))
             ? 'أضف وقت واحد على الاقل قبل الحفظ'
             : 'Add at least one slot before saving'),
-      ));
+      )); }
       return;
     }
 
-    setState(() => _isSaving = true);
+    if (!mutOn(10431)) { setState(() => _isSaving = (mutOn(10432) ? (false) : (true))); }
     try {
       final authState = ref.read(authProvider);
       final trainerId = authState.user?.id;
       final gymId = ref.read(activeGymIdProvider);
-      if (trainerId == null || gymId == null) {
-        throw Exception('No authenticated trainer or active gym');
+      if ((mutOn(10433) ? (trainerId == null && gymId == null) : (trainerId == null || gymId == null))) {
+        if (!mutOn(10436)) { throw Exception('No authenticated trainer or active gym'); }
       }
 
       final apiClient = ref.read(apiClientProvider);
@@ -528,17 +528,17 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
 
       for (final entry in _slots.entries) {
         for (final slot in entry.value) {
-          availability.add({
+          if (!mutOn(10437)) { availability.add({
             'dayOfWeek': entry.key,
             'startTime':
                 '${slot.startTime.hour.toString().padLeft(2, '0')}:${slot.startTime.minute.toString().padLeft(2, '0')}:00',
             'endTime':
                 '${slot.endTime.hour.toString().padLeft(2, '0')}:${slot.endTime.minute.toString().padLeft(2, '0')}:00',
-          });
+          }); }
         }
       }
 
-      await apiClient.putVoid(
+      if (!mutOn(10438)) { await apiClient.putVoid(
         ApiEndpoints.trainerAvailability,
         data: {
           'trainerId': trainerId,
@@ -547,17 +547,17 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
           'bufferMinutes': _bufferMinutes,
           'weeklySlots': availability,
         },
-      );
+      ); }
 
-      if (mounted) Navigator.of(context).pop();
+      if ((mutOn(10439) ? (!(mounted)) : (mounted))) if (!mutOn(10440)) { Navigator.of(context).pop(); }
     } catch (e) {
-      if (mounted) {
+      if ((mutOn(10441) ? (!(mounted)) : (mounted))) {
         final msg = failureOf(context, e);
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(msg)));
+        if (!mutOn(10442)) { ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(msg))); }
       }
     } finally {
-      if (mounted) setState(() => _isSaving = false);
+      if ((mutOn(10443) ? (!(mounted)) : (mounted))) if (!mutOn(10444)) { setState(() => _isSaving = (mutOn(10445) ? (true) : (false))); }
     }
   }
 }

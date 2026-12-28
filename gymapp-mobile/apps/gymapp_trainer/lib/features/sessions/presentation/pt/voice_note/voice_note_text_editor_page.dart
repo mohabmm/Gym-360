@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../../core/unsaved_guard.dart';
@@ -24,7 +24,7 @@ class VoiceNoteTextEditorPage extends StatefulWidget {
         builder: (_) => VoiceNoteTextEditorPage(initialText: initialText, onSave: onSave),
       ),
     );
-    return saved ?? false;
+    return saved ?? (mutOn(13868) ? (true) : (false));
   }
 
   @override
@@ -38,22 +38,22 @@ class _VoiceNoteTextEditorPageState extends State<VoiceNoteTextEditorPage> {
 
   @override
   void dispose() {
-    _text.dispose();
+    if (!mutOn(13869)) { _text.dispose(); }
     super.dispose();
   }
 
   Future<void> _save() async {
-    setState(() {
-      _saving = true;
-      _failed = false;
-    });
+    if (!mutOn(13870)) { setState(() {
+      if (!mutOn(13871)) { _saving = (mutOn(13872) ? (false) : (true)); }
+      if (!mutOn(13873)) { _failed = (mutOn(13874) ? (true) : (false)); }
+    }); }
     try {
-      await widget.onSave(_text.text);
-      if (mounted) Navigator.of(context).pop(true);
+      if (!mutOn(13875)) { await widget.onSave(_text.text); }
+      if ((mutOn(13876) ? (!(mounted)) : (mounted))) if (!mutOn(13877)) { Navigator.of(context).pop((mutOn(13878) ? (false) : (true))); }
     } catch (_) {
-      if (mounted) setState(() => _failed = true);
+      if ((mutOn(13879) ? (!(mounted)) : (mounted))) if (!mutOn(13880)) { setState(() => _failed = (mutOn(13881) ? (false) : (true))); }
     } finally {
-      if (mounted) setState(() => _saving = false);
+      if ((mutOn(13882) ? (!(mounted)) : (mounted))) if (!mutOn(13883)) { setState(() => _saving = (mutOn(13884) ? (true) : (false))); }
     }
   }
 
@@ -63,9 +63,9 @@ class _VoiceNoteTextEditorPageState extends State<VoiceNoteTextEditorPage> {
     return ListenableBuilder(
       listenable: _text,
       builder: (_, page) => UnsavedGuard(
-        hasUnsaved: _text.text != widget.initialText,
+        hasUnsaved: (mutOn(13885) ? (_text.text == widget.initialText) : (_text.text != widget.initialText)),
         isArabic: s.isArabic,
-        body: s.isArabic ? 'الكلام اللي كتبته لسه ماتحفظش.' : 'The text you wrote is not saved yet.',
+        body: (mutOn(13886) ? (!(s.isArabic)) : (s.isArabic)) ? 'الكلام اللي كتبته لسه ماتحفظش.' : 'The text you wrote is not saved yet.',
         child: page!,
       ),
       child: _page(s),
@@ -76,17 +76,17 @@ class _VoiceNoteTextEditorPageState extends State<VoiceNoteTextEditorPage> {
     return RtlScaffold(
       isArabic: s.isArabic,
       appBar: AppBar(
-        title: Text(widget.initialText.trim().isEmpty ? s.typeText : s.editText),
+        title: Text((mutOn(13887) ? (!(widget.initialText.trim().isEmpty)) : mutOn(13888) ? (widget.initialText.trim().isNotEmpty) : (widget.initialText.trim().isEmpty)) ? s.typeText : s.editText),
         leading: IconButton(
           key: const Key('voice_note_text_cancel'),
           tooltip: s.cancel,
           icon: const Icon(Icons.close),
-          onPressed: _saving ? null : () => Navigator.of(context).maybePop(false),
+          onPressed: (mutOn(13889) ? (!(_saving)) : (_saving)) ? null : () => Navigator.of(context).maybePop((mutOn(13890) ? (true) : (false))),
         ),
         actions: [
           Padding(
             padding: const EdgeInsetsDirectional.only(end: 8),
-            child: _saving
+            child: (mutOn(13891) ? (!(_saving)) : (_saving))
                 ? const Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)))
                 : TextButton(key: const Key('voice_note_save_text'), onPressed: _save, child: Text(s.save)),
           ),
@@ -98,7 +98,7 @@ class _VoiceNoteTextEditorPageState extends State<VoiceNoteTextEditorPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (_failed)
+              if ((mutOn(13892) ? (!(_failed)) : (_failed)))
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Text(
@@ -112,7 +112,7 @@ class _VoiceNoteTextEditorPageState extends State<VoiceNoteTextEditorPage> {
                   key: const Key('voice_note_text_field'),
                   controller: _text,
                   autofocus: true,
-                  enabled: !_saving,
+                  enabled: (mutOn(13893) ? (_saving) : (!_saving)),
                   expands: true,
                   maxLines: null,
                   minLines: null,

@@ -1,4 +1,4 @@
-import '../constants/api_endpoints.dart';
+import 'package:gymapp_core/mut_switch.dart'; import '../constants/api_endpoints.dart';
 import '../network/api_client.dart';
 import '../progress_journey/progress_journey_model.dart';
 
@@ -33,22 +33,23 @@ class SuccessStoryModel {
   });
 
   factory SuccessStoryModel.fromJson(Map<String, dynamic> json) => SuccessStoryModel(
-        id: json['id']?.toString() ?? '',
+        id: (mutOn(2841) ? (('')) : (json['id']?.toString() ?? '')),
         status: _status(json['status']?.toString()),
         goal: ProgressGoalType.tryParse(json['goal']?.toString()),
-        weeks: (json['weeks'] as num?)?.toInt() ?? 0,
+        weeks: (mutOn(2842) ? ((0)) : ((json['weeks'] as num?)?.toInt() ?? (mutOn(2843) ? (1) : (0)))),
         weightChangeKg: (json['weightChangeKg'] as num?)?.toDouble(),
         displayName: json['displayName']?.toString(),
-        isSameCoach: json['isSameCoach'] == true,
-        beforePhotoUrl: json['beforePhotoUrl']?.toString() ?? '',
-        afterPhotoUrl: json['afterPhotoUrl']?.toString() ?? '',
-        createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? ''),
+        isSameCoach: (mutOn(2844) ? (json['isSameCoach'] != true) : (json['isSameCoach'] == (mutOn(2845) ? (false) : (true)))),
+        beforePhotoUrl: (mutOn(2846) ? (('')) : (json['beforePhotoUrl']?.toString() ?? '')),
+        afterPhotoUrl: (mutOn(2847) ? (('')) : (json['afterPhotoUrl']?.toString() ?? '')),
+        createdAt: DateTime.tryParse((mutOn(2848) ? (('')) : (json['createdAt']?.toString() ?? ''))),
       );
 
-  bool get isLive => status == SuccessStoryStatus.pending || status == SuccessStoryStatus.approved;
+  bool get isLive => (mutOn(2849) ? (status == SuccessStoryStatus.pending && status == SuccessStoryStatus.approved) : ((mutOn(2850) ? (status != SuccessStoryStatus.pending) : (status == SuccessStoryStatus.pending)) || (mutOn(2851) ? (status != SuccessStoryStatus.approved) : (status == SuccessStoryStatus.approved))));
 
-  static SuccessStoryStatus _status(String? raw) => SuccessStoryStatus.values
-      .firstWhere((s) => s.name == raw?.toLowerCase(), orElse: () => SuccessStoryStatus.pending);
+  static SuccessStoryStatus _status(String? raw) => (mutOn(2852) ? (SuccessStoryStatus.values
+      .lastWhere((s) => s.name == raw?.toLowerCase(), orElse: () => SuccessStoryStatus.pending)) : (SuccessStoryStatus.values
+      .firstWhere((s) => (mutOn(2853) ? (s.name != raw?.toLowerCase()) : (s.name == (mutOn(2854) ? (raw?.toUpperCase()) : (raw?.toLowerCase())))), orElse: () => SuccessStoryStatus.pending)));
 }
 
 /// Calls for success stories; the member and gym come from the token.
@@ -90,7 +91,7 @@ class SuccessStoryApi {
 
   /// Staff: approve or reject.
   Future<void> moderate(String id, {required bool approve}) => _client.post<Object?>(
-        approve ? ApiEndpoints.approveSuccessStory(id) : ApiEndpoints.rejectSuccessStory(id),
+        (mutOn(2856) ? (!(approve)) : (approve)) ? ApiEndpoints.approveSuccessStory(id) : ApiEndpoints.rejectSuccessStory(id),
         parser: (data) => data,
       );
 }

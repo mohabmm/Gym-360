@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -12,16 +12,16 @@ class CoachLeaderboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final leaderboard = ref.watch(trainerLeaderboardProvider);
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(16434) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'لوحة المدربين' : 'Trainer Leaderboard'),
+        title: Text((mutOn(16435) ? (!(isArabic)) : (isArabic)) ? 'لوحة المدربين' : 'Trainer Leaderboard'),
         actions: [
           TextButton(
             onPressed: () => context.push(RoutePaths.moderateTestimonials),
-            child: Text(isArabic ? 'آراء العملاء' : 'Testimonials'),
+            child: Text((mutOn(16436) ? (!(isArabic)) : (isArabic)) ? 'آراء العملاء' : 'Testimonials'),
           ),
         ],
       ),
@@ -29,10 +29,10 @@ class CoachLeaderboardScreen extends ConsumerWidget {
         featureCode: FeatureCodes.coachLeaderboard,
         child: leaderboard.when(
           data: (entries) {
-            if (entries.isEmpty) {
+            if ((mutOn(16437) ? (!(entries.isEmpty)) : mutOn(16438) ? (entries.isNotEmpty) : (entries.isEmpty))) {
               return EmptyState(
                 icon: Icons.leaderboard_outlined,
-                title: isArabic ? 'لا توجد بيانات' : 'No data yet',
+                title: (mutOn(16439) ? (!(isArabic)) : (isArabic)) ? 'لا توجد بيانات' : 'No data yet',
               );
             }
             return RefreshIndicator(
@@ -42,8 +42,8 @@ class CoachLeaderboardScreen extends ConsumerWidget {
                 itemCount: entries.length,
                 itemBuilder: (context, index) {
                   final entry = entries[index];
-                  final isTop3 = index < 3;
-                  final name = entry.name ?? (isArabic ? 'مدرب' : 'Coach');
+                  final isTop3 = (mutOn(16440) ? (index <= 3) : mutOn(16441) ? (index >= 3) : (index < 3));
+                  final name = entry.name ?? ((mutOn(16442) ? (!(isArabic)) : (isArabic)) ? 'مدرب' : 'Coach');
                   return AppCard(
                     margin: const EdgeInsets.only(bottom: 10),
                     onTap: () =>
@@ -55,13 +55,13 @@ class CoachLeaderboardScreen extends ConsumerWidget {
                           width: 36,
                           height: 36,
                           decoration: BoxDecoration(
-                            color: isTop3
+                            color: (mutOn(16443) ? (!(isTop3)) : (isTop3))
                                 ? _rankColor(index).withOpacity(0.15)
                                 : Colors.grey.shade100,
                             shape: BoxShape.circle,
                           ),
                           child: Center(
-                            child: isTop3
+                            child: (mutOn(16444) ? (!(isTop3)) : (isTop3))
                                 ? Icon(Icons.emoji_events,
                                     color: _rankColor(index), size: 20)
                                 : Text(
@@ -100,7 +100,7 @@ class CoachLeaderboardScreen extends ConsumerWidget {
                                   ),
                                   const SizedBox(width: 8),
                                   Text(
-                                    '${entry.sessions} ${isArabic ? 'حصة' : 'sessions'}',
+                                    '${entry.sessions} ${(mutOn(16445) ? (!(isArabic)) : (isArabic)) ? 'حصة' : 'sessions'}',
                                     style: theme.textTheme.bodySmall,
                                   ),
                                 ],
@@ -124,7 +124,7 @@ class CoachLeaderboardScreen extends ConsumerWidget {
           },
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => AppErrorWidget(
-            message: isArabic ? 'خطأ في التحميل' : 'Error loading leaderboard',
+            message: (mutOn(16446) ? (!(isArabic)) : (isArabic)) ? 'خطأ في التحميل' : 'Error loading leaderboard',
             onRetry: () => ref.invalidate(trainerLeaderboardProvider),
           ),
         ),

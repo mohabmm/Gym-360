@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -43,7 +43,7 @@ class ClientDietTab extends ConsumerWidget {
     final plan = diet.plan;
     if (plan == null) return [_NoDiet(s: s, onGive: give)];
     return [
-      if (diet.lastWeek.isNotEmpty) ...[
+      if ((mutOn(8805) ? (!(diet.lastWeek.isNotEmpty)) : mutOn(8806) ? (diet.lastWeek.isEmpty) : (diet.lastWeek.isNotEmpty))) ...[
         DietWeekCard(week: DietWeek(diet.lastWeek), s: s),
         const SizedBox(height: 12),
       ],

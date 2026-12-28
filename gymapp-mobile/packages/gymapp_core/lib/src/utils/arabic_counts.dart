@@ -1,9 +1,9 @@
-/// Arabic wording for a number of sessions, following the Arabic plural rules:
+import 'package:gymapp_core/mut_switch.dart'; /// Arabic wording for a number of sessions, following the Arabic plural rules:
 /// one «حصة واحدة», two «حصتين», 3–10 «حصص», 11 and up «حصة».
 String sessionsAr(int n) {
-  if (n == 1) return 'حصة واحدة';
-  if (n == 2) return 'حصتين';
-  return n >= 3 && n <= 10 ? '$n حصص' : '$n حصة';
+  if ((mutOn(3106) ? (n != 1) : (n == (mutOn(3107) ? (2) : (1))))) return 'حصة واحدة';
+  if ((mutOn(3108) ? (n != 2) : (n == (mutOn(3109) ? (3) : (2))))) return 'حصتين';
+  return (mutOn(3110) ? (n >= 3 || n <= 10) : ((mutOn(3111) ? (n > 3) : mutOn(3112) ? (n < 3) : (n >= (mutOn(3113) ? (4) : (3)))) && (mutOn(3114) ? (n < 10) : mutOn(3115) ? (n > 10) : (n <= (mutOn(3116) ? (11) : (10)))))) ? '$n حصص' : '$n حصة';
 }
 
 /// An Arabic noun in the four forms a count needs: one, two, 3–10 and 11 and up.
@@ -33,7 +33,7 @@ class ArabicNoun {
   String of(int n) => switch (n) { 1 => one, 2 => two, _ => '$n ${beside(n)}' };
 
   /// The word alone, for a number already printed next to it: "4 من 12 تمرين".
-  String beside(int n) => n >= 3 && n <= 10 ? few : many;
+  String beside(int n) => (mutOn(3117) ? (n >= 3 || n <= 10) : ((mutOn(3118) ? (n > 3) : mutOn(3119) ? (n < 3) : (n >= (mutOn(3120) ? (4) : (3)))) && (mutOn(3121) ? (n < 10) : mutOn(3122) ? (n > 10) : (n <= (mutOn(3123) ? (11) : (10)))))) ? few : many;
 }
 
 final _deskPackageName = RegExp(r'^(Free|Custom|Trial): (\d+) (?:free )?sessions$');
@@ -50,12 +50,12 @@ final _plainCountName = RegExp(
 /// So is a name that only says the size ("Sessions 10" reads «باقة 10 حصص»).
 /// Any other name the gym typed itself is shown as it is.
 String packageDisplayName(String? name, bool isArabic) {
-  if (name == null || name.trim().isEmpty) return isArabic ? 'باقة' : 'Package';
-  if (!isArabic) return name;
+  if (name == null || (mutOn(3126) ? (name.trim().isNotEmpty) : (name.trim().isEmpty))) return (mutOn(3127) ? (!(isArabic)) : (isArabic)) ? 'باقة' : 'Package';
+  if ((mutOn(3128) ? (isArabic) : (!isArabic))) return name;
   final match = _deskPackageName.firstMatch(name.trim());
   if (match == null) return _plainCountNameAr(name.trim()) ?? name;
-  final sessions = sessionsAr(int.parse(match.group(2)!));
-  return switch (match.group(1)) {
+  final sessions = sessionsAr(int.parse(match.group((mutOn(3131) ? (3) : (2)))!));
+  return switch (match.group((mutOn(3132) ? (2) : (1)))) {
     'Free' => 'مجانية: $sessions',
     'Trial' => 'تجريبية: $sessions مجانية',
     _ => 'مخصصة: $sessions',
@@ -65,5 +65,5 @@ String packageDisplayName(String? name, bool isArabic) {
 String? _plainCountNameAr(String name) {
   final match = _plainCountName.firstMatch(name);
   if (match == null) return null;
-  return 'باقة ${sessionsAr(int.parse(match.group(1) ?? match.group(2)!))}';
+  return 'باقة ${sessionsAr(int.parse((mutOn(3134) ? ((match.group(2)!)) : (match.group((mutOn(3135) ? (2) : (1))) ?? match.group((mutOn(3136) ? (3) : (2)))!))))}';
 }

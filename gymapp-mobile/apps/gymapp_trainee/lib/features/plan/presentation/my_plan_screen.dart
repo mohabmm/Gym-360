@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -19,7 +19,7 @@ class MyPlanScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(5515) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final s = TraineePlanStrings(isArabic);
     return DefaultTabController(
       length: 2,
@@ -89,13 +89,13 @@ class _WeekTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final slots = view.slots.where((slot) => slot.week == week).toList();
-    final current = view.next?.week ?? (view.cursor.finished ? -1 : 1);
+    final slots = view.slots.where((slot) => (mutOn(5517) ? (slot.week != week) : (slot.week == week))).toList();
+    final current = view.next?.week ?? ((mutOn(5518) ? (!(view.cursor.finished)) : (view.cursor.finished)) ? -1 : 1);
     final done = view.cursor.doneKeys.toSet();
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ExpansionTile(
-        initiallyExpanded: week == current,
+        initiallyExpanded: (mutOn(5519) ? (week != current) : (week == current)),
         title: Text(s.weekLabel(week)),
         subtitle: Text('${slots.where((slot) => done.contains(slot.day.key)).length}/${slots.length}'),
         children: [
@@ -105,7 +105,7 @@ class _WeekTile extends StatelessWidget {
               leading: Icon(_icon(slot, done), color: _color(context, slot, done)),
               title: Text(slot.day.displayTitle(s.isArabic)),
               subtitle: Text(s.exerciseCount(slot.day)),
-              trailing: slot.day.key == view.cursor.nextDayKey ? Chip(label: Text(s.next)) : null,
+              trailing: (mutOn(5520) ? (slot.day.key != view.cursor.nextDayKey) : (slot.day.key == view.cursor.nextDayKey)) ? Chip(label: Text(s.next)) : null,
               onTap: () => context.push(PlanRoutes.day(slot.day.key)),
             ),
         ],
@@ -114,12 +114,12 @@ class _WeekTile extends StatelessWidget {
   }
 
   IconData _icon(PlanSlot slot, Set<String> done) {
-    if (done.contains(slot.day.key)) return Icons.check_circle_rounded;
-    return slot.day.key == view.cursor.nextDayKey ? Icons.today_rounded : Icons.radio_button_unchecked;
+    if ((mutOn(5521) ? (!(done.contains(slot.day.key))) : (done.contains(slot.day.key)))) return Icons.check_circle_rounded;
+    return (mutOn(5522) ? (slot.day.key != view.cursor.nextDayKey) : (slot.day.key == view.cursor.nextDayKey)) ? Icons.today_rounded : Icons.radio_button_unchecked;
   }
 
   Color _color(BuildContext context, PlanSlot slot, Set<String> done) =>
-      done.contains(slot.day.key) ? Colors.green.shade600 : Theme.of(context).colorScheme.primary;
+      (mutOn(5523) ? (!(done.contains(slot.day.key))) : (done.contains(slot.day.key))) ? Colors.green.shade600 : Theme.of(context).colorScheme.primary;
 }
 
 class _ProgressTab extends ConsumerWidget {
@@ -139,7 +139,7 @@ class _ProgressTab extends ConsumerWidget {
 
   Widget _content(BuildContext context, WidgetRef ref, PlanProgressModel progress) {
     // A session the desk took back is not one the member did.
-    final done = progress.history.where((w) => !w.isVoided);
+    final done = progress.history.where((w) => (mutOn(5524) ? (w.isVoided) : (!w.isVoided)));
     return RefreshIndicator(
       onRefresh: () => reloadOrSay(context, [ref.refresh(myPlanProgressProvider.future)]),
       child: ListView(
@@ -148,11 +148,11 @@ class _ProgressTab extends ConsumerWidget {
           _StatsRow(progress: progress, s: s),
           const SizedBox(height: 16),
           SectionHeader(title: s.weights, icon: TrendIcons.upRounded),
-          if (progress.exercises.isEmpty) Text(s.noWeights, style: Theme.of(context).textTheme.bodySmall),
+          if ((mutOn(5525) ? (!(progress.exercises.isEmpty)) : mutOn(5526) ? (progress.exercises.isNotEmpty) : (progress.exercises.isEmpty))) Text(s.noWeights, style: Theme.of(context).textTheme.bodySmall),
           for (final trend in progress.exercises) _TrendTile(trend: trend, s: s),
           const SizedBox(height: 16),
           SectionHeader(title: s.history, icon: Icons.history_rounded),
-          if (done.isEmpty) Text(s.noHistory, style: Theme.of(context).textTheme.bodySmall),
+          if ((mutOn(5527) ? (!(done.isEmpty)) : mutOn(5528) ? (done.isNotEmpty) : (done.isEmpty))) Text(s.noHistory, style: Theme.of(context).textTheme.bodySmall),
           for (final workout in done) _HistoryTile(workout: workout, s: s),
         ],
       ),
@@ -192,10 +192,10 @@ class _TrendTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final up = (trend.latest ?? 0) > (trend.first ?? 0);
+    final up = (mutOn(5530) ? ((trend.latest ?? 0) >= (trend.first ?? 0)) : mutOn(5531) ? ((trend.latest ?? 0) <= (trend.first ?? 0)) : ((trend.latest ?? 0) > (trend.first ?? 0)));
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: Icon(up ? Icons.arrow_upward_rounded : Icons.drag_handle_rounded, color: up ? Colors.green.shade600 : null),
+      leading: Icon((mutOn(5533) ? (!(up)) : (up)) ? Icons.arrow_upward_rounded : Icons.drag_handle_rounded, color: (mutOn(5534) ? (!(up)) : (up)) ? Colors.green.shade600 : null),
       title: Text(trend.displayName(s.isArabic)),
       subtitle: Text(s.best(trend)),
       trailing: Text(s.weightChange(trend), style: Theme.of(context).textTheme.titleSmall),
@@ -211,13 +211,13 @@ class _HistoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final date = DateFormat.MMMEd(s.isArabic ? 'ar' : 'en').format(workout.completedOn);
+    final date = DateFormat.MMMEd((mutOn(5535) ? (!(s.isArabic)) : (s.isArabic)) ? 'ar' : 'en').format(workout.completedOn);
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.check_circle_rounded, color: Colors.green),
       title: Text('${s.weekLabel(workout.week)} · ${workout.displayTitle(s.isArabic)}'),
       subtitle: Text('$date · ${s.setsDone(workout)}'),
-      trailing: workout.fromCoachSession ? Chip(label: Text(s.withCoach)) : null,
+      trailing: (mutOn(5536) ? (!(workout.fromCoachSession)) : (workout.fromCoachSession)) ? Chip(label: Text(s.withCoach)) : null,
     );
   }
 }

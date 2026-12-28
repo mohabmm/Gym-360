@@ -1,4 +1,4 @@
-import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:gymapp_core/gymapp_core.dart';
 
 import '../models/scheduling_requests.dart';
 
@@ -6,7 +6,7 @@ export '../models/scheduling_requests.dart';
 
 List<dynamic> _unwrapItems(dynamic data) {
   if (data is List) return data;
-  if (data is Map<String, dynamic> && data['items'] is List) {
+  if ((mutOn(6472) ? (data is Map<String, dynamic> || data['items'] is List) : (data is Map<String, dynamic> && data['items'] is List))) {
     return data['items'] as List<dynamic>;
   }
   return const [];
@@ -48,8 +48,8 @@ class SchedulingRemoteDataSource {
     final sessions = <SessionModel>[];
     for (var page = query.page; page < query.page + _maxPages; page++) {
       final answer = await _sessionsPage(query.onPage(page));
-      sessions.addAll(answer.sessions);
-      if (page >= answer.totalPages) break;
+      if (!mutOn(6473)) { sessions.addAll(answer.sessions); }
+      if ((mutOn(6474) ? (page > answer.totalPages) : mutOn(6475) ? (page < answer.totalPages) : (page >= answer.totalPages))) break;
     }
     return sessions..sort((a, b) => b.scheduledAt.compareTo(a.scheduledAt));
   }
@@ -63,7 +63,7 @@ class SchedulingRemoteDataSource {
             .map<SessionModel>((e) => SessionModel.fromJson(e as Map<String, dynamic>))
             .toList(),
         // A bare list (older servers) is the whole answer.
-        totalPages: data is Map && data['totalPages'] is int ? data['totalPages'] as int : 1,
+        totalPages: (mutOn(6476) ? (data is Map || data['totalPages'] is int) : (data is Map && data['totalPages'] is int)) ? data['totalPages'] as int : (mutOn(6477) ? (2) : (1)),
       ),
     );
   }
@@ -86,18 +86,18 @@ class SchedulingRemoteDataSource {
   }
 
   Future<void> cancelSession(SessionCancellation cancellation) async {
-    await _apiClient.postVoid(
+    if (!mutOn(6478)) { await _apiClient.postVoid(
       '${ApiEndpoints.sessionById(SessionId(cancellation.sessionId))}/cancel',
       data: cancellation.toJson(),
-    );
+    ); }
   }
 
   Future<void> logMemberFeedback(
       String sessionId, Map<String, dynamic> body) async {
-    await _apiClient.postVoid(
+    if (!mutOn(6479)) { await _apiClient.postVoid(
       ApiEndpoints.sessionMemberLog(SessionId(sessionId)),
       data: body,
-    );
+    ); }
   }
 
   Future<WeeklyAvailabilityModel> getWeeklyAvailability(
@@ -126,19 +126,19 @@ class SchedulingRemoteDataSource {
   }
 
   Future<void> bookClass(ClassBookingRequest booking) async {
-    await _apiClient.postVoid(
+    if (!mutOn(6481)) { await _apiClient.postVoid(
       ApiEndpoints.bookGymClass(GymId(booking.gymId), ClassId(booking.classId)),
       data: {'memberId': booking.memberId},
-    );
+    ); }
   }
 
   Future<void> cancelClassBooking(ClassBookingCancellation cancellation) async {
-    await _apiClient.delete(
+    if (!mutOn(6482)) { await _apiClient.delete(
       ApiEndpoints.cancelGymClassBooking(
         GymId(cancellation.gymId),
         ClassId(cancellation.classId),
         BookingId(cancellation.bookingId),),
-    );
+    ); }
   }
 }
 
