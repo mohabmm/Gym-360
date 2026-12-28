@@ -96,8 +96,8 @@ await step('B4 price packages: is there any door on the site? (then made as the 
   for (const [n, c, p, v] of [['باقة ٨ حصص', 8, 400, null], ['باقة ١٠ حصص', 10, 380, 35], ['12 حصة', 12, 375, 60]]) say('   made', n, (await OA.go('POST', 'billing/package-templates', { gymId: W.g, name: n, sessionCount: c, pricePerSession: p, validityDays: v })).s);
 });
 await step('B5 settings: gym details, hours, amenities', O, async () => {
-  await go(O, STAFF + '/settings'); await field(O, 'Gym Name').fill(''); await btn(O, 'Save Changes').click(); await toasts(O); await shot(O, 'settings-empty-name');
-  await field(O, 'Gym Name').fill(GYM); await field(O, /^Phone/).fill('abc'); await btn(O, 'Save Changes').click(); await toasts(O); await shot(O, 'settings-bad-phone');
+  await go(O, STAFF + '/settings'); await field(O, 'Gym Name').fill(''); await btn(O, 'Save Changes').click(); await toasts(O); await shot(O, 'settings-empty-name'); say('   gym name at the server after saving an empty one:', (await OA.go('GET', `gyms/${W.g}`)).d?.name);
+  await field(O, 'Gym Name').fill(GYM); await field(O, /^Phone/).fill('abc'); await btn(O, 'Save Changes').click(); await toasts(O); say('   gym phone at the server:', (await OA.go('GET', `gyms/${W.g}`)).d?.contact);
   await field(O, /^Phone/).fill('01000000099'); await field(O, 'Email').fill('not-an-email'); await btn(O, 'Save Changes').click(); await toasts(O);
   await field(O, 'Email').fill(E('gym')); await field(O, 'Address').fill('٩٠ شارع التسعين'); await field(O, 'Description').fill('جيم للتدريب الشخصي'); await sent(O, /gyms/, () => btn(O, 'Save Changes').dblclick()); await toasts(O); await shot(O, 'settings-saved');
   const mon = O.getByRole('group', { name: 'Monday' }); await mon.locator('input[type=time]').nth(0).fill('23:00'); await mon.locator('input[type=time]').nth(1).fill('06:00'); await btn(O, 'Save Hours').click(); await toasts(O); await shot(O, 'settings-hours', { full: true });
@@ -133,7 +133,7 @@ await step('B9 the coach page', O, async () => {
 const R = await seat('rana');
 await step('C1 the receptionist signs in the first time', R, async () => {
   if (!W.people.rana) { const r = await OA.go('POST', `gyms/${W.g}/staff/create`, { email: E('rana'), firstName: 'رنا', lastName: 'علي', phone: '+20112' + T, staffSubRole: 'Receptionist' }); W.people.rana = r.d?.initialPassword; say('   made by the server instead', r.s); }
-  await signIn(R, STAFF, E('rana'), W.people.rana); await shot(R, 'desk-new-password'); const i = R.locator('form input[type=password]'); const k = await i.count(); await i.nth(k - 2).fill(PW2); await i.nth(k - 1).fill(PW2); await R.locator('form button[type=submit]').click(); await R.waitForTimeout(2500); await shot(R, 'desk-password-changed'); await R.getByRole('button', { name: /^(OK|تمام|حسنا|حسنًا|ماشي)/ }).first().click(); await calm(R, 1000); W.people.rana = PW2;
+  await signIn(R, STAFF, E('rana'), W.people.rana); await shot(R, 'desk-new-password'); const i = R.locator('form input[type=password]'); const k = await i.count(); await i.nth(k - 2).fill(PW2); await i.nth(k - 1).fill(PW2); await R.locator('form button[type=submit]').click(); W.people.rana = PW2; await R.waitForTimeout(2500); await shot(R, 'desk-password-changed'); await R.getByRole('button', { name: /^(OK|تمام)/ }).first().click({ timeout: 1500 }).catch(() => {}); await calm(R, 1000);
   await shot(R, 'desk-home-ar'); await menu(R); await lang(R, 'en'); await menu(R); await shot(R, 'desk-home-en');
   for (const u of ['/staff', '/settings', '/subscription', '/pt/dashboard', '/pt/plan-templates', '/trainers', '/billing']) { await go(R, STAFF + u); await R.waitForTimeout(500); say('   typed', u, '->', R.url().replace(STAFF, '')); } await go(R, STAFF + '/trainers'); await shot(R, 'desk-trainers');
 });
