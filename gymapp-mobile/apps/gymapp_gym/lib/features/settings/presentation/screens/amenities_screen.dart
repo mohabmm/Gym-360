@@ -6,6 +6,10 @@ import '../../../../core/providers.dart';
 import '../providers/settings_provider.dart';
 import '../../../../core/error_text.dart';
 
+/// What was typed, one by one: «مسبح، ساونا» is two, with an Arabic or an English comma.
+List<String> amenitiesTyped(String text) =>
+    text.split(RegExp('[,،]')).map((name) => name.trim()).where((name) => name.isNotEmpty).toList();
+
 class AmenitiesScreen extends ConsumerStatefulWidget {
   const AmenitiesScreen({super.key});
 
@@ -25,7 +29,10 @@ class _AmenitiesScreenState extends ConsumerState<AmenitiesScreen> {
   /// Reads the gym's amenities as they are now and saves what [change] makes of them. Only
   /// the amenities are sent: the server keeps what is left out, and replaces an address
   /// whole, so sending it back without its map point erased the point.
-  Future<void> _save(List<String> Function(List<String> current) change) async {
+  Future<void> _save(List<String> Function(List<String> current) change) =>
+      saveWholeList(ProviderScope.containerOf(context, listen: false), gymAmenitiesProvider, () => _send(change));
+
+  Future<void> _send(List<String> Function(List<String> current) change) async {
     final apiClient = ref.read(apiClientProvider);
     final gym = ApiEndpoints.gymById(GymId(ref.read(currentGymIdProvider)));
     final current = await apiClient.get<List<String>>(
@@ -33,15 +40,14 @@ class _AmenitiesScreenState extends ConsumerState<AmenitiesScreen> {
       parser: (data) => [...?((data as Map)['amenities'] as List?)?.map((e) => e.toString())],
     );
     await apiClient.put<void>(gym, data: {'amenities': change(current)}, parser: (_) {});
-    ref.invalidate(gymAmenitiesProvider);
   }
 
   Future<void> _addAmenity() async {
-    final value = _addController.text.trim();
-    if (value.isEmpty) return;
+    final typed = amenitiesTyped(_addController.text);
+    if (typed.isEmpty) return;
     try {
-      await _save((current) => current.contains(value) ? current : [...current, value]);
-      _addController.clear();
+      await _save((current) => {...current, ...typed}.toList());
+      if (mounted) _addController.clear();
     } catch (e) {
       _showError(e);
     }
@@ -63,6 +69,8 @@ class _AmenitiesScreenState extends ConsumerState<AmenitiesScreen> {
   @override
   Widget build(BuildContext context) {
     final amenities = ref.watch(gymAmenitiesProvider);
+    // Each change is made on the list the server has now: two at once would undo each other.
+    final saving = ref.watch(savingWholeListProvider);
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
 
     return Scaffold(
@@ -84,7 +92,7 @@ class _AmenitiesScreenState extends ConsumerState<AmenitiesScreen> {
                 const SizedBox(width: 8),
                 IconButton(
                   icon: const Icon(Icons.add_circle),
-                  onPressed: _addAmenity,
+                  onPressed: saving ? null : _addAmenity,
                   color: Theme.of(context).colorScheme.primary,
                 ),
               ],
@@ -112,7 +120,7 @@ class _AmenitiesScreenState extends ConsumerState<AmenitiesScreen> {
                         title: Text(amenity),
                         trailing: IconButton(
                           icon: const Icon(Icons.delete_outline, color: AppColors.error),
-                          onPressed: () => _removeAmenity(amenity),
+                          onPressed: saving ? null : () => _removeAmenity(amenity),
                         ),
                       ),
                     );

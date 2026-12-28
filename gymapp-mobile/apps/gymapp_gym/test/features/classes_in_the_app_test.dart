@@ -38,6 +38,7 @@ void main() {
   _detailTests();
   _cancelTests();
   _timeTests();
+  _weekTests();
 }
 
 void _detailTests() {
@@ -140,6 +141,41 @@ void _timeTests() {
     expect(find.text('مطلوب'), findsNWidgets(2));
     expect(find.text('يجب أن تكون السعة 1 على الأقل'), findsOneWidget);
     expect(app.server.writes, isEmpty);
+    await app.close();
+  });
+}
+
+void _weekTests() {
+  Json at(String name, String day, String start) => {
+        ..._yoga(),
+        'id': 'class-$name',
+        'name': name,
+        'schedule': {'dayOfWeek': day, 'startTime': start, 'durationMinutes': 60, 'isRecurring': true},
+      };
+
+  // They came in the order they were created, each with an hour and no day.
+  testWidgets('the classes are in the order of the week, from Saturday, each with its day and hour', (tester) async {
+    final app = DeskApp(tester)
+      ..server.answersGet(_classes, [
+        at('زومبا', 'sunday', '19:30:00'),
+        at('يوجا', 'friday', '10:00:00'),
+        at('كارديو', 'sunday', '09:00:00'),
+        at('بوكسينج', 'saturday', '20:00:00'),
+      ]);
+    await app.open(RoutePaths.classes);
+
+    final top = {for (final name in ['بوكسينج', 'كارديو', 'زومبا', 'يوجا']) name: tester.getTopLeft(find.text(name)).dy};
+    expect(top.values.toList(), [...top.values]..sort());
+    for (final when in ['السبت · 20:00', 'الأحد · 09:00', 'الأحد · 19:30', 'الجمعة · 10:00']) {
+      expect(find.text(when), findsOneWidget, reason: when);
+    }
+    await app.close();
+  });
+
+  testWidgets('a class page names the day it is on', (tester) async {
+    final app = DeskApp(tester)..server.answersGet(_class, _yoga());
+    await app.open(_page);
+    expect(find.text('الجمعة'), findsOneWidget);
     await app.close();
   });
 }

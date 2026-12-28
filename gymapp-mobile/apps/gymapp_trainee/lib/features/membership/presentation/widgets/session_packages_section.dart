@@ -226,7 +226,9 @@ class _PastPackageRow extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final s = JourneyStrings(isArabic);
     final coach = _coachLine(package, isArabic);
-    final done = isArabic ? 'خلصت' : 'Finished';
+    // Out of time with sessions left is not the same as used up: the member asks the desk about them.
+    final expired = package.status.toLowerCase() == 'expired';
+    final done = expired ? (isArabic ? 'مدتها انتهت' : 'Expired') : (isArabic ? 'خلصت' : 'Finished');
     return ListTile(
       key: Key('past_package_${package.id}'),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16),

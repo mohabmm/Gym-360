@@ -1,3 +1,5 @@
+using GymApp.Common.Application.Text;
+
 namespace GymApp.Modules.Gyms.Infrastructure.Services;
 
 /// <summary>
@@ -61,7 +63,7 @@ internal sealed record MemberRosterFilter
     public List<Guid> MatchMemberNumbers(
         IEnumerable<Guid> memberIds, IReadOnlyDictionary<Guid, MemberDirectoryEntry> directory)
     {
-        var term = Search!.Trim();
+        var term = WesternDigits.In(Search!);
         return memberIds
             .Where(id => directory.TryGetValue(id, out var d) &&
                          d.MemberNumber is not null &&

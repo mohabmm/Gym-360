@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -37,6 +40,7 @@ void main() {
   });
   group('the list of chats', _chatListTests);
   group('an open chat', _chatTests);
+  group('a chat message that did not go', _unsentTests);
   group('a message to all clients', _broadcastTests);
   group('notifications', _notificationTests);
 }
@@ -221,5 +225,50 @@ void _notificationTests() {
 
     await tapAndSettle(tester, find.text('New Rating Received'));
     expect(app.at, AppRoutes.myRatings);
+  });
+}
+
+void _unsentTests() {
+  setUp(() => t.adapter
+    ..onGet(_messages, respond: (_) => t.adapter.ok({'items': <Object>[]}))
+    ..onGet(ApiEndpoints.conversations, respond: (_) => t.adapter.ok({'items': [Samples.conversation()]}))
+    ..onPut(_read, respond: (_) => t.adapter.noContent()));
+
+  /// The coach sends a message on a slow network; the server refuses it once the returned function is called.
+  Future<void Function()> sendsOneThatFails(WidgetTester tester) async {
+    final answer = Completer<void>();
+    t.adapter.onPost(_messages, respond: (_) => t.adapter.error(500));
+    t.apiClient.dio.interceptors.add(InterceptorsWrapper(onRequest: (request, handler) async {
+      if (request.method == 'POST' && request.path == _messages) await answer.future;
+      handler.next(request);
+    }));
+    await tester.enterText(find.byType(TextField), 'See you at 6');
+    await tester.tap(find.byIcon(Icons.send));
+    await tester.pump();
+    return answer.complete;
+  }
+
+  testWidgets('one that could not be sent goes back in the box, before what was typed since', (tester) async {
+    await _open(tester, _chat);
+    final answer = await sendsOneThatFails(tester);
+    await tester.enterText(find.byType(TextField), 'Bring a towel');
+
+    answer();
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'See you at 6\nBring a towel');
+    expect(find.text('Could not send the message. Try again.'), findsOneWidget);
+  });
+
+  testWidgets('a coach who left the chat is told that the last one was not sent', (tester) async {
+    final app = await _open(tester, _chat);
+    final answer = await sendsOneThatFails(tester);
+    await app.back();
+
+    answer();
+    await app.settle();
+
+    expect(app.at, isNot(_chat));
+    expect(find.text('Could not send the message. Try again.'), findsOneWidget);
   });
 }

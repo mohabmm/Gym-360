@@ -16,6 +16,23 @@ abstract final class RepsThenWeights {
     return numbers.skip(first).every((n) => n >= leastHeavy) ? first : null;
   }
 
+  /// "10 60 8 70": reps and kilos in turn, whichever of the two is said first. Null when they are not.
+  static ({List<double> reps, List<double> weights})? inPairs(List<double> numbers) {
+    if (numbers.length < 4 || numbers.length.isOdd) return null;
+    final first = [for (var i = 0; i < numbers.length; i += 2) numbers[i]];
+    final second = [for (var i = 1; i < numbers.length; i += 2) numbers[i]];
+    if (first.every(_canBeReps) && second.every(_isHeavy)) return (reps: first, weights: second);
+    if (first.every(_isHeavy) && second.every(_canBeReps)) return (reps: second, weights: first);
+    return null;
+  }
+
+  /// "ب 60 10 10 8" with no "كيلو": nobody goes from 60 kilos to 10.
+  static bool isWeightThenReps(List<double> numbers) =>
+      numbers.length > 1 && numbers.first >= 40 && numbers.skip(1).every((n) => n <= 15);
+
+  static bool _isHeavy(double n) => n >= leastHeavy;
+  static bool _canBeReps(double n) => n < leastHeavy;
+
   static int? _heavyFrom(List<double> numbers) {
     var first = numbers.length - 1;
     while (first > 0 && numbers[first - 1] >= leastHeavy) {

@@ -9,6 +9,7 @@ import '../../../../core/coach_lists.dart';
 import '../../../../core/number_inputs.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
+import '../../../../core/unsaved_guard.dart';
 import '../../../clients/presentation/providers/client_providers.dart';
 import '../pt/exercises/session_exercises_draft.dart';
 import '../pt/report_exercises/report_exercises_providers.dart';
@@ -46,6 +47,9 @@ class _PostSessionLogScreenState
     super.dispose();
   }
 
+  /// The notes brought from the live session are not saved either until the coach closes it here.
+  bool get _hasUnsaved => _exercises.isNotEmpty || (!_trainerLogSaved && _trainerNotesController.text.trim().isNotEmpty);
+
   void _addExercise() {
     setState(() => _exercises.add(_ExerciseRow()));
   }
@@ -63,6 +67,7 @@ class _PostSessionLogScreenState
 
   Future<void> _submit() async {
     if (_exercises.any((e) => e.isMissingName)) return _tellNameMissing();
+    if (_exercises.any((e) => e.isMissingCounts)) return _tellCountsMissing();
     setState(() => _isSubmitting = true);
     try {
       final trainerId = ref.read(authProvider).user?.id;
@@ -107,6 +112,15 @@ class _PostSessionLogScreenState
     ));
   }
 
+  void _tellCountsMissing() {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(isArabic
+          ? 'فيه تمرين من غير عدد المجموعات أو العدّات. اكتبهم.'
+          : 'One exercise has no sets or reps. Write them.'),
+    ));
+  }
+
   /// Saves the exercises added here after the ones done live: a save replaces the session's whole
   /// list, so sending only the new ones wiped every set logged during the session.
   Future<void> _saveExercises() async {
@@ -132,6 +146,24 @@ class _PostSessionLogScreenState
     final sessionAsync =
         ref.watch(sessionDetailProvider(widget.sessionId));
 
+    return ListenableBuilder(
+      listenable: _trainerNotesController,
+      builder: (context, page) =>
+          UnsavedGuard(hasUnsaved: _hasUnsaved, isArabic: isArabic, body: _notSaved(isArabic), child: page!),
+      child: _page(theme, sessionAsync, isArabic: isArabic),
+    );
+  }
+
+  static String _notSaved(bool isArabic) =>
+      isArabic ? 'اللي كتبته عن الحصة لسه ما اتحفظش.' : 'What you wrote about the session is not saved yet.';
+
+  /// "Session completed!" is on the page, so the coach may think the notes are saved too.
+  Future<void> _goHome(bool isArabic) async {
+    final leaves = !_hasUnsaved || await UnsavedGuard.leaves(context, body: _notSaved(isArabic), isArabic: isArabic);
+    if (leaves && mounted) context.go(AppRoutes.home);
+  }
+
+  Widget _page(ThemeData theme, AsyncValue<SessionModel> sessionAsync, {required bool isArabic}) {
     return Scaffold(
       appBar: AppBar(
         title: Text(isArabic ? 'تقرير الجلسة' : 'Session Summary'),
@@ -273,7 +305,7 @@ class _PostSessionLogScreenState
           const SizedBox(height: 12),
           AppButton.outlined(
             text: isArabic ? 'العودة للرئيسية' : 'Go to Dashboard',
-            onPressed: () => context.go(AppRoutes.home),
+            onPressed: () => _goHome(isArabic),
           ),
         ],
       )),
@@ -314,6 +346,11 @@ class _ExerciseRow {
       nameController.text.trim().isEmpty &&
       (weightController.text.isNotEmpty || notesController.text.trim().isNotEmpty || !_hasFirstCounts);
 
+  /// Saved as one set of one before, which nobody did.
+  bool get isMissingCounts =>
+      nameController.text.trim().isNotEmpty &&
+      (setsController.text.trim().isEmpty || repsController.text.trim().isEmpty);
+
   bool get _hasFirstCounts => setsController.text == _firstSets && repsController.text == _firstReps;
 
   static const _firstSets = '3';
@@ -326,7 +363,7 @@ class _ExerciseRow {
       'exerciseName': nameController.text.trim(),
       'orderIndex': orderIndex,
       'sets': parseWholeNumber(setsController.text) ?? 1,
-      'reps': reps.isEmpty ? '1' : ExerciseRowDraft.westernDigits(reps),
+      'reps': ExerciseRowDraft.westernDigits(reps),
       'weight': parseDecimalNumber(weightController.text),
       'notes': notes.isEmpty ? null : notes,
     };

@@ -63,7 +63,21 @@ void _shortNames() {
   });
 }
 
+/// What coaches call them in the gym; each used to be another exercise, or none.
+void _gymNames() {
+  const names = {
+    'سحب امامي': 'Lat Pulldown',
+    'كتف جانبي': 'Dumbbell Lateral Raise',
+    'فرنش بريس': 'Skull Crusher (EZ-Bar)',
+    'تراي اوفرهيد': 'Dumbbell Overhead Tricep Extension',
+    'ماونتن كلايمر': 'Mountain Climbers',
+    'جود مورنينج': 'Good Morning',
+  };
+  names.forEach((said, name) => test(said, () => expect(_match(said).exercise?.name, name)));
+}
+
 void main() {
+  _gymNames();
   _shortNames();
 
   test("every exercise of the gym's library is found by its own English and Arabic name", () {
@@ -85,6 +99,22 @@ void main() {
   test('words that only look a little like an exercise are not turned into one', () {
     for (final word in ['ركبته', 'تعبان', 'مبسوط', 'سكر', 'الاسبوع', 'كباري']) {
       expect(_match(word).exercise, isNull, reason: word);
+    }
+  });
+
+  test('"انكلاين" is the press, not the curl or the walk that also have the word', () {
+    const names = {
+      'انكلاين': 'Incline Barbell Bench Press',
+      'انكلاين دمبل': 'Incline Dumbbell Bench Press',
+      'ديكلاين دمبل': 'Decline Dumbbell Bench Press',
+      'باي انكلاين': 'Incline Dumbbell Curl',
+    };
+    expect({for (final said in names.keys) said: _match(said).exercise?.name}, names);
+  });
+
+  test('a remark with a word of an exercise in it names none', () {
+    for (final remark in ['نبضه عالي', 'نفسه عالي', 'الجهاز عطلان']) {
+      expect(_match(remark).exercise, isNull, reason: remark);
     }
   });
 

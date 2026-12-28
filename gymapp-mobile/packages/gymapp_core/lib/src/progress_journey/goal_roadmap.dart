@@ -51,10 +51,11 @@ class GoalRoadmap {
     this.expected,
   });
 
-  /// Null until the member has a goal with an event date.
+  /// Null until the member has a goal with an event date, and again once that day is over.
   static GoalRoadmap? of(ProgressJourney journey, DateTime now) {
     final goal = journey.goal;
     if (goal == null || !goal.hasEvent) return null;
+    if (now.calendarDaysSince(goal.eventDate!) > 0) return null;
     final weeks = weeksUntil(goal.eventDate!, now);
     return GoalRoadmap(
       eventType: goal.eventType!,
@@ -105,7 +106,7 @@ class GoalRoadmap {
     };
     if (rate == null) return null;
 
-    final cap = _distanceToTarget(goal, currentKg, gain);
+    final cap = distanceToTarget(goal, currentKg);
     if (cap != null && cap <= 0) return null;
     double clamp(double kg) => _half(cap == null ? kg : math.min(kg, cap));
     final min = clamp(rate.min * weeks);
@@ -114,10 +115,11 @@ class GoalRoadmap {
     return ExpectedResult(minKg: math.max(0.5, math.min(min, max)), maxKg: max, fromCoach: false, isGain: gain);
   }
 
-  static double? _distanceToTarget(ProgressGoalModel goal, double? currentKg, bool gain) {
+  /// Kilos still to lose, or to gain for a muscle goal; zero or less once the target is reached.
+  static double? distanceToTarget(ProgressGoalModel goal, double? currentKg) {
     final target = goal.realTarget;
     if (target == null || currentKg == null) return null;
-    return gain ? target - currentKg : currentKg - target;
+    return goal.goal == ProgressGoalType.buildMuscle ? target - currentKg : currentKg - target;
   }
 
   /// Rounds down to the nearest half kilo, so the estimate never over-promises.

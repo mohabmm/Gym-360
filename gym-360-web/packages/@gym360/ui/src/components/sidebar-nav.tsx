@@ -197,7 +197,7 @@ function UserDetails({ userName, userRole, onSignOut, theme }: Omit<UserBlockPro
         )}
       </div>
       {onSignOut && (
-        <button onClick={onSignOut} className={cn('p-1.5 rounded-lg transition-colors', theme.signOut)}>
+        <button onClick={onSignOut} aria-label="Sign out" className={cn('p-1.5 rounded-lg transition-colors', theme.signOut)}>
           <LogOut className="h-4 w-4" />
         </button>
       )}

@@ -23,12 +23,15 @@ const _squatSets = [
   {'reps': 10, 'weight': 70, 'note': null},
   {'reps': 8, 'weight': 80, 'note': 'Assisted'},
 ];
+const _lightSets = [
+  {'reps': 15, 'weight': 20},
+];
 const _plankSets = [
   {'seconds': 60, 'note': null},
   {'seconds': 45, 'weight': 5, 'note': 'Hips up'},
 ];
 
-ExerciseProgressModel _board({Map<String, dynamic>? squatNext, Map<String, dynamic>? plankNext}) => ExerciseProgressModel.fromJson({
+ExerciseProgressModel _board({Map<String, dynamic>? squatNext, Map<String, dynamic>? plankNext, bool squatTwice = false}) => ExerciseProgressModel.fromJson({
       'summary': <String, dynamic>{},
       'days': [
         {'label': 'Leg Day', 'exerciseKeys': ['squat', 'plank']},
@@ -39,7 +42,10 @@ ExerciseProgressModel _board({Map<String, dynamic>? squatNext, Map<String, dynam
       'exercises': [
         _exercise('Curl', [_entry('s0', _squatSets)]),
         _exercise('Plank', [_entry('s1', _plankSets, measure: 'time')], next: plankNext),
-        _exercise('Squat', [_entry('s1', _squatSets, target: {'sets': 4, 'reps': '6-8', 'weight': 85})], next: squatNext),
+        _exercise('Squat', [
+          if (squatTwice) _entry('s1', _lightSets),
+          _entry('s1', _squatSets, target: {'sets': 4, 'reps': '6-8', 'weight': 85}),
+        ], next: squatNext),
       ],
     });
 
@@ -61,6 +67,16 @@ void _savedSession() {
   test("only that session's exercises come back, in the order they were trained", () {
     expect(_opened().rows.map((r) => r.name), ['Squat', 'Plank']);
     expect(_opened().dayLabel, 'Leg Day');
+  });
+
+  test('an exercise done twice in the session comes back twice, so saving again drops neither', () {
+    final opened = SessionExercisesDraft()..loadSaved(_board(squatTwice: true), 's1');
+
+    expect([for (final r in opened.rows) '${r.name} ${_kg(r)}'], [
+      'Squat [20.0]',
+      'Squat [60.0, 70.0, 80.0]',
+      'Plank [null, 5.0]',
+    ]);
   });
 
   test('every set comes back with its own reps, kilos and note, and is sent again unchanged', () {

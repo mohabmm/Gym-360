@@ -12,7 +12,8 @@ import { BackupBanner } from '@/components/backup-banner';
 import { useFlagsText } from '@/lib/feature-flags-text';
 import { canOpen } from '@/lib/page-access';
 import { usePendingGyms } from '@/lib/hooks';
-import { signOut, useSession } from 'next-auth/react';
+import { signOutFully } from '@gym360/ui/lib/sign-out';
+import { getSession, signOut, useSession } from 'next-auth/react';
 
 /** Every page of the site, by section. */
 function buildNav(pendingCount: number, flagsLabel: string): NavSection[] {
@@ -61,6 +62,12 @@ function Logo() {
   );
 }
 
+/** A full load of the sign-in page, so nothing the last person read stays in the tab. */
+async function leave() {
+  await signOutFully(() => signOut({ redirect: false }), () => getSession());
+  window.location.assign('/login');
+}
+
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { data: pendingData } = usePendingGyms();
@@ -82,7 +89,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         userName={user?.name}
         userRole={user?.adminRole}
         onSignOut={() => {
-          void signOut({ callbackUrl: '/login' });
+          void leave();
         }}
       />
       <main className="flex-1 ml-[260px] overflow-y-auto">

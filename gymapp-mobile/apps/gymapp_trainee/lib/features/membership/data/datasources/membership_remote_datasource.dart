@@ -1,5 +1,22 @@
 import 'package:gymapp_core/gymapp_core.dart';
 
+/// The largest page the billing lists give.
+const _largestPage = 50;
+
+typedef LoadedPage<T> = ({List<T> items, int totalPages});
+
+/// All the pages [load] gives, one after the other, as one list.
+Future<List<T>> everyPage<T>(Future<LoadedPage<T>> Function(int page) load) async {
+  const mostPages = 20;
+  final all = <T>[];
+  for (var page = 1; page <= mostPages; page++) {
+    final loaded = await load(page);
+    all.addAll(loaded.items);
+    if (page >= loaded.totalPages) break;
+  }
+  return all;
+}
+
 class MembershipRemoteDataSource {
   final ApiClient _apiClient;
 
@@ -12,29 +29,28 @@ class MembershipRemoteDataSource {
   /// automatically by [GymIdInterceptor]. Defaults to the server's
   /// `status=Active` filter; pass [status] = `"All"`, `"Expired"`, or
   /// `"Exhausted"` to widen the query per the PRD.
-  Future<List<SessionPackageModel>> getActivePackages({String? status}) async {
-    return _apiClient.get<List<SessionPackageModel>>(
-      ApiEndpoints.myPackages,
-      queryParameters: {
-        if (status != null) 'status': status,
-      },
-      parser: (data) {
-        // BE returns ApiResponse<PagedResponse<MySessionPackageDto>>;
-        // ApiClient already unwraps `data`, leaving a PagedResponse object
-        // ({ items, page, pageSize, totalCount }) here. Older fixtures shipped
-        // a raw list, so accept both shapes.
-        final List<dynamic> items;
-        if (data is List) {
-          items = data;
-        } else if (data is Map && data['items'] is List) {
-          items = data['items'] as List<dynamic>;
-        } else {
-          return const [];
-        }
-        return items
-            .map<SessionPackageModel>((e) => SessionPackageModel.fromJson(e as Map<String, dynamic>))
-            .toList();
-      },
+  /// Every page is read: the server lists finished packages oldest first, so the first page of a
+  /// member of years left out their last ones, and "renew" named a coach from long ago.
+  Future<List<SessionPackageModel>> getActivePackages({String? status}) => everyPage((page) => _apiClient.get(
+        ApiEndpoints.myPackages,
+        queryParameters: {
+          if (status != null) 'status': status,
+          'page': page,
+          'pageSize': _largestPage,
+        },
+        parser: _packagesPage,
+      ));
+
+  // The server answers with a page ({ items, page, pageSize, totalCount, totalPages }); older
+  // fixtures shipped a raw list, which is the whole answer.
+  static LoadedPage<SessionPackageModel> _packagesPage(dynamic data) {
+    final items = data is Map ? data['items'] : data;
+    return (
+      items: [
+        if (items is List)
+          for (final item in items) SessionPackageModel.fromJson(item as Map<String, dynamic>),
+      ],
+      totalPages: data is Map && data['totalPages'] is int ? data['totalPages'] as int : 1,
     );
   }
 
@@ -45,7 +61,7 @@ class MembershipRemoteDataSource {
   /// with `status == 'Voided'` and positive `amount`.
   Future<PaginatedResult<PaymentModel>> getPayments({
     int page = 1,
-    int pageSize = 20,
+    int pageSize = _largestPage,
   }) async {
     return _apiClient.getPaginated<PaymentModel>(
       ApiEndpoints.myPayments,

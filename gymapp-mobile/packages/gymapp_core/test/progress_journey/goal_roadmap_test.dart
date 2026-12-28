@@ -33,6 +33,20 @@ void main() {
     }
   });
 
+  test('the plan runs through the day itself; after it there is no plan, so the app asks for a new date', () {
+    final journey = ProgressJourney.from(ProgressJourneyModel(
+      userId: 'm',
+      entries: const [],
+      goal: ProgressGoalModel(
+        goal: ProgressGoalType.loseFat,
+        eventType: GoalEventType.wedding,
+        eventDate: DateTime(2026, 12, 10),
+      ),
+    ));
+    expect(GoalRoadmap.of(journey, DateTime(2026, 12, 10, 23))!.weeksLeft, 1);
+    expect(GoalRoadmap.of(journey, DateTime(2026, 12, 11)), isNull);
+  });
+
   test('weeks until the event round up and never go below 1', () {
     final now = DateTime(2026, 12, 9, 22);
     expect(GoalRoadmap.weeksUntil(DateTime(2026, 12, 23), now), 2);

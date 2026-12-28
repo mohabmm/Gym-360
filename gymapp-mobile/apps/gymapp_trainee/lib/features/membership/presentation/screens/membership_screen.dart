@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/last_data.dart';
 import '../../../../core/reloads.dart';
 import '../../../../core/providers.dart';
 import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
@@ -88,6 +89,7 @@ class MembershipScreen extends ConsumerWidget {
                 builder: (context, ref, _) {
                   final paymentsAsync = ref.watch(paymentHistoryProvider);
                   return paymentsAsync.when(
+                    skipError: ref.watch(keepLastDataProvider),
                     data: (payments) {
                       if (payments.isEmpty) {
                         return SliverToBoxAdapter(

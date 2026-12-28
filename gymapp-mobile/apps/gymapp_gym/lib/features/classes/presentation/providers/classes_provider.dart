@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
+import '../class_week.dart';
 import '../../../members/presentation/providers/members_provider.dart';
 
 String _requireGymId(Ref ref) {
@@ -18,9 +19,9 @@ final classesProvider =
   final apiClient = ref.watch(apiClientProvider);
   return apiClient.get<List<GymClassModel>>(
     ApiEndpoints.gymClasses(GymId(gymId)),
-    parser: (data) => (data as List)
-        .map((e) => GymClassModel.fromJson(e as Map<String, dynamic>))
-        .toList(),
+    parser: (data) => inWeekOrder([
+      for (final row in data as List) GymClassModel.fromJson(row as Map<String, dynamic>),
+    ]),
   );
 });
 

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../utils/extensions.dart';
 import '../goal_roadmap_strings.dart';
+import '../measurement_form/measurement_rules.dart';
 import '../progress_journey_model.dart';
 
 /// Which roadmap fields the goal picker shows (pt.goal_roadmap).
@@ -46,7 +48,7 @@ class ExpectedRangeInput {
   const ExpectedRangeInput._(this.min, this.max, this.isEmpty);
 
   factory ExpectedRangeInput.parse(String min, String max) {
-    double? read(String s) => double.tryParse(s.trim().replaceAll(',', '.'));
+    double? read(String s) => double.tryParse(normalizeNumber(s));
     return ExpectedRangeInput._(read(min), read(max), min.trim().isEmpty && max.trim().isEmpty);
   }
 
@@ -61,7 +63,11 @@ class GoalRoadmapDraft extends ChangeNotifier {
   final min = TextEditingController();
   final max = TextEditingController();
 
+  /// An event whose day has come starts empty: the server takes only a day still ahead, so
+  /// sending it again would refuse the whole goal.
   GoalRoadmapDraft(ProgressGoalModel? current) {
+    final day = current?.eventDate;
+    if (day != null && day.calendarDaysSince(DateTime.now()) <= 0) return;
     eventType = current?.eventType;
     eventDate = current?.eventDate;
     label.text = current?.eventLabel ?? '';
