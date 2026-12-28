@@ -97,13 +97,6 @@ const hubUrl = () => `${(process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:80
 
 type LiveConnection = ReturnType<typeof useSignalR>;
 
-/** The server tells a gym's own group only; it forgets the group when the line drops. */
-function useSubscribeToGym({ connectionState, invoke }: LiveConnection, gymId: string | undefined) {
-  useEffect(() => {
-    if (connectionState === 'Connected' && gymId) void invoke('SubscribeToGym', gymId).catch(() => undefined);
-  }, [connectionState, gymId, invoke]);
-}
-
 /** Acts on what the server says about the gym; true while the gym is suspended. */
 function useGymNews({ connection, on, off }: LiveConnection) {
   const { invalidate } = useInvalidateQueries();
@@ -150,7 +143,6 @@ function SignalRProvider({ children }: { children: ReactNode }) {
     accessToken: accessTokenOf(session),
     gymId: user?.gymId,
   });
-  useSubscribeToGym(live, user?.gymId);
   const isSuspended = useGymNews(live);
 
   return (

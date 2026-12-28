@@ -30,9 +30,12 @@ const claims = (token) => {
   }
 };
 
-/** Before sign-in there is no token: the room is the part of the email after the "+". */
+const tokenOf = (req) => claims((req.headers.authorization ?? '').replace('Bearer ', ''));
+const isOver = ({ exp }) => exp !== undefined && exp * 1000 <= Date.now();
+
+/** Before sign-in (and to renew one) there is no token: the room is the part of the email or refresh token after the "+". */
 const roomOf = (req, body) =>
-  claims((req.headers.authorization ?? '').replace('Bearer ', '')).room ?? /\+([^@]+)@/.exec(body?.email ?? '')?.[1] ?? 'nobody';
+  tokenOf(req).room ?? /\+([^@]+)@/.exec(body?.email ?? body?.refreshToken ?? '')?.[1] ?? 'nobody';
 
 function control(req, res, url, body) {
   const [, , name, action] = url.pathname.split('/');
@@ -68,6 +71,7 @@ function answer(req, res, url, body) {
   const key = `${req.method} ${path}`;
   const reply = answers[key];
   calls.push({ key, query: Object.fromEntries(url.searchParams), body, gym: req.headers['x-gym-id'], known: reply !== undefined });
+  if (isOver(tokenOf(req))) return json(res, 401, { data: null, errors: [{ code: 'UNAUTHORIZED', message: 'The token has expired.' }] }, headers);
   if (reply === undefined) return json(res, 404, { data: null, errors: [{ code: 'NOT_STUBBED', message: `No answer set for ${key}` }] }, headers);
   if (reply.errors) return json(res, reply.status, { data: null, errors: reply.errors }, headers);
   if (reply.status === 204) return res.writeHead(204, headers).end();

@@ -1,9 +1,9 @@
 import { FEATURE_FLAG_KEYS as K } from '../../packages/@gym360/ui/src/lib/feature-flags/keys';
 import { liveLine } from '../support/live';
-import { button } from '../support/page';
-import type { Room } from '../support/room';
+import { button, card } from '../support/page';
+import { accessToken, type Room } from '../support/room';
 import { expect, test } from '../support/staff';
-import { flags } from '../support/staff-data';
+import { ALI, GYM, flags, visit } from '../support/staff-data';
 
 test('a feature switched off for the gym leaves the menu at once, without a refresh', async ({ page, room, enter }) => {
   const line = await liveLine(page, 'config');
@@ -58,4 +58,45 @@ test('what was typed to one person never lands in the box of another', async ({ 
   await expect(box).toHaveValue('');
   await button(page, /Ali Hassan/).click();
   await expect(box).toHaveValue('Your knee result is ready');
+});
+
+test('an hour on one screen: the token is renewed behind the scenes and the desk is not signed out', async ({ page, room, enter }) => {
+  const over = Date.now() + 15_000;
+  await room.answers({
+    'POST /identity/refresh-token': { accessToken: accessToken(room.name), refreshToken: 'r2' },
+    'GET /identity/me': { gymId: 'gym-1', gymName: 'Gold House', ownedGyms: [] },
+  });
+  await page.clock.install();
+  await enter('receptionist', '/members', {
+    // The site renews a token in its last minute; this one ends for the server at that same moment.
+    session: { accessToken: accessToken(room.name, { exp: Math.floor(over / 1000) }), refreshToken: `r1+${room.name}@`, accessTokenExpires: over + 60_000 },
+  });
+  await expect(page.getByText('Ali Hassan').first()).toBeVisible();
+  await new Promise((later) => setTimeout(later, over + 500 - Date.now()));
+  const asked = (await room.calls('GET /feature-flags/me')).length;
+  await page.clock.runFor('05:01'); // the page asks again what the gym may use, by itself
+  await expect.poll(async () => (await room.calls('GET /feature-flags/me')).length).toBeGreaterThan(asked);
+  await page.waitForLoadState('networkidle');
+  await page.locator('aside').getByRole('link', { name: 'Trainers' }).click();
+  await expect(page.getByRole('heading', { name: 'Omar Fathy' })).toBeVisible();
+  expect(await room.calls('POST /identity/refresh-token')).toHaveLength(1);
+});
+
+test('a session that cannot be renewed any more leads to the sign-in page, not to an empty gym', async ({ page, room, enter }) => {
+  await room.refuses('POST /identity/refresh-token', 'The refresh token has been revoked.', 401);
+  const over = Date.now() - 1000;
+  await enter('receptionist', '/members', {
+    session: { accessToken: accessToken(room.name, { exp: Math.floor(over / 1000) }), refreshToken: `r1+${room.name}@`, accessTokenExpires: over },
+  });
+  await expect(page).toHaveURL(/\/login/);
+  await expect(page.getByPlaceholder('Enter your password')).toBeVisible();
+});
+
+test('a visit recorded at the door shows up on the desk\'s open page within a minute', async ({ page, room, enter }) => {
+  await page.clock.install();
+  await enter('receptionist', '/check-ins');
+  await expect(card(page, 'Total Today')).toContainText('1');
+  await room.answers({ [`GET ${GYM}/check-ins`]: { items: [visit('c1', ALI, 'QR'), visit('c5', ALI, 'QR')], page: 1, pageSize: 100, totalCount: 2, totalPages: 1 } });
+  await page.clock.runFor('01:01');
+  await expect(card(page, 'Total Today')).toContainText('2');
 });
