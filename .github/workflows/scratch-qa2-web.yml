@@ -1,0 +1,74 @@
+# Temporary: walks both sites like people do, against the real server on a clean database.
+# Runs only on this scratch branch; pictures and notes go to scratch/qa2-web-results.
+name: scratch qa2 web walk
+on:
+  push:
+    branches: [scratch/qa2-web]
+permissions:
+  contents: write
+concurrency:
+  group: scratch-qa2-web
+  cancel-in-progress: true
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      API: http://localhost:8200
+      NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_API_URL: http://localhost:8200/api/v1
+      DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "8.0.x" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: gym-360-web/package-lock.json }
+      - name: Passwords for this run only
+        run: |
+          for n in DB_PW REDIS_PW MQ_PW JWT_KEY SEED_PW QA_PW SITE_SECRET; do
+            v="Qa$(openssl rand -hex 12)x7!"; [ $n = JWT_KEY ] && v="$(openssl rand -hex 40)"; [ $n = MQ_PW ] && v="$(openssl rand -hex 12)"
+            echo "::add-mask::$v"; echo "$n=$v" >> "$GITHUB_ENV"
+          done
+      - name: Database, cache, queue
+        run: |
+          docker run -d --name sql -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD="$DB_PW" -e MSSQL_PID=Developer -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest >/dev/null
+          docker run -d --name redis -p 6379:6379 redis:7-alpine redis-server --requirepass "$REDIS_PW" >/dev/null
+          docker run -d --name rabbit -e RABBITMQ_DEFAULT_USER=gymapp -e RABBITMQ_DEFAULT_PASS="$MQ_PW" -p 5672:5672 rabbitmq:3-alpine >/dev/null
+          sudo apt-get install -y -qq fonts-noto-core fonts-noto-color-emoji >/dev/null 2>&1 || true
+      - name: Build the server and both sites
+        run: |
+          (dotnet build src/API/GymApp.Api/GymApp.Api.csproj -c Release -v q --nologo > /tmp/build-api.log 2>&1; echo $? > /tmp/api.code) &
+          cd gym-360-web && npm ci --ignore-scripts --no-audit --no-fund --silent
+          (cd apps/gym-staff && npx next build > /tmp/build-staff.log 2>&1; echo $? > /tmp/staff.code)
+          (cd apps/admin && npx next build > /tmp/build-admin.log 2>&1; echo $? > /tmp/admin.code)
+          wait; cat /tmp/*.code; for a in api staff admin; do [ "$(cat /tmp/$a.code)" = 0 ] || { tail -40 /tmp/build-$a.log; exit 1; }; done
+      - name: Start them
+        run: |
+          mkdir -p /tmp/media
+          export TZ=UTC ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://0.0.0.0:8200
+          export ConnectionStrings__Database="Server=127.0.0.1,1433;Database=Walk;User Id=sa;Password=$DB_PW;TrustServerCertificate=True"
+          export ConnectionStrings__Redis="127.0.0.1:6379,password=$REDIS_PW" ConnectionStrings__RabbitMq="amqp://gymapp:$MQ_PW@127.0.0.1:5672"
+          export Jwt__SecretKey="$JWT_KEY" Tenancy__Mode=Hard Database__AutoMigrate=true Tenancy__RunDevSeedersOnHard=false Seed__RunDemoData=false
+          export Identity__RunDevSeeder=true Identity__DevSeederScope=admin Identity__DevSeederPassword="$SEED_PW" Fcm__IsEnabled=false Media__StorageRoot=/tmp/media
+          export Cors__AllowedOrigins__0=http://localhost:4611 Cors__AllowedOrigins__1=http://localhost:4612
+          for i in $(seq 60); do docker logs rabbit 2>&1 | grep -q 'startup complete' && docker logs sql 2>&1 | grep -q 'ready for client connections' && break; sleep 2; done; sleep 5
+          (cd src/API/GymApp.Api/bin/Release/net8.0 && nohup dotnet GymApp.Api.dll > /tmp/api.log 2>&1 &)
+          cd gym-360-web/apps
+          (cd gym-staff && NEXTAUTH_URL=http://localhost:4611 NEXTAUTH_SECRET="$SITE_SECRET" nohup npx next start -p 4611 > /tmp/staff.log 2>&1 &)
+          (cd admin && NEXTAUTH_URL=http://localhost:4612 NEXTAUTH_SECRET="$SITE_SECRET" nohup npx next start -p 4612 > /tmp/admin.log 2>&1 &)
+          for u in http://localhost:8200/health/ready http://localhost:4611/login http://localhost:4612/login; do for i in $(seq 90); do curl -sf -o /dev/null $u && echo up && break; sleep 2; done; done
+          curl -sf -o /dev/null http://localhost:8200/health/ready || { grep -vi password /tmp/api.log | tail -30; exit 1; }
+      - name: Walk
+        run: cd gym-360-web/scratch-walk && API_LOG=/tmp/api.log OUT=/tmp/out timeout 60m node walk.mjs
+      - name: Put the pictures and notes on the results branch
+        if: always()
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          [ -d /tmp/out ] || exit 0
+          url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"; b=scratch/qa2-web-results
+          git clone -q --depth 1 --branch $b "$url" /tmp/res 2>/dev/null || { mkdir -p /tmp/res; git -C /tmp/res init -q -b $b; }
+          mkdir -p /tmp/res/run-$GITHUB_RUN_NUMBER; cp -r /tmp/out/. /tmp/res/run-$GITHUB_RUN_NUMBER/
+          cd /tmp/res; for v in "$DB_PW" "$SEED_PW" "$QA_PW" "$JWT_KEY" "$REDIS_PW" "$MQ_PW" "$SITE_SECRET"; do if grep -rqF -- "$v" . --include='*.txt'; then echo "a password in the notes: not pushed"; exit 1; fi; done
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A; git commit -q -m "Walk of the sites, run $GITHUB_RUN_NUMBER"; git push -q "$url" $b
