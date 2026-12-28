@@ -61,6 +61,10 @@ class ApiFeatureFlagService implements FeatureFlagService {
   final _controller = StreamController<FeatureFlags>.broadcast();
   FeatureFlags _current = FeatureFlags.ptDefaults();
   Future<FeatureFlags>? _inFlight;
+  Future<FeatureFlags>? _next;
+
+  /// Goes up when an account's flags are forgotten: an answer asked for before that is not kept.
+  int _account = 0;
 
   ApiFeatureFlagService({
     required Future<Map<String, dynamic>> Function() fetch,
@@ -85,14 +89,32 @@ class ApiFeatureFlagService implements FeatureFlagService {
     return _current;
   }
 
+  /// An ask made while another is on its way is answered by one more after it: the gym or its
+  /// switches may have changed since the first one left.
   @override
-  Future<FeatureFlags> refresh() => _inFlight ??= _doRefresh().whenComplete(() => _inFlight = null);
+  Future<FeatureFlags> refresh() {
+    final running = _inFlight;
+    if (running == null) return _ask();
+    final account = _account;
+    return _next ??= running.then((_) async => account == _account ? await _ask() : _current);
+  }
+
+  Future<FeatureFlags> _ask() {
+    _next = null;
+    late final Future<FeatureFlags> asked;
+    asked = _doRefresh().whenComplete(() {
+      if (identical(_inFlight, asked)) _inFlight = null;
+    });
+    return _inFlight = asked;
+  }
 
   Future<FeatureFlags> _doRefresh() async {
+    final account = _account;
     try {
       final flags = FeatureFlags.fromJson(await _fetch());
+      if (account != _account) return _current;
       await _cache.write(flags.toJson());
-      _set(flags);
+      if (account == _account) _set(flags);
     } catch (_) {
       // Fail-safe: keep the last cache (or pt_module defaults). Never "all on".
     }
@@ -101,6 +123,9 @@ class ApiFeatureFlagService implements FeatureFlagService {
 
   @override
   Future<void> clear() async {
+    _account++;
+    _inFlight = null;
+    _next = null;
     await _cache.clear();
     _set(FeatureFlags.ptDefaults());
   }
