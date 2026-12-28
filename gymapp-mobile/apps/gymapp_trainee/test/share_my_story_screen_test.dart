@@ -101,6 +101,7 @@ void main() {
     await tester.tap(thumb('before_photos', 1)); // Dec 1
     await tester.tap(thumb('after_photos', 0)); // Nov 20
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('story_wrong_way_round')), findsOneWidget, reason: 'the day may be wrong, so it is only said');
     expect(_submit(tester).onPressed, isNull, reason: 'consent not given yet');
 
     await tester.tap(find.byKey(const Key('story_consent')));
@@ -108,6 +109,27 @@ void main() {
     await tester.tap(find.byKey(const Key('story_submit')));
     await tester.pumpAndSettle();
     expect(api.submitted, [('p12-1', 'p11-20', false)]);
+  });
+
+  // The story then showed no weeks and no kilos, and nobody told him why.
+  testWidgets('a "before" newer than the "after" is pointed out, and one tap puts them right', (tester) async {
+    final api = _FakeStories();
+    await _pump(tester, api, [_set(DateTime(2026, 11, 20)), _set(DateTime(2026, 12, 1))]);
+    Finder thumb(String row, int i) =>
+        find.descendant(of: find.byKey(Key(row)), matching: find.byType(GestureDetector)).at(i);
+    await tester.tap(thumb('before_photos', 1));
+    await tester.tap(thumb('after_photos', 0));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Swap them'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('story_wrong_way_round')), findsNothing);
+    await tester.tap(find.byKey(const Key('story_consent')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('story_submit')));
+    await tester.pumpAndSettle();
+
+    expect(api.submitted, [('p11-20', 'p12-1', false)]);
   });
 
   testWidgets('a story the gym did not approve says so, above the photos to try again with', (tester) async {

@@ -5,6 +5,8 @@ using System.Text.Json;
 using GymApp.Common.Application.FeatureFlags;
 using GymApp.Common.Infrastructure.Tenancy.Provisioning;
 using GymApp.Common.Infrastructure.Tenancy.Registry;
+using GymApp.Modules.Gyms.Application.Abstractions;
+using GymApp.Modules.Gyms.Application.Contracts;
 using GymApp.Tests.Integration.Abstractions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -43,6 +45,7 @@ public sealed class SuccessStoriesIntegrationTests : BaseIntegrationTest
         (await author.PostAsJsonAsync("api/v1/progress/stories", new { beforePhotoId = Guid.NewGuid(), afterPhotoId = Guid.NewGuid(), anonymous = false, consentText = "ok" }))
             .StatusCode.Should().Be(HttpStatusCode.Forbidden);
         await EnableAsync(FeatureKeys.PtSuccessStories);
+        await AuthorJoinedAsync(daysAgo: 100);
 
         // Real uploads; a non-image is refused.
         var before = await UploadAsync(author, Jpeg, daysAgo: 90);
@@ -76,7 +79,8 @@ public sealed class SuccessStoriesIntegrationTests : BaseIntegrationTest
 
         // A trainee can't approve; staff see it pending and approve.
         (await author.PostAsync($"api/v1/progress/stories/{storyId}/approve", null)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        (await ListAsync(desk, "api/v1/progress/stories/pending")).Select(s => s.GetProperty("id").GetGuid()).Should().Contain(storyId);
+        var toReview = (await ListAsync(desk, "api/v1/progress/stories/pending")).Single(s => s.GetProperty("id").GetGuid() == storyId);
+        toReview.GetProperty("withGymSince").GetString().Should().NotBeNullOrEmpty("the staff read how much of it happened here");
         (await desk.PostAsync($"api/v1/progress/stories/{storyId}/approve", null)).StatusCode.Should().Be(HttpStatusCode.OK);
 
         // The viewer (same coach) sees it first, and can load its photos.
@@ -97,6 +101,14 @@ public sealed class SuccessStoriesIntegrationTests : BaseIntegrationTest
         var again = await author.PostAsJsonAsync("api/v1/progress/stories", new { beforePhotoId = after, afterPhotoId = sameDay, anonymous = false, consentText = "أوافق" });
         again.StatusCode.Should().Be(HttpStatusCode.OK);
         (await DataOf(again)).GetProperty("weeks").GetInt32().Should().Be(0);
+    }
+
+    private async Task AuthorJoinedAsync(int daysAgo)
+    {
+        using var scope = Factory.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<IGymMemberDirectory>().RegisterAsync(
+            new GymMemberRegistration(_gymId, _authorId) { JoinedAt = DateTime.UtcNow.AddDays(-daysAgo) }, CancellationToken.None);
+        await scope.ServiceProvider.GetRequiredService<IGymsUnitOfWork>().SaveChangesAsync();
     }
 
     // What the member agreed to is what others are shown: which photo is which, no name when they

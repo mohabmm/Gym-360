@@ -15,12 +15,15 @@ internal sealed class StorySubmissionBuilder
 {
     private readonly IProgressPhotoRepository _photos;
     private readonly StoryFactsReader _facts;
+    private readonly ITimeWithGymLookup _timeWithGym;
     private readonly IDateTimeProvider _clock;
 
-    public StorySubmissionBuilder(IProgressPhotoRepository photos, StoryFactsReader facts, IDateTimeProvider clock)
+    public StorySubmissionBuilder(
+        IProgressPhotoRepository photos, StoryFactsReader facts, ITimeWithGymLookup timeWithGym, IDateTimeProvider clock)
     {
         _photos = photos;
         _facts = facts;
+        _timeWithGym = timeWithGym;
         _clock = clock;
     }
 
@@ -40,6 +43,7 @@ internal sealed class StorySubmissionBuilder
             Goal = await _facts.GoalAsync(request.UserId, request.GymId, cancellationToken),
             Before = before,
             After = after,
+            WithGymSince = (await _timeWithGym.GetAsync(request.GymId, request.UserId, cancellationToken)).Since,
             WeightChangeKg = await _facts.WeightChangeAsync(span, cancellationToken),
             DisplayName = request.Anonymous ? null : await _facts.ShortNameAsync(request.UserId, cancellationToken),
             ConsentText = request.ConsentText,

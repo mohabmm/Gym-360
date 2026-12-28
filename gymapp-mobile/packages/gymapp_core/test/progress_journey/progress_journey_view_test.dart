@@ -94,7 +94,7 @@ void _layoutTests() {
     expect(find.text('نزلت 4 كجم'), findsOneWidget);
     expect(find.text('104 ← 99 سم'), findsOneWidget);
     final chart = tester.widget<LineChart>(find.byType(LineChart)).data.lineBarsData.single.spots;
-    expect([for (final spot in chart) spot.y], [91, 93, 95], reason: 'the first day is on the right');
+    expect([for (final spot in chart) spot.y], [95, 93, 91], reason: 'losing weight goes down, as on every other chart');
     await openCheckIns(tester);
     expect(find.text('المدرب'), findsNWidgets(2));
     final dir = tester.widget<Directionality>(find.byType(Directionality).first);

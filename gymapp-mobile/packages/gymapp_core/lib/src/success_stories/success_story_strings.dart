@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart';
+
 import '../progress_journey/progress_journey_model.dart';
 import '../utils/arabic_counts.dart';
 import 'success_story.dart';
@@ -19,6 +21,8 @@ class SuccessStoryStrings {
   String get shareTitle => _t('شارك قصتك', 'Share your story');
   String get shareIntro => _t('اختار صورة «قبل» وصورة «بعد». الجيم هيراجعهم قبل ما يظهروا لأعضاء تانيين.',
       'Pick a "before" and an "after" photo. The gym reviews them before other members see them.');
+  String get wrongWayRound => _t('الصورة اللي في «قبل» أحدث من اللي في «بعد».', 'The "before" photo is newer than the "after" one.');
+  String get swap => _t('بدّلهم', 'Swap them');
   String get pickBefore => _t('اختار صورة قبل', 'Pick the before photo');
   String get pickAfter => _t('اختار صورة بعد', 'Pick the after photo');
 
@@ -64,6 +68,18 @@ class SuccessStoryStrings {
   String get rejected => _t('اترفضت', 'Rejected');
   String get reviewHint => _t('اتأكد إن الصور لائقة ومفيهاش حد تاني قبل الموافقة.',
       'Check the photos are appropriate and show only the member before approving.');
+
+  /// "معاكم من 28 ديسمبر 2026 · حصة واحدة": how much of it happened here. Null when the server is older.
+  String? timeHere(SuccessStoryModel story) {
+    final since = story.withGymSince;
+    final sessions = story.sessionsTaken;
+    if (since == null || sessions == null) return null;
+    final day = DateFormat('d MMMM y', isArabic ? 'ar' : 'en').format(since);
+    final taken = sessions == 0
+        ? _t('من غير حصص لسه', 'no sessions yet')
+        : _t(sessionsAr(sessions), sessions == 1 ? '1 session' : '$sessions sessions');
+    return _t('في الجيم من $day · $taken', 'At the gym since $day · $taken');
+  }
 
   /// "−9 كجم في 12 أسبوع" / "−9 kg in 12 weeks"; just the weight or just the weeks when only one
   /// is known. Photos less than a week apart have no weeks to show.

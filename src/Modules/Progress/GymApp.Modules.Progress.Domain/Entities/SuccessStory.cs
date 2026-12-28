@@ -57,7 +57,7 @@ public sealed class SuccessStory : Entity
             Goal = s.Goal,
             BeforePhotoId = s.Before.Id,
             AfterPhotoId = s.After.Id,
-            Weeks = WeeksBetween(s.Before, s.After),
+            Weeks = WeeksHere(s),
             WeightChangeKg = s.WeightChangeKg,
             DisplayName = Shorten(s.DisplayName),
             ConsentText = consent,
@@ -103,11 +103,17 @@ public sealed class SuccessStory : Entity
     }
 
     /// <summary>
-    /// The nearest number of weeks from the before photo to the after one. The member says which is which, so
-    /// photos of one day, or with days the wrong way round, count none and the story shows none.
+    /// The nearest number of weeks with this gym from the before photo to the after one. The member says which
+    /// is which, so photos of one day, or with days the wrong way round, count none and the story shows none.
     /// </summary>
-    private static int WeeksBetween(StoryPhoto before, StoryPhoto after) =>
-        (Math.Max(0, after.Date.DayNumber - before.Date.DayNumber) + 3) / 7;
+    private static int WeeksHere(SuccessStorySubmission s)
+    {
+        if (s.WithGymSince is not { } since)
+            return 0;
+
+        var from = Math.Max(s.Before.Date.DayNumber, since.DayNumber);
+        return (Math.Max(0, s.After.Date.DayNumber - from) + 3) / 7;
+    }
 
     private static string? Shorten(string? name)
     {
