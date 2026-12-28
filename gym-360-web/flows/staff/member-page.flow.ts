@@ -38,6 +38,22 @@ test('the sessions tab shows what is used and what is left, with the coach', asy
   expect((await room.sent('GET /billing/packages')).query.memberId).toBe('m1');
 });
 
+test('a session recorded by mistake goes back to the package once the desk wrote why', async ({ page, room, enter }) => {
+  await room.answers({
+    'GET /scheduling/sessions': { items: [{ id: 's9', trainerId: 't1', scheduledAt: '2026-12-20T18:00:00Z', memberConfirmation: 'Confirmed' }] },
+    'POST /scheduling/sessions/s9/reverse': {},
+  });
+  await enter('receptionist', '/members/m1');
+  await button(page, 'Sessions').click();
+  await button(box(page, 'Latest sessions'), 'Take back').click();
+  const window = dialog(page, 'Take this session back?');
+  await expect(button(window, 'Take back')).toBeDisabled();
+  await field(window, 'Reason').fill('Wrong member');
+  await button(window, 'Take back').click();
+  expect(await room.bodySent('POST /scheduling/sessions/s9/reverse')).toEqual({ reason: 'Wrong member' });
+  await expect(page.getByText('Session reversed and returned to the package.')).toBeVisible();
+});
+
 test('a coach is assigned with paid sessions', async ({ page, room, enter }) => {
   await room.answers({ [ASSIGN]: 'pk9' });
   await enter('receptionist', '/members/m1');

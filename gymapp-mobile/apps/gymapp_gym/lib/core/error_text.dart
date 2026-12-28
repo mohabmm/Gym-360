@@ -189,6 +189,10 @@ const Map<String, _Wording> _byCode = {
     en: 'This package no longer exists. Pick another one.',
   ),
   'Scheduling.SessionNotDisputed': _sessionReviewed,
+  'Scheduling.SessionNotRecorded.Conflict': (
+    ar: 'الحصة دي رجعت للباقة قبل كده.',
+    en: 'This session is already back in the package.',
+  ),
   'FEATURE_DISABLED': _featureOff,
   'FEATURE_GATED': _featureOff,
   // The API's PLAN.LIMIT_EXCEEDED: no seat left for one more member, coach or desk account.

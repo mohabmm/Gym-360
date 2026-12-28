@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/billing/presentation/providers/billing_provider.dart';
 import '../features/dashboard/presentation/providers/dashboard_provider.dart';
+import '../features/members/presentation/providers/member_sessions.dart';
 import '../features/members/presentation/providers/members_provider.dart';
 import '../features/members/presentation/widgets/current_coach.dart';
 import '../features/pt/presentation/providers/pt_providers.dart';
@@ -38,8 +39,9 @@ List<ProviderOrFamily> _deskNumbers(String? memberId) => [
 
 /// What a member's profile shows: packages, current coach, details and payments.
 List<ProviderOrFamily> _memberProviders(String? memberId) => memberId == null
-    ? [memberPackagesProvider, memberBoughtPackagesProvider, memberCurrentCoachProvider, memberDetailProvider, memberPaymentsProvider]
+    ? [memberSessionsProvider, memberPackagesProvider, memberBoughtPackagesProvider, memberCurrentCoachProvider, memberDetailProvider, memberPaymentsProvider]
     : [
+        memberSessionsProvider(memberId),
         memberPackagesProvider(memberId),
         memberBoughtPackagesProvider(memberId),
         memberCurrentCoachProvider(memberId),
