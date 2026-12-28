@@ -49,6 +49,7 @@ Future<void> _open(WidgetTester tester, SessionDetailModel session, {List<Overri
 
 void main() {
   group('a done session', _doneTests);
+  group('a session the member did not attend', _objectedTests);
   group('what the coach recorded', _exerciseTests);
   group('who the coach was', _coachTests);
 }
@@ -111,6 +112,24 @@ void _doneTests() {
     expect(find.byKey(const Key('session_no_numbers_note')), findsNothing);
     expect(find.text('Add feedback'), findsNothing);
   });
+}
+
+void _objectedTests() {
+  // It read "Completed", asked for a rating of the coach and, once taken back, for the numbers.
+  for (final (answer, status, says) in const [
+    ('Disputed', 'قيد المراجعة', 'قلت إنك ماحضرتش الحصة دي'),
+    ('Reversed', 'ملغاة', 'رجعت لباقتك'),
+  ]) {
+    testWidgets('and is now $answer says where it stands and asks for no rating', (tester) async {
+      await _open(tester, _session(id: 's3').copyWith(memberConfirmation: answer), locale: 'ar');
+
+      expect(find.text(status), findsOneWidget);
+      expect(find.textContaining(says), findsOneWidget);
+      expect(find.text('أضف تقييمك'), findsNothing);
+      expect(find.byKey(const Key('session_no_numbers_note')), findsNothing);
+      expect(find.byKey(const Key('session_meta_line')), findsNothing, reason: 'nor is it told as a session they had');
+    });
+  }
 }
 
 void _exerciseTests() {

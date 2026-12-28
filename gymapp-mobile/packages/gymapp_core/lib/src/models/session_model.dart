@@ -126,6 +126,9 @@ class SessionDetailModel with _$SessionDetailModel {
     SessionTrainerLogModel? trainerLog,
     SessionMemberLogModel? memberLog,
     @Default([]) List<SessionExerciseLogModel> exerciseLogs,
+      /// What the member said about a session the coach logged: Pending, Confirmed, Disputed or
+    /// Reversed (the desk took it back); NotRequired for the others.
+    @Default('NotRequired') String memberConfirmation,
   }) = _SessionDetailModel;
 
   factory SessionDetailModel.fromJson(Map<String, dynamic> json) =>
