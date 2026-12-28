@@ -25,6 +25,8 @@ declare module 'next-auth' {
       principalType?: string;
       ownerId?: string | null;
       ownedGyms?: OwnedGym[];
+      onFirstPassword?: boolean;
+      canSkipNewPassword?: boolean;
       image?: string;
     };
   }
@@ -43,6 +45,8 @@ declare module 'next-auth' {
     principalType?: string;
     ownerId?: string | null;
     ownedGyms?: OwnedGym[];
+    onFirstPassword?: boolean;
+    canSkipNewPassword?: boolean;
   }
 }
 
@@ -58,6 +62,8 @@ declare module 'next-auth/jwt' {
     principalType?: string;
     ownerId?: string | null;
     ownedGyms?: OwnedGym[];
+    onFirstPassword?: boolean;
+    canSkipNewPassword?: boolean;
     ctxRefreshedAt?: number;
     accessTokenExpires?: number;
   }
@@ -96,12 +102,19 @@ function decodeJwtExpMs(accessToken: string): number | null {
   return typeof exp === 'number' ? exp * 1000 : null;
 }
 
+// Whether they still use a first password, as the server says it; an older server says nothing.
+function passwordStanding(user: any) {
+  return { onFirstPassword: user.onFirstPassword === true, canSkipNewPassword: user.canSkipNewPassword === true };
+}
+
 async function fetchCurrentUser(accessToken: string): Promise<{
   gymId: string;
   gymName: string;
   principalType: string | null;
   ownerId: string | null;
   ownedGyms: OwnedGym[];
+  onFirstPassword: boolean;
+  canSkipNewPassword: boolean;
 } | 'unauthorized' | null> {
   try {
     const res = await fetch(`${API_URL}/identity/me`, {
@@ -121,6 +134,7 @@ async function fetchCurrentUser(accessToken: string): Promise<{
       principalType: u.principalType ?? null,
       ownerId: u.ownerId ?? null,
       ownedGyms: toOwnedGyms(u.ownedGyms),
+      ...passwordStanding(u),
     };
   } catch {
     return null;
@@ -142,6 +156,8 @@ function mergeTenantContext(token: JWT, fresh: TenantContext): void {
   token.principalType = fresh.principalType ?? token.principalType;
   token.ownerId = fresh.ownerId;
   token.ownedGyms = fresh.ownedGyms;
+  token.onFirstPassword = fresh.onFirstPassword;
+  token.canSkipNewPassword = fresh.canSkipNewPassword;
 
   if (token.role === 'gym_owner') {
     const selected = token.gymId
@@ -271,6 +287,7 @@ function toStaffUser(accessToken: string, refreshToken: string, user: any): User
     staffSubRole: resolveSubRole(user, payload, role),
     gymName: user.gymName ?? '',
     ownedGyms: toOwnedGyms(user.ownedGyms),
+    ...passwordStanding(user),
     ...tenantClaims(user, payload),
   };
 }
@@ -286,6 +303,8 @@ function applySignIn(token: JWT, user: User): JWT {
   token.principalType = user.principalType;
   token.ownerId = user.ownerId;
   token.ownedGyms = user.ownedGyms;
+  token.onFirstPassword = user.onFirstPassword;
+  token.canSkipNewPassword = user.canSkipNewPassword;
   token.accessTokenExpires = decodeJwtExpMs(user.accessToken) ?? 0;
   token.ctxRefreshedAt = Date.now();
   return token;
@@ -398,6 +417,8 @@ export const authOptions: NextAuthOptions = {
   callbacks: {
     async jwt({ token, user, trigger, session }) {
       if (user) return applySignIn(token, user);
+      // After a new password: the server is asked where they stand, the page does not say it.
+      if (trigger === 'update' && session?.readAgain) return refreshContextIfStale({ ...token, ctxRefreshedAt: 0 });
       if (trigger === 'update' && session) return applySessionUpdate(token, session);
       if (needsRotation(token)) return rotateOrInvalidate(token);
       return refreshContextIfStale(token);
@@ -416,6 +437,8 @@ export const authOptions: NextAuthOptions = {
       session.user.principalType = token.principalType;
       session.user.ownerId = token.ownerId;
       session.user.ownedGyms = token.ownedGyms;
+      session.user.onFirstPassword = token.onFirstPassword;
+      session.user.canSkipNewPassword = token.canSkipNewPassword;
       return session;
     },
   },

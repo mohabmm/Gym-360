@@ -100,6 +100,25 @@ test('signing in keeps the token, its end time and the gym in the session', asyn
   expect(calls).toEqual([]);
 });
 
+test('a first password is known from the sign-in, stays in the session, and is over once the server says so', async () => {
+  loginAs({ role: 'staff', onFirstPassword: true, canSkipNewPassword: true });
+  const user = await signIn();
+  expect(user).toMatchObject({ onFirstPassword: true, canSkipNewPassword: true });
+  const token = await jwt({ token: {}, user: { ...session(), ...user } });
+  const shown = await (authOptions.callbacks!.session as unknown as (a: object) => Promise<{ user: object }>)({ session: { user: {} }, token });
+  expect(shown.user).toMatchObject({ onFirstPassword: true, canSkipNewPassword: true });
+
+  api({ '/identity/me': me({ onFirstPassword: false }) });
+  expect(await jwt({ token, trigger: 'update', session: { readAgain: true } })).toMatchObject({ onFirstPassword: false, canSkipNewPassword: false });
+});
+
+// The super admin switched skipping off while the desk had the site open.
+test('an open site hears within a minute that skipping is over', async () => {
+  api({ '/identity/me': me({ onFirstPassword: true, canSkipNewPassword: false }) });
+  const token = session({ onFirstPassword: true, canSkipNewPassword: true, ctxRefreshedAt: NOW - 61_000 });
+  expect(await jwt({ token })).toMatchObject({ onFirstPassword: true, canSkipNewPassword: false });
+});
+
 test('a fresh session makes no calls', async () => {
   api({});
   const token = session();

@@ -77,11 +77,12 @@ test('the team list shows each role; an unknown role is treated as the desk', as
   expect(data[0].phone).toBe('0100');
 });
 
-test('adding a team member creates the account in this gym', async () => {
-  const nada = { firstName: 'Nada', lastName: 'Ali', email: 'n@x.com', phone: '0100', password: 'pw123456', staffSubRole: 'manager' };
-  const sent = fakeNetwork(apiClient);
-  const { refreshed } = await runMutation(useCreateStaff, { ...nada, permissions: [] });
+test('adding a team member creates the account in this gym, and their first password comes back to pass on', async () => {
+  const nada = { firstName: 'Nada', lastName: 'Ali', email: 'n@x.com', phone: '0100', staffSubRole: 'manager' };
+  const sent = fakeNetwork(apiClient, { [`POST /gyms/${GYM}/staff/create`]: { userId: 'u9', initialPassword: 'from-server' } });
+  const { refreshed, data } = await runMutation(useCreateStaff, { ...nada, permissions: [] });
   expect(sent).toEqual([{ method: 'POST', url: `/gyms/${GYM}/staff/create`, body: nada }]);
+  expect(data).toEqual({ initialPassword: 'from-server' });
   expect(refreshed).toEqual([['staff', GYM]]);
   await expect(runMutation(useCreateStaff, nada, { user: { id: 'x' } })).rejects.toThrow('No gym selected');
 });

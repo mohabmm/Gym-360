@@ -9,7 +9,7 @@ import {
   type ExistingMemberLookup,
 } from '@/lib/hooks/useMembers';
 import { apiErrorMessage, apiErrorStatus } from '@/lib/api-error';
-import type { LoginDetails } from '@/lib/login-details';
+import { FIRST_PASSWORD_HINT, type LoginDetails } from '@/lib/login-details';
 
 const EMPTY_MEMBER = { name: '', email: '', phone: '', section: 'Mens', nationalId: '' };
 type NewMember = typeof EMPTY_MEMBER;
@@ -154,7 +154,7 @@ function MemberFields({ member, change }: Pick<MemberForm, 'member' | 'change'>)
       <TextField label="Phone" type="tel" value={member.phone} onText={(phone) => change({ phone })} />
       <TextField label="Email (used to sign in) *" type="email" value={member.email} onText={(email) => change({ email })} />
       <TextField label="National ID" inputMode="numeric" maxLength={14} value={member.nationalId} onText={(text) => change({ nationalId: text.replace(/\D/g, '') })} placeholder="14 digits (optional)" />
-      <p className="text-xs text-muted-foreground">The member gets a password of their own. You see it once, after adding them.</p>
+      <p className="text-xs text-muted-foreground">{FIRST_PASSWORD_HINT}</p>
       <label className="block">
         <span className="text-sm font-medium">Floor</span>
         <select value={member.section} onChange={(e) => change({ section: e.target.value })} className={FIELD}>

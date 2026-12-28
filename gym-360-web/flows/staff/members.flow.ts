@@ -69,7 +69,7 @@ test('a new member is added with the name split and the section the desk picked'
   // Their own password, said once: a click beside the window must not lose it.
   const login = dialog(page, 'Member added');
   await page.mouse.click(5, 5);
-  for (const text of ['sara@x.com', 'first-pass', '0042', 'it is not shown again']) await expect(login).toContainText(text);
+  for (const text of ['sara@x.com', 'first-pass', '0042', 'If it is lost, make a new one from their page']) await expect(login).toContainText(text);
   await expect(login.getByRole('link', { name: /Send on WhatsApp/ })).toHaveAttribute('href', /^https:\/\/wa\.me\/201005556667\?text=/);
   await button(login, 'Done').click();
   await expect(login).toHaveCount(0);
