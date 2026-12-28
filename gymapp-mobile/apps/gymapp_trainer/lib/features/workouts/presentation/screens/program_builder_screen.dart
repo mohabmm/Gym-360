@@ -4,6 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
+import '../../../../core/unsaved_guard.dart';
 import '../providers/workout_providers.dart';
 import '../workout_names.dart';
 
@@ -187,8 +188,28 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
     }
   }
 
+  /// A program not saved yet has a name, or a workout on one of its days.
+  bool get _hasUnsaved =>
+      !_isViewing &&
+      ([_nameController, _nameArController, _descriptionController].any((c) => c.text.trim().isNotEmpty) ||
+          _weekDayWorkouts.values.any((id) => id != null));
+
   @override
   Widget build(BuildContext context) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    return ListenableBuilder(
+      listenable: Listenable.merge([_nameController, _nameArController, _descriptionController]),
+      builder: (context, page) => UnsavedGuard(
+        hasUnsaved: _hasUnsaved,
+        isArabic: isArabic,
+        body: isArabic ? 'اللي كتبته في البرنامج هيضيع.' : 'What you wrote in the program will be lost.',
+        child: page!,
+      ),
+      child: _page(context),
+    );
+  }
+
+  Widget _page(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final theme = Theme.of(context);
     final workoutsAsync = ref.watch(trainerWorkoutsProvider);
