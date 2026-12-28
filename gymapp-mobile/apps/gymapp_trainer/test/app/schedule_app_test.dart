@@ -194,6 +194,25 @@ void _calendarTests() {
     expect(find.text('No sessions on this day'), findsOneWidget);
   });
 
+  testWidgets("a busy coach's latest sessions are on the calendar too, not only the month's first hundred", (tester) async {
+    final early = DateUtils.addDaysToDate(_today, -20);
+    final month = [
+      for (var i = 0; i < 100; i++) session('early-$i', early, 'Completed'),
+      session('today', _today, 'Completed'),
+    ];
+    t.adapter
+      ..onGet(ApiEndpoints.upcomingSessions, respond: (_) => t.adapter.ok(<Object>[]))
+      ..onGet(ApiEndpoints.sessions, respond: (r) {
+        final skipped = (int.parse('${r.q('page')}') - 1) * int.parse('${r.q('pageSize')}');
+        final items = r.q('status') == null ? month.skip(skipped).take(int.parse('${r.q('pageSize')}')).toList() : <Object>[];
+        return t.adapter.ok({'items': items, 'totalCount': month.length});
+      });
+
+    await _open(tester, AppRoutes.schedule);
+
+    expect(find.text('Mona Ali'), findsOneWidget);
+  });
+
   testWidgets('its buttons open the hours, the requests, weekly sessions and time off', (tester) async {
     final app = await _open(tester, AppRoutes.schedule);
     for (final (tip, address) in [('Availability', AppRoutes.availability), ('Booking Requests', AppRoutes.bookingRequests)]) {
