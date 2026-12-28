@@ -2,6 +2,8 @@ import type { NextAuthOptions, User } from 'next-auth';
 import type { JWT } from 'next-auth/jwt';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import type { StaffSubRole } from '@gym360/ui';
+import { logIn } from '@gym360/ui/lib/log-in';
+import { renewOnce } from '@gym360/ui/lib/renew-once';
 
 export interface OwnedGym {
   gymId: string;
@@ -184,31 +186,14 @@ async function refreshTokens(refreshToken: string): Promise<TokenPair | null> {
   }
 }
 
-// A page back from an hour's rest sends many calls at once, each still holding the old refresh token. The API
-// takes that one once, so the calls share its answer, and late ones find it for a minute more. Without this the
-// calls that came second blanked the session and the desk was signed out.
-const RENEWAL_KEPT_MS = 60_000;
-const renewals = new Map<string, Promise<TokenPair | null>>();
-
-function renewOnce(refreshToken: string): Promise<TokenPair | null> {
-  const known = renewals.get(refreshToken);
-  if (known) return known;
-  const renewal = refreshTokens(refreshToken).then((pair) => {
-    if (pair) setTimeout(() => renewals.delete(refreshToken), RENEWAL_KEPT_MS).unref();
-    else renewals.delete(refreshToken);
-    return pair;
-  });
-  renewals.set(refreshToken, renewal);
-  return renewal;
-}
-
 // Rotate the token pair, then refetch authoritative tenant context (gymId,
 // ownedGyms, ownerId, principalType) from /identity/me with the new token —
 // the refresh-token response omits those. Mutates `token`; returns true on
 // success. For Owners /me reports gymId=null, so they re-pick at /select-gym
 // (single-gym owners auto-select).
 async function rotateAndRefreshContext(token: JWT): Promise<boolean> {
-  const rotated = token.refreshToken ? await renewOnce(token.refreshToken) : null;
+  const { refreshToken } = token;
+  const rotated = refreshToken ? await renewOnce(refreshToken, () => refreshTokens(refreshToken)) : null;
   if (!rotated) return false;
   token.accessToken = rotated.accessToken;
   token.refreshToken = rotated.refreshToken;
@@ -382,24 +367,6 @@ async function refreshContextIfStale(token: JWT): Promise<JWT> {
   return token;
 }
 
-/** Shown on the sign-in page. Only a refused password may read as a wrong one: the desk would keep retyping it. */
-const SIGN_IN_DOWN = 'Gym 360 could not be reached. Try again in a moment.';
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function logIn(email: string, password: string): Promise<any> {
-  const res = await fetch(`${API_URL}/identity/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  }).catch(() => null);
-  if (!res || res.status >= 500) throw new Error(SIGN_IN_DOWN);
-
-  const body = await res.json().catch(() => null);
-  // 403: the password is right but the account is closed to them; the API says why.
-  if (res.status === 403) throw new Error(body?.errors?.[0]?.message ?? 'This account cannot sign in.');
-  return res.ok ? body?.data ?? {} : {};
-}
-
 export const authOptions: NextAuthOptions = {
   providers: [
     CredentialsProvider({
@@ -411,7 +378,7 @@ export const authOptions: NextAuthOptions = {
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null;
 
-        const { accessToken, refreshToken, user } = await logIn(credentials.email, credentials.password);
+        const { accessToken, refreshToken, user } = await logIn({ email: credentials.email, password: credentials.password });
         if (!accessToken || !user) return null;
         return toStaffUser(accessToken, refreshToken, user);
       },

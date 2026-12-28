@@ -2,9 +2,10 @@
 
 import { useState, useEffect, useRef, type MutableRefObject, type ReactNode } from 'react';
 import { QueryCache, QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
-import { SessionProvider, getSession, useSession, signOut } from 'next-auth/react';
+import { SessionProvider, useSession, signOut } from 'next-auth/react';
 import type { Session } from 'next-auth';
 import { useSignalR, useInvalidateQueries, SuspensionOverlay, configureApiClient, FEATURE_FLAGS_QUERY_KEY } from '@gym360/ui';
+import { SiteAway, currentAccessToken, keepSession } from '@gym360/ui/lib/session-now';
 import { Toaster, toast } from 'sonner';
 import { apiErrorStatus } from '@/lib/api-error';
 
@@ -21,9 +22,7 @@ function useConfigureApiClient(
 ) {
   useEffect(() => {
     configureApiClient({
-      // Asked anew each time, like lib/api-client.ts: the page's own copy is not renewed while its tab stays open,
-      // so after an hour the next check of the gym's features would answer 401 and sign the desk out.
-      getAccessToken: async () => accessTokenOf(await getSession()),
+      getAccessToken: currentAccessToken,
       getActiveGymId: () => gymIdRef.current,
       onUnauthorized: () => {
         if (sessionReadyRef.current && tokenRef.current) {
@@ -78,6 +77,7 @@ function ApiClientConfigurator({ children }: { children: ReactNode }) {
   gymIdRef.current = session?.user?.gymId ?? null;
   if (status !== 'loading') sessionReadyRef.current = true;
 
+  useEffect(() => keepSession(session), [session]);
   useConfigureApiClient(tokenRef, gymIdRef, sessionReadyRef);
   useRefetchWhenAuthenticated(status, tokenRef);
   useSignOutWhenTokenLost(status, session, tokenRef);
@@ -159,14 +159,12 @@ function SignalRProvider({ children }: { children: ReactNode }) {
 }
 
 /** A list that did not load looks like an empty one: say so, once. Refusals (401, 403, 404) are told where they happen. */
-function tellLoadFailed(error: unknown) {
+function tellLoadFailed(error: unknown, { state }: { state: { data?: unknown } }) {
+  if (error instanceof SiteAway && state.data !== undefined) return; // what is shown stays; the page asks again by itself
   const status = apiErrorStatus(error);
   if (status !== undefined && status < 500) return;
   toast.error('Some information could not be loaded, so numbers and lists here may be incomplete. Refresh the page to try again.', { id: 'load-failed', duration: 10_000 });
 }
-
-/** The live line reconnects with the page's copy of the token, so that copy must not go stale either. */
-const SESSION_CHECK_SECONDS = 5 * 60;
 
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
@@ -184,7 +182,9 @@ export function Providers({ children }: { children: ReactNode }) {
   );
 
   return (
-    <SessionProvider refetchInterval={SESSION_CHECK_SECONDS}>
+    // Coming back to the tab does not ask for the session again: next-auth takes a site that is away for a moment
+    // as "signed out" and never asks a second time, so the desk lost its gym. Every call asks by itself (session-now.ts).
+    <SessionProvider refetchOnWindowFocus={false}>
       <QueryClientProvider client={queryClient}>
         <ApiClientConfigurator>
           <SignalRProvider>{children}</SignalRProvider>
