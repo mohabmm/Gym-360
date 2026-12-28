@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using GymApp.Common.Application.Tenancy;
 using GymApp.Common.Infrastructure.Authentication;
+using GymApp.Modules.Gyms.Domain.Entities;
 using GymApp.Modules.Gyms.Domain.ValueObjects;
 using GymApp.Modules.Gyms.Infrastructure.Data;
 using GymApp.Tests.Integration.Abstractions;
@@ -32,13 +33,17 @@ public abstract class HardTenancyTest
     /// <summary>New members on the gym's list; answers their ids.</summary>
     protected async Task<List<Guid>> AddMembersAsync(GymRegistration gym, int count)
     {
+        var members = Enumerable.Range(0, count).Select(_ => Guid.NewGuid()).ToList();
+        await ChangeGymAsync(gym, row => members.ForEach(id => row.AddMember(new MemberId(id))));
+        return members;
+    }
+
+    protected async Task ChangeGymAsync(GymRegistration gym, Action<Gym> change)
+    {
         using var scope = Factory.ScopeFor(gym);
         var gyms = scope.ServiceProvider.GetRequiredService<GymsDbContext>();
-        var row = await gyms.Gyms.SingleAsync(g => g.Id == gym.GymId);
-        var members = Enumerable.Range(0, count).Select(_ => Guid.NewGuid()).ToList();
-        members.ForEach(id => row.AddMember(new MemberId(id)));
+        change(await gyms.Gyms.SingleAsync(g => g.Id == gym.GymId));
         await gyms.SaveChangesAsync();
-        return members;
     }
 
     /// <summary>A platform admin registers the gym; its subscription arrives with the next outbox run.</summary>

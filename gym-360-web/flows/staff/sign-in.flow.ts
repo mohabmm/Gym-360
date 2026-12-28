@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { accessToken, type Room } from '../support/room';
 import { GOLD_HOUSE, expect, test } from '../support/staff';
-import { button } from '../support/page';
+import { button, warning } from '../support/page';
 
 const SECOND = { gymId: 'gym-2', name: 'Silver House', slug: 'silver', schemaPrefix: 'g2_' };
 
@@ -36,6 +36,16 @@ test('a wrong password says so and stays on the sign-in page', async ({ page, ro
   await signIn(page, room);
   await expect(page.getByText('Invalid email or password. Please try again.')).toBeVisible();
   await expect(page).toHaveURL(/\/login/);
+});
+
+test('while the server is down, or for a closed account, the page says that and not "wrong password"', async ({ page, room }) => {
+  await room.refuses('POST /identity/login', 'Bad gateway', 502);
+  await signIn(page, room);
+  await expect(page.getByText('Gym 360 could not be reached. Try again in a moment.')).toBeVisible();
+  await room.refuses('POST /identity/login', 'This account has been suspended.', 403, 'User.AccountSuspended');
+  await button(page, 'Sign In').click();
+  await expect(page.getByText('This account has been suspended.')).toBeVisible();
+  await expect(page.getByText(/Invalid email or password/)).toHaveCount(0);
 });
 
 test('a member of the gym cannot get into the staff site', async ({ page, room }) => {
@@ -76,6 +86,24 @@ test('a gym that cannot be opened tells the owner, and lets them try again', asy
   await button(page, /Silver House/).click();
   await expect(page.getByRole('alert').filter({ hasText: /^This gym is suspended$/ })).toBeVisible();
   await expect(button(page, /Silver House/)).toBeEnabled();
+});
+
+test('a gym that fails to open without a reason still says it in words', async ({ page, room }) => {
+  await account(room, { role: 'owner', gymId: null, ownedGyms: [GOLD_HOUSE, SECOND] });
+  await page.route('**/api/select-gym', (route) => route.fulfill({ status: 500, body: 'Internal Server Error' }));
+  await signIn(page, room);
+  await button(page, /Gold House/).click();
+  await expect(warning(page, 'This gym could not be opened. Try again in a moment.')).toBeVisible();
+});
+
+test('an owner whose gyms are all gone can still sign out', async ({ page, room }) => {
+  await account(room, { role: 'owner', gymId: null, ownedGyms: [] });
+  await signIn(page, room);
+  await expect(page.getByText('No owned gyms found for this account.')).toBeVisible();
+  await button(page, 'Sign out').click();
+  await expect(page).toHaveURL(/\/login/);
+  await page.goto('/members');
+  await expect(page).toHaveURL(/\/login/);
 });
 
 test('signing out closes the session', async ({ page, enter }) => {

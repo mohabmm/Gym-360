@@ -7,12 +7,14 @@ export interface OpenedGym {
   schemaPrefix: string;
 }
 
+const NO_REASON = 'This gym could not be opened. Try again in a moment.';
+
 /** The server's own words for a refusal, never the raw answer around them. */
 export function refusalText(body: string): string {
   try {
-    return JSON.parse(body)?.errors?.[0]?.message ?? 'Could not open this gym. Please try again.';
+    return JSON.parse(body)?.errors?.[0]?.message ?? NO_REASON;
   } catch {
-    return 'Could not open this gym. Please try again.';
+    return NO_REASON;
   }
 }
 
@@ -25,7 +27,7 @@ export async function openGym(gymId: string): Promise<OpenedGym> {
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new Error(data.error ?? refusalText(''));
+    throw new Error(data.error ?? NO_REASON);
   }
   return res.json();
 }

@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, type MutableRefObject, type ReactNode } fr
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { SessionProvider, useSession, signOut } from 'next-auth/react';
 import { configureApiClient } from '@gym360/ui';
+import { currentAccessToken, keepSession } from '@gym360/ui/lib/session-now';
 
 type SessionStatus = ReturnType<typeof useSession>['status'];
 
@@ -13,10 +14,8 @@ function isTokenlessSession(status: SessionStatus, sessionReady: boolean, token:
 }
 
 /**
- * Registers the access token with the shared axios client. The token is read through
- * a ref so every request gets the latest value even if React hasn't re-rendered, which
- * avoids a race where queries fire before next-auth has hydrated the session and get
- * a spurious 401 → forced sign-out.
+ * Registers the access token with the shared axios client, which waits for the session: a query
+ * fired before next-auth has hydrated it would otherwise get a spurious 401 → forced sign-out.
  */
 function useApiClientRegistration(
   tokenRef: MutableRefObject<string | null>,
@@ -24,7 +23,7 @@ function useApiClientRegistration(
 ) {
   useEffect(() => {
     configureApiClient({
-      getAccessToken: () => tokenRef.current,
+      getAccessToken: currentAccessToken,
       onUnauthorized: () => {
         // Only bounce to /login if we actually had a session to begin with. If the
         // session is still loading (or never existed), the request races ahead of
@@ -47,6 +46,7 @@ function ApiClientConfigurator({ children }: { children: ReactNode }) {
   tokenRef.current = accessToken ?? null;
   if (status !== 'loading') sessionReadyRef.current = true;
 
+  useEffect(() => keepSession(session), [session]);
   useApiClientRegistration(tokenRef, sessionReadyRef);
 
   // Once the session finishes loading with a valid token, refetch any queries that
@@ -93,7 +93,9 @@ export function Providers({ children }: { children: ReactNode }) {
   );
 
   return (
-    <SessionProvider>
+    // next-auth takes a site that is away for a moment as "signed out" and never asks a second time, so coming back
+    // to the tab does not ask for the session again. Every call asks by itself (session-now.ts).
+    <SessionProvider refetchOnWindowFocus={false}>
       <QueryClientProvider client={queryClient}>
         <ApiClientConfigurator>{children}</ApiClientConfigurator>
       </QueryClientProvider>

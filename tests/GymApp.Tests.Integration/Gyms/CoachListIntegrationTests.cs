@@ -53,6 +53,25 @@ public sealed class CoachListIntegrationTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task What_the_owner_writes_about_a_coach_is_kept_also_for_one_who_never_asked_to_join()
+    {
+        var old = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainer);
+        var gym = await GymSeed.ActiveGymAsync(Factory.Services, g => g.AddTrainer(new TrainerId(old.Id)));
+        var owner = CreateGymOwnerClient(gymId: gym.Id);
+        string About(Guid coach) => $"api/v1/gyms/{gym.Id}/trainers/{coach}";
+
+        foreach (var bio in new[] { "10 years in rehab", "11 years in rehab" })
+        {
+            await owner.PutAsJsonAsync($"{About(old.Id)}/profile", new { bio, specializations = new[] { "Rehab" } }).ShouldBeAsync(HttpStatusCode.OK);
+            var page = await owner.GetDataAsync(About(old.Id));
+            page.GetProperty("bio").GetString().Should().Be(bio);
+            page.GetProperty("specializations").EnumerateArray().Select(s => s.GetString()).Should().Equal("Rehab");
+        }
+
+        await owner.PutAsJsonAsync($"{About(_coach.Id)}/profile", new { bio = "Not ours" }).ShouldBeAsync(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task A_coach_whose_account_is_gone_is_not_an_empty_row()
     {
         var gone = Guid.NewGuid();

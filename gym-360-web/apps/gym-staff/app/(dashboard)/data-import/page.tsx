@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
+import { toast } from 'sonner';
 import { PageHeader, StatusBadge, FeatureGate, FEATURE_CODES } from '@gym360/ui';
 import { Download, FileUp, FileSpreadsheet, AlertCircle, Loader2 } from 'lucide-react';
 import {
@@ -12,6 +13,10 @@ import {
   type DataImportSource,
   type DataImportJob,
 } from '@/lib/hooks/useDataImport';
+
+/** Without this a failed download is a button that does nothing. */
+const orSayFailed = (download: Promise<void>) =>
+  void download.catch(() => toast.error('The file could not be downloaded. Try again in a moment.'));
 
 export default function DataImportPage() {
   return (
@@ -52,7 +57,7 @@ function TemplateStep() {
       </p>
       <button
         type="button"
-        onClick={() => downloadImportTemplate()}
+        onClick={() => orSayFailed(downloadImportTemplate())}
         className="inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted"
       >
         <Download className="h-4 w-4" />
@@ -179,7 +184,7 @@ function JobRow({ job, gymId }: { job: DataImportJob; gymId: string }) {
       {job.hasErrorReport && (
         <button
           type="button"
-          onClick={() => downloadImportErrors(gymId, job.id)}
+          onClick={() => orSayFailed(downloadImportErrors(gymId, job.id))}
           className="inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-medium hover:bg-muted"
         >
           <Download className="h-3.5 w-3.5" />

@@ -3,6 +3,7 @@ using GymApp.Modules.Billing.Domain.Enums;
 using GymApp.Modules.Billing.Domain.Repositories;
 using GymApp.Modules.Billing.Domain.ValueObjects;
 using GymApp.Modules.Billing.Infrastructure.Data;
+using GymApp.Modules.Billing.Shared;
 using GymApp.Tests.Integration.Abstractions;
 
 namespace GymApp.Tests.Integration.Records;
@@ -145,6 +146,48 @@ public sealed class MoneyRecordsTests : RecordsTest
 
         (await GetService<ISessionPackageRepository>().GetSoldSinceAsync(new PackageParticipants(Gym, Member, Coach), Noon))
             .Select(package => package.Id).Should().Equal(sold.Id);
+    }
+
+    [Fact]
+    public async Task A_members_coach_is_the_one_of_their_newest_running_package_in_that_gym()
+    {
+        (string, object?) SoldOn(int day) => (nameof(SessionPackage.CreatedAt), Noon.AddDays(day));
+        (string, object?) With(Guid coach) => (nameof(SessionPackage.TrainerId), coach);
+        await _shelf.PutAsync(() => Sold(), With(Another), SoldOn(1));
+        await _shelf.PutAsync(() => Sold(), With(Coach), SoldOn(2));
+        await _shelf.PutAsync(() => Sold(), With(Another), SoldOn(3), (nameof(SessionPackage.Status), PackageStatus.Expired));
+        await _shelf.PutAsync(() => Sold(), With(Another), SoldOn(4), (nameof(SessionPackage.MemberId), Another));
+        await _shelf.PutAsync(() => Sold(), With(Another), SoldOn(4), (nameof(SessionPackage.GymId), Another));
+
+        (await GetService<ITrainerAssignmentLookup>().GetAssignedTrainersAsync(Member, [Gym]))
+            .Should().BeEquivalentTo(new Dictionary<Guid, Guid> { [Gym] = Coach });
+    }
+
+    [Fact]
+    public async Task A_members_board_marks_only_their_own_free_sessions_that_were_not_taken_back()
+    {
+        var (trained, late, takenBack, someoneElses) = (Another, Another, Another, Another);
+        await _shelf.PutAsync(() =>
+        {
+            var free = Sold(free: true);
+            free.UseSession(trained);
+            free.RecordLateCancelUsage(late);
+            free.UseSession(takenBack);
+            free.RestoreSession(takenBack);
+            return free;
+        });
+        await _shelf.PutAsync(() =>
+        {
+            var package = Sold();
+            package.UseSession(someoneElses);
+            return package;
+        }, (nameof(SessionPackage.MemberId), Another));
+
+        var board = await GetService<IPtProgressScopeLookup>().GetScopeAsync(Member, Gym);
+
+        board.TrialSessionIds.Should().Equal(trained);
+        board.TrialSessionsTotal.Should().Be(10);
+        board.HasPaidPackage.Should().BeFalse("the paid one is another member's");
     }
 
     [Fact]

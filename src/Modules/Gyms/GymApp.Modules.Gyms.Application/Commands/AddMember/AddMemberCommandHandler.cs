@@ -52,7 +52,12 @@ internal sealed class AddMemberCommandHandler : ICommandHandler<AddMemberCommand
         _gymRepository.Update(gym);
 
         var assignedNumber = await _memberDirectory.RegisterAsync(
-            new GymMemberRegistration(request.GymId, request.UserId, request.MemberNumber, request.Section),
+            new GymMemberRegistration(request.GymId, request.UserId)
+            {
+                PreferredNumber = request.MemberNumber,
+                Section = request.Section,
+                IsJoiningNow = true,
+            },
             cancellationToken);
 
         _integrationEvents.Enqueue(

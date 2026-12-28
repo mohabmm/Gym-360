@@ -185,6 +185,10 @@ public sealed class Gym : Entity
         Touch();
     }
 
+    /// <summary>Only a gym that is open takes new people (not one that waits for approval or is suspended).</summary>
+    public Result EnsureOpen() =>
+        Status == GymStatus.Active ? Result.Success() : Result.Failure(Errors.GymErrors.NotApproved);
+
     public Result AddMember(MemberId memberId) =>
         AddToRoster(_memberIds, memberId, Errors.GymErrors.MemberAlreadyAdded, new MemberAddedToGymDomainEvent(Id, memberId.Value));
 
@@ -205,8 +209,8 @@ public sealed class Gym : Entity
     private Result AddToRoster<TId>(List<TId> roster, TId personId, Error alreadyAdded, IDomainEvent domainEvent)
         where TId : struct
     {
-        if (Status != GymStatus.Active)
-            return Result.Failure(Errors.GymErrors.NotApproved);
+        if (EnsureOpen() is { IsFailure: true } closed)
+            return closed;
 
         if (roster.Contains(personId))
             return Result.Failure(alreadyAdded);

@@ -56,6 +56,37 @@ public sealed class MemberMeasurementsIntegrationTests : BaseIntegrationTest
         trends.GetProperty("waistValues").Deserialize<decimal?[]>().Should().Equal(104m, null, null);
     }
 
+    // 176 pounds kept as 176 kg would ruin every number after it.
+    [Fact]
+    public async Task Pounds_and_inches_are_kept_as_pounds_and_inches_whoever_measures()
+    {
+        object Typed(int daysAgo) => new
+        {
+            ClientId = _member, GymId = _gym, Date = _today.AddDays(-daysAgo), Weight = 176m, WeightUnit = "lbs", Source = "InBodyScan",
+            Measurements = new { Waist = 34m, MeasurementUnit = "inches" },
+        };
+        await CreateTrainerClient(_coach, _gym).PostAsJsonAsync($"{Metrics}/client", Typed(daysAgo: 9)).DataAsync();
+        await _memberApp.PostAsJsonAsync(Metrics, Typed(daysAgo: 1)).DataAsync();
+
+        var kept = await _memberApp.ReadAsync($"{Metrics}?gymId={_gym}");
+
+        kept.Column<decimal>("weight").Should().Equal(176m, 176m);
+        kept.Column<string>("weightUnit").Should().Equal("Lbs", "Lbs");
+        kept.Column<string>("source").Should().Equal("InBodyScan", "TrainerMeasured");
+        kept.EnumerateArray().Select(entry => entry.GetProperty("measurements").GetProperty("measurementUnit").GetString()).Should().Equal("Inches", "Inches");
+    }
+
+    // "inch" was let through as inches and then kept as centimetres: a 34 cm waist.
+    [Fact]
+    public async Task A_tape_unit_the_app_does_not_know_is_refused_not_kept_as_centimetres()
+    {
+        var typed = new { Date = _today, Measurements = new { Waist = 34m, MeasurementUnit = "inch" } };
+
+        await _memberApp.PostAsJsonAsync(Metrics, typed).ShouldBeAsync(HttpStatusCode.BadRequest);
+
+        (await _memberApp.ReadAsync($"{Metrics}?gymId={_gym}")).GetArrayLength().Should().Be(0);
+    }
+
     [Fact]
     public async Task Only_the_members_own_coach_measures_them_and_reads_their_numbers()
     {

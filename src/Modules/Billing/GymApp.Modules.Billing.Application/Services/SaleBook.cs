@@ -60,7 +60,7 @@ internal sealed class SaleBook
             Amount = Money.Create(package.TotalPrice.Amount),
             PaymentMethod = method,
             Purpose = PaymentPurpose.SessionPackage,
-            ReceiptNumber = NewReceiptNumber(),
+            ReceiptNumber = ReceiptNumber.New(DateTime.UtcNow),
             RecordedBy = package.AssignedBy,
             ReferenceId = package.Id
         });
@@ -80,7 +80,4 @@ internal sealed class SaleBook
     // TryParse takes any number ("99"), so the value must also be one of ours.
     public static PaymentMethod? ReadMethod(string text) =>
         Enum.TryParse<PaymentMethod>(text, true, out var method) && Enum.IsDefined(method) ? method : null;
-
-    public static string NewReceiptNumber() =>
-        $"RCP-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid().ToString()[..8].ToUpper()}";
 }

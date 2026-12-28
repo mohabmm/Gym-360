@@ -3,6 +3,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using GymApp.Common.Infrastructure.Outbox;
 using GymApp.Modules.Communication.Domain.Events;
+using GymApp.Modules.Identity.Domain.Enums;
+using GymApp.Modules.Identity.Domain.ValueObjects;
 using GymApp.Tests.Integration.Abstractions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -97,6 +99,23 @@ public sealed class CommunicationIntegrationTests : BaseIntegrationTest
     {
         (await InboxAsync(_memberApp)).Column<int>("unreadCount").Should().Equal(member);
         (await InboxAsync(_coachApp)).Column<int>("unreadCount").Should().Equal(coach);
+    }
+
+    [Fact]
+    public async Task Both_see_who_they_talk_to_by_name()
+    {
+        var coach = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainer);
+        var member = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainee, user => user.UpdateProfile(new UserProfile("Sara", "Samir", null, null, user.Language)));
+        var (coachApp, memberApp) = (InGym(CreateTrainerClient(coach.Id, _gym)), InGym(CreateTraineeClient(member.Id, _gym)));
+        var chat = await OpenChatAsync(coachApp, member.Id);
+        await WriteAsync(coachApp, chat, "See you at 7");
+        await WriteAsync(memberApp, chat, "Ok");
+
+        var row = (await InboxAsync(coachApp))[0];
+        row.GetProperty("participants").Column<string>("name").Should().BeEquivalentTo("Mona Adel", "Sara Samir");
+        row.GetProperty("lastMessage").GetProperty("senderName").GetString().Should().Be("Sara Samir");
+        (await memberApp.ReadAsync($"{Chats}/{chat}/messages")).GetProperty("items").Column<string>("senderName")
+            .Should().Equal("Sara Samir", "Mona Adel");
     }
 
     [Fact]

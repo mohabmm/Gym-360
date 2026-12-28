@@ -6,6 +6,7 @@ import { ArrowLeft, RotateCcw } from 'lucide-react';
 import type { GymFlagDetail, GymFlagRow } from '@gym360/ui';
 import { useClearOverride, useFlagPresets, useGymFlags, useSetGymPreset, useSetOverride } from '@/lib/hooks';
 import { useMayChange } from '@/components/changes-only';
+import { LoadErrorBanner } from '@/components/plans/load-error-banner';
 import { useFlagsText } from '@/lib/feature-flags-text';
 import { FLAGS_BASE, OnOffBadge, SourceBadge, Toggle, useConfirmedAction } from './flags-shell';
 import { PresetSelect } from './gyms-table';
@@ -42,7 +43,7 @@ export function GymFlags({ gymId }: { gymId: string }) {
 
   return (
     <fieldset disabled={!mayChange} className="min-w-0 space-y-5">
-      {isError && <p className="text-sm text-red-600">{t.loadError}</p>}
+      {isError && <LoadErrorBanner message={t.loadError} />}
       {isLoading && <div className="h-40 animate-pulse rounded-xl bg-muted" />}
       {detail && <GymFlagsBody detail={detail} />}
     </fieldset>

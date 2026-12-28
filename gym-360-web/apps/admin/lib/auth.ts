@@ -2,6 +2,8 @@ import type { NextAuthOptions, User } from 'next-auth';
 import type { JWT } from 'next-auth/jwt';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import type { AdminRole } from '@gym360/ui';
+import { logIn } from '@gym360/ui/lib/log-in';
+import { renewOnce } from '@gym360/ui/lib/renew-once';
 
 declare module 'next-auth' {
   interface Session {
@@ -41,44 +43,51 @@ declare module 'next-auth/jwt' {
 // API calls never fire with an expired token (which would 401 → forced sign-out).
 const ACCESS_TOKEN_REFRESH_SKEW_MS = 60_000;
 
-// Decode the `exp` claim (seconds) of an access token into epoch ms.
-function decodeJwtExpMs(accessToken: string): number | null {
+// Claims of an access token, or null when it cannot be decoded.
+function decodeJwtPayload(accessToken: string): Record<string, unknown> | null {
   try {
-    const payload = JSON.parse(
-      Buffer.from(accessToken.split('.')[1], 'base64').toString('utf-8')
-    );
-    return typeof payload.exp === 'number' ? payload.exp * 1000 : null;
+    return JSON.parse(Buffer.from(accessToken.split('.')[1], 'base64').toString('utf-8'));
   } catch {
     return null;
   }
 }
 
-// Exchange a long-lived refresh token for a fresh access/refresh pair.
-// The backend rotates (revokes) the old refresh token, so the new value MUST
-// be persisted. Mutates `token`; returns true on success. The admin role
-// claim does not change across refreshes, so it is preserved as-is.
-async function rotateTokens(token: JWT): Promise<boolean> {
-  if (!token.refreshToken) return false;
+// Decode the `exp` claim (seconds) of an access token into epoch ms.
+function decodeJwtExpMs(accessToken: string): number | null {
+  const exp = decodeJwtPayload(accessToken)?.exp;
+  return typeof exp === 'number' ? exp * 1000 : null;
+}
+
+type TokenPair = Pick<JWT, 'accessToken' | 'refreshToken'>;
+
+// Exchange a long-lived refresh token for a fresh access/refresh pair; null when refused.
+async function fetchNewTokens(refreshToken: string): Promise<TokenPair | null> {
   try {
     const res = await fetch(
       `${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080/api/v1'}/identity/refresh-token`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken: token.refreshToken }),
+        body: JSON.stringify({ refreshToken }),
       }
     );
-    if (!res.ok) return false;
-    const body = await res.json();
-    const d = body?.data;
-    if (!d?.accessToken || !d?.refreshToken) return false;
-    token.accessToken = d.accessToken;
-    token.refreshToken = d.refreshToken;
-    token.expiresAt = decodeJwtExpMs(d.accessToken) ?? 0;
-    return true;
+    if (!res.ok) return null;
+    const d = (await res.json())?.data;
+    return d?.accessToken && d?.refreshToken ? { accessToken: d.accessToken, refreshToken: d.refreshToken } : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+// The backend rotates (revokes) the old refresh token, so the new value MUST
+// be persisted. Mutates `token`; returns true on success. The admin role
+// claim does not change across refreshes, so it is preserved as-is.
+async function rotateTokens(token: JWT): Promise<boolean> {
+  const { refreshToken } = token;
+  const pair = await renewOnce(refreshToken, () => fetchNewTokens(refreshToken));
+  if (!pair) return false;
+  Object.assign(token, pair, { expiresAt: decodeJwtExpMs(pair.accessToken) ?? 0 });
+  return true;
 }
 
 // Copy the freshly signed-in user's credentials and role claims onto the JWT.
@@ -119,6 +128,25 @@ function isPlatformAdminRole(role: string): boolean {
   return role === 'admin' || role === 'platform_admin';
 }
 
+// Map the /identity/login response onto the NextAuth user; null for anyone who is not a platform
+// admin and for an access token that cannot be decoded.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function toAdminUser({ user, accessToken, refreshToken }: any): User | null {
+  if (!user || !isPlatformAdminRole(user.role)) return null;
+  const payload = decodeJwtPayload(accessToken);
+  if (!payload) return null;
+  return {
+    id: user.id,
+    email: user.email,
+    name: `${user.firstName} ${user.lastName}`,
+    accessToken,
+    refreshToken,
+    role: user.role,
+    // adminRole lives in the JWT payload, not the user object
+    adminRole: (payload.adminRole ?? 'admin') as AdminRole,
+  };
+}
+
 export const authOptions: NextAuthOptions = {
   providers: [
     CredentialsProvider({
@@ -130,43 +158,7 @@ export const authOptions: NextAuthOptions = {
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null;
 
-        try {
-          const res = await fetch(
-            `${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080/api/v1'}/identity/login`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                email: credentials.email,
-                password: credentials.password,
-              }),
-            }
-          );
-
-          if (!res.ok) return null;
-
-          const data = await res.json();
-          const { user, accessToken, refreshToken } = data.data;
-
-          if (!isPlatformAdminRole(user.role)) return null;
-
-          // adminRole lives in the JWT payload, not the user object
-          const payload = JSON.parse(
-            Buffer.from(accessToken.split('.')[1], 'base64').toString('utf-8')
-          );
-
-          return {
-            id: user.id,
-            email: user.email,
-            name: `${user.firstName} ${user.lastName}`,
-            accessToken,
-            refreshToken,
-            role: user.role,
-            adminRole: (payload.adminRole ?? 'admin') as AdminRole,
-          };
-        } catch {
-          return null;
-        }
+        return toAdminUser(await logIn({ email: credentials.email, password: credentials.password }));
       },
     }),
   ],

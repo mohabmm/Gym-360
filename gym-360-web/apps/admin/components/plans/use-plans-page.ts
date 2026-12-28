@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { apiPost, apiPut, apiDelete, BILLING, useInvalidateQueries } from '@gym360/ui';
 import type { Feature, SubscriptionPlan } from '@gym360/ui';
-import { useDeploy, useTogglePlanFeature } from '@/lib/hooks';
+import { useDeploy, useInvalidatePlans, useTogglePlanFeature } from '@/lib/hooks';
 import {
   EMPTY_PLAN_FORM,
   hasNameAndCode,
@@ -20,7 +20,7 @@ const EMPTY_CREATE_FEATURE_FORM: CreateFeatureForm = { name: '', code: '', categ
 
 /** Create / edit / delete plan state + handlers. `run` is shared with the feature editor. */
 export function usePlanEditor(run: GuardedSave) {
-  const { invalidate } = useInvalidateQueries();
+  const invalidatePlans = useInvalidatePlans();
   const [showPlanModal, setShowPlanModal] = useState(false);
   const [planForm, setPlanForm] = useState<PlanFormState>(EMPTY_PLAN_FORM);
   const [editingPlanId, setEditingPlanId] = useState<string | null>(null);
@@ -47,8 +47,7 @@ export function usePlanEditor(run: GuardedSave) {
     if (!hasNameAndCode(planForm)) return;
     await run(async () => {
       await persistPlan();
-      invalidate(['plans']);
-      invalidate(['plan-features']);
+      invalidatePlans();
       setShowPlanModal(false);
     });
   };
@@ -57,8 +56,7 @@ export function usePlanEditor(run: GuardedSave) {
     if (!deletePlan) return;
     await run(async () => {
       await apiDelete(BILLING.PLAN(deletePlan.id));
-      invalidate(['plans']);
-      invalidate(['plan-features']);
+      invalidatePlans();
       setDeletePlan(null);
     });
   };

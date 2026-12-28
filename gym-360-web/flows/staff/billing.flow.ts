@@ -141,6 +141,19 @@ test('a package is sold with the member, the coach and the template', async ({ p
   expect(await room.bodySent(SELL)).toEqual({ gymId: 'gym-1', memberId: 'm1', trainerId: 't1', templateId: 'tpl1', paymentMethod: 'Card' });
 });
 
+test('a refused sale says why and keeps what was picked', async ({ page, room, enter }) => {
+  await room.refuses(SELL, 'This member already has an open package with this coach.');
+  await enter('receptionist', '/billing');
+  await button(page, 'Packages').click();
+  await button(page, /Assign to member/).click();
+  const window = dialog(page, 'Assign Package to Member');
+  for (const [label, value] of [['Member', 'm1'], ['Trainer', 't1'], ['Template', 'tpl1']]) await field(window, label).selectOption(value);
+  await button(window, 'Assign').click();
+  await expect(page.getByText('This member already has an open package with this coach.')).toBeVisible();
+  await expect(field(window, 'Template')).toHaveValue('tpl1');
+  await expect(page.getByText('Package assigned.')).toHaveCount(0);
+});
+
 test('in Arabic the desk reads how many sessions are left, not a bare 5/12', async ({ page, enter }) => {
   await enter('receptionist', '/billing', { lang: 'ar' });
   await button(page, 'Packages').click();

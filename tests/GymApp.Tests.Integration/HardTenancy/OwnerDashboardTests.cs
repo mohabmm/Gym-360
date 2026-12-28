@@ -42,6 +42,9 @@ public sealed class OwnerDashboardTests : HardTenancyTest
         await scheduling.SaveChangesAsync();
     }
 
+    private Task AddCoachesAsync(GymRegistration gym, int count) =>
+        ChangeGymAsync(gym, row => Enumerable.Range(0, count).ToList().ForEach(_ => row.AddTrainer(new TrainerId(Guid.NewGuid()))));
+
     [Fact]
     public async Task The_owner_sees_each_gyms_last_30_days_and_their_total()
     {
@@ -51,14 +54,19 @@ public sealed class OwnerDashboardTests : HardTenancyTest
         await Factory.SaveAsync(second, BillingRecords.Payment(second, 50m));
         await Factory.SaveAsync(second, BillingRecords.Payment(second, 9000m, DateTime.UtcNow.AddDays(-40)));
         await SaveSessionsAsync(first, LoggedSession(first, 1), LoggedSession(first, 2), LoggedSession(first, 40));
+        await SaveSessionsAsync(second, LoggedSession(second, 1));
         await AddMembersAsync(first, 3);
+        await AddMembersAsync(second, 1);
+        await AddCoachesAsync(first, 2);
+        await AddCoachesAsync(second, 1);
 
         var dashboard = await DashboardAsync();
 
         dashboard.GetProperty("totalGyms").GetInt32().Should().Be(2);
         dashboard.GetProperty("totalRevenueLast30Days").GetDecimal().Should().Be(1050m);
-        dashboard.GetProperty("totalSessionsLast30Days").GetInt32().Should().Be(2);
-        dashboard.GetProperty("totalActiveMembers").GetInt32().Should().Be(3);
+        dashboard.GetProperty("totalSessionsLast30Days").GetInt32().Should().Be(3);
+        dashboard.GetProperty("totalActiveMembers").GetInt32().Should().Be(4);
+        dashboard.GetProperty("totalTrainers").GetInt32().Should().Be(3);
         var gyms = dashboard.GetProperty("byGym").EnumerateArray().ToList();
         gyms.Select(g => g.GetProperty("gymName").GetString()).Should().Equal("O'Hara Gym", "Second");
         gyms.Select(g => g.GetProperty("revenueLast30Days").GetDecimal()).Should().Equal(1000m, 50m);

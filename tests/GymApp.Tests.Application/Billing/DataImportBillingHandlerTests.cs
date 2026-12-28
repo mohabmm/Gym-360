@@ -105,14 +105,17 @@ public class DataImportBillingHandlerTests
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
+    // What a gym writes in its sheet is read, and refused when nobody knows it, before it gets here (WrittenPaymentMethod).
     [Theory]
     [InlineData("Card", PaymentMethod.Card)]
-    [InlineData("Vodafone", PaymentMethod.Cash)]
+    [InlineData("card", PaymentMethod.Card)]
+    [InlineData("BankTransfer", PaymentMethod.BankTransfer)]
+    [InlineData("Online", PaymentMethod.Online)]
+    [InlineData("Cash", PaymentMethod.Cash)]
     [InlineData("99", PaymentMethod.Cash)]
-    public async Task An_imported_payment_with_a_method_we_do_not_know_counts_as_cash(string inFile, PaymentMethod saved)
-    {
+    [InlineData("?", PaymentMethod.Cash)]
+    public async Task An_imported_payment_keeps_the_way_it_was_paid(string inFile, PaymentMethod saved) =>
         (await ImportAsync(PaymentRow() with { PaymentMethod = inFile }))!.PaymentMethod.Should().Be(saved);
-    }
 
     [Theory]
     [InlineData("product", PaymentPurpose.Product)]

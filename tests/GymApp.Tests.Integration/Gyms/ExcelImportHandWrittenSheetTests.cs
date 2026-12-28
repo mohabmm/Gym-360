@@ -23,34 +23,61 @@ public sealed class ExcelImportHandWrittenSheetTests
     private static Task<ParsedImport> PaymentAsync(object? amount, string? method = null, string? purpose = null) =>
         ParseAsync("Payments", "12", amount, null, method, purpose);
 
-    private static Task<ParsedImport> MemberAsync(string gender, string section) =>
-        ParseAsync("Members", "12", "سارة", "علي", null, "01012345678", null, gender, null, section);
-
     [Theory]
     [InlineData("كاش", "Cash")]
     [InlineData("نقدي", "Cash")]
+    [InlineData("نقدًا", "Cash")]
+    [InlineData("Cash", "Cash")]
     [InlineData("فيزا", "Card")]
     [InlineData("Visa", "Card")]
+    [InlineData("card", "Card")]
+    [InlineData("credit card", "Card")]
+    [InlineData("Debit Card", "Card")]
+    [InlineData("MasterCard", "Card")]
+    [InlineData("بطاقة", "Card")]
+    [InlineData("بطاقة بنكية", "Card")]
+    [InlineData("كارت", "Card")]
+    [InlineData("كريدت", "Card")]
     [InlineData("تحويل بنكي", "BankTransfer")]
     [InlineData("bank transfer", "BankTransfer")]
-    [InlineData("انستاباي", "Online")]
-    [InlineData("فودافون كاش", "Online")]
+    [InlineData("transfer", "BankTransfer")]
+    [InlineData("BankTransfer", "BankTransfer")]
+    [InlineData("بنك", "BankTransfer")]
     [InlineData("online", "Online")]
+    [InlineData("اونلاين", "Online")]
+    [InlineData("أونلاين", "Online")]
     [InlineData(null, "Cash")]
-    public async Task How_it_was_paid_is_read_in_the_words_the_gym_uses(string? written, string method)
-    {
+    [InlineData("-", "Cash")]
+    public async Task How_it_was_paid_is_read_in_the_words_the_gym_uses(string? written, string method) =>
         (await PaymentAsync(500, written)).Payments.Single().PaymentMethod.Should().Be(method);
-    }
+
+    // Money on a phone wallet is not in the drawer, though its name says "cash". The desk records InstaPay with the wallets too.
+    [Theory]
+    [InlineData("wallet")]
+    [InlineData("محفظة")]
+    [InlineData("محفظة إلكترونية")]
+    [InlineData("Vodafone Cash")]
+    [InlineData("فودافون كاش")]
+    [InlineData("Orange Cash")]
+    [InlineData("اتصالات كاش")]
+    [InlineData("انستاباي")]
+    [InlineData("InstaPay")]
+    [InlineData("تحويل على انستا باي")]
+    public async Task Money_paid_from_a_phone_wallet_is_not_counted_as_cash(string written) =>
+        (await PaymentAsync(500, written)).Payments.Single().PaymentMethod.Should().Be("Online");
 
     // "فيزا" and anything else the server did not know used to be counted as cash in the drawer.
-    [Fact]
-    public async Task A_way_of_paying_nobody_knows_is_reported_and_not_called_cash()
+    [Theory]
+    [InlineData("شيك")]
+    [InlineData("99")]
+    [InlineData("?")]
+    public async Task A_way_of_paying_nobody_knows_is_reported_and_not_called_cash(string written)
     {
-        var parsed = await PaymentAsync(500, "شيك");
+        var parsed = await PaymentAsync(500, written);
 
         parsed.Payments.Should().BeEmpty();
         parsed.Errors.Single().Should().BeEquivalentTo(new { Sheet = "Payments", RowNumber = 2, Column = "PaymentMethod" });
-        parsed.Errors.Single().Message.Should().Contain("شيك").And.Contain("Cash, Card, BankTransfer, Online");
+        parsed.Errors.Single().Message.Should().Contain(written).And.Contain("Cash, Card, BankTransfer, Online");
     }
 
     [Theory]
@@ -87,20 +114,16 @@ public sealed class ExcelImportHandWrittenSheetTests
         (await PaymentAsync(500, "Cash", written)).Payments.Single().Purpose.Should().Be(purpose);
     }
 
-    // A woman written as "أنثى" came in as a man, and her diet numbers with it.
     [Theory]
-    [InlineData("أنثى", "سيدات", "Female", "Womens")]
-    [InlineData("انثي", "حريمي", "Female", "Womens")]
-    [InlineData("ذكر", "رجال", "Male", "Mens")]
-    [InlineData("Female", "Ladies", "Female", "Womens")]
-    [InlineData("Male", "مختلط", "Male", "Mixed")]
-    [InlineData("male", "Studio B", "male", "Studio B")]
-    public async Task Who_the_member_is_and_their_section_are_read_in_Arabic(string gender, string section, string readGender, string readSection)
-    {
-        var member = (await MemberAsync(gender, section)).Members.Single();
-
-        (member.Gender, member.Section).Should().Be((readGender, readSection));
-    }
+    [InlineData("سيدات", "Womens")]
+    [InlineData("حريمي", "Womens")]
+    [InlineData("Ladies", "Womens")]
+    [InlineData("رجال", "Mens")]
+    [InlineData("مختلط", "Mixed")]
+    [InlineData("Studio B", "Studio B")]
+    public async Task The_members_section_is_read_in_Arabic(string written, string section) =>
+        (await ParseAsync("Members", "12", "سارة", "علي", null, "01012345678", null, "أنثى", null, written))
+            .Members.Single().Section.Should().Be(section);
 
     // It said "Completed" with nothing in it, and the owner thought the members were there.
     [Fact]

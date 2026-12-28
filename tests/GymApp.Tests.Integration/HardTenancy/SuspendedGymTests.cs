@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using GymApp.Common.Application.Tenancy;
 using GymApp.Common.Infrastructure.Authentication;
+using GymApp.Tests.Integration.Abstractions;
 
 namespace GymApp.Tests.Integration.HardTenancy;
 
@@ -23,11 +24,13 @@ public sealed class SuspendedGymTests : HardTenancyTest
             gymId = gym.GymId, memberId = (await AddMembersAsync(gym, 1))[0], amount = 500, paymentMethod = "Cash", purpose = "Membership",
         });
 
-    private static Task<HttpResponseMessage> AddMemberAsync(HttpClient desk) =>
-        desk.PostAsJsonAsync("api/v1/identity/users/staff-create", new
-        {
-            firstName = "Sara", lastName = "Member", phone = $"+2010{Random.Shared.Next(10_000_000, 99_999_999)}", email = $"s-{Guid.NewGuid():N}@test.com",
-        });
+    private static object NewPerson() => new
+    {
+        firstName = "Sara", lastName = "Member", phone = AccountSeed.NewPhone(), email = $"s-{Guid.NewGuid():N}@test.com",
+    };
+
+    private static Task<HttpResponseMessage> AddMemberAsync(HttpClient desk, object person) =>
+        desk.PostAsJsonAsync("api/v1/identity/users/staff-create", person);
 
     private static async Task<string?> RefusalAsync(HttpResponseMessage response)
     {
@@ -53,7 +56,7 @@ public sealed class SuspendedGymTests : HardTenancyTest
         (await AsAdminAsync(gym, "suspend")).EnsureSuccessStatusCode();
 
         (await RefusalAsync(await TakePaymentAsync(desk, gym))).Should().Be("GYM_SUSPENDED");
-        (await RefusalAsync(await AddMemberAsync(desk))).Should().Be("GYM_SUSPENDED");
+        (await RefusalAsync(await AddMemberAsync(desk, NewPerson()))).Should().Be("GYM_SUSPENDED");
         (await RefusalAsync(await CoachClient(gym).PostAsJsonAsync("api/v1/scheduling/sessions/quick-log", new { memberId = Guid.NewGuid() })))
             .Should().Be("GYM_SUSPENDED");
         (await RefusalAsync(await OwnerClient(owner).PutAsJsonAsync($"api/v1/gyms/{gym.GymId}", new { name = "Renamed" })))
@@ -101,5 +104,18 @@ public sealed class SuspendedGymTests : HardTenancyTest
 
         await GetDataAsync(support, $"{url}/members?page=1&pageSize=10");
         (await AdminClient().PostAsync($"{url}/members/{Guid.NewGuid()}/freeze", null)).StatusCode.Should().NotBe(HttpStatusCode.Forbidden);
+    }
+
+    // The account was made before the gym said no, so the same phone was "already used" once the gym was open again.
+    [Fact]
+    public async Task Someone_reception_could_not_add_while_it_was_suspended_can_be_added_after()
+    {
+        var (gym, sara) = (await OpenGymAsync(), NewPerson());
+        (await AsAdminAsync(gym, "suspend")).EnsureSuccessStatusCode();
+        (await AddMemberAsync(StaffClient(gym), sara)).IsSuccessStatusCode.Should().BeFalse();
+
+        (await AsAdminAsync(gym, "reactivate")).EnsureSuccessStatusCode();
+
+        await DataAsync(await AddMemberAsync(StaffClient(gym), sara));
     }
 }

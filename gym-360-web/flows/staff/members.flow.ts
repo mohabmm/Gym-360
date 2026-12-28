@@ -33,6 +33,8 @@ test('searching and filtering ask the server, from the first page', async ({ pag
   await expect.poll(async () => (await room.calls(`GET ${GYM}/members`)).at(-1)?.query.search).toBe('0100');
   await page.locator('main select').first().selectOption('Frozen');
   await expect.poll(async () => (await room.calls(`GET ${GYM}/members`)).at(-1)?.query).toMatchObject({ page: '1', search: '0100', status: 'frozen' });
+  await page.locator('main select').nth(1).selectOption('Womens');
+  await expect.poll(async () => (await room.calls(`GET ${GYM}/members`)).at(-1)?.query).toMatchObject({ page: '1', status: 'frozen', section: 'Womens' });
 });
 
 test('the desk is not offered the import page, which only the manager can open', async ({ page, enter }) => {

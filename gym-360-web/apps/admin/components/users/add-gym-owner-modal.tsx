@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { AlertCircle } from 'lucide-react';
-import { Modal, extractApiErrors, useInvalidateQueries } from '@gym360/ui';
+import { Modal, extractApiErrors } from '@gym360/ui';
 import { useCreateGymOwner, type CreateGymOwnerPayload } from '@/lib/hooks';
 
 const EMPTY_OWNER_FORM: CreateGymOwnerPayload = {
@@ -19,7 +19,6 @@ const EMPTY_OWNER_FORM: CreateGymOwnerPayload = {
 
 /** "Add Gym Owner" dialog: creates User + Owner + Contract in one call. */
 export function AddGymOwnerModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { invalidate } = useInvalidateQueries();
   const [ownerForm, setOwnerForm] = useState<CreateGymOwnerPayload>(EMPTY_OWNER_FORM);
   const [ownerError, setOwnerError] = useState<string | null>(null);
   const createOwnerMutation = useCreateGymOwner();
@@ -36,7 +35,6 @@ export function AddGymOwnerModal({ open, onClose }: { open: boolean; onClose: ()
         ...ownerForm,
         phone: ownerForm.phone?.trim() ? ownerForm.phone.trim() : undefined,
       });
-      invalidate(['admin-users']);
       onClose();
       setOwnerForm(EMPTY_OWNER_FORM);
     } catch (err) {

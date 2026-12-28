@@ -38,11 +38,9 @@ internal static class NotificationTexts
 
     public static NotificationText StreakMilestone(int milestoneDay, string streakType) => new(
         "إنجاز جديد!",
-        $"مبروك! بقالك {Days(milestoneDay)} ورا بعض {(streakType == "DailyCheckIn" ? "بتيجي الجيم" : "بتتمرن")}.",
+        $"مبروك! بقالك {ArabicCount.Days(milestoneDay)} ورا بعض {(streakType == "DailyCheckIn" ? "بتيجي الجيم" : "بتتمرن")}.",
         "Streak Milestone!",
         $"Congratulations! You've reached a {milestoneDay.ToString(Inv)}-day {(streakType == "DailyCheckIn" ? "check-in" : "workout")} streak!");
-
-    private static string Days(int count) => count is >= 3 and <= 10 ? $"{count.ToString(Inv)} أيام" : $"{count.ToString(Inv)} يوم";
 
     public static NotificationText MembershipExpiring(DateTime expiresAt) => new(
         "اشتراكك على وشك الانتهاء",
@@ -58,7 +56,7 @@ internal static class NotificationTexts
 
     public static NotificationText TrainerRated(int stars) => new(
         "تقييم جديد",
-        $"حصلت على تقييم {stars.ToString(Inv)} نجوم.",
+        $"حصلت على تقييم {ArabicCount.Stars(stars)}.",
         "New Rating Received",
         $"You received a {stars.ToString(Inv)}-star rating.");
 

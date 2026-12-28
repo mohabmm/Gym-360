@@ -190,7 +190,7 @@ export default function GymsPage() {
   const [showAddModal, setShowAddModal] = useState(false);
 
   const { data: gymsData, isLoading, isError } = useGyms();
-  const { data: usersData } = useAdminUsers();
+  const { data: usersData, isError: usersError } = useAdminUsers();
   const allGyms = gymsData?.data ?? [];
 
   const owners = useMemo(
@@ -227,7 +227,7 @@ export default function GymsPage() {
         onRowClick={(gym) => router.push(`/gyms/${gym.id}`)}
       />
 
-      <AddGymModal open={showAddModal} owners={owners} onClose={() => setShowAddModal(false)} />
+      <AddGymModal open={showAddModal} owners={owners} ownersNotLoaded={usersError} onClose={() => setShowAddModal(false)} />
     </div>
   );
 }

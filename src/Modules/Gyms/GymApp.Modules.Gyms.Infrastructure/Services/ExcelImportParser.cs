@@ -72,14 +72,12 @@ internal sealed class ExcelImportParser : IImportParser
 
     private static DataImportMemberIntegrationEvent? ParseMember(ImportRow row)
     {
-        var memberNumber = row.Cell(1).TrimmedString();
+        var memberNumber = row.Cell(1).MemberNumber();
         var firstName = row.Cell(2).TrimmedString();
         var lastName = row.Cell(3).TrimmedString();
         var email = row.Cell(4).OptionalString();
         var phone = row.Cell(5).TrimmedString();
-        var dob = row.Cell(6).DateTimeOrNull();
-        var gender = row.Cell(7).TrimmedString().KnownAs(ImportWords.Genders);
-        var joinedAt = row.Cell(8).DateTimeOrNull() ?? DateTime.UtcNow;
+        var gender = row.Cell(7).TrimmedString();
         var section = row.Cell(9).OptionalString()?.KnownAs(ImportWords.Sections);
 
         if (string.IsNullOrWhiteSpace(memberNumber))
@@ -89,6 +87,9 @@ internal sealed class ExcelImportParser : IImportParser
         if (string.IsNullOrWhiteSpace(phone))
         { row.AddError("Phone", "required"); return null; }
 
+        // A day we can't read does not keep the member out, but the gym is told.
+        var dob = row.Field(6, "DateOfBirth").DateOrReported("left empty");
+        var joinedAt = row.Field(8, "JoinedAt").DateOrReported("today is used") ?? DateTime.UtcNow;
         var nationalId = ReadNationalId(row);
 
         return new DataImportMemberIntegrationEvent(
@@ -112,40 +113,40 @@ internal sealed class ExcelImportParser : IImportParser
 
     private static DataImportPaymentIntegrationEvent? ParsePayment(ImportRow row)
     {
-        var memberNumber = row.Cell(1).TrimmedString();
-        var amount = row.RequiredNumber(2, "Amount");
+        var memberNumber = row.Cell(1).MemberNumber();
+        var amount = row.Field(2, "Amount").RequiredNumber();
         var currency = row.Cell(3).StringOr("EGP");
-        var method = row.Cell(4).StringOr("Cash");
-        var knownMethod = method.In(ImportWords.PaymentMethods);
+        var written = row.Cell(4).WrittenOrNull() ?? "Cash";
+        var method = WrittenPaymentMethod.Read(written);
         var purpose = row.Cell(5).StringOr("MembershipRenewal");
         var receipt = row.Cell(6).OptionalString();
-        var paidAt = row.OptionalDate(7, "PaidAt");
+        var paidAt = row.Field(7, "PaidAt").OptionalDate();
 
         if (string.IsNullOrWhiteSpace(memberNumber))
         { row.AddError("MemberNumber", "required"); return null; }
         if (amount <= 0)
         { row.AddError("Amount", "must be > 0"); return null; }
-        if (knownMethod is null)
-        { row.AddError("PaymentMethod", $"'{method}' is not a way of paying we know: write Cash, Card, BankTransfer, Online"); return null; }
+        if (method is null)
+        { row.AddError("PaymentMethod", $"'{written}' is not a way of paying we know: write Cash, Card, BankTransfer, Online"); return null; }
 
         return new DataImportPaymentIntegrationEvent(
             row.Context.JobId, row.Number, row.Context.GymId, memberNumber, amount,
-            currency, knownMethod, purpose.KnownAs(ImportWords.Purposes),
+            currency, method, purpose.KnownAs(ImportWords.Purposes),
             receipt ?? $"{ImportedReceiptPrefix}{RowFingerprint.Of(row.Context, memberNumber, (double)amount, currency, purpose, paidAt):N}",
             paidAt ?? DateTime.UtcNow);
     }
 
     private static DataImportSessionPackageIntegrationEvent? ParseSessionPackage(ImportRow row)
     {
-        var memberNumber = row.Cell(1).TrimmedString();
+        var memberNumber = row.Cell(1).MemberNumber();
         var trainerNumber = row.Cell(2).OptionalString();
         var name = row.Cell(3).StringOr("Imported Package");
-        var total = (int)row.RequiredNumber(4, "TotalSessions");
-        var remaining = (int)row.RequiredNumber(5, "RemainingSessions");
-        var price = row.RequiredNumber(6, "TotalPrice");
+        var total = (int)row.Field(4, "TotalSessions").RequiredNumber();
+        var remaining = (int)row.Field(5, "RemainingSessions").RequiredNumber();
+        var price = row.Field(6, "TotalPrice").RequiredNumber();
         var currency = row.Cell(7).StringOr("EGP");
-        var purchasedAt = row.Cell(8).DateTimeOrNull();
-        var expiresAt = row.OptionalDate(9, "ExpiresAt");
+        var purchasedAt = row.Field(8, "PurchasedAt").OptionalDate();
+        var expiresAt = row.Field(9, "ExpiresAt").OptionalDate();
 
         if (string.IsNullOrWhiteSpace(memberNumber))
         { row.AddError("MemberNumber", "required"); return null; }
@@ -161,15 +162,8 @@ internal sealed class ExcelImportParser : IImportParser
 
     private static DataImportInBodyIntegrationEvent? ParseInBody(ImportRow row)
     {
-        var memberNumber = row.Cell(1).TrimmedString();
-        var measuredAt = row.OptionalDate(2, "MeasuredAt") ?? DateTime.UtcNow;
-        var weight = row.Cell(3).DecimalOrNull();
-        var bodyFat = row.Cell(4).DecimalOrNull();
-        var muscle = row.Cell(5).DecimalOrNull();
-        var visceral = row.Cell(6).DecimalOrNull();
-        var bmi = row.Cell(7).DecimalOrNull();
-        var bmr = row.Cell(8).DecimalOrNull();
-        var water = row.Cell(9).DecimalOrNull();
+        var memberNumber = row.Cell(1).MemberNumber();
+        var measuredAt = row.Field(2, "MeasuredAt").OptionalDate() ?? DateTime.UtcNow;
         var notes = row.Cell(10).OptionalString();
 
         if (string.IsNullOrWhiteSpace(memberNumber))
@@ -177,6 +171,13 @@ internal sealed class ExcelImportParser : IImportParser
 
         return new DataImportInBodyIntegrationEvent(
             row.Context.JobId, row.Number, row.Context.GymId, memberNumber, measuredAt,
-            weight, bodyFat, muscle, visceral, bmi, bmr, water, notes);
+            WeightKg: row.Field(3, "WeightKg").NumberOrReported(),
+            BodyFatPercentage: row.Field(4, "BodyFatPercentage").NumberOrReported(),
+            SkeletalMuscleMassKg: row.Field(5, "SkeletalMuscleMassKg").NumberOrReported(),
+            VisceralFatLevel: row.Field(6, "VisceralFatLevel").NumberOrReported(),
+            Bmi: row.Field(7, "Bmi").NumberOrReported(),
+            BasalMetabolicRate: row.Field(8, "BasalMetabolicRate").NumberOrReported(),
+            BodyWaterKg: row.Field(9, "BodyWaterKg").NumberOrReported(),
+            notes);
     }
 }

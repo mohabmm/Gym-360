@@ -91,7 +91,7 @@ test('a new class goes to the coach the form shows: the first approved one, neve
   expect(classCoach('', [coach('waiting', 'pending_approval')])).toBe('');
 });
 
-test('classes are grouped by day in week order, and empty days are left out', () => {
-  const classes = [{ id: 'b', dayOfWeek: 3 }, { id: 'a', dayOfWeek: 0 }, { id: 'c', dayOfWeek: 3 }] as never;
-  expect(groupByDay(classes).map((d) => [d.day, d.classes.map((c) => c.id)])).toEqual([['Sunday', ['a']], ['Wednesday', ['b', 'c']]]);
+test('classes are grouped by day in week order, the earliest first, and empty days are left out', () => {
+  const classes = [{ id: 'b', dayOfWeek: 3, startTime: '18:00:00' }, { id: 'a', dayOfWeek: 0, startTime: '10:00:00' }, { id: 'c', dayOfWeek: 3, startTime: '08:00:00' }] as never;
+  expect(groupByDay(classes).map((d) => [d.day, d.classes.map((c) => c.id)])).toEqual([['Sunday', ['a']], ['Wednesday', ['c', 'b']]]);
 });

@@ -80,7 +80,7 @@ internal sealed class RecordPaymentCommandHandler : ICommandHandler<RecordPaymen
             Amount = Money.Create(request.Amount),
             PaymentMethod = method,
             Purpose = purpose,
-            ReceiptNumber = SaleBook.NewReceiptNumber(),
+            ReceiptNumber = ReceiptNumber.New(DateTime.UtcNow),
             RecordedBy = request.RecordedBy,
             ReferenceId = request.ReferenceId
         });

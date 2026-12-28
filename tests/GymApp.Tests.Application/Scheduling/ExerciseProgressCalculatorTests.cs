@@ -92,6 +92,19 @@ public sealed class ExerciseProgressCalculatorTests
     }
 
     [Fact]
+    public void The_board_starts_with_what_was_trained_first_and_a_day_with_what_was_done_on_it_last()
+    {
+        var first = Logged(new On(1, "Push Day"), BenchPress, Lift("Dips"));
+        var last = Logged(new On(8, "Push Day"), Lift("Flys") with { OrderIndex = 1 }, Lift("Dips") with { OrderIndex = 0 });
+
+        var board = Board(first, last).Dto;
+
+        board.Exercises.Select(e => e.Name).Should().Equal("Bench press", "Dips", "Flys");
+        board.Days.Single().ExerciseKeys.Should().Equal("dips", "flys", "bench press");
+        board.Summary.LastSessionDate.Should().Be(new DateOnly(2026, 11, 8));
+    }
+
+    [Fact]
     public void Sessions_list_each_logged_session_with_its_exercises_in_the_coachs_order()
     {
         var first = Logged(new On(1, "Push Day"), BenchPress with { OrderIndex = 1 }, Lift("Shoulder press") with { OrderIndex = 0 });
@@ -302,6 +315,9 @@ public sealed class ExerciseProgressCalculatorTests
         new RepsCase("10", 3, new[] { 10, 10, 10 }),
         new RepsCase("10,8,6", 3, new[] { 10, 8, 6 }),
         new RepsCase("8-12", 2, new[] { 8, 8 }),
+        new RepsCase("١٠", 3, new[] { 10, 10, 10 }), // an Arabic keyboard writes these digits and this comma
+        new RepsCase("١٢،١٠،٨", 3, new[] { 12, 10, 8 }),
+        new RepsCase("٨-١٢", 2, new[] { 8, 8 }),
         new RepsCase("abc", 3, Array.Empty<int>()),
     };
 

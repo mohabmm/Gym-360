@@ -1,5 +1,6 @@
 using GymApp.Modules.Identity.Shared;
 using GymApp.Modules.Billing.Application.Abstractions;
+using GymApp.Modules.Billing.Application.Services;
 using GymApp.Modules.Billing.Domain.Entities;
 using GymApp.Modules.Billing.Domain.Enums;
 using GymApp.Modules.Billing.Domain.Repositories;
@@ -40,9 +41,6 @@ internal sealed class DataImportPaymentIntegrationEventHandler : INotificationHa
             return;
         }
 
-        if (!Enum.TryParse<PaymentMethod>(n.PaymentMethod, ignoreCase: true, out var method) || !Enum.IsDefined(method))
-            method = PaymentMethod.Cash;
-
         if (!Enum.TryParse<PaymentPurpose>(n.Purpose, ignoreCase: true, out var purpose) || !Enum.IsDefined(purpose))
             purpose = PaymentPurpose.Membership;
 
@@ -53,7 +51,7 @@ internal sealed class DataImportPaymentIntegrationEventHandler : INotificationHa
             GymId = n.GymId,
             MemberId = memberId.Value,
             Amount = amount,
-            PaymentMethod = method,
+            PaymentMethod = SaleBook.ReadMethod(n.PaymentMethod) ?? PaymentMethod.Cash,
             Purpose = purpose,
             ReceiptNumber = n.ReceiptNumber,
             RecordedBy = memberId.Value,

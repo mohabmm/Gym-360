@@ -12,7 +12,7 @@ const OWNED = [
 const accessToken = (claims: object = {}, expiresInMs = 60 * MINUTE) =>
   `h.${Buffer.from(JSON.stringify({ exp: (NOW + expiresInMs) / 1000, ...claims })).toString('base64url')}.s`;
 
-type Reply = { status?: number; data?: unknown } | Error;
+type Reply = { status?: number; data?: unknown; errors?: { message: string }[] } | Error;
 const calls: { path: string; body?: unknown; auth?: string }[] = [];
 const realFetch = globalThis.fetch;
 const realNow = Date.now;
@@ -26,7 +26,7 @@ function api(replies: Record<string, Reply>) {
     calls.push({ path, body: init.body ? JSON.parse(String(init.body)) : undefined, auth });
     const reply = replies[path] ?? { status: 500 };
     if (reply instanceof Error) throw reply;
-    return new Response(JSON.stringify({ data: reply.data }), { status: reply.status ?? 200 });
+    return new Response(JSON.stringify({ data: reply.data, errors: reply.errors }), { status: reply.status ?? 200 });
   }) as typeof fetch;
 }
 
@@ -71,7 +71,7 @@ test('the gym comes from the account, else from the token; the name falls back t
   expect(await signIn()).toMatchObject({ gymId: 'g7', schemaPrefix: 'g7_', ownerId: 'o1', principalType: 'Staff', name: 'a@x.com', ownedGyms: [] });
 });
 
-test('a wrong password, an empty form, a broken answer or no network all mean "not signed in"', async () => {
+test('a wrong password, an empty form or a broken answer all mean "not signed in"', async () => {
   api({ '/identity/login': { status: 401 } });
   expect(await signIn()).toBeNull();
   expect(await signIn({ email: '', password: 'pw' })).toBeNull();
@@ -79,14 +79,28 @@ test('a wrong password, an empty form, a broken answer or no network all mean "n
   expect(calls).toHaveLength(1);
   api({ '/identity/login': { data: null } });
   expect(await signIn()).toBeNull();
-  api({ '/identity/login': new Error('offline') });
-  expect(await signIn()).toBeNull();
   api({ '/identity/login': { data: { accessToken: 'not-a-token', user: { role: 'staff' } } } });
   expect(await signIn()).toBeNull();
 });
 
+test('while the server is down the desk is told so, not that the password is wrong', async () => {
+  for (const reply of [new Error('offline'), { status: 502 }]) {
+    api({ '/identity/login': reply });
+    await expect(signIn()).rejects.toThrow('Gym 360 could not be reached. Try again in a moment.');
+  }
+});
+
+test('a suspended account hears that it is suspended', async () => {
+  api({ '/identity/login': { status: 403, errors: [{ message: 'This account has been suspended.' }] } });
+  await expect(signIn()).rejects.toThrow('This account has been suspended.');
+  api({ '/identity/login': { status: 403 } });
+  await expect(signIn()).rejects.toThrow('This account cannot sign in.');
+});
+
+let sessions = 0;
+
 const session = (extra: Partial<JWT> = {}): JWT => ({
-  accessToken: accessToken(), refreshToken: 'r1', role: 'gym_staff', staffSubRole: 'manager', gymId: 'g1', gymName: 'First',
+  accessToken: accessToken(), refreshToken: `r1-${sessions += 1}`, role: 'gym_staff', staffSubRole: 'manager', gymId: 'g1', gymName: 'First',
   accessTokenExpires: NOW + 60 * MINUTE, ctxRefreshedAt: NOW, ...extra,
 } as JWT);
 
@@ -95,7 +109,7 @@ const me = (data: object) => ({ data: { gymId: 'g1', gymName: 'First', ownedGyms
 
 test('signing in keeps the token, its end time and the gym in the session', async () => {
   api({});
-  const token = await jwt({ token: {}, user: { ...session(), id: 'u1', email: 'a@x.com', name: 'x', ownedGyms: OWNED } });
+  const token = await jwt({ token: {}, user: { ...session({ refreshToken: 'r1' }), id: 'u1', email: 'a@x.com', name: 'x', ownedGyms: OWNED } });
   expect(token).toMatchObject({ refreshToken: 'r1', gymId: 'g1', staffSubRole: 'manager', accessTokenExpires: NOW + 60 * MINUTE, ctxRefreshedAt: NOW, ownedGyms: OWNED });
   expect(calls).toEqual([]);
 });
@@ -109,9 +123,9 @@ test('a fresh session makes no calls', async () => {
 
 test('the desk stays signed in all day: the token is renewed a minute before it runs out', async () => {
   api({ '/identity/refresh-token': refreshed(), '/identity/me': me({}) });
-  const token = await jwt({ token: session({ accessTokenExpires: NOW + 59_000 }) });
+  const token = await jwt({ token: session({ refreshToken: 'desk', accessTokenExpires: NOW + 59_000 }) });
   expect(calls.map((c) => c.path)).toEqual(['/identity/refresh-token', '/identity/me']);
-  expect(calls[0].body).toEqual({ refreshToken: 'r1' });
+  expect(calls[0].body).toEqual({ refreshToken: 'desk' });
   expect(calls[1].auth).toBe(`Bearer ${token.accessToken}`);
   expect(token).toMatchObject({ refreshToken: 'r2', accessTokenExpires: NOW + 120 * MINUTE });
 });
@@ -152,8 +166,31 @@ test('a failed renewal signs out only when the token is really over', async () =
 test('half an answer to a renewal is not taken as a new token', async () => {
   for (const reply of [{ data: { accessToken: accessToken() } }, { data: null }, new Error('offline')]) {
     api({ '/identity/refresh-token': reply });
-    expect((await jwt({ token: session({ accessTokenExpires: NOW - 1 }) })).refreshToken).toBe('r1');
+    expect((await jwt({ token: session({ refreshToken: 'half', accessTokenExpires: NOW - 1 }) })).refreshToken).toBe('half');
   }
+});
+
+test('back from lunch, a page that asks for ten things at once renews once and stays signed in', async () => {
+  let used = 0;
+  api({ '/identity/me': me({}) });
+  const answers = globalThis.fetch;
+  globalThis.fetch = (async (url: string, init: RequestInit) => {
+    if (!String(url).endsWith('/identity/refresh-token')) return answers(url, init);
+    used += 1; // like the real server: the token is good for one use
+    return new Response(JSON.stringify(used === 1 ? refreshed() : { data: null }), { status: used === 1 ? 200 : 401 });
+  }) as typeof fetch;
+  const old = session({ accessTokenExpires: NOW - 30 * MINUTE });
+  const together = await Promise.all(Array.from({ length: 10 }, () => jwt({ token: { ...old } })));
+  const late = await jwt({ token: { ...old } });
+  for (const token of [...together, late]) expect(token).toMatchObject({ accessToken: refreshed().data.accessToken, refreshToken: 'r2' });
+});
+
+test('a renewal that failed is tried again by the next call', async () => {
+  const old = session({ accessToken: '' });
+  api({ '/identity/refresh-token': new Error('offline') });
+  expect((await jwt({ token: { ...old } })).accessToken).toBe('');
+  api({ '/identity/refresh-token': refreshed(), '/identity/me': me({}) });
+  expect((await jwt({ token: { ...old } })).refreshToken).toBe('r2');
 });
 
 test('a member of staff moved to another gym sees the new gym within a minute', async () => {

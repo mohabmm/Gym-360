@@ -12,6 +12,7 @@ import {
 } from '@gym360/ui';
 import type { AdminUser } from '@gym360/ui';
 import { errorMessage } from '@/lib/gym-detail';
+import { showFor } from '@/lib/show-for';
 
 export type AdminRole = 'super_admin' | 'admin' | 'support' | 'analyst';
 
@@ -40,10 +41,7 @@ export function isAdminFormComplete(form: Pick<AddAdminForm, 'email' | 'password
 /** What just happened, green or red; it goes away by itself. */
 export function useSettingsToasts() {
   const [toast, setToast] = useState<{ text: string; refused: boolean } | null>(null);
-  const say = (next: { text: string; refused: boolean }) => {
-    setToast(next);
-    setTimeout(() => setToast((now) => (now === next ? null : now)), 4000);
-  };
+  const say = (next: { text: string; refused: boolean }) => showFor(setToast, next, 4000);
   return { toast, flash: (text: string) => say({ text, refused: false }), flashError: (text: string) => say({ text, refused: true }) };
 }
 

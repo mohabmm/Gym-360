@@ -33,7 +33,7 @@ export function EditProfileModalForm({
   if (!open) return null;
 
   const specializations = specsCsv
-    .split(',')
+    .split(/[,،]/) // the comma of an Arabic keyboard too
     .map((s) => s.trim())
     .filter(Boolean);
 
@@ -55,7 +55,7 @@ export function EditProfileModalForm({
               placeholder="e.g. Strength, HIIT, Mobility"
               className="mt-1 w-full h-9 rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
             />
-            <span className="text-xs text-muted-foreground mt-1 block">Comma-separated.</span>
+            <span className="text-xs text-muted-foreground mt-1 block">Separate them with a comma.</span>
           </label>
           <label className="block">
             <span className="text-sm font-medium">Bio</span>

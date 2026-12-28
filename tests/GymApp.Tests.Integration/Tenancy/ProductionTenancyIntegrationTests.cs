@@ -212,10 +212,11 @@ public sealed class ProductionTenancyIntegrationTests : HardTenancyTest
         var ownerId = Guid.NewGuid();
         var gym = await OpenGymAsync("Maadi", ownerId);
         await OpenGymAsync("Dokki", ownerId);
-        await AccountAtAsync(gym, UserRole.Trainer);
         await InGymAsync(gym, async db =>
         {
-            (await db.Gyms.SingleAsync(g => g.Id == gym.GymId)).AddMember(new MemberId(Guid.NewGuid()));
+            var maadi = await db.Gyms.SingleAsync(g => g.Id == gym.GymId);
+            maadi.AddTrainer(new TrainerId(Guid.NewGuid()));
+            maadi.AddMember(new MemberId(Guid.NewGuid()));
             await db.SaveChangesAsync();
         });
         var owner = OwnerClient(Guid.NewGuid(), ownerId);
