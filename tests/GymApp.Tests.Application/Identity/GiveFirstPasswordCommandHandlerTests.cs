@@ -40,7 +40,7 @@ public class GiveFirstPasswordCommandHandlerTests
             new NewUserDetails
             {
                 Email = Email.Create(email).Value,
-                PhoneNumber = PhoneNumber.Create("+201001596189").Value,
+                PhoneNumber = PhoneNumber.Create("+201000000123").Value,
                 PasswordHash = "old-hash",
                 FirstName = "Mona",
                 LastName = "Adel",

@@ -12,7 +12,7 @@ internal sealed record MemberSearchFields(string? FirstName, string? LastName, s
 /// <item>name: the whole term inside "first last", or every word of the term inside the first
 /// or the last name (so «أحمد محمد» finds first «أحمد» + last «محمد علي», in either order);</item>
 /// <item>letters are compared after <see cref="SearchText.Fold"/>, so «احمد» finds «أحمد»;</item>
-/// <item>phone: by digits, so "0100 159", «٠١٠٠١٥٩» and "+20100159" all find "+201001596189".</item>
+/// <item>phone: by digits, so "0100 000", «٠١٠٠٠٠٠» and "+20100000" all find "+201000000123".</item>
 /// </list>
 /// </summary>
 internal sealed class MemberSearchTerm

@@ -32,7 +32,7 @@ public class CreateTrainerByStaffCommandHandlerTests
         new(_userRepository, _unitOfWork, new FirstPasswordIssuer(switches, _passwordHasher), Substitute.For<IGymSeats>());
 
     private static CreateTrainerByStaffCommand Command() =>
-        new(GymId, "Omar", "Coach", "01001596189", "omar@example.com");
+        new(GymId, "Omar", "Coach", "01000000123", "omar@example.com");
 
     private static User ExistingUser(UserRole role, string passwordHash = "own-hash")
     {
@@ -40,7 +40,7 @@ public class CreateTrainerByStaffCommandHandlerTests
             new NewUserDetails
             {
                 Email = Email.Create("omar@example.com").Value,
-                PhoneNumber = PhoneNumber.Create("+201001596189").Value,
+                PhoneNumber = PhoneNumber.Create("+201000000123").Value,
                 PasswordHash = passwordHash,
                 FirstName = "Omar",
                 LastName = "Coach",
@@ -164,7 +164,7 @@ public class CreateTrainerByStaffCommandValidatorTests
     private readonly CreateTrainerByStaffCommandValidator _validator = new();
 
     private static CreateTrainerByStaffCommand With(string? email) =>
-        new(Guid.NewGuid(), "Omar", "Coach", "01001596189", email);
+        new(Guid.NewGuid(), "Omar", "Coach", "01000000123", email);
 
     [Theory]
     [InlineData(null)]
