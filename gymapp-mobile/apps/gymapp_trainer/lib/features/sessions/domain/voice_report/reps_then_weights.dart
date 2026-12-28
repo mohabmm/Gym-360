@@ -26,6 +26,10 @@ abstract final class RepsThenWeights {
     return null;
   }
 
+  /// "ب 60 10 10 8" with no "كيلو": nobody goes from 60 kilos to 10.
+  static bool isWeightThenReps(List<double> numbers) =>
+      numbers.length > 1 && numbers.first >= 40 && numbers.skip(1).every((n) => n <= 15);
+
   static bool _isHeavy(double n) => n >= leastHeavy;
   static bool _canBeReps(double n) => n < leastHeavy;
 

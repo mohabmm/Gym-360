@@ -370,7 +370,16 @@ class NumberReader {
     if (values.length > 1 || !_isReps(repsAt) || _repsAreNextSet(i, repsAt)) {
       return SetLoad(weights: values, tied: tied, end: end);
     }
-    return SetLoad(weights: values, reps: [tokens[repsAt].value], tied: tied, end: _afterRepWord(repsAt + 1));
+    return _setsAtWeight(values, repsAt) ??
+        SetLoad(weights: values, reps: [tokens[repsAt].value], tied: tied, end: _afterRepWord(repsAt + 1));
+  }
+
+  /// "60 كيلو 10 10 8": one weight, and the reps of each of its sets.
+  SetLoad? _setsAtWeight(List<double> weight, Spot i) {
+    final sets = _justNumbers(i);
+    if (sets.weights != null || (sets.sets == null && !sets.isRange)) return null;
+    return SetLoad(
+        weights: weight, sets: sets.sets, reps: sets.reps, isRange: sets.isRange, check: sets.check, end: sets.end);
   }
 
   /// "60 65 70 كيلو": the kilos said once, after the last weight. Not "12 10 8 60 كيلو".
@@ -406,6 +415,9 @@ class NumberReader {
   ({List<double> values, Spot end}) _kiloList(Spot i) {
     if (!_is(i + 1, _kilos)) {
       final list = _list(i, stop: _repWords, ofWeights: true);
+      if (!_is(list.end, _kilos) && RepsThenWeights.isWeightThenReps(list.values)) {
+        return (values: [list.values.first], end: i + 1);
+      }
       return (values: list.values, end: _is(list.end, _kilos) ? list.end + 1 : list.end);
     }
     final values = [tokens[i].value];
