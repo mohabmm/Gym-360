@@ -96,7 +96,7 @@ internal sealed class ExcelImportParser : IImportParser
     private static DataImportPaymentIntegrationEvent? ParsePayment(ImportRow row)
     {
         var memberNumber = row.Cell(1).TrimmedString();
-        var amount = row.Cell(2).GetDouble();
+        var amount = row.RequiredNumber(2, "Amount");
         var currency = row.Cell(3).StringOr("EGP");
         var method = row.Cell(4).StringOr("Cash");
         var purpose = row.Cell(5).StringOr("MembershipRenewal");
@@ -120,11 +120,11 @@ internal sealed class ExcelImportParser : IImportParser
         var memberNumber = row.Cell(1).TrimmedString();
         var trainerNumber = row.Cell(2).OptionalString();
         var name = row.Cell(3).StringOr("Imported Package");
-        var total = (int)row.Cell(4).GetDouble();
-        var remaining = (int)row.Cell(5).GetDouble();
-        var price = (decimal)row.Cell(6).GetDouble();
+        var total = (int)row.RequiredNumber(4, "TotalSessions");
+        var remaining = (int)row.RequiredNumber(5, "RemainingSessions");
+        var price = (decimal)row.RequiredNumber(6, "TotalPrice");
         var currency = row.Cell(7).StringOr("EGP");
-        var purchasedAt = row.Cell(8).DateTimeOrNull();
+        var purchasedAt = row.OptionalDate(8, "PurchasedAt");
         var expiresAt = row.OptionalDate(9, "ExpiresAt");
 
         if (string.IsNullOrWhiteSpace(memberNumber))

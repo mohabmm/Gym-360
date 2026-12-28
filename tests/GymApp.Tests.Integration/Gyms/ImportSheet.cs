@@ -19,7 +19,11 @@ internal sealed class ImportSheet
     /// <summary>A day is text here, because that is how gyms often type it.</summary>
     public sealed record PaymentRow(string Number, decimal Amount, string? PaidAt = null, string? Receipt = null);
 
-    public sealed record SessionsRow(string Number, string? CoachPhone, int Total, int Remaining, DateTime? SoldAt = null);
+    public sealed record SessionsRow(string Number, string? CoachPhone, int? Total, int? Remaining)
+    {
+        /// <summary>A real date, or what somebody typed.</summary>
+        public object? SoldAt { get; init; }
+    }
 
     public sealed record InBodyRow(string Number, DateTime MeasuredAt, double Weight);
 

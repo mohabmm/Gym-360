@@ -44,6 +44,12 @@ internal static class ExcelCellReader
             : date;
     }
 
+    /// <summary>The number of a cell that must have one; the gym reads which cell it is, not "cast is not valid".</summary>
+    public static double RequiredNumber(this ImportRow row, int column, string name) =>
+        row.Cell(column).TryGetValue<double>(out var number)
+            ? number
+            : throw new FormatException($"{name} '{row.Cell(column).OptionalString()}' is not a number");
+
     public static decimal? DecimalOrNull(this IXLCell cell)
     {
         if (cell.IsEmpty()) return null;
