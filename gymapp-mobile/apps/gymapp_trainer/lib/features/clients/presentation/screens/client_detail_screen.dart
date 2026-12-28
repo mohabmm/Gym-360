@@ -602,77 +602,32 @@ class _SessionsTab extends StatelessWidget {
     );
   }
 
-  // BE SessionStatus enum (PascalCase): Pending, Confirmed, InProgress,
-  // Completed, CancelledByTrainer, CancelledByMember, LateCancelled, NoShow.
-  // Normalize to lowercase for switch matching so callers don't have to.
-  String _normalizeStatus(String s) => s.toLowerCase();
+  // The spelling differs by server version ("LateCancelled", "late_cancelled"): both read the same.
+  _StatusLook _look(String status) => _statusLooks[status.toLowerCase().replaceAll('_', '')] ?? _planned;
 
-  Color _statusColor(String status) {
-    switch (_normalizeStatus(status)) {
-      case 'completed':
-        return AppColors.success;
-      case kSessionUnderReview:
-        return AppColors.warning;
-      case kSessionTakenBack:
-      case 'cancelled':
-      case 'cancelledbytrainer':
-      case 'cancelledbymember':
-      case 'latecancelled':
-      case 'late_cancelled':
-        return AppColors.error;
-      case 'noshow':
-      case 'no_show':
-        return AppColors.grey500;
-      default:
-        return AppColors.info;
-    }
-  }
+  Color _statusColor(String status) => _look(status).color;
 
-  IconData _statusIcon(String status) {
-    switch (_normalizeStatus(status)) {
-      case 'completed':
-        return Icons.check_circle;
-      case kSessionUnderReview:
-        return Icons.help_outline;
-      case kSessionTakenBack:
-      case 'cancelled':
-      case 'cancelledbytrainer':
-      case 'cancelledbymember':
-      case 'latecancelled':
-      case 'late_cancelled':
-        return Icons.cancel;
-      case 'noshow':
-      case 'no_show':
-        return Icons.person_off;
-      default:
-        return Icons.schedule;
-    }
-  }
+  IconData _statusIcon(String status) => _look(status).icon;
 
-  String _statusLabel(String status, bool isArabic) {
-    switch (_normalizeStatus(status)) {
-      case 'completed':
-        return isArabic ? 'مكتمل' : 'Completed';
-      case kSessionUnderReview:
-        return isArabic ? 'قيد المراجعة' : 'Under review';
-      case kSessionTakenBack:
-        return isArabic ? 'لم تُحتسب' : 'Taken back';
-      case 'cancelled':
-      case 'cancelledbytrainer':
-        return isArabic ? 'ملغي' : 'Cancelled';
-      case 'cancelledbymember':
-        return isArabic ? 'ألغاه المتدرب' : 'Cancelled by trainee';
-      case 'latecancelled':
-      case 'late_cancelled':
-        return isArabic ? 'إلغاء متأخر' : 'Late Cancel';
-      case 'noshow':
-      case 'no_show':
-        return isArabic ? 'لم يحضر' : 'No Show';
-      default:
-        return isArabic ? 'مجدول' : 'Scheduled';
-    }
-  }
+  String _statusLabel(String status, bool isArabic) => isArabic ? _look(status).ar : _look(status).en;
 }
+
+typedef _StatusLook = ({Color color, IconData icon, String ar, String en});
+
+const _StatusLook _planned = (color: AppColors.info, icon: Icons.schedule, ar: 'مجدول', en: 'Scheduled');
+const _StatusLook _cancelled = (color: AppColors.error, icon: Icons.cancel, ar: 'ملغي', en: 'Cancelled');
+
+/// How a session's state reads to the coach, by its name in small letters. Any other state is still planned.
+const Map<String, _StatusLook> _statusLooks = {
+  'completed': (color: AppColors.success, icon: Icons.check_circle, ar: 'مكتمل', en: 'Completed'),
+  kSessionUnderReview: (color: AppColors.warning, icon: Icons.help_outline, ar: 'قيد المراجعة', en: 'Under review'),
+  kSessionTakenBack: (color: AppColors.error, icon: Icons.cancel, ar: 'لم تُحتسب', en: 'Taken back'),
+  'cancelled': _cancelled,
+  'cancelledbytrainer': _cancelled,
+  'cancelledbymember': (color: AppColors.error, icon: Icons.cancel, ar: 'ألغاه المتدرب', en: 'Cancelled by trainee'),
+  'latecancelled': (color: AppColors.error, icon: Icons.cancel, ar: 'إلغاء متأخر', en: 'Late Cancel'),
+  'noshow': (color: AppColors.grey500, icon: Icons.person_off, ar: 'لم يحضر', en: 'No Show'),
+};
 
 class _SessionRow extends StatelessWidget {
   final SessionModel session;

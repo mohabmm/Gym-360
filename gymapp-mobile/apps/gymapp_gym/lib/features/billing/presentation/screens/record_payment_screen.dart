@@ -75,12 +75,15 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
 
   bool get _isNewPackage => _isPackage && (_paidFor == _newPackage || _bought.isEmpty);
 
+  /// Money for a package the member has, and not yet said which.
+  bool get _isWhichPackageOpen => _isPackage && !_isNewPackage && _paidFor == null;
+
   void _tell(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
   /// What is still missing besides the amount; null when the payment can be sent.
   String? _missing(bool isArabic) {
     if (_member == null) return isArabic ? 'اختر العضو أولاً' : 'Pick the member first';
-    if (_isPackage && !_isNewPackage && _paidFor == null) {
+    if (_isWhichPackageOpen) {
       return isArabic ? 'اختر الدفعة دي لأنهي باقة' : 'Pick which package this payment is for';
     }
     if (_isNewPackage && _trainerId == null) {

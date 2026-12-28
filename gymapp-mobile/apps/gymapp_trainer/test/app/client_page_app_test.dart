@@ -39,7 +39,9 @@ void main() {
   group('chat and notes', _chatAndNotesTests);
   group('workouts', _workoutTests);
   group('a session of the client', _sessionTests);
+  group('a session the client answered about', _answeredSessionTests);
   group('progress', _progressTests);
+  group('the progress page', _progressPageTests);
   group('overview', _overviewTests);
   group('the first check-in', _checkInTests);
   group('the clients list', _rosterTests);
@@ -262,6 +264,15 @@ void _sessionTests() {
     expect(find.text('Start session'), findsNothing);
   });
 
+  testWidgets('one that was missed offers nothing to start', (tester) async {
+    await openSession(tester, now.subtract(const Duration(hours: 2)), 'NoShow');
+    expect(find.text('Status: No Show'), findsOneWidget);
+    expect(find.text('Start session'), findsNothing);
+    expect(find.text('Session cannot start before its scheduled time'), findsNothing);
+  });
+}
+
+void _answeredSessionTests() {
   // The desk took it off the coach's count and the client's package; the list still said "Completed".
   for (final (answer, label) in [('Reversed', 'Taken back'), ('Disputed', 'Under review')]) {
     testWidgets('one the client said never happened reads "$label"', (tester) async {
@@ -278,13 +289,6 @@ void _sessionTests() {
       expect(find.text('Completed'), findsNothing);
     });
   }
-
-  testWidgets('one that was missed offers nothing to start', (tester) async {
-    await openSession(tester, now.subtract(const Duration(hours: 2)), 'NoShow');
-    expect(find.text('Status: No Show'), findsOneWidget);
-    expect(find.text('Start session'), findsNothing);
-    expect(find.text('Session cannot start before its scheduled time'), findsNothing);
-  });
 }
 
 void _progressTests() {
@@ -341,6 +345,10 @@ void _progressTests() {
     await setGoal(tester, '');
     expect(find.text('This client has no package with you'), findsOneWidget);
   });
+}
+
+void _progressPageTests() {
+  final journey = ApiEndpoints.clientProgressJourney(kClient);
 
   testWidgets('progress that cannot load can be tried again', (tester) async {
     t = buildTestApiClient();

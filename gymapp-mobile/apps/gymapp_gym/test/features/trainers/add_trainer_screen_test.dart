@@ -119,6 +119,10 @@ void main() {
     expect(find.text('المدرب بياخد كلمة مرور خاصة بيه، وهتظهر لك مرة واحدة بعد الإضافة.'), findsOneWidget);
   });
 
+  group('the login details of a new coach', _loginDetailsTests);
+}
+
+void _loginDetailsTests() {
   testWidgets('a new coach: their email and own password, to copy or send, and that it is not shown again', (tester) async {
     await _add(tester, _FakeApi());
 

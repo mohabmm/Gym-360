@@ -88,6 +88,19 @@ void main() {
     });
   }
 
+  group('before it is given', _askingTests);
+  group('a slow answer', _slowAnswerTests);
+
+  for (final page in [_memberPage, _coachPage]) {
+    testWidgets('someone who may not add people gets no button on ${page.runtimeType}', (tester) async {
+      await _server().open(tester, page, role: 'unknown');
+      expect(find.text('منى علي'), findsOneWidget);
+      expect(find.byKey(_button), findsNothing);
+    });
+  }
+}
+
+void _askingTests() {
   testWidgets('Cancel changes nothing', (tester) async {
     final server = _server();
     await server.open(tester, _memberPage);
@@ -123,7 +136,9 @@ void main() {
     expect(find.byKey(_login), findsNothing);
     expect(find.text('الإيميل ده متسجل قبل كده باسم حد تاني. استخدم إيميل مختلف.'), findsOneWidget);
   });
+}
 
+void _slowAnswerTests() {
   testWidgets('while the answer is on its way a second tap asks for nothing', (tester) async {
     final server = _server();
     await server.open(tester, _memberPage);
@@ -160,12 +175,4 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.descendant(of: find.byKey(_login), matching: find.text('كلمة المرور: new-pass')), findsOneWidget);
   });
-
-  for (final page in [_memberPage, _coachPage]) {
-    testWidgets('someone who may not add people gets no button on ${page.runtimeType}', (tester) async {
-      await _server().open(tester, page, role: 'unknown');
-      expect(find.text('منى علي'), findsOneWidget);
-      expect(find.byKey(_button), findsNothing);
-    });
-  }
 }
