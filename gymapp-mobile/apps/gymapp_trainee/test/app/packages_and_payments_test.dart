@@ -1,0 +1,106 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_trainee/core/router.dart';
+
+import '../integration/helpers/mock_http_adapter.dart';
+import 'languages.dart';
+import 'member_app.dart';
+
+/// What the member paid for, in the whole app: nothing of it is missing without a word.
+void main() {
+  MemberApp.setUpPhone();
+  group('packages that did not load', _notLoadedTests);
+  group('a member of many years', _longHistoryTests);
+  group('a finished package', _finishedTests);
+}
+
+void _notLoadedTests() {
+  memberTestInBothLanguages('are not told as "no coach yet" to a paid member', given: (app) {
+    app.server.breakDown();
+  }, (tester, app, isArabic) async {
+    expect(find.textContaining(isArabic ? 'أول ما الاستقبال يحدد مدربك' : 'Once the desk sets your coach'), findsNothing);
+    expect(find.textContaining(isArabic ? 'رصيد حصصك مش ظاهر دلوقتي' : "Your sessions balance isn't showing"), findsOneWidget);
+  });
+
+  memberTest('do not lock the goal of a paid member and offer them a package again', (tester, app) async {
+    app.server.answers[ApiEndpoints.progressJourney] = {
+      ...journeyJson(),
+      'goal': {
+        'goal': 'LoseFat',
+        'eventType': 'Summer',
+        'eventDate': DateTime.now().add(const Duration(days: 70)).toIso8601String().split('T').first,
+      },
+    };
+    app.server.answers[ApiEndpoints.featureFlagsMe] = flags({
+      for (final key in [...everyFlag, FeatureFlagKeys.ptGoalRoadmap]) key: true,
+    });
+    app.server.refuse(ApiEndpoints.myPackages, 500);
+    await app.open(tester, language: 'en');
+    await app.go(tester, AppRoutes.progress);
+
+    expect(find.byKey(const Key('goal_roadmap_card')), findsOneWidget);
+    expect(find.byKey(const Key('roadmap_cta')), findsNothing);
+  });
+}
+
+/// The server's page of [all]: as many as the app asked for, never more than 50.
+Map<String, dynamic> Function(RecordedRequest) _paged(List<Map<String, dynamic>> all) => (request) {
+      final size = (int.tryParse(request.q('pageSize') ?? '') ?? 20).clamp(1, 50);
+      final page = int.tryParse(request.q('page') ?? '') ?? 1;
+      return {
+        'items': all.skip((page - 1) * size).take(size).toList(),
+        'page': page,
+        'pageSize': size,
+        'totalCount': all.length,
+        'totalPages': (all.length / size).ceil(),
+      };
+    };
+
+void _longHistoryTests() {
+  memberTest('sees every payment, back to the first', (tester, app) async {
+    app.server.answers[ApiEndpoints.myPayments] = _paged([
+      for (var i = 0; i < 60; i++) paymentJson(id: 'pay-$i'),
+      {...paymentJson(id: 'first'), 'purpose': 'Membership'},
+    ]);
+    await app.open(tester);
+    await app.go(tester, AppRoutes.membership);
+
+    await tester.scrollUntilVisible(find.text('اشتراك العضوية'), 500, scrollable: find.byType(Scrollable).last);
+
+    expect(find.text('اشتراك العضوية'), findsOneWidget);
+  });
+
+  memberTest('renews with the coach of the last package, not of one from years ago', (tester, app) async {
+    // The server sends finished packages oldest first.
+    app.server.answers[ApiEndpoints.myPackages] = _paged([
+      for (var i = 0; i < 24; i++)
+        {
+          ...finishedPackagesJson().first,
+          'id': 'pkg-$i',
+          'trainerName': i == 23 ? 'Bassem' : 'Omar',
+          'assignedAt': DateTime.utc(2024, 1 + i).toIso8601String(),
+        },
+    ]);
+    await app.open(tester, language: 'en');
+    await app.go(tester, AppRoutes.membership);
+
+    expect(find.text('Renew with Coach Bassem'), findsOneWidget);
+  });
+}
+
+void _finishedTests() {
+  memberTestInBothLanguages('that ran out of time with sessions left says so, not that they were all used', given: (app) {
+    app.server.answers[ApiEndpoints.myPackages] = {
+      'items': [
+        {...runningPackageJson(), 'status': 'Expired', 'remainingSessions': 5},
+      ],
+    };
+  }, (tester, app, isArabic) async {
+    await app.go(tester, AppRoutes.membership);
+
+    expect(find.text(isArabic ? 'مدتها انتهت' : 'Expired'), findsOneWidget);
+    expect(find.text(isArabic ? 'خلصت' : 'Finished'), findsNothing);
+    expectOneLanguage(tester, app);
+  });
+}

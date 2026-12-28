@@ -16,18 +16,9 @@ class MembershipRepository {
   Future<List<SessionPackageModel>> getAllPackages() =>
       _remoteDataSource.getActivePackages(status: 'All');
 
-  /// Paginated payment history. Exposes [PaginatedResult] so callers can
-  /// drive infinite-scroll / paging UIs; legacy callers that only need the
-  /// first page should use [getPayments].
-  Future<PaginatedResult<PaymentModel>> getPaymentsPage({
-    int page = 1,
-    int pageSize = 20,
-  }) =>
-      _remoteDataSource.getPayments(page: page, pageSize: pageSize);
-
-  /// Back-compat shim: returns the first page of payments as a plain list.
-  Future<List<PaymentModel>> getPayments() async {
-    final result = await _remoteDataSource.getPayments();
-    return result.items;
-  }
+  /// Every payment, the newest first.
+  Future<List<PaymentModel>> getPayments() => everyPage((page) async {
+        final loaded = await _remoteDataSource.getPayments(page: page);
+        return (items: loaded.items, totalPages: loaded.meta.totalPages);
+      });
 }
