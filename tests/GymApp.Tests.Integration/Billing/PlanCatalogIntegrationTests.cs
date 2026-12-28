@@ -16,7 +16,7 @@ public sealed class PlanCatalogIntegrationTests : BaseIntegrationTest
 
     /// <summary>What the panel shows of a plan, as one line per field.</summary>
     private static readonly string[] Shown =
-        ["name", "description", "monthlyPrice", "annualPrice", "memberLimit", "trainerLimit", "staffLimit", "isPublic", "isActive", "sortOrder"];
+        ["name", "description", "monthlyPriceEgp", "annualPriceEgp", "memberLimit", "trainerLimit", "staffLimit", "isPublic", "isActive", "sortOrder"];
 
     private async Task<Dictionary<string, string>> PlanAsync(string code)
     {
@@ -49,12 +49,12 @@ public sealed class PlanCatalogIntegrationTests : BaseIntegrationTest
                  })
         {
             await _admin.PutAsJsonAsync(url, new Dictionary<string, object> { [field] = value }).ShouldBeAsync(HttpStatusCode.NoContent);
-            expected[field] = Written(value);
+            expected[field.EndsWith("Price", StringComparison.Ordinal) ? $"{field}Egp" : field] = Written(value);
             (await PlanAsync(code)).Should().BeEquivalentTo(expected, $"only {field} was typed");
         }
 
         await _admin.DeleteAsync(url).ShouldBeAsync(HttpStatusCode.NoContent);
-        (await PlanAsync(code))["isActive"].Should().Be("False");
+        (await _admin.GetDataAsync(Plans)).Column<string>("code").Should().NotContain(code);
         await _admin.PutAsJsonAsync(url, new { isActive = true }).ShouldBeAsync(HttpStatusCode.NoContent);
         (await PlanAsync(code)).Should().BeEquivalentTo(expected);
         await _admin.DeleteAsync($"{Plans}/{Guid.NewGuid()}").ShouldBeAsync(HttpStatusCode.NotFound);
