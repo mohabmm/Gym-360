@@ -109,7 +109,7 @@ void main() {
     expect(_text(tester, 'lifted_breakdown_total'), '1,900 kg');
   });
 
-  // The board lists by exercise; a squat done again in session 2 came before session 1's bench.
+  // The board lists by exercise: the bench of sessions 1 and 3, then the row of session 2.
   test('what was lifted reads session by session, the first one on top', () {
     final sessions = [for (final line in LiftedLine.of(trialBoard())) line.entry.sessionNumber];
 

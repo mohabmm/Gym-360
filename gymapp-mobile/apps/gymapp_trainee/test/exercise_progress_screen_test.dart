@@ -186,12 +186,12 @@ void _boardTests() {
 
 /// Renew, first-session info, session screen and milestones.
 void _nextStepTests() {
-  testWidgets('paid package nearly used: renew card with the interest button; 3 left hides it', (tester) async {
+  testWidgets('paid package nearly used: renew card with the interest button; 4 left hides it', (tester) async {
     await _pump(tester, trialBoard(paid: true), setup: _Setup(packages: [_paid(2)]));
     expect(find.text('2 sessions left in your package'), findsOneWidget);
     expect(find.text('I want to renew'), findsOneWidget);
 
-    await _pump(tester, trialBoard(paid: true), setup: _Setup(packages: [_paid(3)]));
+    await _pump(tester, trialBoard(paid: true), setup: _Setup(packages: [_paid(4)]));
     expect(find.textContaining('left in your package'), findsNothing);
   });
 

@@ -42,12 +42,20 @@ public sealed class OwnersNumbersIntegrationTests : BaseIntegrationTest
         return GymSeed.SaveAsync(Factory.Services, gymClass);
     }
 
+    private Task CancelledClassAsync(Guid gymId, string name)
+    {
+        var gymClass = ClassAt(gymId, name);
+        gymClass.Cancel();
+        return GymSeed.SaveAsync(Factory.Services, gymClass);
+    }
+
     [Fact]
     public async Task The_dashboard_counts_this_gym_and_not_the_one_next_door()
     {
         var gym = await GymWithAsync(members: 3, monthsAgo: 2);
         var nextDoor = await GymWithAsync(members: 5);
         await FullClassAsync(gym.Id, "Yoga");
+        await CancelledClassAsync(gym.Id, "Pilates");
         await FullClassAsync(nextDoor.Id, "Boxing");
         await FullClassAsync(nextDoor.Id, "Spin");
 
@@ -57,7 +65,7 @@ public sealed class OwnersNumbersIntegrationTests : BaseIntegrationTest
         Count("totalMembers").Should().Be(3);
         Count("checkInsToday").Should().Be(3);
         Count("checkInsThisMonth").Should().Be(3);
-        Count("totalClasses").Should().Be(1);
+        Count("totalClasses").Should().Be(1, "the class list does not show the cancelled one either");
         Count("activeBookings").Should().Be(1, "the second one is only waiting for a place");
         var growth = numbers.GetProperty("memberGrowth");
         growth.Column<int>("active").Should().Equal(0, 0, 0, 1, 1, 3);
@@ -70,9 +78,7 @@ public sealed class OwnersNumbersIntegrationTests : BaseIntegrationTest
         var (gym, nextDoor) = (await GymWithAsync(members: 1), await GymWithAsync(members: 1));
         await FullClassAsync(gym.Id, "Yoga");
         await FullClassAsync(nextDoor.Id, "Boxing");
-        var cancelled = ClassAt(gym.Id, "Spin");
-        cancelled.Cancel();
-        await GymSeed.SaveAsync(Factory.Services, cancelled);
+        await CancelledClassAsync(gym.Id, "Spin");
 
         var classes = await CreateGymOwnerClient(gymId: gym.Id).GetDataAsync($"api/v1/gyms/{gym.Id}/classes");
 

@@ -495,7 +495,7 @@ internal sealed class GymQueryService : IGymQueryService
 
         var totalClasses = await _dbContext.GymClasses
             .AsNoTracking()
-            .CountAsync(c => c.GymId == gymId.Value, cancellationToken);
+            .CountAsync(c => c.GymId == gymId.Value && c.Status != GymClassStatus.Cancelled, cancellationToken);
 
         var activeBookings = await _dbContext.ClassBookings
             .AsNoTracking()
