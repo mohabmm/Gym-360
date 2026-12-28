@@ -9,10 +9,10 @@ import '../data/plan_draft.dart';
 import 'plan_builder_screen.dart';
 import 'plan_flow.dart';
 import 'ready_programs_section.dart';
-import 'start_plan_sheet.dart';
+import 'plan_template_tile.dart';
 import 'trainer_plan_strings.dart';
 
-/// The coach's template library: gym templates (read-only for coaches), their own, and the
+/// The coach's template library: their own, the gym's (read-only for coaches), and the
 /// ready programs they can save as their own.
 class PlanTemplatesScreen extends ConsumerWidget {
   const PlanTemplatesScreen({super.key});
@@ -82,7 +82,8 @@ class PlanTemplatesScreen extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
             children: [
-              for (final t in list) PlanTemplateTile(template: t, strings: s, onTap: () => openPlanOrSay(context, () => _open(context, ref, s, t))),
+              for (final t in [...list.own, ...list.gyms])
+                PlanTemplateTile(template: t, strings: s, onTap: () => openPlanOrSay(context, () => _open(context, ref, s, t))),
               const SizedBox(height: 16),
               ReadyProgramsSection(strings: s, onTap: (p) => openPlanOrSay(context, () => _openProgram(context, ref, p))),
             ],

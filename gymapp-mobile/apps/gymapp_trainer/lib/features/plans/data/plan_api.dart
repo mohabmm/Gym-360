@@ -155,6 +155,12 @@ class PlanApi {
     return saved;
   }
 
+  /// The coach's own template goes from their lists; plans already given from it stay.
+  Future<void> deleteTemplate(String templateId) async {
+    await _api.delete(ApiEndpoints.planTemplateById(templateId));
+    _ref.invalidate(planTemplatesProvider);
+  }
+
   Future<PlanTemplateModel> duplicateTemplate(String templateId, String name) async {
     final saved = await _api.post<PlanTemplateModel>(ApiEndpoints.duplicatePlanTemplate(templateId),
         data: {'asGymTemplate': false, 'name': name}, parser: _template);

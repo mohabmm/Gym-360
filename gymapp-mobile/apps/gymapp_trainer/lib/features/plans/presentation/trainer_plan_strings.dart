@@ -75,6 +75,11 @@ class TrainerPlanStrings extends PlanStrings {
   String get saveFailed => _t('تعذّر الحفظ، حاول مرة أخرى', "Couldn't save. Try again.");
   String get incomplete => _t('أكمل اسم الخطة وكل يوم وتمارينه', 'Fill in the plan name and every day with its exercises');
   String workouts(int n) => _t(workoutsAr(n), n == 1 ? '1 workout' : '$n workouts');
+  String get deleteTemplate => _t('امسح', 'Delete');
+  String deleteTemplateTitle(String name) => _t('تمسح «$name»؟', 'Delete "$name"?');
+  String get deleteTemplateBody => _t('العملاء اللي أخدوه خطتهم هتفضل زي ما هي.', 'Clients you gave it to keep their plan.');
+  String get templateDeleted => _t('القالب اتمسح', 'Template deleted');
+  String get templateNotDeleted => _t('القالب ماتمسحش. جرّب تاني.', "Couldn't delete it. Try again.");
   String templateCopyName(String name) => _t('$name (نسختي)', '$name (my copy)');
 
   // pt.starter_plan
@@ -92,6 +97,13 @@ class TrainerPlanStrings extends PlanStrings {
 
   // Plan lengths (pt.starter_plan off): one week by default; 3 days and 4 weeks when switched on.
   String get planLengthLabel => _t('مدة الخطة', 'Plan length');
+  String get lengthNotPicked => _t('من غير اختيار: البرنامج بمدته لحد 4 أسابيع، والخطة الفاضية أسبوع.',
+      'If you pick none: a program runs its own length, up to 4 weeks, and a blank plan one week.');
+  String firstPartOnly(PlanLimit limit) => switch (limit) {
+        PlanLimit.threeDayPlan => _t('هيتاخد منه أول 3 أيام', 'Its first 3 days are used'),
+        PlanLimit.fourWeekPlan => _t('هيتاخد منه أول 4 أسابيع', 'Its first 4 weeks are used'),
+        _ => _t('هيتاخد منه أول أسبوع', 'Its first week is used'),
+      };
   String lengthName(PlanLimit limit) => switch (limit) {
         PlanLimit.threeDayPlan => _t('3 أيام', '3 days'),
         PlanLimit.fourWeekPlan => _t('4 أسابيع', '4 weeks'),

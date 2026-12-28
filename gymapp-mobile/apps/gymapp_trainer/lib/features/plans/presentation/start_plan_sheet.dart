@@ -1,34 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gymapp_core/gymapp_core.dart';
 
-import '../data/plan_api.dart';
 import '../data/plan_draft.dart';
-import 'ready_programs_section.dart';
+import 'plan_length_choice.dart';
+import 'plan_sources.dart';
 import 'trainer_plan_strings.dart';
 
-/// What the coach picked to start a plan from: nothing (blank), a ready program or a template,
-/// and the plan length when the coach could pick one ([length], null otherwise).
-class StartChoice {
-  final PlanTemplateSummaryModel? template;
-  final PlanProgramSummaryModel? program;
-  final PlanLimit? length;
+export 'plan_sources.dart' show StartChoice;
 
-  const StartChoice.blank({this.length})
-      : template = null,
-        program = null;
-
-  const StartChoice.template(PlanTemplateSummaryModel this.template, {this.length}) : program = null;
-
-  const StartChoice.program(PlanProgramSummaryModel this.program, {this.length}) : template = null;
-}
-
-/// "Start blank" first, then the ready programs, then the gym's and the coach's templates.
+/// "Start blank" first, then the coach's own templates, the ready programs and the gym's templates.
 /// pt.starter_plan [limit]: a starter plan is built blank or from a ready program's first days
 /// and the templates show as locked; an unlocked one-week or 30-day program uses any template or
 /// program, cut to fit.
-/// Plan lengths ([lengths], pt.starter_plan off): with more than one, the coach picks 3 days,
-/// one week or 4 weeks first; the program or template is cut to that length.
+/// Plan lengths ([lengths], pt.starter_plan off): see [PlanLengthChoice].
 Future<StartChoice?> showStartPlanSheet(BuildContext context,
         {PlanLimit limit = PlanLimit.none, List<PlanLimit> lengths = const []}) =>
     showModalBottomSheet<StartChoice>(
@@ -38,89 +21,72 @@ Future<StartChoice?> showStartPlanSheet(BuildContext context,
       builder: (_) => FractionallySizedBox(heightFactor: 0.85, child: _StartPlanSheet(limit: limit, lengths: lengths)),
     );
 
-class _StartPlanSheet extends ConsumerStatefulWidget {
+class _StartPlanSheet extends StatefulWidget {
   final PlanLimit limit;
   final List<PlanLimit> lengths;
 
   const _StartPlanSheet({required this.limit, required this.lengths});
 
   @override
-  ConsumerState<_StartPlanSheet> createState() => _StartPlanSheetState();
+  State<_StartPlanSheet> createState() => _StartPlanSheetState();
 }
 
-class _StartPlanSheetState extends ConsumerState<_StartPlanSheet> {
-  late PlanLimit _length = widget.lengths.contains(widget.limit)
-      ? widget.limit
-      : (widget.lengths.isEmpty ? widget.limit : widget.lengths.first);
+class _StartPlanSheetState extends State<_StartPlanSheet> {
+  late PlanLengthChoice _length = PlanLengthChoice(widget.lengths);
 
-  PlanLimit? get _chosen => widget.lengths.isEmpty ? null : _length;
+  bool get _isStarter => widget.lengths.isEmpty && widget.limit == PlanLimit.starter;
+
+  TrainerPlanStrings get _s => TrainerPlanStrings(Localizations.localeOf(context).languageCode == 'ar');
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final s = TrainerPlanStrings(isArabic);
-    final templates = ref.watch(planTemplatesProvider);
-    final limit = _chosen ?? widget.limit;
-    final starter = limit == PlanLimit.starter;
-    final limited = limit.isStarterFlow;
+    final s = _s;
+    final limited = widget.lengths.isEmpty && widget.limit.isStarterFlow;
     return Directionality(
-      textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
+      textDirection: s.isArabic ? TextDirection.rtl : TextDirection.ltr,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
-          Text(limited ? s.limitTitle(limit) : s.newPlan, style: Theme.of(context).textTheme.titleLarge),
-          if (limited) Text(s.limitHint(limit)),
-          if (widget.lengths.length > 1) ...[
-            const SizedBox(height: 12),
-            Text(s.planLengthLabel, style: Theme.of(context).textTheme.labelLarge),
-            Wrap(spacing: 8, children: [
-              for (final l in widget.lengths)
-                ChoiceChip(
-                  key: ValueKey('plan-length-${l.apiLength}'),
-                  label: Text(s.lengthName(l)),
-                  selected: _length == l,
-                  onSelected: (_) => setState(() => _length = l),
-                ),
-            ]),
-          ],
-          const SizedBox(height: 12),
-          Card(
-            child: ListTile(
-              key: const ValueKey('start-blank'),
-              leading: const Icon(Icons.edit_note),
-              title: Text(limited ? s.limitBlank(limit) : s.startBlank),
-              subtitle: Text(limited || limit.isLength ? s.limitRules(limit) : s.startBlankHint),
-              onTap: () => Navigator.pop(context, StartChoice.blank(length: _chosen)),
+          Text(limited ? s.limitTitle(widget.limit) : s.newPlan, style: Theme.of(context).textTheme.titleLarge),
+          if (limited) Text(s.limitHint(widget.limit)),
+          if (widget.lengths.length > 1)
+            PlanLengthPicker(
+              choice: _length,
+              strings: s,
+              onPick: (length) => setState(() => _length = _length.pick(length)),
             ),
-          ),
-          const SizedBox(height: 16),
-          if (starter) Text(s.starterFromProgramHint, style: Theme.of(context).textTheme.bodySmall),
-          ReadyProgramsSection(strings: s, onTap: (p) => Navigator.pop(context, StartChoice.program(p, length: _chosen))),
-          const SizedBox(height: 16),
-          Text(s.fromTemplate, style: Theme.of(context).textTheme.titleMedium),
-          if (starter) _ProgramsLocked(strings: s) else templates.when(
-            loading: () => const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
-            error: (_, __) => PlansLoadFailed(onRetry: () => ref.invalidate(planTemplatesProvider)),
-            data: (list) => Column(children: [
-              ..._section(context, s, s.gymTemplates, list.where((t) => t.isGymTemplate)),
-              ..._section(context, s, s.myTemplates, list.where((t) => !t.isGymTemplate)),
-            ]),
-          ),
+          const SizedBox(height: 12),
+          _blank(limited: limited),
+          if (_isStarter) ...[
+            const SizedBox(height: 16),
+            Text(s.starterFromProgramHint, style: Theme.of(context).textTheme.bodySmall),
+            _sources(onlyPrograms: true),
+            const SizedBox(height: 16),
+            _ProgramsLocked(strings: s),
+          ] else
+            _sources(),
         ],
       ),
     );
   }
 
-  List<Widget> _section(BuildContext context, TrainerPlanStrings s, String title, Iterable<PlanTemplateSummaryModel> items) {
-    if (items.isEmpty) return const [];
-    return [
-      Padding(
-        padding: const EdgeInsetsDirectional.only(top: 12, bottom: 4),
-        child: Align(alignment: AlignmentDirectional.centerStart, child: Text(title, style: Theme.of(context).textTheme.labelLarge)),
+  Widget _sources({bool onlyPrograms = false}) => PlanSources(
+        length: _length,
+        onlyPrograms: onlyPrograms,
+        onPick: (choice) => Navigator.pop(context, choice),
+      );
+
+  Widget _blank({required bool limited}) {
+    final length = _length.forBlank ?? widget.limit;
+    return Card(
+      child: ListTile(
+        key: const ValueKey('start-blank'),
+        leading: const Icon(Icons.edit_note),
+        title: Text(limited ? _s.limitBlank(widget.limit) : _s.startBlank),
+        subtitle: Text(limited || length.isLength ? _s.limitRules(length) : _s.startBlankHint),
+        onTap: () => Navigator.pop(context, StartChoice.blank(length: _length.forBlank)),
       ),
-      for (final t in items)
-        PlanTemplateTile(template: t, strings: s, onTap: () => Navigator.pop(context, StartChoice.template(t, length: _chosen))),
-    ];
+    );
   }
 }
 
@@ -139,27 +105,4 @@ class _ProgramsLocked extends StatelessWidget {
           subtitle: Text(strings.programsLockedHint),
         ),
       );
-}
-
-/// One template: name, goal, days a week and weeks.
-class PlanTemplateTile extends StatelessWidget {
-  final PlanTemplateSummaryModel template;
-  final TrainerPlanStrings strings;
-  final VoidCallback onTap;
-
-  const PlanTemplateTile({super.key, required this.template, required this.strings, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final s = strings;
-    return Card(
-      child: ListTile(
-        leading: Icon(template.isGymTemplate ? Icons.storefront_outlined : Icons.person_outline),
-        title: Text(template.displayName(s.isArabic)),
-        subtitle: Text('${s.goal(template.goal, template.goalText)} · ${s.daysPerWeek(template.daysPerWeek)} · ${s.weeks(template.durationWeeks)}'),
-        trailing: template.isSample ? Chip(label: Text(s.sample), visualDensity: VisualDensity.compact) : null,
-        onTap: onTap,
-      ),
-    );
-  }
 }

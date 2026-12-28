@@ -11,6 +11,12 @@ import 'plan_page_harness.dart';
 /// gym lets the coach give.
 late TestApiClient t;
 
+/// What the gym's library holds.
+late List<Map<String, dynamic>> _programs;
+late List<Map<String, dynamic>> _templates;
+
+const _ppl = {'key': 'ppl', 'name': 'Push pull legs', 'category': 'Classic', 'level': 'Beginner', 'goal': 'MuscleGain', 'durationWeeks': 1, 'daysPerWeek': 4};
+
 Map<String, dynamic> _summary(String id, String name, {String limit = 'None', String? endsOn}) => {
       'id': id,
       'traineeId': kClientId,
@@ -35,17 +41,44 @@ void _serverHas({Map<String, dynamic>? active, List<Object> history = const [], 
       }))
   ..onGet(ApiEndpoints.traineePlanAccess(kClientId), respond: (_) => t.adapter.ok({'limit': 'None', 'allowedLengths': lengths}));
 
+Map<String, dynamic> _program({required int weeks}) => {
+      'key': 'month', 'name': 'A month', 'category': 'Classic', 'level': 'Beginner', 'goal': 'MuscleGain', //
+      'durationWeeks': weeks, 'daysPerWeek': 1,
+    };
+
+Map<String, dynamic> _monthProgram() => {
+      'summary': _program(weeks: 4),
+      'document': {
+        'schemaVersion': 1,
+        'weeks': [
+          for (var week = 1; week <= 4; week++)
+            {
+              'week': week,
+              'days': [
+                {'key': 'w$week', 'title': 'A', 'exercises': [exerciseJson('w$week-1', 'Squat')]},
+              ],
+            },
+        ],
+      },
+    };
+
+Map<String, dynamic> _template(String id, String name, {bool ofGym = false}) => {
+      'id': id, 'name': name, 'goal': 'GeneralFitness', 'durationWeeks': 1, 'daysPerWeek': 3, //
+      'scope': ofGym ? 'Gym' : 'Trainer', 'canEdit': !ofGym,
+    };
+
 Future<void> _open(WidgetTester tester) =>
     pumpPlanPage(tester, t, const Scaffold(body: ClientPlanTab(clientId: kClientId, isArabic: false)));
 
 void main() {
   setUp(() {
     t = buildTestApiClient();
+    _programs = [_ppl];
+    _templates = [];
     t.adapter
-      ..onGet(ApiEndpoints.planTemplates, respond: (_) => t.adapter.ok(const <Object>[]))
-      ..onGet(ApiEndpoints.planPrograms, respond: (_) => t.adapter.ok([
-            {'key': 'ppl', 'name': 'Push pull legs', 'category': 'Classic', 'level': 'Beginner', 'goal': 'MuscleGain', 'durationWeeks': 1, 'daysPerWeek': 4},
-          ]))
+      ..onGet(ApiEndpoints.planTemplates, respond: (_) => t.adapter.ok(_templates))
+      ..onGet(ApiEndpoints.planPrograms, respond: (_) => t.adapter.ok(_programs))
+      ..onGet(ApiEndpoints.planProgramByKey('month'), respond: (_) => t.adapter.ok(_monthProgram()))
       ..onGet(ApiEndpoints.planProgramByKey('ppl'), respond: (_) => t.adapter.ok({
             'summary': {'key': 'ppl', 'name': 'Push pull legs'},
             'document': {
@@ -120,6 +153,76 @@ void _lengthTests() {
       expect(sentDays(t, 'POST'), hasLength(days));
     });
   }
+
+  /// K-1, X-4: «أسبوع» stood chosen at the top, so a program marked «4 أسابيع» ended after 7 days.
+  group('a 4-week program, in a gym that gives 4 weeks', () {
+    setUp(() {
+      _serverHas(lengths: ['OneWeek', 'FourWeeks']);
+      _programs = [_program(weeks: 4)];
+    });
+
+    testWidgets('is given for 4 weeks without choosing a length', (tester) async {
+      await _open(tester);
+      await tapAndSettle(tester, find.text('Give a plan'));
+      await tapAndSettle(tester, find.text('A month'));
+      await tapAndSettle(tester, find.textContaining('Give plan ·'));
+
+      expect(t.requestWhere(method: 'POST').bodyAsMap!['length'], 'FourWeeks');
+    });
+
+    testWidgets('is cut to one week only when the coach says so, and its card says it', (tester) async {
+      await _open(tester);
+      await tapAndSettle(tester, find.text('Give a plan'));
+      expect(find.textContaining('Its first week is used'), findsNothing);
+
+      await tapAndSettle(tester, find.widgetWithText(ChoiceChip, '1 week'));
+      expect(find.textContaining('Its first week is used'), findsOneWidget);
+      await tapAndSettle(tester, find.text('A month'));
+      await tapAndSettle(tester, find.textContaining('Give plan ·'));
+
+      expect(t.requestWhere(method: 'POST').bodyAsMap!['length'], 'OneWeek');
+    });
+
+    testWidgets('a plan from scratch stays one week', (tester) async {
+      await _open(tester);
+      await tapAndSettle(tester, find.text('Give a plan'));
+
+      expect(find.textContaining('One-week plan'), findsOneWidget);
+    });
+  });
+
+  testWidgets('a gym that gives one week only says a 4-week program is cut', (tester) async {
+    _serverHas(lengths: ['OneWeek']);
+    _programs = [_program(weeks: 4)];
+    await _open(tester);
+    await tapAndSettle(tester, find.text('Give a plan'));
+
+    expect(find.textContaining('Its first week is used'), findsOneWidget);
+  });
+
+  testWidgets("the coach's own templates stand above the ready programs, and can be deleted", (tester) async {
+    _templates = [_template('gym-1', 'Gym basics', ofGym: true), _template('mine-1', 'A')];
+    _serverHas(lengths: ['OneWeek']);
+    t.adapter.onDelete(ApiEndpoints.planTemplateById('mine-1'), respond: (_) {
+      _templates.removeLast();
+      return t.adapter.ok({'archived': true});
+    });
+    await _open(tester);
+    await tapAndSettle(tester, find.text('Give a plan'));
+
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+    expect(top('A'), lessThan(top('Push pull legs')));
+    expect(top('Push pull legs'), lessThan(top('Gym basics')));
+    expect(find.byKey(const ValueKey('template-menu-gym-1')), findsNothing, reason: "the manager's to delete");
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('template-menu-mine-1')));
+    await tapAndSettle(tester, find.text('Delete'));
+    expect(t.sent('DELETE', ApiEndpoints.planTemplateById('mine-1')), isEmpty, reason: 'asked first');
+    await tapAndSettle(tester, find.byKey(const ValueKey('delete-template')));
+
+    expect(find.text('A'), findsNothing);
+    expect(find.text('Gym basics'), findsOneWidget);
+  });
 
   testWidgets('a gym with one plan length does not ask which', (tester) async {
     _serverHas(lengths: ['OneWeek']);
