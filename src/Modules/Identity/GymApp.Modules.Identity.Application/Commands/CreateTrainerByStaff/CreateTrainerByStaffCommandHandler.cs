@@ -64,7 +64,7 @@ internal sealed class CreateTrainerByStaffCommandHandler : ICommandHandler<Creat
         if (seat.IsFailure)
             return Result.Failure<CreateTrainerByStaffResult>(seat.Error);
 
-        var firstPassword = await _firstPasswords.IssueAsync(cancellationToken);
+        var firstPassword = await _firstPasswords.ForNewAccountAsync(cancellationToken);
 
         var user = DomainEntities.User.Create(
             new NewUserDetails
@@ -81,7 +81,7 @@ internal sealed class CreateTrainerByStaffCommandHandler : ICommandHandler<Creat
 
         user.Activate();
 
-        var linkResult = user.LinkToGym(request.GymId, UserRole.Trainer, section: null, memberNumber: null);
+        var linkResult = user.LinkToGym(new() { GymId = request.GymId, Role = UserRole.Trainer });
         if (linkResult.IsFailure)
             return Result.Failure<CreateTrainerByStaffResult>(linkResult.Error);
 
@@ -110,7 +110,7 @@ internal sealed class CreateTrainerByStaffCommandHandler : ICommandHandler<Creat
         if (seat.IsFailure)
             return Result.Failure<CreateTrainerByStaffResult>(seat.Error);
 
-        var link = user.LinkToGym(gymId, UserRole.Trainer, section: null, memberNumber: null);
+        var link = user.LinkToGym(new() { GymId = gymId, Role = UserRole.Trainer });
         if (link.IsFailure)
             return Result.Failure<CreateTrainerByStaffResult>(link.Error);
 

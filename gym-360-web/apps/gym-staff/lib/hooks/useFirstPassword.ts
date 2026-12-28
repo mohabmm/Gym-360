@@ -4,8 +4,8 @@ import { postData, useGymScope } from './query-helpers';
 export interface GivenPassword { email: string; initialPassword: string }
 
 /**
- * Gives a member or coach of this gym a new first password: theirs was lost, or they came from an
- * old list. `email` is only for someone who has none yet. The old password stops working.
+ * Gives somebody of this gym a new password, always a random one: theirs was lost, or they came from
+ * an old list. `email` is only for someone who has none yet. The old password stops working.
  */
 export function useGiveFirstPassword() {
   const { gymId } = useGymScope();

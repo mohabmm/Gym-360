@@ -19,7 +19,7 @@ public sealed class OneAccountPerPersonIntegrationTests : BaseIntegrationTest
 
     private Task<User> WorkedInTheOldGymAsync(UserRole role, bool hasLeft) => AccountSeed.CreateAsync(Factory.Services, role, person =>
     {
-        person.LinkToGym(_oldGym, role, section: null, memberNumber: "7");
+        person.LinkToGym(new() { GymId = _oldGym, Role = role, MemberNumber = "7" });
         if (hasLeft)
             person.LeaveGym(_oldGym, role);
     });

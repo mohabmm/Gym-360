@@ -2,15 +2,18 @@ import 'package:flutter/material.dart';
 
 import 'password_change.dart';
 import 'password_form.dart';
+import 'password_helper.dart';
 
 /// "Change my password", for the settings of any of the apps. [save] sends it to the server
 /// (`ApiClient.changePassword`); the form stays open with what was typed until the server takes it.
-Future<void> changeMyPassword(BuildContext context, Future<void> Function(PasswordChange) save) async {
+/// [helper] is whom to ask when they forgot the current one.
+Future<void> changeMyPassword(BuildContext context, Future<void> Function(PasswordChange) save,
+    {PasswordHelper helper = PasswordHelper.reception}) async {
   final changed = await showDialog<bool>(
     context: context,
     // A stray tap beside it must not lose what was typed.
     barrierDismissible: false,
-    builder: (_) => _ChangePasswordDialog(save: save),
+    builder: (_) => _ChangePasswordDialog(save: save, helper: helper),
   );
   if (changed != true || !context.mounted) return;
   ScaffoldMessenger.of(context).showSnackBar(passwordChangedNotice(isArabic: _isArabic(context)));
@@ -31,15 +34,16 @@ String _t(BuildContext context, String ar, String en) => _isArabic(context) ? ar
 
 class _ChangePasswordDialog extends StatefulWidget {
   final Future<void> Function(PasswordChange) save;
+  final PasswordHelper helper;
 
-  const _ChangePasswordDialog({required this.save});
+  const _ChangePasswordDialog({required this.save, required this.helper});
 
   @override
   State<_ChangePasswordDialog> createState() => _ChangePasswordDialogState();
 }
 
 class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
-  final _form = PasswordForm();
+  late final _form = PasswordForm(helper: widget.helper);
 
   @override
   void dispose() {

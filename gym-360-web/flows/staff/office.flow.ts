@@ -15,6 +15,21 @@ test('the staff list and what each one may do', async ({ page, enter }) => {
   await expect(row(page, 'Manage Billing')).toBeVisible();
 });
 
+test('the owner gives a manager who forgot theirs a new password; a manager has the button for reception only', async ({ page, room, enter }) => {
+  const person = (userId: string, firstName: string, role: string) => ({ id: `line-${userId}`, userId, firstName, lastName: 'Ali', role, email: `${userId}@x.com`, phoneNumber: '01000000003' });
+  await room.answers({
+    [`GET ${GYM}/staff`]: [person('desk-1', 'Nada', 'Manager'), person('m2', 'Hany', 'Manager'), person('r1', 'Huda', 'Receptionist')],
+    'POST /identity/users/m2/first-password': { userId: 'm2', email: 'm2@x.com', initialPassword: 'only-his' },
+  });
+  await enter('manager', '/staff');
+  await expect(button(row(page, 'r1@x.com'), 'New password')).toBeVisible();
+  await expect(button(page, 'New password')).toHaveCount(1);
+  await enter('owner', '/staff');
+  await button(row(page, 'm2@x.com'), 'New password').click();
+  await button(dialog(page, 'New password for Hany Ali'), 'Make a password').click();
+  for (const text of ['m2@x.com', 'only-his', 'staff app']) await expect(dialog(page, 'New password')).toContainText(text);
+});
+
 test('a receptionist is added with the least rights, and a used email keeps the form', async ({ page, room, enter }) => {
   await room.refuses(CREATE_STAFF, 'This email is already used', 409);
   await enter('owner', '/staff');
@@ -30,7 +45,7 @@ test('a receptionist is added with the least rights, and a used email keeps the 
   await button(window, 'Add Staff').click();
   await expect(window).toHaveCount(0);
   const login = dialog(page, 'Staff member added');
-  for (const text of ['Huda Samir', 'huda@x.com', 'first-pass', 'Copy it or send it now.']) await expect(login).toContainText(text);
+  for (const text of ['Huda Samir', 'huda@x.com', 'first-pass', 'Copy it or send it now.', 'the owner can make a new one']) await expect(login).toContainText(text);
   await button(login, 'Done').click();
   await expect(login).toHaveCount(0);
   expect(await room.bodySent(CREATE_STAFF)).toEqual({ firstName: 'Huda', lastName: 'Samir', email: 'huda@x.com', phone: '01000000002', staffSubRole: 'receptionist' });

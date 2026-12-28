@@ -11,4 +11,8 @@ public sealed record CreateMemberByStaffCommand(
 
 /// <param name="UserId">The new member's user id.</param>
 /// <param name="InitialPassword">Their first password: told to the desk once, never stored.</param>
-public sealed record CreateMemberByStaffResult(Guid UserId, string InitialPassword);
+public sealed record CreateMemberByStaffResult(Guid UserId, string InitialPassword)
+{
+    /// <summary>Never the password itself: this text can reach a log.</summary>
+    public override string ToString() => nameof(CreateMemberByStaffResult);
+}

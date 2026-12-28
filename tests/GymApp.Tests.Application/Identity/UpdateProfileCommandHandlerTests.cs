@@ -31,14 +31,14 @@ public class UpdateProfileCommandHandlerTests
     // The coach app sends the phone box and the member app the gender; both were thrown away
     // while the app said "changes saved".
     [Theory]
-    [InlineData("01001596189")]
-    [InlineData("٠١٠٠١٥٩٦١٨٩")]
-    [InlineData("+201001596189")]
+    [InlineData("01000000123")]
+    [InlineData("٠١٠٠٠٠٠٠١٢٣")]
+    [InlineData("+201000000123")]
     public async Task A_new_phone_is_saved_however_it_was_typed(string typed)
     {
         (await SaveAsync(NoChange() with { Phone = typed })).Should().Be("saved");
 
-        _mona.PhoneNumber.Value.Should().Be("+201001596189");
+        _mona.PhoneNumber.Value.Should().Be("+201000000123");
     }
 
     [Theory]
@@ -64,10 +64,10 @@ public class UpdateProfileCommandHandlerTests
     [Fact]
     public async Task A_phone_that_belongs_to_someone_else_is_refused_and_nothing_is_saved()
     {
-        _users.GetByPhoneAsync(PhoneNumber.Create("+201001596189").Value, Arg.Any<CancellationToken>())
+        _users.GetByPhoneAsync(PhoneNumber.Create("+201000000123").Value, Arg.Any<CancellationToken>())
             .Returns(AdminUserManagementTestData.NewUser());
 
-        (await SaveAsync(NoChange() with { Phone = "01001596189", FirstName = "Changed" })).Should().Be("User.Phone.AlreadyExists");
+        (await SaveAsync(NoChange() with { Phone = "01000000123", FirstName = "Changed" })).Should().Be("User.Phone.AlreadyExists");
 
         (_mona.FirstName, _mona.PhoneNumber.Value).Should().Be(("Mona", "+201234567890"));
         await _unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);

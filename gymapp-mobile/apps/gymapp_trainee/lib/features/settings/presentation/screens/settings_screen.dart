@@ -624,7 +624,7 @@ const _consentOptions = <_ConsentOption>[
     labelAr: 'الرسائل التسويقية',
     descriptionEn:
         'Promotions, offers, and product announcements from your gym.',
-    descriptionAr: 'العروض الترويجية وإعلانات المنتجات من النادي.',
+    descriptionAr: 'العروض الترويجية وإعلانات المنتجات من الجيم.',
   ),
   _ConsentOption(
     type: 'Analytics',
@@ -762,20 +762,29 @@ class _ConsentSettingsSheetState extends ConsumerState<_ConsentSettingsSheet> {
 }
 
 /// Who at the gym sees the member's numbers. Not a choice: the coach works from them.
-class _WhoSees extends StatelessWidget {
+class _WhoSees extends ConsumerWidget {
   final bool isArabic;
 
   const _WhoSees({required this.isArabic});
 
   @override
-  Widget build(BuildContext context) => ListTile(
+  Widget build(BuildContext context, WidgetRef ref) => ListTile(
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.lock_outline),
         title: Text(isArabic ? 'مين بيشوف بياناتي؟' : 'Who sees my data?'),
-        subtitle: Text(isArabic
-            ? 'مدربك بيشوف حصصك وقياساتك وأكلك عشان يتابع تقدمك، وإدارة الجيم بتشوف حصصك وباقاتك. صورك محدش بيشوفها غيرك، إلا لو شاركت قصتك.'
-            : 'Your coach sees your sessions, measurements and food to follow your progress; the gym sees your sessions and packages. Nobody else sees your photos, unless you share your story.'),
+        subtitle: Text([
+          _coachAndGym,
+          if (ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.gamificationMemberLeaderboard))) _leaderboard,
+        ].join(' ')),
       );
+
+  String get _coachAndGym => isArabic
+      ? 'مدربك بيشوف حصصك وقياساتك وأكلك عشان يتابع تقدمك، وإدارة الجيم بتشوف حصصك وباقاتك. صورك محدش بيشوفها غيرك، إلا لو شاركت قصتك.'
+      : 'Your coach sees your sessions, measurements and food to follow your progress; the gym sees your sessions and packages. Nobody else sees your photos, unless you share your story.';
+
+  String get _leaderboard => isArabic
+      ? 'وفي صفحة «المتصدرين» أعضاء الجيم بيشوفوا اسمك وعدد حصصك والتزامك ونسبة نزول وزنك.'
+      : "On the Leaderboard page the gym's members see your name, your number of sessions, your consistency and the share of your weight you lost.";
 }
 
 class _ChangePasswordTile extends ConsumerWidget {

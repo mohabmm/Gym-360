@@ -31,9 +31,9 @@ class UpcomingSessionsScreen extends ConsumerWidget {
             IconButton(
               icon: const Icon(Icons.add),
               tooltip: canBook
-                  ? (isArabic ? 'احجز جلسة' : 'Book Session')
+                  ? (isArabic ? 'احجز حصة' : 'Book Session')
                   : (isArabic
-                      ? 'بلغت الحد الأقصى للجلسات المحجوزة'
+                      ? 'بلغت الحد الأقصى للحصص المحجوزة'
                       : 'Booking capacity reached'),
               onPressed:
                   canBook ? () => context.push(AppRoutes.bookSession) : null,
@@ -43,7 +43,7 @@ class UpcomingSessionsScreen extends ConsumerWidget {
             tabs: [
               Tab(
                 icon: const Icon(Icons.event_note),
-                text: isArabic ? 'جلساتي' : 'My Sessions',
+                text: isArabic ? 'حصصي' : 'My Sessions',
               ),
               Tab(
                 icon: const Icon(Icons.groups),
@@ -103,14 +103,14 @@ class _MySessionsView extends ConsumerWidget {
               EmptyState(
                 icon: Icons.calendar_today_outlined,
                 title: isArabic
-                    ? 'لا توجد جلسات قادمة'
+                    ? 'مفيش حصص جاية'
                     : 'No upcoming sessions',
                 subtitle: activePackages.isNotEmpty
                     ? (isArabic
-                        ? 'احجز جلستك التالية من الباقة أعلاه'
+                        ? 'احجز حصتك الجاية من الباقة أعلاه'
                         : 'Book your next session from the package above')
                     : (isArabic
-                        ? 'احجز جلستك الأولى مع المدرب'
+                        ? 'احجز حصتك الأولى مع المدرب'
                         : 'Book your first session with a trainer'),
                 actionLabel: isArabic ? 'احجز الآن' : 'Book Now',
                 onAction: () => context.push(AppRoutes.bookSession),
@@ -121,7 +121,7 @@ class _MySessionsView extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 8),
                 child: Text(
-                  isArabic ? 'الجلسات القادمة' : 'Upcoming sessions',
+                  isArabic ? 'الحصص الجاية' : 'Upcoming sessions',
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
@@ -134,7 +134,7 @@ class _MySessionsView extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 8),
                 child: Text(
-                  isArabic ? 'الجلسات السابقة' : 'Past sessions',
+                  isArabic ? 'الحصص السابقة' : 'Past sessions',
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
@@ -151,7 +151,7 @@ class _MySessionsView extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
           message: isArabic
-              ? 'تعذر تحميل الجلسات. يرجى المحاولة مرة أخرى.'
+              ? 'تعذر تحميل الحصص. يرجى المحاولة مرة أخرى.'
               : 'Could not load sessions. Please try again.',
           onRetry: () => ref.invalidate(upcomingSessionsListProvider),
         ),
@@ -246,9 +246,9 @@ class _PackageCard extends ConsumerWidget {
               child: FilledButton.icon(
                 icon: const Icon(Icons.add, size: 18),
                 label: Text(canBook
-                    ? (isArabic ? 'احجز جلسة' : 'Book Session')
+                    ? (isArabic ? 'احجز حصة' : 'Book Session')
                     : (isArabic
-                        ? 'بلغت الحد الأقصى للجلسات المحجوزة'
+                        ? 'بلغت الحد الأقصى للحصص المحجوزة'
                         : 'Booking capacity reached')),
                 onPressed:
                     canBook ? () => context.push(AppRoutes.bookSession) : null,

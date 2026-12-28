@@ -40,6 +40,13 @@ export const keepTypedPassword = (password: string) => { typed = password; };
 export const typedPassword = () => typed;
 export const forgetTypedPassword = () => { typed = null; };
 
+/** Where somebody goes once signed in; the next page may need the password they just typed. */
+export function firstPage(person: (PasswordStanding & { id: string }) | undefined, password: string): string {
+  if (!person || !mustChoosePassword(person, person.id, cookieValue(document.cookie, SKIPPED_COOKIE))) return '/';
+  keepTypedPassword(password);
+  return NEW_PASSWORD_PATH;
+}
+
 export interface PasswordChange { current: string; next: string; again: string }
 
 export type PasswordProblem = 'noCurrent' | 'short' | 'unchanged' | 'mismatch' | 'wrongCurrent' | 'shared' | 'weak' | 'signedOut' | 'failed';

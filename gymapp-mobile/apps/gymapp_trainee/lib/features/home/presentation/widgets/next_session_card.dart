@@ -143,7 +143,7 @@ class _WithWhomAndWhen extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          isArabic ? 'الجلسة القادمة' : 'Next Session',
+          isArabic ? 'الحصة الجاية' : 'Next Session',
           style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.5)),
         ),
         const SizedBox(height: 2),

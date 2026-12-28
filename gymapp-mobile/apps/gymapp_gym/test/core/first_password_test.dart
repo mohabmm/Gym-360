@@ -85,4 +85,20 @@ void main() {
       await app.close();
     });
   }
+
+  for (final (role, said) in [('receptionist', 'من المدير أو المالك'), ('manager', 'من المالك'), ('owner', 'من فريق جيم 360')]) {
+    testWidgets('$role: who forgot the current one is told who can give another', (tester) async {
+      final app = DeskApp(tester, role: role);
+      app.server.refusesPost(ApiEndpoints.changePassword, 401, ApiException.wrongPasswordCode);
+      await app.open(RoutePaths.gymProfile);
+
+      await app.tapText('تغيير كلمة المرور');
+      await tester.enterText(find.byType(TextFormField).first, 'forgotten-1');
+      await tester.enterText(find.byType(TextFormField).last, 'mine-now-9');
+      await app.tapText('حفظ');
+
+      expect(find.textContaining('اطلب واحدة جديدة $said.'), findsOneWidget);
+      await app.close();
+    });
+  }
 }

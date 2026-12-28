@@ -4,11 +4,13 @@ import { useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { Modal } from '@gym360/ui';
 import type { AdminUser } from '@gym360/ui';
+import { LoginToPassOn } from '@/components/login-to-pass-on';
 import type { UserActions } from './use-user-actions';
 
 const CANCEL_CLASS = 'rounded-lg border border-input bg-background px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50';
 const SUSPEND_CLASS = 'rounded-lg bg-amber-600 px-4 py-2 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-50';
 const DELETE_CLASS = 'rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50';
+const PASSWORD_CLASS = 'rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50';
 const INPUT_CLASS = 'h-9 w-full rounded-lg border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-red-300';
 
 type FooterProps = { actions: UserActions; label: string; busyLabel: string; className: string; disabled?: boolean };
@@ -73,11 +75,27 @@ function DeleteUserModal({ user, actions }: { user: AdminUser; actions: UserActi
   );
 }
 
-/** Confirm dialogs for the pending suspend / delete action, if any. */
+function NewPasswordModal({ user, actions }: { user: AdminUser; actions: UserActions }) {
+  return (
+    <Modal
+      open
+      onClose={actions.cancel}
+      title={`New password for ${user.firstName} ${user.lastName}?`}
+      description="For an owner who cannot sign in. Their old password stops working and every device they are signed in on is signed out. The new one shows here once."
+      footer={<Footer actions={actions} label="Make a password" busyLabel="Making..." className={PASSWORD_CLASS} />}
+    >
+      <ErrorBanner message={actions.error} />
+    </Modal>
+  );
+}
+
+const CONFIRMS = { suspend: SuspendUserModal, delete: DeleteUserModal, password: NewPasswordModal };
+
+/** The question about the pending action, if any, and the new password it made. */
 export function UserActionModals({ actions }: { actions: UserActions }) {
-  const { pending } = actions;
+  const { pending, newLogin } = actions;
+  if (newLogin) return <LoginToPassOn title={`New password for ${newLogin.name}`} login={newLogin} onClose={actions.closeNewLogin} />;
   if (!pending) return null;
-  return pending.kind === 'suspend'
-    ? <SuspendUserModal user={pending.user} actions={actions} />
-    : <DeleteUserModal key={pending.user.id} user={pending.user} actions={actions} />;
+  const Confirm = CONFIRMS[pending.kind];
+  return <Confirm key={pending.user.id} user={pending.user} actions={actions} />;
 }

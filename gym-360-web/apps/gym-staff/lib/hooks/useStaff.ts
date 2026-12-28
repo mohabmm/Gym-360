@@ -12,6 +12,7 @@ function normaliseStaff(s: any): StaffMember {
   };
   return {
     id: s.id ?? s.userId ?? '',
+    userId: s.userId ?? '',
     email: s.email ?? '',
     phone: s.phoneNumber ?? s.phone ?? '',
     firstName: s.firstName ?? '',

@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_gym/core/staff_passwords.dart';
 import 'package:gymapp_gym/features/members/presentation/screens/member_detail_screen.dart';
+import 'package:gymapp_gym/features/staff/presentation/screens/staff_list_screen.dart';
 import 'package:gymapp_gym/features/trainers/presentation/screens/trainer_detail_screen.dart';
 
 import '../helpers/desk_jobs.dart' show settle;
@@ -88,6 +90,7 @@ void main() {
     });
   }
 
+  group('for a colleague', _colleagueTests);
   group('before it is given', _askingTests);
   group('a slow answer', _slowAnswerTests);
 
@@ -98,6 +101,40 @@ void main() {
       expect(find.byKey(_button), findsNothing);
     });
   }
+}
+
+/// The gym's staff list, as the server sends it: `id` is the line, `userId` the account.
+DeskServer _staffServer() {
+  Map<String, dynamic> line(String userId, String role, String name) =>
+      {'id': 'line-$userId', 'gymId': kGymId, 'userId': userId, 'role': role, 'firstName': name, 'lastName': 'سمير', 'email': '$userId@gym.eg'};
+  return _server()
+    ..answersGet(ApiEndpoints.gymStaff(kGym), [line('boss', 'Owner', 'أحمد'), line('p-1', 'Receptionist', 'نور'), line('m-1', 'Manager', 'هبة')]);
+}
+
+void _colleagueTests() {
+  testWidgets('a manager gives the receptionist who forgot theirs a new one, on the account and not on the list line', (tester) async {
+    final server = _staffServer();
+    await server.open(tester, const StaffListScreen(), role: 'manager');
+
+    expect(find.byKey(_button), findsOneWidget, reason: 'only reception is below a manager');
+    await _tap(tester, _button);
+    expect(find.text('كلمة مرور جديدة لـ نور سمير؟'), findsOneWidget);
+    await _tap(tester, _confirm);
+
+    expect(server.writes, ['POST $_give']);
+    expect(find.descendant(of: find.byKey(_login), matching: find.textContaining('المالك يقدر يعمل واحدة جديدة')), findsOneWidget);
+    expect(await _copied(tester), contains('Gym-360/staff/'));
+  });
+
+  test('the owner helps all the staff, a manager the receptionists, nobody themselves', () {
+    bool helps(String role, String colleague, {String userId = 'other'}) =>
+        mayGiveStaffPassword((userId: 'me', role: role), StaffModel(id: 'l', userId: userId, gymId: kGymId, name: 'x', staffRole: colleague));
+
+    expect(['owner', 'manager', 'receptionist'].map((job) => helps('owner', job)), everyElement(isTrue));
+    expect(['owner', 'manager', 'receptionist'].map((job) => helps('manager', job)), [false, false, true]);
+    expect(helps('receptionist', 'receptionist'), isFalse);
+    expect(helps('owner', 'manager', userId: 'me'), isFalse);
+  });
 }
 
 void _askingTests() {

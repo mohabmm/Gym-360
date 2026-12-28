@@ -18,14 +18,18 @@ internal sealed class StaffCreateMemberEndpoint : IEndpoint
         string? Section,
         string? NationalId);
 
-    internal sealed record Response(Guid UserId, string InitialPassword, string MemberNumber);
+    internal sealed record Response(Guid UserId, string InitialPassword, string MemberNumber)
+    {
+        /// <summary>Never the password itself: this text can reach a log.</summary>
+        public override string ToString() => nameof(Response);
+    }
 
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPost("api/v1/identity/users/staff-create", HandleAsync)
         .WithTags("Identity")
         .WithSummary("Create a member user account (staff-driven) and link to gym")
-        .WithDescription("Creates a NEW User with role=Trainee on behalf of a gym staff member, registers a unique MemberNumber for the gym, and links the user to the staff's gym. Each member gets a random first password of their own, returned once as `initialPassword` and never again. Returns 409 if the phone/email already belongs to a member — use `staff-lookup` + `staff-link-existing` to re-link a returning member instead. Requires staff JWT with a gym claim.")
+        .WithDescription("Creates a NEW User with role=Trainee on behalf of a gym staff member, registers a unique MemberNumber for the gym, and links the user to the staff's gym. Their first password comes back once, as `initialPassword`: the one everybody starts with, or a random one of their own when the super admin switched that on (Settings, Security). They are asked to choose a new one at the first sign-in. Returns 409 if the phone/email already belongs to a member — use `staff-lookup` + `staff-link-existing` to re-link a returning member instead. Requires staff JWT with a gym claim.")
         .Produces<ApiResponse<Response>>(StatusCodes.Status201Created)
         .Produces<ApiResponse<object>>(StatusCodes.Status400BadRequest)
         .Produces<ApiResponse<object>>(StatusCodes.Status401Unauthorized)

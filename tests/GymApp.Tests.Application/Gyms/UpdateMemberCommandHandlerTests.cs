@@ -54,13 +54,13 @@ public class UpdateMemberCommandHandlerTests
     {
         ProfileUpdateAnswers(UserProfileUpdateOutcome.Updated);
 
-        var result = await Edit("Ahmed Mohamed Ali", "01001596189", section: "Women");
+        var result = await Edit("Ahmed Mohamed Ali", "01000000123", section: "Women");
 
         result.IsSuccess.Should().BeTrue();
         _member.Section.Should().Be("Women");
         await _profileUpdater.Received(1).UpdateAsync(
             MemberId,
-            new UserProfileChanges("Ahmed", "Mohamed Ali", "01001596189"),
+            new UserProfileChanges("Ahmed", "Mohamed Ali", "01000000123"),
             Arg.Any<CancellationToken>());
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }

@@ -7,6 +7,7 @@ import 'change_password_dialog.dart';
 import 'new_password_skips.dart';
 import 'password_change.dart';
 import 'password_form.dart';
+import 'password_helper.dart';
 import 'typed_password.dart';
 
 /// Stands in front of the whole app (above its router, so no link, notice or back button goes
@@ -19,9 +20,19 @@ class NewPasswordGate extends ConsumerWidget {
   /// Sends the new password, and marks the signed-in person as having one of their own.
   final Future<void> Function(PasswordChange) save;
   final Future<void> Function() signOut;
+
+  /// Whom to ask when what they signed in with no longer works.
+  final PasswordHelper helper;
   final Widget child;
 
-  const NewPasswordGate({super.key, required this.person, required this.save, required this.signOut, required this.child});
+  const NewPasswordGate({
+    super.key,
+    required this.person,
+    required this.save,
+    required this.signOut,
+    this.helper = PasswordHelper.reception,
+    required this.child,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -60,7 +71,7 @@ class _NewPasswordScreen extends ConsumerStatefulWidget {
 
 class _NewPasswordScreenState extends ConsumerState<_NewPasswordScreen> {
   late final _typed = ref.read(typedPasswordProvider.notifier);
-  late final _form = PasswordForm(typesItTwice: true, knownCurrent: ref.read(typedPasswordProvider)?.text);
+  late final _form = PasswordForm(typesItTwice: true, helper: widget.gate.helper, knownCurrent: ref.read(typedPasswordProvider)?.text);
 
   @override
   void dispose() {

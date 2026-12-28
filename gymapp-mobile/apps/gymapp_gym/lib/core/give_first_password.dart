@@ -7,8 +7,8 @@ import 'first_login.dart';
 import 'permissions.dart';
 import 'providers.dart';
 
-/// "New password" on a member's or a coach's page: the way out when their first password was
-/// lost, and how members brought in from an old list get theirs. Only for who may add them.
+/// "New password" for a member, a coach or a colleague: the way out when they lost theirs, and how
+/// members brought in from an old list get their first one. Only for who may add them.
 class GiveFirstPasswordButton extends ConsumerStatefulWidget {
   final UserModel person;
   final LoginApp app;
@@ -16,7 +16,10 @@ class GiveFirstPasswordButton extends ConsumerStatefulWidget {
   /// Reads the person again after it: an email may have been added.
   final void Function(ProviderContainer desk) refresh;
 
-  const GiveFirstPasswordButton({super.key, required this.person, required this.app, required this.refresh});
+  /// Only the key, for a line in a list.
+  final bool isIcon;
+
+  const GiveFirstPasswordButton({super.key, required this.person, required this.app, required this.refresh, this.isIcon = false});
 
   @override
   ConsumerState<GiveFirstPasswordButton> createState() => _GiveFirstPasswordButtonState();
@@ -77,17 +80,20 @@ class _GiveFirstPasswordButtonState extends ConsumerState<GiveFirstPasswordButto
     if (!(ref.watch(authProvider).valueOrNull?.hasPermission(mayAdd) ?? false)) return const SizedBox.shrink();
 
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    return SizedBox(
-      width: double.infinity,
-      child: AppButton.outlined(
-        key: const ValueKey('give-first-password'),
-        text: isArabic ? 'كلمة مرور جديدة' : 'New password',
-        icon: Icons.key_outlined,
-        isLoading: _busy,
-        onPressed: _busy ? null : () => _give(isArabic),
-      ),
-    );
+    final label = isArabic ? 'كلمة مرور جديدة' : 'New password';
+    final onPressed = _busy ? null : () => _give(isArabic);
+    return widget.isIcon ? _icon(label, onPressed) : _button(label, onPressed);
   }
+
+  static const _key = ValueKey('give-first-password');
+
+  Widget _icon(String label, VoidCallback? onPressed) =>
+      IconButton(key: _key, icon: const Icon(Icons.key_outlined), tooltip: label, onPressed: onPressed);
+
+  Widget _button(String label, VoidCallback? onPressed) => SizedBox(
+        width: double.infinity,
+        child: AppButton.outlined(key: _key, text: label, icon: Icons.key_outlined, isLoading: _busy, onPressed: onPressed),
+      );
 }
 
 /// The API's own stand-in address for somebody who came with no email: nobody can sign in with it.
@@ -141,8 +147,8 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(isArabic
-                ? 'لو مش عارف يدخل التطبيق. كلمة المرور القديمة هتقف، ولو داخل من موبايل هيخرج منه.'
-                : 'For someone who cannot sign in. Their old password stops working and their phone is signed out.'),
+                ? 'لو مش عارف يدخل التطبيق. كلمة المرور القديمة هتقف، ولو داخل من موبايل هيخرج منه. الجديدة بتتعمل له هو بس، والتطبيق هيطلب منه يختار واحدة من عنده.'
+                : 'For someone who cannot sign in. Their old password stops working and their phone is signed out. The new one is made for them alone, and the app asks them to choose their own.'),
             if (widget.needsEmail) ...[
               const SizedBox(height: 16),
               AppTextField(

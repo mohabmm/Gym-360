@@ -13,7 +13,7 @@ namespace GymApp.Tests.Application.Identity;
 /// <summary>A receptionist or a manager the owner adds: their first password comes from the server, like everybody's.</summary>
 public class CreateGymStaffCommandHandlerTests
 {
-    private static readonly CreateGymStaffCommand Sara = new(Guid.NewGuid(), "sara@example.com", null, "Sara", "Desk", "01001596189");
+    private static readonly CreateGymStaffCommand Sara = new(Guid.NewGuid(), "sara@example.com", null, "Sara", "Desk", "01000000123");
 
     private readonly IUserRepository _users = Substitute.For<IUserRepository>();
     private readonly IPasswordHasher _hasher = Substitute.For<IPasswordHasher>();

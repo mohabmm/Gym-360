@@ -50,7 +50,7 @@ public class NewPasswordAtFirstSignInTests
             new NewUserDetails
             {
                 Email = Email.Create("mona@example.com").Value,
-                PhoneNumber = PhoneNumber.Create("+201001596189").Value,
+                PhoneNumber = PhoneNumber.Create("+201000000123").Value,
                 PasswordHash = $"hashed:{password}",
                 PasswordGivenByOthers = givenByOthers,
                 FirstName = "Mona",

@@ -122,10 +122,12 @@ test('a phone already registered is looked up and that person is linked, not cre
   const sent = fakeNetwork(apiClient, {
     [CREATE]: new ApiFailure(409, { errors: [{ code: 'DUPLICATE', message: 'Phone already registered.' }] }),
     'GET /identity/users/staff-lookup': { userId: 'u9', firstName: 'Mona' },
+    'POST /identity/users/staff-link-existing': { userId: 'u9', memberNumber: '0031', email: 'mona@x.com' },
   });
   await expect(runMutation(useCreateMember, MONA)).rejects.toMatchObject({ message: 'Phone already registered.', response: { status: 409 } });
   expect((await runMutation(useLookupMemberByPhone, '01112223334')).data).toMatchObject({ userId: 'u9' });
-  const { refreshed } = await runMutation(useLinkExistingMember, { phone: '01112223334', section: 'Womens' });
+  const { data, refreshed } = await runMutation(useLinkExistingMember, { phone: '01112223334', section: 'Womens' });
+  expect(data).toMatchObject({ memberNumber: '0031', email: 'mona@x.com' });
   expect(sent.slice(1)).toEqual([
     { method: 'GET', url: '/identity/users/staff-lookup', params: { phone: '01112223334' } },
     { method: 'POST', url: '/identity/users/staff-link-existing', body: { phone: '01112223334', section: 'Womens' } },

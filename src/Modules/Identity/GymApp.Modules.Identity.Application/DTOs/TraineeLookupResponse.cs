@@ -5,19 +5,24 @@ namespace GymApp.Modules.Identity.Application.DTOs;
 /// member's identity before re-linking them (the "Add existing member" flow). Only
 /// populated for users whose role is Trainee.
 /// </summary>
-public sealed record TraineeLookupResponse(
-    Guid UserId,
-    string FirstName,
-    string LastName,
-    string Email,
-    string Phone,
-    // Gym where this trainee currently holds an ACTIVE membership, if any. Used by the
-    // re-link endpoint to reject an active-elsewhere trainee up front (One-Gym rule)
-    // BEFORE mutating gym state, so no partial membership is left behind.
-    Guid? ActiveGymId,
-    // Every gym they are or were a member of.
-    IReadOnlyCollection<Guid> Gyms)
+public sealed record TraineeLookupResponse
 {
+    public required Guid UserId { get; init; }
+    public required string FirstName { get; init; }
+    public required string LastName { get; init; }
+    public required string Email { get; init; }
+    public required string Phone { get; init; }
+
+    /// <summary>
+    /// Gym where this trainee currently holds an ACTIVE membership, if any. Used by the
+    /// re-link endpoint to reject an active-elsewhere trainee up front (One-Gym rule)
+    /// BEFORE mutating gym state, so no partial membership is left behind.
+    /// </summary>
+    public required Guid? ActiveGymId { get; init; }
+
+    /// <summary>Every gym they are or were a member of.</summary>
+    public required IReadOnlyCollection<Guid> Gyms { get; init; }
+
     /// <summary>
     /// What the desk of <paramref name="gymId"/> may read. A gym the person never belonged to gets only
     /// enough to ask "is this you?": first name, first letter of the last one, and a masked email.

@@ -16,7 +16,11 @@ internal sealed record NewStaffRequest(
     string? StaffSubRole = null);
 
 /// <param name="InitialPassword">Their first password when no password was sent, said once; else null.</param>
-internal sealed record NewStaffResponse(Guid UserId, string? InitialPassword);
+internal sealed record NewStaffResponse(Guid UserId, string? InitialPassword)
+{
+    /// <summary>Never the password itself: this text can reach a log.</summary>
+    public override string ToString() => nameof(NewStaffResponse);
+}
 
 /// <summary>Makes a staff account and gives it its job at the gym, for the owner and for the platform's admin.</summary>
 internal static class StaffAccounts

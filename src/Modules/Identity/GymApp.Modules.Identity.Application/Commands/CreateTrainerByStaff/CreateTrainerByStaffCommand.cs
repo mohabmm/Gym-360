@@ -14,4 +14,8 @@ public sealed record CreateTrainerByStaffCommand(
 /// The one-time password for a newly created account; null when the trainer already
 /// had an account, which keeps its own password.
 /// </param>
-public sealed record CreateTrainerByStaffResult(Guid UserId, string? InitialPassword);
+public sealed record CreateTrainerByStaffResult(Guid UserId, string? InitialPassword)
+{
+    /// <summary>Never the password itself: this text can reach a log.</summary>
+    public override string ToString() => nameof(CreateTrainerByStaffResult);
+}

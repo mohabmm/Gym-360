@@ -18,4 +18,8 @@ public sealed record CreateGymStaffCommand(
 /// Said once, for whoever adds them to pass on. Null when they typed it themselves, or when the
 /// person already had an account and keeps their own.
 /// </param>
-public sealed record CreateGymStaffResult(Guid UserId, string? InitialPassword);
+public sealed record CreateGymStaffResult(Guid UserId, string? InitialPassword)
+{
+    /// <summary>Never the password itself: this text can reach a log.</summary>
+    public override string ToString() => nameof(CreateGymStaffResult);
+}

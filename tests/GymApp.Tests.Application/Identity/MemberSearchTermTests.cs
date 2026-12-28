@@ -11,7 +11,7 @@ namespace GymApp.Tests.Application.Identity;
 public class MemberSearchTermTests
 {
     private static readonly MemberSearchFields Ahmed =
-        new("أحمد", "محمد علي", "ahmed.ali@example.com", "+201001596189");
+        new("أحمد", "محمد علي", "ahmed.ali@example.com", "+201000000123");
 
     private static readonly MemberSearchFields Fatma =
         new("فاطمة", "مصطفى", "Fatma@Example.com", "+201234567890");
@@ -41,11 +41,11 @@ public class MemberSearchTermTests
     [InlineData("علي أحمد")]           // words in the other order
     [InlineData("حمد عل")]             // parts of words
     [InlineData("AHMED.ALI")]          // email, any case
-    [InlineData("01001596189")]        // local phone form against the stored +20 form
-    [InlineData("٠١٠٠١٥٩٦١٨٩")]        // typed on an Arabic keyboard
-    [InlineData("0100 159-6189")]
-    [InlineData("+20100159")]
-    [InlineData("6189")]
+    [InlineData("01000000123")]        // local phone form against the stored +20 form
+    [InlineData("٠١٠٠٠٠٠٠١٢٣")]        // typed on an Arabic keyboard
+    [InlineData("0100 000-0123")]
+    [InlineData("+20100000")]
+    [InlineData("0123")]
     [InlineData("0")]                  // one 0 is in every number: still a phone search
     public void Matches_TermThatNamesTheMember_FindsThem(string term) =>
         Finds(term, Ahmed).Should().BeTrue();
@@ -75,7 +75,7 @@ public class MemberSearchTermTests
     [Fact]
     public void Matches_OnlyZeros_LooksForThoseZeros()
     {
-        Finds("00", Ahmed).Should().BeTrue("+201001596189 has 00");
+        Finds("00", Ahmed).Should().BeTrue("+201000000123 has 00");
         Finds("00", Fatma).Should().BeFalse();
     }
 }

@@ -49,9 +49,11 @@ ExportMyDataCommand
 ForgotPasswordCommand
   Email: needed, not blank, at least 6 letters, only in its own form, any length
 GiveFirstPasswordCommand
-  GymId: optional
   UserId: optional
-  GivenBy: optional
+  By: optional
+  By.UserId: optional
+  By.Rank: a number, any number
+  By.GymId: optional
   Email: optional, any length
 LinkMemberToGymCommand
   UserId: optional

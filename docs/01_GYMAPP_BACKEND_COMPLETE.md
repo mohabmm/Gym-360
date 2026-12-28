@@ -99,7 +99,7 @@ public interface IQueryHandler<TQuery, TResponse> : IRequestHandler<TQuery, Resu
 ```csharp
 // Each module's DbContext uses UseSqlServer(), has its own schema, implements IUnitOfWork
 // SaveChangesAsync overridden to call AddDomainEventsAsOutboxMessages() (Bookify pattern)
-// ALL reads (queries) use EF Core with AsNoTracking() for performance — no Dapper, no raw SQL
+// ALL reads (queries) use EF Core with AsNoTracking() for performance — no Dapper, no raw SQL (two exceptions, listed in CLAUDE.md: the database backup, and the last gym number in sys.identity_columns)
 // Query handlers inject the module's DbContext directly and use LINQ queries
 // Example read-side pattern:
 //   var results = await _dbContext.Workouts

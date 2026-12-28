@@ -30,7 +30,7 @@ public sealed class ProductionTenancyIntegrationTests : HardTenancyTest
         : base(factory) { }
 
     private Task<User> AccountAtAsync(GymRegistration gym, UserRole role, string? memberNumber = null) =>
-        AccountSeed.CreateAsync(Factory.Services, role, u => u.LinkToGym(gym.GymId, role, null, memberNumber).IsSuccess.Should().BeTrue());
+        AccountSeed.CreateAsync(Factory.Services, role, u => u.LinkToGym(new() { GymId = gym.GymId, Role = role, MemberNumber = memberNumber }).IsSuccess.Should().BeTrue());
 
     private Task<HttpResponseMessage> SignInAsync(User user) =>
         Factory.CreateClient().PostAsync("api/v1/identity/login", new { Email = user.Email.Value, AccountSeed.Password });
@@ -123,7 +123,7 @@ public sealed class ProductionTenancyIntegrationTests : HardTenancyTest
         var removed = await AccountAtAsync(gym, UserRole.Trainer);
         var working = await AccountAtAsync(gym, UserRole.Trainer);
         var unregisteredGym = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainer,
-            u => u.LinkToGym(Guid.NewGuid(), UserRole.Trainer, null, null));
+            u => u.LinkToGym(new() { GymId = Guid.NewGuid(), Role = UserRole.Trainer }));
 
         await AdminClient().PostAsync($"api/v1/gyms/{gym.GymId}/trainers/{removed.Id}/reject", new { }).ShouldBeAsync(HttpStatusCode.OK);
 

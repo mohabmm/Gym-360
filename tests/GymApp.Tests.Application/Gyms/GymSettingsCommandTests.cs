@@ -259,10 +259,10 @@ public class GymSettingsCommandTests
         await new UpdateGymCommandHandler(_gyms, _unitOfWork, Substitute.For<IGymProvisioner>()).Handle(
             new UpdateGymCommand(
                 _gym.Id, null, "Sheikh Zayed", new AddressDto("Main St", "Giza", "Giza", "Egypt", "12588"),
-                new ContactInfoDto("zayed@example.com", "+201001596189"), new List<string> { "Pool" }),
+                new ContactInfoDto("zayed@example.com", "+201000000123"), new List<string> { "Pool" }),
             CancellationToken.None);
 
-        (_gym.Name, _gym.Description, _gym.Address.City, _gym.ContactInfo.Phone).Should().Be(("First Gym", "Sheikh Zayed", "Giza", "+201001596189"));
+        (_gym.Name, _gym.Description, _gym.Address.City, _gym.ContactInfo.Phone).Should().Be(("First Gym", "Sheikh Zayed", "Giza", "+201000000123"));
         _gym.Amenities.Should().Equal("Pool");
     }
 

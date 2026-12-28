@@ -6,6 +6,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../../core/permissions.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
+import '../../../../core/staff_passwords.dart';
 
 class GymProfileScreen extends ConsumerWidget {
   const GymProfileScreen({super.key});
@@ -259,7 +260,11 @@ class _ChangePasswordTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => _SettingsTile(
         icon: Icons.key_outlined,
         title: changePasswordTitle(isArabic: Localizations.localeOf(context).languageCode == 'ar'),
-        onTap: () => changeMyPassword(context, ref.read(apiClientProvider).changePassword),
+        onTap: () => changeMyPassword(
+          context,
+          ref.read(apiClientProvider).changePassword,
+          helper: passwordHelperOf(ref.read(authProvider).valueOrNull?.staffRole),
+        ),
       );
 }
 

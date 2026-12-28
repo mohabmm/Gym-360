@@ -9,7 +9,7 @@ import {
   type ExistingMemberLookup,
 } from '@/lib/hooks/useMembers';
 import { apiErrorMessage, apiErrorStatus } from '@/lib/api-error';
-import { FIRST_PASSWORD_HINT, type LoginDetails } from '@/lib/login-details';
+import { existingLogin, FIRST_PASSWORD_HINT, type LoginDetails } from '@/lib/login-details';
 
 const EMPTY_MEMBER = { name: '', email: '', phone: '', section: 'Mens', nationalId: '' };
 type NewMember = typeof EMPTY_MEMBER;
@@ -96,9 +96,9 @@ function useAddExisting({ member, existing, setError }: MemberForm, onAdded: OnA
     link.mutate(
       { phone: member.phone, section: member.section },
       {
-        onSuccess: () => {
-          const name = `${existing.firstName} ${existing.lastName}`;
-          onAdded(`${name} added to your gym.`, { name, email: existing.email, phone: existing.phone, password: null, app: 'member' });
+        onSuccess: (linked) => {
+          const login = existingLogin(existing, linked);
+          onAdded(`${login.name} added to your gym.`, login);
         },
         onError: (err: unknown) => setError(apiErrorMessage(err, 'Failed to add existing member.')),
       },

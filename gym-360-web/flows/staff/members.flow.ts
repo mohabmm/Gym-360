@@ -91,19 +91,24 @@ test('a new member with no email or a short national ID is not sent', async ({ p
 
 const alreadyKnown = async (room: Room, isAlreadyMemberOfThisGym: boolean) => {
   await room.refuses(CREATE, 'Phone already registered', 409);
-  await room.answers({ [LOOKUP]: { userId: 'u7', firstName: 'Sara', lastName: 'Magdy', email: 'sara@x.com', phone: SARA.Phone, isAlreadyMemberOfThisGym } });
+  // As the server answers a gym the person never belonged to: enough to ask "is this you?".
+  await room.answers({ [LOOKUP]: { userId: 'u7', firstName: 'Sara', lastName: 'M.', email: 's***@x.com', phone: SARA.Phone, isAlreadyMemberOfThisGym } });
 };
 
 test('someone who used to train elsewhere is offered to be added, not made twice', async ({ page, room, enter }) => {
   await alreadyKnown(room, false);
-  await room.answers({ [LINK]: { userId: 'u7' } });
+  await room.answers({ [LINK]: { userId: 'u7', memberNumber: '0031', email: 'sara.old@x.com', firstName: 'Sara', lastName: 'Magdy' } });
   await enter('receptionist', '/members');
   await fillNewMember(page, SARA);
   await add(page);
-  await expect(dialog(page, 'Add Member')).toContainText('Sara Magdy is already registered');
+  await expect(dialog(page, 'Add Member')).toContainText('Sara M. is already registered');
   await button(page, 'Add existing member').click();
   await expect(page.getByText('Sara Magdy added to your gym.')).toBeVisible();
-  await expect(dialog(page, 'Member added')).toContainText('Their current password.');
+  const login = dialog(page, 'Member added');
+  for (const text of ['Sara Magdy', 'sara.old@x.com', '0031', 'Their current password.']) await expect(login).toContainText(text);
+  const message = new URL((await login.getByRole('link', { name: /WhatsApp/ }).getAttribute('href'))!).searchParams.get('text');
+  expect(message).toContain('sara.old@x.com');
+  expect(message).not.toContain('***');
   expect((await room.sent(LOOKUP)).query).toEqual({ phone: SARA.Phone });
   expect(await room.bodySent(LINK)).toEqual({ phone: SARA.Phone, section: 'Mens' });
 });

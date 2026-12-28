@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { forwardPasswordChange } from '../change-password-server';
 import { changePassword, cookieValue, formProblem, mustChoosePassword, SKIPPED_COOKIE, skippedCookie } from '../new-password';
+import { newPasswordText, problemText, type AccountJob } from '../new-password-text';
 
 const realFetch = globalThis.fetch;
 test.afterEach(() => { globalThis.fetch = realFetch; });
@@ -83,4 +84,15 @@ test('a refusal passes on the code only; nobody signed in or no API sends nothin
   expect(asked).toHaveLength(1);
   globalThis.fetch = (async () => { throw new Error('down'); }) as typeof fetch;
   expect(await forwardPasswordChange({ accessToken: 'jwt' }, {})).toEqual({ status: 502 });
+});
+
+// Only the owner can help a manager: "ask your manager" sent people to somebody whose button did nothing.
+test('who typed a wrong current password is told who can give them a new one', () => {
+  const told = (job: AccountJob) => problemText(newPasswordText('en'), 'wrongCurrent', job);
+  expect(told('receptionist')).toContain('ask your manager or the owner');
+  expect(told('manager')).toContain('ask the owner');
+  expect(told('owner')).toContain('ask the Gym 360 team');
+  expect(told('platform_admin')).toBe('The current password is not right.');
+  expect(problemText(newPasswordText('ar'), 'wrongCurrent', 'manager')).toContain('من المالك');
+  expect(problemText(newPasswordText('en'), 'short', 'manager')).toBe('At least 8 characters');
 });

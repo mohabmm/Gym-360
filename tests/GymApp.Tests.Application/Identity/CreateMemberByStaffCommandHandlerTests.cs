@@ -28,12 +28,12 @@ public class CreateMemberByStaffCommandHandlerTests
         new(_userRepository, _unitOfWork, new FirstPasswordIssuer(switches, _passwordHasher));
 
     private static CreateMemberByStaffCommand Command(string? email = "new@example.com") =>
-        new("Mohab", "Test", "01001596189", email);
+        new("Mohab", "Test", "01000000123", email);
 
     private static User ExistingUser(UserRole role)
     {
         var email = Email.Create("someone.else@example.com").Value;
-        var phone = PhoneNumber.Create("+201001596189").Value;
+        var phone = PhoneNumber.Create("+201000000123").Value;
         return User.Create(
             new NewUserDetails
             {
@@ -60,7 +60,7 @@ public class CreateMemberByStaffCommandHandlerTests
         result.IsSuccess.Should().BeTrue();
         await _userRepository.Received(1).AddAsync(
             Arg.Is<User>(u => u.Role == UserRole.Trainee && u.Status == UserStatus.Active
-                && u.PhoneNumber.Value == "+201001596189" && u.Email.Value == "new@example.com" && u.FirstName == "Mohab"),
+                && u.PhoneNumber.Value == "+201000000123" && u.Email.Value == "new@example.com" && u.FirstName == "Mohab"),
             Arg.Any<CancellationToken>());
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
@@ -155,7 +155,7 @@ public class CreateMemberByStaffCommandValidatorTests
 {
     private readonly CreateMemberByStaffCommandValidator _validator = new();
 
-    private static CreateMemberByStaffCommand With(string? email) => new("Sara", "Member", "01001596189", email);
+    private static CreateMemberByStaffCommand With(string? email) => new("Sara", "Member", "01000000123", email);
 
     [Theory]
     [InlineData(null)]

@@ -22,11 +22,21 @@ export interface LoginDetails {
 
 export const appName = (app: LoginApp) => APPS[app].en;
 
+/** What adding somebody who already had an account answers; the lookup before it hides most of a stranger's name and email. */
+export interface LinkedPerson { memberNumber?: string | null; email?: string; firstName?: string; lastName?: string }
+
+/** For a person added with the account they already had: the real email and name, now that they are this gym's. */
+export function existingLogin(found: { firstName: string; lastName: string; email: string; phone: string }, linked: LinkedPerson): LoginDetails {
+  const { firstName, lastName, email } = { ...found, ...linked };
+  return { name: `${firstName} ${lastName}`, email, phone: found.phone, memberNumber: linked.memberNumber, password: null, app: 'member' };
+}
+
 /** Said on the form before somebody is added. */
 export const FIRST_PASSWORD_HINT = 'Their password for the first sign-in shows after adding them. The app then asks them to choose a new one.';
 
-/** "New password" is on a member's and a coach's page, not on a colleague's. */
-export const canGetAnother = (app: LoginApp) => app !== 'staff';
+/** Where another password comes from. A colleague's: the owner may always make one, a manager only for reception. */
+export const whereToGetAnother = (app: LoginApp) =>
+  app === 'staff' ? 'the owner can make a new one on the Staff page.' : 'make a new one from their page.';
 
 /** The whole message for the person: the app link, their email and their password. */
 export function loginMessage({ name, email, password, app }: LoginDetails) {

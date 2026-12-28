@@ -33,7 +33,7 @@ void _addStaffTests() {
     expect((sent['firstName'], sent['lastName'], sent['email'], sent['phone']), ('هبة', 'سمير', 'heba@gym.eg', '01001234567'));
     expect(sent['staffSubRole'], AppConstants.roleManager);
     expect(sent.containsKey('password'), isFalse, reason: 'nobody makes one up at the desk');
-    for (final text in ['تمت إضافة الموظف', 'heba@gym.eg', 'كلمة المرور: from-server', 'انسخها أو ابعتها دلوقتي.']) {
+    for (final text in ['تمت إضافة الموظف', 'heba@gym.eg', 'كلمة المرور: from-server', 'انسخها أو ابعتها دلوقتي. لو ضاعت، المالك يقدر يعمل واحدة جديدة من صفحة الموظفين.']) {
       expect(find.text(text), findsWidgets, reason: text);
     }
   });
@@ -45,7 +45,7 @@ void _addStaffTests() {
     await fillForm(tester, ['هبة', 'سمير', 'heba@gym.eg', '01001234567']);
     await tapAndSettle(tester, find.text('إضافة الموظف'));
 
-    expect(find.text('عنده حساب من قبل، هيدخل بكلمة المرور القديمة بتاعته.'), findsOneWidget);
+    expect(find.text('عنده حساب من قبل، هيدخل بكلمة المرور القديمة بتاعته. لو ناسيها، المالك يقدر يعمل واحدة جديدة من صفحة الموظفين.'), findsOneWidget);
   });
 
   testWidgets('without a pick the new account is reception, the role that can do least', (tester) async {

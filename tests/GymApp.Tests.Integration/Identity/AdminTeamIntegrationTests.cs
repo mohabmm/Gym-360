@@ -124,7 +124,7 @@ public sealed class AdminTeamIntegrationTests : BaseIntegrationTest
     public async Task The_list_shows_each_persons_gyms_and_marks_you()
     {
         var gymId = await RegisteredGymAsync(ownerId: Guid.NewGuid());
-        var member = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainee, u => u.LinkToGym(gymId, UserRole.Trainee, null, "1"));
+        var member = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainee, u => u.LinkToGym(new() { GymId = gymId, Role = UserRole.Trainee, MemberNumber = "1" }));
         var ownerRecord = Guid.NewGuid();
         var owner = await AccountSeed.CreateAsync(Factory.Services, UserRole.GymOwner, u => u.LinkToOwner(ownerRecord));
         var addedFromPanel = await RegisteredGymAsync(ownerId: owner.Id);

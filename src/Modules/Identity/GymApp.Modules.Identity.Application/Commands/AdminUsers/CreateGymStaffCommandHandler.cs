@@ -61,14 +61,14 @@ internal sealed class CreateGymStaffCommandHandler : ICommandHandler<CreateGymSt
         if (!string.IsNullOrWhiteSpace(request.Password))
             return new StaffPassword(_passwordHasher.Hash(request.Password), Told: null);
 
-        var issued = await _firstPasswords.IssueAsync(cancellationToken);
+        var issued = await _firstPasswords.ForNewAccountAsync(cancellationToken);
         return new StaffPassword(issued.Hash, issued.Text);
     }
 
     private async Task<Result<CreateGymStaffResult>> LinkAsync(
         DomainEntities.User user, Guid gymId, string? initialPassword, CancellationToken cancellationToken)
     {
-        var linkResult = user.LinkToGym(gymId, UserRole.GymStaff, section: null, memberNumber: null);
+        var linkResult = user.LinkToGym(new() { GymId = gymId, Role = UserRole.GymStaff });
         if (linkResult.IsFailure)
             return Result.Failure<CreateGymStaffResult>(linkResult.Error);
 

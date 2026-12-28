@@ -157,7 +157,7 @@ void main() {
       final fields = find.byType(TextFormField);
       await tester.enterText(fields.at(0), 'Sara');
       await tester.enterText(fields.at(1), 'Member');
-      await tester.enterText(fields.at(2), '01001596189');
+      await tester.enterText(fields.at(2), '01000000123');
 
       await tester.tap(find.widgetWithText(AppButton, 'Add Member'));
       await tester.pumpAndSettle();

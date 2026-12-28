@@ -1,7 +1,7 @@
 import { toast } from 'sonner';
 import { Copy, MessageCircle } from 'lucide-react';
 import { Modal } from '@gym360/ui';
-import { appName, canGetAnother, loginMessage, loginWhatsApp, type LoginDetails } from '@/lib/login-details';
+import { appName, loginMessage, loginWhatsApp, whereToGetAnother, type LoginDetails } from '@/lib/login-details';
 
 const ACTION = 'inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium hover:bg-muted';
 
@@ -47,10 +47,10 @@ export function LoginDetailsModal({ title, details, onClose }: { title: string; 
         {details.password ? (
           <>
             <Line label="Password" value={details.password} />
-            <p className="font-medium text-amber-800">Copy it or send it now.{canGetAnother(details.app) && ' If it is lost, make a new one from their page.'}</p>
+            <p className="font-medium text-amber-800">Copy it or send it now. If it is lost, {whereToGetAnother(details.app)}</p>
           </>
         ) : (
-          <p>Their current password.{canGetAnother(details.app) && ' If they forgot it, use "New password" next to their name.'}</p>
+          <p>Their current password. If they forgot it, {whereToGetAnother(details.app)}</p>
         )}
         {details.memberNumber && <Line label="Member number" value={details.memberNumber} />}
         <div className="flex flex-wrap gap-2">

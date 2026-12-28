@@ -77,14 +77,14 @@ public class RepositoryQueryTests : BaseTest
     [Theory]
     [InlineData("أحمد محمد")]
     [InlineData("احمد")]
-    [InlineData("٠١٠٠١٥٩")]
+    [InlineData("٠١٠٠٠٠٠")]
     public async Task The_roster_search_finds_a_member_by_full_name_spelling_variant_or_arabic_digits(string typed)
     {
         var ahmed = Guid.NewGuid();
         var mona = Guid.NewGuid();
         _server.RowsFor = _ =>
         [
-            ProfileRow(ahmed, "أحمد", "محمد علي", "+201001596189"),
+            ProfileRow(ahmed, "أحمد", "محمد علي", "+201000000123"),
             ProfileRow(mona, "منى", "عادل", "+201234567890"),
         ];
         var profiles = _server.Create<IUserProfileLookup>(GetAssembly("Identity", "Infrastructure"));

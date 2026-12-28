@@ -8,7 +8,7 @@ import { LoginDetailsModal } from './LoginDetailsModal';
 
 interface Person { id: string; name: string; email?: string; phone?: string }
 
-/** "New password" on a member's or a coach's page: the way out when their first password was lost. */
+/** "New password" for a member, a coach or a colleague: the way out when they lost theirs. */
 export function GiveFirstPassword({ person, app }: { person: Person; app: LoginApp }) {
   const give = useGiveFirstPassword();
   const [asking, setAsking] = useState(false);
@@ -58,7 +58,7 @@ export function GiveFirstPassword({ person, app }: { person: Person; app: LoginA
       >
         <div className="space-y-3 text-sm">
           {error && <p className="text-destructive">{error}</p>}
-          <p>For someone who cannot sign in. Their old password stops working and their phone is signed out.</p>
+          <p>For someone who cannot sign in. Their old password stops working and their phone is signed out. The new one is made for them alone, and they are asked to choose their own when they sign in.</p>
           {needsEmail && (
             <label className="block">
               <span className="font-medium">Email (used to sign in) *</span>

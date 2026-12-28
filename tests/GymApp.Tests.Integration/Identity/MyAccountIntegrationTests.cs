@@ -24,7 +24,7 @@ public sealed class MyAccountIntegrationTests : BaseIntegrationTest
     public override async Task InitializeAsync()
     {
         _member = await AccountSeed.CreateAsync(
-            Factory.Services, UserRole.Trainee, u => u.LinkToGym(_gymId, UserRole.Trainee, "Ladies", "0007"));
+            Factory.Services, UserRole.Trainee, u => u.LinkToGym(new() { GymId = _gymId, Role = UserRole.Trainee, Section = "Ladies", MemberNumber = "0007" }));
         _me = CreateTraineeClient(_member.Id, _gymId);
     }
 

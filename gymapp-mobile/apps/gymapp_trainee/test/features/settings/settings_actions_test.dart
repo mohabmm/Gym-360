@@ -26,7 +26,13 @@ class _Settings {
 
   List<RecordedRequest> sent(String method) => server.recorded.where((r) => r.method == method).toList();
 
+  /// What the gym has switched on.
+  final Set<String> features;
+
+  _Settings({this.features = const {}});
+
   Future<void> open(WidgetTester tester) => PhoneScene(const SettingsScreen(), overrides: [
+        isFeatureEnabledProvider.overrideWith((_, key) => features.contains(key)),
         authProvider.overrideWith(() => member),
         apiClientProvider.overrideWithValue(api.apiClient),
         themeModeProvider.overrideWith((ref) => ThemeMode.light),
@@ -222,4 +228,17 @@ void _consentTests() {
     expect(_switch(tester, 'تحليلات الاستخدام').value, isTrue);
     expect(find.text('حصلت مشكلة. جرّب تاني بعد شوية.'), findsOneWidget);
   });
+
+  for (final (features, told) in const [(<String>{}, false), ({FeatureFlagKeys.gamificationMemberLeaderboard}, true)]) {
+    testWidgets('who sees my data ${told ? 'names the leaderboard where the gym has one' : 'says nothing of a leaderboard the gym does not have'}',
+        (tester) async {
+      final settings = _Settings(features: features);
+      settings.server.onGet(ApiEndpoints.consent, respond: (_) => settings.server.ok(const []));
+      await settings.open(tester);
+      await settings.tapRow(tester, 'إعدادات الموافقة');
+
+      expect(find.textContaining('مدربك بيشوف حصصك وقياساتك'), findsOneWidget);
+      expect(find.textContaining('«المتصدرين»'), told ? findsOneWidget : findsNothing);
+    });
+  }
 }

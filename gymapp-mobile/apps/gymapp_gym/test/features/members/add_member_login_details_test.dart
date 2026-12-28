@@ -51,7 +51,9 @@ class _FakeApi implements ApiClient {
       return parser(<String, dynamic>{'userId': 'u-1', 'initialPassword': 'first-pass-77', 'memberNumber': '1042'});
     }
     if (path == ApiEndpoints.identityStaffLinkExisting) {
-      return parser(<String, dynamic>{'userId': 'u-9', 'memberNumber': '0031', 'email': 'sara.old@mail.eg'});
+      return parser(<String, dynamic>{
+        'userId': 'u-9', 'memberNumber': '0031', 'email': 'sara.old@mail.eg', 'firstName': 'Sara', 'lastName': 'Adel',
+      });
     }
     if (path == ApiEndpoints.quickAssignPackage && assignAnswerLost) {
       throw const ApiException(message: 'too slow', statusCode: 408, errorCode: 'TIMEOUT');
@@ -321,7 +323,7 @@ void main() {
       expect(find.textContaining('old password still applies'), findsOneWidget);
       expect(find.textContaining('first-pass'), findsNothing);
       expect(find.textContaining('Copy it or send it now'), findsNothing);
-      expect(find.textContaining('give them a new one from their page'), findsOneWidget);
+      expect(find.textContaining('make a new one from their page'), findsOneWidget);
     });
   });
 

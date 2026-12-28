@@ -60,7 +60,7 @@ internal sealed class CreateMemberByStaffCommandHandler : ICommandHandler<Create
                 : UserErrors.EmailReservedForOtherRole);
         }
 
-        var firstPassword = await _firstPasswords.IssueAsync(cancellationToken);
+        var firstPassword = await _firstPasswords.ForNewAccountAsync(cancellationToken);
 
         var user = DomainEntities.User.Create(
             new NewUserDetails

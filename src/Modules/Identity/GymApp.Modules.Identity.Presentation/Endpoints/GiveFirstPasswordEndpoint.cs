@@ -9,7 +9,10 @@ using Microsoft.AspNetCore.Routing;
 
 namespace GymApp.Modules.Identity.Presentation.Endpoints;
 
-/// <summary>Same people as those who may add a member or a coach: any staff of the gym.</summary>
+/// <summary>
+/// For anybody working at the gym. Whom they may give one to goes by their job there: see
+/// <see cref="PasswordGiverRank"/>.
+/// </summary>
 internal sealed class GiveFirstPasswordEndpoint : IEndpoint
 {
     private static readonly Error GymMissing = new(
@@ -18,15 +21,13 @@ internal sealed class GiveFirstPasswordEndpoint : IEndpoint
     /// <param name="Email">Only for someone brought in from an old list with no email.</param>
     internal sealed record Request(string? Email);
 
-    internal sealed record Response(Guid UserId, string Email, string InitialPassword);
-
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPost("api/v1/identity/users/{userId:guid}/first-password", HandleAsync)
             .WithTags("Identity")
-            .WithSummary("Give a member or coach of the gym a new first password (staff-driven)")
-            .WithDescription("For a first password that was lost, or a member brought in from an old list. Makes a new random password, returned once as `initialPassword`; the old one and every signed-in phone stop working. Returns 400 `User.SignInEmailMissing` when the account has no real email yet: send it again with `email`. Returns 404 for anyone who is not a member or coach of the caller's gym.")
-            .Produces<ApiResponse<Response>>(StatusCodes.Status200OK)
+            .WithSummary("Give somebody of the gym a new password (staff-driven)")
+            .WithDescription("For a password that was lost, or a member brought in from an old list. Always makes a new random password, whatever the first-password switch says, returned once as `initialPassword`; the old one and every signed-in phone stop working, and the person is asked to choose their own at the next sign-in. Reception may do it for members and coaches (they find a notice about it in their app), a manager also for receptionists, the owner for all the staff. Returns 400 `User.SignInEmailMissing` when the account has no real email yet: send it again with `email`. Returns 404 for anyone else, the caller included.")
+            .Produces<ApiResponse<GivenPasswordResponse>>(StatusCodes.Status200OK)
             .Produces<ApiResponse<object>>(StatusCodes.Status400BadRequest)
             .Produces<ApiResponse<object>>(StatusCodes.Status401Unauthorized)
             .Produces<ApiResponse<object>>(StatusCodes.Status403Forbidden)
@@ -39,10 +40,30 @@ internal sealed class GiveFirstPasswordEndpoint : IEndpoint
         if (!Guid.TryParse(http.User.FindFirstValue("gymId"), out var gymId) || !UserContext.TryGetUserId(http, out var staffId))
             return ApiResults.Problem(GymMissing);
 
-        var given = await sender.Send(new GiveFirstPasswordCommand(gymId, userId, staffId, request.Email), http.RequestAborted);
-
-        return given.IsSuccess
-            ? ApiResults.Ok(new Response(userId, given.Value.Email, given.Value.InitialPassword))
-            : ApiResults.Problem(given.Error);
+        var giver = new PasswordGiver(staffId, RankOf(http.User), gymId);
+        return GivenPasswordResponse.Answer(userId, await sender.Send(new GiveFirstPasswordCommand(userId, giver, request.Email), http.RequestAborted));
     }
+
+    private static PasswordGiverRank RankOf(ClaimsPrincipal staff)
+    {
+        if (staff.HasClaim("staffRole", "owner"))
+            return PasswordGiverRank.Owner;
+
+        // "Owner", "Manager" or "Receptionist", from the gym's staff list.
+        return Enum.TryParse<PasswordGiverRank>(staff.FindFirstValue("staffSubRole"), ignoreCase: true, out var job) && job != PasswordGiverRank.SuperAdmin
+            ? job
+            : PasswordGiverRank.Reception;
+    }
+}
+
+/// <param name="InitialPassword">Said once, for whoever asked to pass on.</param>
+internal sealed record GivenPasswordResponse(Guid UserId, string Email, string InitialPassword)
+{
+    /// <summary>Never the password itself: this text can reach a log.</summary>
+    public override string ToString() => nameof(GivenPasswordResponse);
+
+    public static IResult Answer(Guid userId, Result<GivenFirstPassword> given) =>
+        given.IsSuccess
+            ? ApiResults.Ok(new GivenPasswordResponse(userId, given.Value.Email, given.Value.InitialPassword))
+            : ApiResults.Problem(given.Error);
 }

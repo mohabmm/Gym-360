@@ -81,10 +81,7 @@ class FirstLogin {
       final keeps = isArabic
           ? 'عنده حساب من قبل، هيدخل بكلمة المرور القديمة بتاعته.'
           : 'They already had an account. Their old password still applies.';
-      if (!_canGetAnother) return keeps;
-      return isArabic
-          ? '$keeps لو ناسيها، اديله واحدة جديدة من صفحته.'
-          : '$keeps If they forgot it, give them a new one from their page.';
+      return isArabic ? '$keeps لو ناسيها، ${_whereAnotherIs(true)}' : '$keeps If they forgot it, ${_whereAnotherIs(false)}';
     }
     if (!_hasPassword) {
       return isArabic ? 'كلمة المرور: اللي بيحددها الجيم' : 'Password: the one the gym sets';
@@ -92,15 +89,20 @@ class FirstLogin {
     return isArabic ? 'كلمة المرور: $initialPassword' : 'Password: $initialPassword';
   }
 
-  /// "New password" is on a member's and a coach's page, not on a colleague's.
-  bool get _canGetAnother => app != LoginApp.staff;
+  /// "New password" is on a member's and a coach's page, and for a colleague in the staff list. There
+  /// the owner may always make one, a manager only for reception.
+  String _whereAnotherIs(bool isArabic) => switch ((app, isArabic)) {
+        (LoginApp.staff, true) => 'المالك يقدر يعمل واحدة جديدة من صفحة الموظفين.',
+        (LoginApp.staff, false) => 'the owner can make a new one on the Staff page.',
+        (_, true) => 'اعمل واحدة جديدة من صفحته.',
+        (_, false) => 'make a new one from their page.',
+      };
 
   /// Said next to a password: this window is where the desk has it.
   String? sendNowText(bool isArabic) {
     if (!_hasPassword) return null;
     final sendIt = isArabic ? 'انسخها أو ابعتها دلوقتي.' : 'Copy it or send it now.';
-    if (!_canGetAnother) return sendIt;
-    return isArabic ? '$sendIt لو ضاعت، اعمل واحدة جديدة من صفحته.' : '$sendIt If it is lost, make a new one from their page.';
+    return isArabic ? '$sendIt لو ضاعت، ${_whereAnotherIs(true)}' : '$sendIt If it is lost, ${_whereAnotherIs(false)}';
   }
 
   /// Everything they need, for the Copy button.

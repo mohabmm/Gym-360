@@ -232,7 +232,7 @@ class _GymLogo extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final branding = ref.watch(gymBrandingProvider);
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final semanticLabel = isArabic ? 'الدخول إلى النادي' : 'Check in';
+    final semanticLabel = isArabic ? 'الدخول إلى الجيم' : 'Check in';
     final canCheckIn = ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.gymAttendance));
 
     Widget wrap(Widget child) {
