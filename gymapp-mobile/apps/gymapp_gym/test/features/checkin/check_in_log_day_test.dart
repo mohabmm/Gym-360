@@ -95,4 +95,27 @@ void main() {
     expect(find.textContaining('حضور اليوم ·'), findsOneWidget);
     expect(find.text('Yesterday Yara'), findsNothing);
   });
+
+  // Only the last 100 were asked for: on a busy day the morning's members were not on the list.
+  testWidgets('a day of more than a hundred check-ins shows all of them', (tester) async {
+    final t = buildTestApiClient();
+    t.adapter.onGet(
+      ApiEndpoints.checkInHistory(const GymId('gym-1')),
+      respond: (asked) => t.adapter.ok({
+        'items': [_checkIn(asked.q('page') == '1' ? 'Evening Eman' : 'Morning Mona', DateTime(2026, 12, 26, 12))],
+        'page': int.parse(asked.q('page')!),
+        'pageSize': 100,
+        'totalCount': 101,
+        'totalPages': 2,
+      }),
+    );
+
+    await pumpOnPhone(tester, const CheckInLogScreen(), overrides: [
+      apiClientProvider.overrideWithValue(t.apiClient),
+      checkInLogDayProvider.overrideWithValue(_today),
+    ]);
+
+    expect(find.text('Evening Eman'), findsOneWidget);
+    expect(find.text('Morning Mona'), findsOneWidget);
+  });
 }

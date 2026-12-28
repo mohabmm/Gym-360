@@ -425,15 +425,19 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
     }
   }
 
+  /// Leaves the kiosk: at once when the gym has no PIN, else after the right one. With no PIN
+  /// known it is read again first: it may have been set on another device since the kiosk
+  /// opened, or not have loaded then.
+  Future<void> _leave() async {
+    if (!_kioskPinIsSet) await _loadKioskPinState().timeout(const Duration(seconds: 3), onTimeout: () {});
+    if (!mounted) return;
+    if (_kioskPinIsSet) return _showExitPinDialog();
+    _exitKioskMode();
+    context.go(RoutePaths.dashboard);
+  }
+
   Future<void> _showExitPinDialog() async {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-
-    // No PIN configured ⇒ exit without prompting.
-    if (!_kioskPinIsSet) {
-      _exitKioskMode();
-      if (mounted) context.go(RoutePaths.dashboard);
-      return;
-    }
 
     final pinController = TextEditingController();
     String? error;
@@ -541,7 +545,7 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _showExitPinDialog();
+        if (!didPop) _leave();
       },
       child: Scaffold(
         backgroundColor: const Color(0xFF0D0D0D),
@@ -553,7 +557,7 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
                 // Header
                 _KioskHeader(
                   isArabic: isArabic,
-                  onExit: _showExitPinDialog,
+                  onExit: _leave,
                 ),
 
                 // Tab bar

@@ -69,12 +69,12 @@ class _Draft {
   bool include;
   final bool duplicate;
 
-  _Draft(ScannedPackage p, {required this.duplicate})
+  _Draft(ScannedPackage p, {required this.duplicate, required bool ticked})
       : name = TextEditingController(text: p.name),
         sessions = TextEditingController(text: '${p.sessions}'),
         price = TextEditingController(text: p.totalPrice == null ? '' : _plain(p.totalPrice!)),
         days = TextEditingController(text: p.validityDays?.toString() ?? ''),
-        include = !duplicate;
+        include = ticked;
 
   static String _plain(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
 
@@ -114,6 +114,7 @@ class _ScanPackagesScreenState extends ConsumerState<ScanPackagesScreen> {
   List<_Draft>? _drafts;
   bool _failed = false;
   bool _saving = false;
+  bool _sizesUnknown = false;
 
   @override
   void initState() {
@@ -124,12 +125,32 @@ class _ScanPackagesScreenState extends ConsumerState<ScanPackagesScreen> {
   Future<void> _read() async {
     try {
       final rows = await ref.read(packageSheetReaderProvider).read(widget.imagePath);
-      final existing = await ref.read(managedPackageTemplatesProvider.future).catchError((_) => <SessionPackageTemplateModel>[]);
-      final taken = {for (final t in existing) if (t.isActive) t.sessionCount};
-      if (mounted) setState(() => _drafts = [for (final r in rows) _Draft(r, duplicate: taken.contains(r.sessions))]);
+      final sold = await _sizesSold();
+      if (!mounted) return;
+      setState(() {
+        _sizesUnknown = sold == null;
+        _drafts = [for (final r in rows) _draftOf(r, sold)];
+      });
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }
+  }
+
+  /// The sizes the gym sells now; null when its packages did not load.
+  Future<Set<int>?> _sizesSold() async {
+    try {
+      final packages = await ref.read(managedPackageTemplatesProvider.future);
+      return {for (final t in packages) if (t.isActive) t.sessionCount};
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Only a row known to be new starts ticked: a size the gym sells already would be added a
+  /// second time.
+  static _Draft _draftOf(ScannedPackage row, Set<int>? sold) {
+    final duplicate = sold?.contains(row.sessions) ?? false;
+    return _Draft(row, duplicate: duplicate, ticked: sold != null && !duplicate);
   }
 
   @override
@@ -224,6 +245,15 @@ class _ScanPackagesScreenState extends ConsumerState<ScanPackagesScreen> {
           _t(context, 'راجع اللي اتقرا وعدّل أي حاجة غلط قبل الإضافة.', 'Check what was read and fix anything wrong before adding.'),
           style: Theme.of(context).textTheme.bodyMedium,
         ),
+        if (_sizesUnknown) ...[
+          const SizedBox(height: 8),
+          Text(
+            _t(context, 'ما قدرناش نشوف الباقات اللي عندك دلوقتي. علّم بس على اللي مش موجودة عندك.',
+                'We could not check the packages you already have. Tick only the ones that are not there yet.'),
+            key: const Key('scan_sizes_unknown'),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.warning),
+          ),
+        ],
         const SizedBox(height: 12),
         for (var i = 0; i < drafts.length; i++)
           _DraftCard(index: i, draft: drafts[i], onChanged: () => setState(() {})),

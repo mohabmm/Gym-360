@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
+import '../../../billing/presentation/package_numbers.dart';
 
 /// A member as the API lists them (memberId, phoneNumber) in the shape the rest of the app
 /// speaks (id, phone).
@@ -71,7 +72,8 @@ final membersProvider =
   // BE now filters server-side by `search` (name/email/phone/memberNumber) and
   // `status` across the WHOLE roster, so members past the first page are
   // findable — no more client-side slice filtering.
-  final search = filter.search?.trim() ?? '';
+  // A member number is compared as it is written, so ١٠٤٢ has to go as 1042.
+  final search = PackageNumbers.digits(filter.search?.trim() ?? '');
   if (search.isNotEmpty) {
     queryParams['search'] = search;
   }
@@ -144,7 +146,7 @@ final memberPaymentsProvider =
 /// whole roster. Empty below 2 characters so typing a first letter doesn't fetch everyone.
 final memberSearchProvider =
     FutureProvider.autoDispose.family<List<UserModel>, String>((ref, query) async {
-  final q = query.trim();
+  final q = PackageNumbers.digits(query.trim());
   if (q.length < 2) return const [];
   final gymId = ref.watch(currentGymIdProvider);
   final result = await ref.watch(apiClientProvider).getPaginated<UserModel>(

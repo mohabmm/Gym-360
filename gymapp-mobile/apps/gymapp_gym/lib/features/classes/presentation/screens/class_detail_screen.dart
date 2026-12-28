@@ -4,6 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/permissions.dart';
 import '../../../../core/providers.dart';
+import '../class_week.dart';
 import '../providers/classes_provider.dart';
 import '../../../../core/error_text.dart';
 import '../../../../core/close_screen.dart';
@@ -65,6 +66,8 @@ class ClassDetailScreen extends ConsumerWidget {
                         label: isArabic ? 'المدرب' : 'Instructor',
                         value: gymClass.trainerName ?? '—',
                       ),
+                      if (classDayName(gymClass.schedule, isArabic: isArabic) case final day when day.isNotEmpty)
+                        _InfoRow(icon: Icons.event_repeat, label: isArabic ? 'كل أسبوع يوم' : 'Every', value: day),
                       _InfoRow(
                         icon: Icons.access_time,
                         label: isArabic ? 'الوقت' : 'Time',
