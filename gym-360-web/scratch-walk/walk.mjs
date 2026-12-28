@@ -29,7 +29,7 @@ await step('A4 English; settings tabs', A0, async () => {
 await step('A5 adds admins: wrong first', A0, async () => {
   await btn(A0, 'Admin Team').click(); await btn(A0, /Add Admin/).click(); const w = dialog(A0, 'Add Admin User');
   await field(w, 'First Name').fill('هالة'); await field(w, 'Last Name').fill('المنصة'); await field(w, 'Email').fill('hala@'); await field(w, /Password/).fill('123'); say('   Add disabled with 3-letter password and bad email:', await btn(w, 'Add Admin').isDisabled());
-  await field(w, /Password/).fill('12345678'); say('   Add disabled with bad email:', await btn(w, 'Add Admin').isDisabled()); if (!(await btn(w, 'Add Admin').isDisabled())) { await btn(w, 'Add Admin').click(); await A0.waitForTimeout(1200); }
+  await field(w, /Password/).fill('aaaabbbb'); say('   Add disabled with bad email:', await btn(w, 'Add Admin').isDisabled()); if (!(await btn(w, 'Add Admin').isDisabled())) { await btn(w, 'Add Admin').click(); await A0.waitForTimeout(1200); }
   await shot(A0, 'add-admin-bad-email');
   await field(w, 'Email').fill(E('hala')); await field(w, /Password/).fill(PW); await field(w, 'Role').selectOption('super_admin');
   await sent(A0, /admin\/users/, () => btn(w, 'Add Admin').dblclick()); await shot(A0, 'admin-added');
@@ -50,7 +50,7 @@ await step('A6 the new super admin signs in for the first time', A, async () => 
 });
 await step('A7 adds a gym owner: wrong, then right, pressed twice', A, async () => {
   await go(A, ADMIN + '/users'); await btn(A, /Add Gym Owner/).click(); const w = dialog(A, 'Add Gym Owner'); await btn(w, 'Create Owner').click(); await A.waitForTimeout(300); await shot(A, 'owner-form-empty');
-  await field(w, 'First Name').fill('عمر'); await field(w, 'Last Name').fill('الشريف'); await field(w, 'Login Email').fill(E('owner')); await field(w, 'Password').fill('12345678'); await field(w, /^Phone/).fill('12'); await field(w, 'Company').fill(GYM); await field(w, 'Billing Email').fill(E('owner')); await btn(w, 'Create Owner').click(); await A.waitForTimeout(1800); await shot(A, 'owner-bad-phone');
+  await field(w, 'First Name').fill('عمر'); await field(w, 'Last Name').fill('الشريف'); await field(w, 'Login Email').fill(E('owner')); await field(w, 'Password').fill('aaaabbbb'); await field(w, /^Phone/).fill('12'); await field(w, 'Company').fill(GYM); await field(w, 'Billing Email').fill(E('owner')); await btn(w, 'Create Owner').click(); await A.waitForTimeout(1800); await shot(A, 'owner-bad-phone');
   await field(w, /^Phone/).fill('010 1234 ' + T.slice(-4)); await field(w, 'Password').fill(PW); W.t0 = Date.now(); await sent(A, /admin\/owners/, () => btn(w, 'Create Owner').dblclick()); await calm(A); await shot(A, 'owner-created');
   if (await w.isVisible().catch(() => false)) { say('   still open, phone refused with spaces?'); await field(w, /^Phone/).fill('0101234' + T.slice(-4)); W.t0 = Date.now(); await btn(w, 'Create Owner').click(); await A.waitForTimeout(2000); await shot(A, 'owner-created-2'); }
 });
