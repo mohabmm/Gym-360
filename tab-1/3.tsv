@@ -1,0 +1,62 @@
+GymApp.Modules.Nutrition.Infrastructure:33040	survived			3
+GymApp.Modules.Nutrition.Infrastructure:33052	survived			3
+GymApp.Modules.Nutrition.Infrastructure:33093	survived			3
+GymApp.Modules.Nutrition.Infrastructure:33115	survived			3
+GymApp.Modules.Nutrition.Infrastructure:33133	survived			3
+GymApp.Modules.Nutrition.Infrastructure:33158	killed	Architecture|GymApp.Tests.Architecture.Tables.TableShapeTests.A_new_gym_gets_the_agreed_tables	XunitException: Expected tables to be "IF SCHEMA_ID(N'nutrition') IS NULL EXEC(N'CREATE SCHEMA [nutrition];'); GO   CREATE TABLE [nutrition].[food_database] (     [Id] uniqueid	2
+GymApp.Modules.Training.Infrastructure:14787	survived			3
+GymApp.Modules.Training.Infrastructure:16019	survived			3
+GymApp.Modules.Training.Infrastructure:16222	killed	Architecture|GymApp.Tests.Architecture.Tables.MigrationsUpToDateTests.Every_change_to_the_tables_has_a_migration	XunitException: Expected changes.Select(Describe) to be empty because run: dotnet ef migrations add ... for TrainingDbContext, but found {"DropIndexOperation plan_workout_compl	1
+GymApp.Modules.Training.Infrastructure:16339	killed	Architecture|GymApp.Tests.Architecture.Tables.MigrationsUpToDateTests.Every_change_to_the_tables_has_a_migration	XunitException: Expected changes.Select(Describe) to be empty because run: dotnet ef migrations add ... for TrainingDbContext, but found {"AlterColumnOperation program_weeks.Th	1
+GymApp.Modules.Training.Infrastructure:16584	survived			3
+GymApp.Modules.Training.Infrastructure:16629	killed	Architecture|GymApp.Tests.Architecture.Tables.MigrationsUpToDateTests.Every_change_to_the_tables_has_a_migration	XunitException: Expected changes.Select(Describe) to be empty because run: dotnet ef migrations add ... for TrainingDbContext, but found {"AlterColumnOperation workout_assignme	1
+GymApp.Modules.Training.Infrastructure:16681	killed	Architecture|GymApp.Tests.Architecture.Tables.MigrationsUpToDateTests.Every_change_to_the_tables_has_a_migration	XunitException: Expected changes.Select(Describe) to be empty because run: dotnet ef migrations add ... for TrainingDbContext, but found {"DropForeignKeyOperation workout_exerc	1
+GymApp.Common.Infrastructure:6384	killed	Architecture|GymApp.Tests.Architecture.Tables.MigrationsUpToDateTests.Every_change_to_the_tables_has_a_migration	XunitException: Expected changes.Select(Describe) to be empty because run: dotnet ef migrations add ... for FeatureFlagsDbContext, but found {"AlterColumnOperation features.Nam	1
+GymApp.Common.Infrastructure:6488	killed	Architecture|GymApp.Tests.Architecture.Tables.MigrationsUpToDateTests.Every_change_to_the_tables_has_a_migration	XunitException: Expected changes.Select(Describe) to be empty because run: dotnet ef migrations add ... for FeatureFlagsDbContext, but found {"AlterColumnOperation audit_log.Re	1
+GymApp.Modules.Gyms.Infrastructure:14726	survived			3
+GymApp.Modules.Gyms.Infrastructure:14795	killed	Architecture|GymApp.Tests.Architecture.Tables.MigrationsUpToDateTests.Every_change_to_the_tables_has_a_migration	XunitException: Expected changes.Select(Describe) to be empty because run: dotnet ef migrations add ... for GymsDbContext, but found {"DropIndexOperation check_ins.IX_check_ins	1
+GymApp.Modules.Gyms.Infrastructure:14843	survived			3
+GymApp.Modules.Gyms.Infrastructure:14945	survived			3
+GymApp.Modules.Gyms.Infrastructure:15025	killed	Architecture|GymApp.Tests.Architecture.Tables.MigrationsUpToDateTests.Every_change_to_the_tables_has_a_migration	XunitException: Expected changes.Select(Describe) to be empty because run: dotnet ef migrations add ... for GymsDbContext, but found {"AlterColumnOperation gyms.Address_City"}.	1
+GymApp.Modules.Gyms.Infrastructure:15193	survived			3
+GymApp.Modules.Gyms.Infrastructure:15381	survived			3
+GymApp.Modules.Gyms.Infrastructure:15497	survived			3
+GymApp.Modules.Gyms.Infrastructure:15521	killed	Architecture|GymApp.Tests.Architecture.Tables.MigrationsUpToDateTests.Every_change_to_the_tables_has_a_migration	XunitException: Expected changes.Select(Describe) to be empty because run: dotnet ef migrations add ... for GymsDbContext, but found {"DropIndexOperation gym_session_policies.I	1
+GymApp.Modules.Gyms.Infrastructure:15575	survived			3
+GymApp.Modules.Gyms.Infrastructure:15679	killed	Architecture|GymApp.Tests.Architecture.Tables.MigrationsUpToDateTests.Every_change_to_the_tables_has_a_migration	XunitException: Expected changes.Select(Describe) to be empty because run: dotnet ef migrations add ... for GymsDbContext, but found {"DropIndexOperation member_onboardings.IX_	1
+GymApp.Modules.Gyms.Infrastructure:15738	killed	Architecture|GymApp.Tests.Architecture.Tables.MigrationsUpToDateTests.Every_change_to_the_tables_has_a_migration	XunitException: Expected changes.Select(Describe) to be empty because run: dotnet ef migrations add ... for GymsDbContext, but found {"DropPrimaryKeyOperation trainer_rates.PK_	1
+GymApp.Modules.Gyms.Infrastructure:15848	survived			3
+GymApp.Modules.Communication.Infrastructure:2316	killed	Architecture|GymApp.Tests.Architecture.Tables.MigrationsUpToDateTests.Every_change_to_the_tables_has_a_migration	XunitException: Expected changes.Select(Describe) to be empty because run: dotnet ef migrations add ... for CommunicationDbContext, but found {"DropForeignKeyOperation messages	1
+GymApp.Modules.Communication.Infrastructure:2345	survived			3
+GymApp.Modules.Communication.Infrastructure:3654	survived			3
+GymApp.Modules.Communication.Infrastructure:4552	survived			3
+GymApp.Modules.Identity.Infrastructure:8062	survived			3
+GymApp.Modules.Identity.Infrastructure:8254	survived			3
+GymApp.Modules.Identity.Infrastructure:8510	killed	Architecture|GymApp.Tests.Architecture.Tables.MigrationsUpToDateTests.Every_change_to_the_tables_has_a_migration	XunitException: Expected changes.Select(Describe) to be empty because run: dotnet ef migrations add ... for IdentityDbContext, but found {"RenameColumnOperation user_consents.c	1
+GymApp.Modules.Scheduling.Infrastructure:1905	survived			3
+GymApp.Modules.Scheduling.Infrastructure:2053	survived			3
+GymApp.Modules.Scheduling.Infrastructure:2166	survived			3
+GymApp.Modules.Scheduling.Infrastructure:2335	killed	Architecture|GymApp.Tests.Architecture.Tables.MigrationsUpToDateTests.Every_change_to_the_tables_has_a_migration	XunitException: Expected changes.Select(Describe) to be empty because run: dotnet ef migrations add ... for SchedulingDbContext, but found {"AlterColumnOperation session_exerci	1
+GymApp.Modules.Scheduling.Infrastructure:2569	survived			3
+GymApp.Modules.Scheduling.Infrastructure:2816	survived			3
+GymApp.Modules.Scheduling.Infrastructure:4457	survived			3
+GymApp.Modules.Scheduling.Infrastructure:4603	killed	Architecture|GymApp.Tests.Architecture.Tables.TableShapeTests.A_table_read_by_another_module_has_the_columns_that_module_expects	XunitException: Expected expected.Distinct().Except(owned) to be empty because a table's owner decides its columns, but found {"billing.session_packages.Status nvarchar(max)"}.	3
+GymApp.Modules.Gamification.Infrastructure:91	survived			3
+GymApp.Modules.Gamification.Infrastructure:283	survived			3
+GymApp.Modules.Gamification.Infrastructure:393	survived			3
+GymApp.Modules.Gamification.Infrastructure:506	killed	Architecture|GymApp.Tests.Architecture.Tables.MigrationsUpToDateTests.Every_change_to_the_tables_has_a_migration	XunitException: Expected changes.Select(Describe) to be empty because run: dotnet ef migrations add ... for GamificationDbContext, but found {"DropIndexOperation trainer_rating	1
+GymApp.Modules.Billing.Infrastructure:29122	survived			3
+GymApp.Modules.Billing.Infrastructure:29144	survived			3
+GymApp.Modules.Billing.Infrastructure:29183	survived			3
+GymApp.Modules.Billing.Infrastructure:29211	survived			3
+GymApp.Modules.Billing.Infrastructure:29248	survived			3
+GymApp.Modules.Billing.Infrastructure:29274	survived			3
+GymApp.Modules.Billing.Infrastructure:29310	survived			3
+GymApp.Modules.Billing.Infrastructure:29352	survived			3
+GymApp.Modules.Billing.Infrastructure:29376	survived			3
+GymApp.Modules.Billing.Infrastructure:29408	survived			3
+GymApp.Modules.Progress.Infrastructure:31951	survived			3
+GymApp.Modules.Progress.Infrastructure:32019	survived			3
+GymApp.Modules.Progress.Infrastructure:32060	survived			3
+GymApp.Modules.Progress.Infrastructure:32094	survived			3
+GymApp.Modules.Progress.Infrastructure:32111	killed	Architecture|GymApp.Tests.Architecture.Tables.MigrationsUpToDateTests.Every_change_to_the_tables_has_a_migration	XunitException: Expected changes.Select(Describe) to be empty because run: dotnet ef migrations add ... for ProgressDbContext, but found {"DropIndexOperation success_stories.IX	1
