@@ -63,7 +63,6 @@ class TraineePlanStrings extends PlanStrings {
   String get history => _t('التمارين اللي خلصتها', 'Workouts done');
   String get noHistory => _t('لسه ما خلصتش تمرين من الخطة', 'No plan workouts done yet');
   String get weights => _t('الأوزان', 'Weights');
-  String get noWeights => _t('أول ما الكابتن يسجّل أوزانك في الحصص هتشوف تقدمك هنا', 'Once your coach logs your weights in sessions, your progress shows here');
   String weightChange(PlanExerciseTrendModel t) {
     final first = kgText(t.first ?? 0);
     final latest = kgText(t.latest ?? 0);
