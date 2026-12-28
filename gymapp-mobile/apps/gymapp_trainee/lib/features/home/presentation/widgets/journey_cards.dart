@@ -719,19 +719,19 @@ class LatestSessionCard extends ConsumerWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.flag_rounded, size: 18, color: accent),
+                Icon(Icons.flag_rounded, size: 18, color: context.accentText),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(s.nextFocus(coachRecap),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: text.bodyMedium?.copyWith(color: accent, fontWeight: FontWeight.w600)),
+                      style: text.bodyMedium?.copyWith(color: context.accentText, fontWeight: FontWeight.w600)),
                 ),
               ],
             ),
           ],
           const SizedBox(height: 10),
-          Text(s.seeRecap, style: text.labelLarge?.copyWith(color: accent, fontWeight: FontWeight.w700)),
+          Text(s.seeRecap, style: text.labelLarge?.copyWith(color: context.accentText, fontWeight: FontWeight.w700)),
         ],
       ),
     );
@@ -802,7 +802,7 @@ class NextMilestoneCard extends ConsumerWidget {
                     ),
                     Text(s.milestoneLeft(milestone),
                         key: const Key('next_milestone_left'),
-                        style: text.labelMedium?.copyWith(color: accent, fontWeight: FontWeight.w700)),
+                        style: text.labelMedium?.copyWith(color: context.accentText, fontWeight: FontWeight.w700)),
                   ],
                 ),
                 const SizedBox(height: 8),

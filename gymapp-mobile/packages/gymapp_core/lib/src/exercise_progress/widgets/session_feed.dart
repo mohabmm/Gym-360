@@ -277,6 +277,6 @@ class _Chip extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(color: context.trackFill, borderRadius: BorderRadius.circular(999)),
-        child: Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.grey700, fontWeight: FontWeight.w600)),
+        child: Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: context.chipText, fontWeight: FontWeight.w600)),
       );
 }

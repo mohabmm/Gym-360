@@ -111,7 +111,7 @@ class DeltaChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = delta.isUp ? AppColors.success : (delta.isFirstTime ? AppColors.info : AppColors.grey600);
+    final color = delta.isUp ? AppColors.success : (delta.isFirstTime ? AppColors.info : context.chipText);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
@@ -246,7 +246,7 @@ class _SetNumber extends StatelessWidget {
           radius: 13,
           backgroundColor: context.trackFill,
           child: Text('$n',
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.grey900, fontWeight: FontWeight.w700)),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700)),
         ),
       );
 }

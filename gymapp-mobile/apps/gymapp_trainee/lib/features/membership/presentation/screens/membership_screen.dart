@@ -224,7 +224,7 @@ class _MembershipCard extends StatelessWidget {
                 style: Theme.of(context)
                     .textTheme
                     .bodyMedium
-                    ?.copyWith(color: Theme.of(context).colorScheme.primary),
+                    ?.copyWith(color: context.accentText),
               ),
             ],
             if (membership.endDate != null) ...[

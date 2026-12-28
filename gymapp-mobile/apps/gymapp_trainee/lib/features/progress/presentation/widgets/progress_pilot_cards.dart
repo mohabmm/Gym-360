@@ -84,7 +84,7 @@ class LatestCoachNoteCard extends ConsumerWidget {
                 const SizedBox(height: 8),
                 Text(
                   _t(context, 'الحصة الجاية: ${recap.nextSessionFocus}', 'Next session: ${recap.nextSessionFocus}'),
-                  style: text.bodyMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.w600),
+                  style: text.bodyMedium?.copyWith(color: context.accentText, fontWeight: FontWeight.w600),
                 ),
               ],
             ],
@@ -133,7 +133,7 @@ class GoalRoadmapCard extends ConsumerWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(s.title, style: text.labelLarge?.copyWith(color: AppColors.primary)),
+                  child: Text(s.title, style: text.labelLarge?.copyWith(color: context.accentText)),
                 ),
                 TextButton(onPressed: onEditGoal, child: Text(s.editDate)),
               ],

@@ -48,7 +48,7 @@ class _Card extends StatelessWidget {
               ),
               Text(s.challengeCount(challenge),
                   key: const Key('challenge-count'),
-                  style: theme.textTheme.titleSmall?.copyWith(color: accent, fontWeight: FontWeight.w700)),
+                  style: theme.textTheme.titleSmall?.copyWith(color: context.accentText, fontWeight: FontWeight.w700)),
             ],
           ),
           const SizedBox(height: 10),

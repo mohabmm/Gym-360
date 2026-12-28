@@ -324,7 +324,7 @@ class _CoachPlan extends StatelessWidget {
         Text(
             _t(context, 'المقترح: ${sessionsAr(recap.recommendedSessions)}',
                 'Recommended: ${recap.recommendedSessions} sessions'),
-            style: text.labelLarge?.copyWith(color: AppColors.primary, fontWeight: FontWeight.w700)),
+            style: text.labelLarge?.copyWith(color: context.accentText, fontWeight: FontWeight.w700)),
       ]),
     );
   }
