@@ -89,7 +89,7 @@ void _passwordTests() {
     await tester.enterText(find.byType(TextFormField).last, 'mine-now-9');
     await _tapForReal(tester, find.text('حفظ'));
 
-    final sent = _sent('POST').single;
+    final sent = t.adapter.recorded.singleWhere((r) => r.path == ApiEndpoints.changePassword).bodyAsMap;
     expect((sent?['currentPassword'], sent?['newPassword']), ('first-pass1', 'mine-now-9'));
     expect(find.textContaining('كلمة المرور اتغيّرت'), findsOneWidget);
   });
