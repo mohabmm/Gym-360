@@ -76,6 +76,7 @@ test('the desk lists who to call: interested members, finished trials, disputed 
   await expect(page.getByRole('heading', { name: 'Today at the desk' })).toBeVisible();
   await expect(page.locator('main a[href="/pt/interests"]')).toContainText('2');
   await expect(page.locator('main a[href="/pt/trials"]')).toContainText('0');
+  await expect(page.locator('main a[href="/pt/finished"]')).toContainText('0');
   await expect(page.locator('main a[href="/pt/dashboard"]')).toHaveCount(0);
 });
 

@@ -142,9 +142,9 @@ void _interestTests() {
     final server = DeskServer()..answersGet(ApiEndpoints.packageInterest, [_leadJson(name: '', phone: null)]);
     await server.open(tester, const PackageInterestsScreen());
 
-    expect(find.text('متدرب'), findsOneWidget);
+    expect(find.text('عضو'), findsOneWidget);
     expect(find.text('اتصال'), findsNothing);
-    await tester.tap(find.text('متدرب'));
+    await tester.tap(find.text('عضو'));
     await tester.pumpAndSettle();
     expect(find.text('opened /members/m-1'), findsOneWidget);
   });

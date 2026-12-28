@@ -19,6 +19,8 @@ test('interested members: what they want, and one tap to call or WhatsApp', asyn
   await expect(row(page, 'Ali Hassan')).toContainText('After trial · Wants 24 sessions (Summer)');
   await expect(page.getByRole('link', { name: 'Call', exact: true })).toHaveAttribute('href', 'tel:01001234567');
   await expect(page.getByRole('link', { name: 'WhatsApp' })).toHaveAttribute('href', /201001234567/);
+  await expect(page.getByRole('link', { name: 'Sell', exact: true })).toHaveAttribute('href', /memberId=/);
+  answerBox(page);
   await button(page, 'Close lead').click();
   await expect(page.getByText('Lead closed.')).toBeVisible();
   await room.sent('POST /billing/package-interest/l1/dismiss');

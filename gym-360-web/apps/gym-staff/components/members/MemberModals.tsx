@@ -1,6 +1,16 @@
 import { Modal } from '@gym360/ui';
+import type { MemberPackage } from '@/lib/hooks/useMembers';
+import { isOwed, leftToPay, priceText } from '@/lib/package-money';
+import { type PackageText, usePackageText } from '@/lib/package-text';
 
 const INPUT_CLASS = 'w-full h-9 rounded-lg border border-input bg-background px-3 text-sm';
+
+/** What removing somebody would leave behind: sessions they bought and money still to come. */
+export function stillOpen(packages: MemberPackage[], t: PackageText): string[] {
+  const sessions = packages.filter((p) => p.status === 'Active').reduce((sum, p) => sum + p.remainingSessions, 0);
+  const owed = packages.filter(isOwed).reduce((sum, p) => sum + leftToPay(p), 0);
+  return [...(sessions > 0 ? [t.sessionsLeft(sessions)] : []), ...(owed > 0 ? [t.owesWhenRemoved(priceText(owed))] : [])];
+}
 
 interface RemoveMemberModalProps {
   open: boolean;
@@ -8,9 +18,11 @@ interface RemoveMemberModalProps {
   onConfirm: () => void;
   pending: boolean;
   memberName: string;
+  packages: MemberPackage[];
 }
 
-export function RemoveMemberModal({ open, onClose, onConfirm, pending, memberName }: RemoveMemberModalProps) {
+export function RemoveMemberModal({ open, onClose, onConfirm, pending, memberName, packages }: RemoveMemberModalProps) {
+  const t = usePackageText();
   return (
     <Modal
       open={open}
@@ -37,8 +49,9 @@ export function RemoveMemberModal({ open, onClose, onConfirm, pending, memberNam
       }
     >
       <p className="text-sm">
-        Remove <span className="font-medium">{memberName}</span> from this gym? Active memberships are terminated. This cannot be undone.
+        Remove <span className="font-medium">{memberName}</span> from this gym? Active memberships are terminated.
       </p>
+      {[...stillOpen(packages, t), t.comesBack].map((line) => <p key={line} className="mt-3 text-sm">{line}</p>)}
     </Modal>
   );
 }

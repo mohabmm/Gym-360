@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Modal, FEATURE_FLAG_KEYS as K } from '@gym360/ui';
-import { SALE_PAYMENT_METHODS } from '@/lib/assign-package';
+import { howPaid, receivedOf, SALE_PAYMENT_METHODS } from '@/lib/assign-package';
+import { usePackageText } from '@/lib/package-text';
 import { useStaffFlags } from '@/lib/feature-flags';
 import { usePtText, type PtText } from '@/lib/pt-text';
 import type { TrainerListItem } from '@gym360/ui';
 import { useQuickAssignTrainer } from '@/lib/hooks/useMembers';
+import { Amount } from '@/components/billing/Fields';
 
 const SESSION_COUNT_OPTIONS = [4, 8, 12, 16, 20, 24, 28, 32, 36, 40];
 /** pt.trial_sessions: one free trial per trainee, 1–20 sessions. */
@@ -18,10 +20,12 @@ interface AssignForm {
   sessionCount: number;
   totalPrice: string;
   paymentMethod: string;
+  /** What was received now; empty: the whole price. */
+  received: string;
   isTrial: boolean;
 }
 
-const EMPTY_FORM: AssignForm = { trainerId: '', sessionCount: 4, totalPrice: '', paymentMethod: 'Cash', isTrial: false };
+const EMPTY_FORM: AssignForm = { trainerId: '', sessionCount: 4, totalPrice: '', paymentMethod: 'Cash', received: '', isTrial: false };
 
 function TrialToggle({ form, set, t }: { form: AssignForm; set: (p: Partial<AssignForm>) => void; t: PtText }) {
   return (
@@ -48,10 +52,11 @@ function parsePrice(raw: string): number | undefined {
 const isInvalidPrice = (price: number | undefined) =>
   price !== undefined && (Number.isNaN(price) || price < 0);
 
-/** Money only for something with a price; "not paid yet" is told to the server, so the package is listed as owed. */
-function howPaid(price: number | undefined, paymentMethod: string) {
+/** Money only for something with a price. Null when what was received now is no part of it. */
+function moneyOf(price: number | undefined, { paymentMethod, received }: AssignForm) {
   if (!price) return {};
-  return paymentMethod ? { paymentMethod } : { notPaidYet: true };
+  const part = paymentMethod ? receivedOf(received, price) : {};
+  return part && howPaid({ paymentMethod, ...part });
 }
 
 const isAssignable = (t: TrainerListItem) => t.status === 'active';
@@ -72,6 +77,7 @@ export function AssignTrainerModal({ open, onClose, memberId, trainers }: Props)
   const [form, setForm] = useState<AssignForm>(EMPTY_FORM);
   const set = (patch: Partial<AssignForm>) => setForm({ ...form, ...patch });
   const t = usePtText();
+  const p = usePackageText();
   const { isEnabled } = useStaffFlags();
   const trialsEnabled = isEnabled(K.PT_TRIAL_SESSIONS);
   // Paid packages need pt.packages; with only trials ON the desk can still start a free trial.
@@ -90,13 +96,20 @@ export function AssignTrainerModal({ open, onClose, memberId, trainers }: Props)
       toast.error('Price must be a non-negative number.');
       return;
     }
+    const money = moneyOf(priceNum, form);
+    if (!money) {
+      toast.error(p.badReceived);
+      return;
+    }
+    // An empty price gave the sessions away without a word.
+    if (!isTrial && !priceNum && !confirm(p.freeQuestion(sessionCount))) return;
     quickAssign.mutate(
       {
         memberId,
         trainerId: form.trainerId,
         sessionCount,
         totalPrice: priceNum,
-        ...howPaid(priceNum, form.paymentMethod),
+        ...money,
         isTrial,
       },
       {
@@ -200,6 +213,9 @@ export function AssignTrainerModal({ open, onClose, memberId, trainers }: Props)
             </select>
           </div>
         </div>
+        {Number(form.totalPrice) > 0 && form.paymentMethod && (
+          <Amount label={p.receivedNow} value={form.received} placeholder={p.allOfIt} onChange={(received) => set({ received })} />
+        )}
         <p className="text-xs text-muted-foreground">
           Total package price for all sessions. Leave blank for a free assignment. With a payment method, the money is recorded with it; "Not paid yet" lists the package as owed.
         </p>

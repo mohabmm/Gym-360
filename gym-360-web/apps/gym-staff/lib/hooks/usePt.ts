@@ -7,10 +7,24 @@ export interface NotConvertedTrial {
   packageId: string;
   memberId: string;
   memberName: string;
+  memberPhone?: string | null;
   trainerName: string;
   finishedAt: string;
   daysSinceFinished: number;
   conversionWindowClosed: boolean;
+}
+
+/** A member whose paid package is used up, with no new one (pt.packages). */
+export interface FinishedPackage {
+  packageId: string;
+  memberId: string;
+  memberName: string;
+  memberPhone?: string | null;
+  trainerId: string;
+  trainerName: string;
+  totalSessions: number;
+  finishedAt: string;
+  daysSinceFinished: number;
 }
 
 export interface PtCoachRow {
@@ -53,6 +67,7 @@ export interface PackageInterestLead {
   /** The package the member picked in the app (trial-complete screen), if any. */
   requestedSessions?: number | null;
   requestedPackageName?: string | null;
+  requestedTemplateId?: string | null;
   state: 'pending' | 'converted' | 'dismissed' | string;
   createdAt: string;
 }
@@ -60,6 +75,7 @@ export interface PackageInterestLead {
 const KEYS = {
   interests: 'pt-interests',
   notConverted: 'pt-not-converted',
+  finished: 'finished',
   review: 'pt-review',
   dashboard: 'pt-dashboard',
 } as const;
@@ -74,6 +90,16 @@ export function useNotConvertedTrials(enabled = true) {
   return useQuery<NotConvertedTrial[]>({
     queryKey: [KEYS.notConverted, gymId],
     queryFn: async () => (await apiClient.get('/billing/trials/not-converted')).data?.data ?? [],
+    enabled: enabled && !!gymId,
+  });
+}
+
+export function useFinishedPackages(enabled = true) {
+  const gymId = useGymId();
+  return useQuery<FinishedPackage[]>({
+    // Under 'packages': a sale takes them off this list too.
+    queryKey: ['packages', gymId, KEYS.finished],
+    queryFn: async () => (await apiClient.get('/billing/packages/finished')).data?.data ?? [],
     enabled: enabled && !!gymId,
   });
 }

@@ -19,7 +19,9 @@ export interface SessionPackageTemplate {
 }
 
 export interface ActivePackage extends PackagePrice {
-  id: string; memberName: string; templateName: string;
+  id: string; memberId: string; memberName: string; templateName: string;
+  /** They were removed from the gym; what they owe is still to come. */
+  memberLeft: boolean;
   remaining: number; total: number; expiresAt: string;
 }
 
@@ -37,13 +39,15 @@ export const useSessionPackageTemplates = () =>
   useGymList<SessionPackageTemplate>('package-templates', '/billing/package-templates', { ...FIRST_50, includeInactive: true });
 
 interface RawPackage extends PackagePrice {
-  id: string; memberName?: string | null; name: string;
+  id: string; memberId?: string; memberName?: string | null; memberLeft?: boolean; name: string;
   remainingSessions: number; totalSessions: number; expiresAt: string | null;
 }
 
 const toActivePackage = (p: RawPackage): ActivePackage => ({
   id: p.id,
+  memberId: p.memberId ?? '',
   memberName: p.memberName ?? '—',
+  memberLeft: p.memberLeft ?? false,
   templateName: p.name,
   remaining: p.remainingSessions,
   total: p.totalSessions,
@@ -65,8 +69,8 @@ function useGymPackages(which: string, params: object, enabled = true) {
 
 export const useActivePackages = () => useGymPackages('active', { status: 'Active' });
 
-/** Packages with money still to come, also the ones whose sessions are all used. */
-export const useOwedPackages = (enabled: boolean) => useGymPackages('owed', { owes: true }, enabled);
+/** Packages with money still to come, also when the sessions are all used or the member was removed. */
+export const useOwedPackages = (enabled: boolean) => useGymPackages('owed', { owes: true, withLeft: true }, enabled);
 
 // BE returns enum names in PascalCase (e.g. "Completed", "SessionPackage", "BankTransfer")
 // and uses purpose/paymentMethod field names. The UI compares lowercase tokens and renders
@@ -124,7 +128,7 @@ export function usePayments(pageSize = 50, enabled = true) {
   });
 }
 
-function useRefreshMoney() {
+export function useRefreshMoney() {
   const qc = useQueryClient();
   return () => {
     qc.invalidateQueries({ queryKey: ['payments'] });
@@ -189,12 +193,13 @@ export function useUpdateMembershipPlan() {
 
 export function useCreatePackageTemplate() {
   return useGymMutation(
-    (data: { name: string; sessionCount: number; pricePerSession: number; validityDays?: number | null }, { gymId }) =>
+    (data: { name: string; sessionCount: number; pricePerSession: number; totalPrice?: number; validityDays?: number | null }, { gymId }) =>
       postData('/billing/package-templates', {
         gymId,
         name: data.name,
         sessionCount: data.sessionCount,
         pricePerSession: data.pricePerSession,
+        ...(data.totalPrice ? { totalPrice: data.totalPrice } : {}),
         validityDays: data.validityDays ?? null,
       }),
     () => ['package-templates'],
@@ -212,9 +217,17 @@ export function useVoidPayment() {
   });
 }
 
+/** Only a package nobody bought: the server refuses (409) one that was sold. */
+export function useDeletePackageTemplate() {
+  return useGymMutation(
+    (id: string) => apiClient.delete(`/billing/package-templates/${id}`),
+    () => ['package-templates'],
+  );
+}
+
 export function useUpdatePackageTemplate() {
   return useGymMutation(
-    ({ id, ...data }: { id: string; name?: string; sessionCount?: number; pricePerSession?: number; validityDays?: number | null; isActive?: boolean }) =>
+    ({ id, ...data }: { id: string; name?: string; sessionCount?: number; pricePerSession?: number; totalPrice?: number; validityDays?: number | null; clearValidity?: boolean; isActive?: boolean }) =>
       putData(`/billing/package-templates/${id}`, data),
     () => ['package-templates'],
   );

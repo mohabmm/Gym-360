@@ -188,6 +188,7 @@ export default function MemberDetailPage() {
         onConfirm={handleConfirmDelete}
         pending={deleteMember.isPending}
         memberName={member.name}
+        packages={memberPackages}
       />
 
       <EditMemberModal

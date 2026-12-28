@@ -1,4 +1,4 @@
-import { box, button, dialog, field } from '../support/page';
+import { answerBox, box, button, dialog, field } from '../support/page';
 import { expect, test } from '../support/staff';
 import { ALI, GYM, OMAR, PAYMENT } from '../support/staff-data';
 
@@ -81,8 +81,10 @@ test('a price below zero is stopped; without a price the sessions are free', asy
   expect(await room.calls(ASSIGN)).toEqual([]);
   await field(window, 'Total price').fill('');
   await expect(field(window, 'Payment method')).toBeDisabled();
+  const asked = answerBox(page);
   await button(window, 'Assign').click();
   await expect(window).toHaveCount(0);
+  expect(asked[0]).toContain('will be free');
   expect(await room.bodySent(ASSIGN)).toEqual({ gymId: 'gym-1', trainerId: 't1', memberId: 'm1', sessionCount: 4, assignedBy: 'desk-1' });
 });
 
@@ -106,6 +108,7 @@ test('a second free trial is refused with the reason, and the window stays open'
   await enter('receptionist', '/members/m1');
   await button(page, /Assign Trainer/).click();
   await field(dialog(page, 'Assign Trainer'), 'Trainer').selectOption('t1');
+  answerBox(page);
   await button(dialog(page, 'Assign Trainer'), 'Assign').click();
   await expect(page.getByText('This trainee already had a free trial.')).toBeVisible();
   await expect(dialog(page, 'Assign Trainer')).toBeVisible();
@@ -164,6 +167,8 @@ test('only the owner can remove a member, after a warning', async ({ page, room,
   await enter('owner', '/members/m1');
   await button(page, /Remove/).click();
   await expect(dialog(page, 'Remove Member')).toContainText('Remove Ali Hassan from this gym?');
+  await expect(dialog(page, 'Remove Member')).toContainText('5 sessions are still left.');
+  await expect(dialog(page, 'Remove Member')).toContainText('1,000');
   expect(await room.calls(`DELETE ${GYM}/members/m1`)).toEqual([]);
   await button(dialog(page, 'Remove Member'), 'Remove').click();
   await expect(page).toHaveURL(/\/members$/);

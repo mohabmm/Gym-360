@@ -8,7 +8,7 @@ const all = () => true;
 
 const OFF_IN_PT = ['/classes', '/exercises', '/messages', '/billing', '/gamification', '/announcements', '/analytics', '/check-ins', '/kiosk-pin', '/data-import'];
 const ALWAYS_ON = ['/', '/members', '/members/abc', '/trainers', '/trainers/abc', '/staff', '/settings', '/subscription'];
-const PT_PAGES = ['/pt/trials', '/pt/review', '/pt/dashboard', '/pt/interests', '/pt/plan-templates', '/pt/plan-templates/new'];
+const PT_PAGES = ['/packages', '/pt/finished', '/pt/trials', '/pt/review', '/pt/dashboard', '/pt/interests', '/pt/plan-templates', '/pt/plan-templates/new'];
 
 test('pt_module: every OFF-module route is blocked', () => {
   for (const path of OFF_IN_PT) expect(isPathEnabled(path, STAFF_ROUTE_RULES, pt), path).toBe(false);
@@ -26,6 +26,14 @@ test('one override turns on exactly its route', () => {
   const withClasses = (k: string) => pt(k) || k === K.CLASSES;
   expect(isPathEnabled('/classes', STAFF_ROUTE_RULES, withClasses)).toBe(true);
   expect(isPathEnabled('/billing', STAFF_ROUTE_RULES, withClasses)).toBe(false);
+});
+
+// W-2: selling packages and their money stood behind the income reports, which this gym has off.
+test('the packages page follows pt.packages, not the income reports', () => {
+  const noFinance = (k: string) => pt(k) && k !== K.GYM_FINANCE;
+  expect(isPathEnabled('/packages', STAFF_ROUTE_RULES, noFinance)).toBe(true);
+  expect(isPathEnabled('/billing', STAFF_ROUTE_RULES, noFinance)).toBe(false);
+  expect(isPathEnabled('/packages', STAFF_ROUTE_RULES, (k) => k !== K.PT_PACKAGES)).toBe(false);
 });
 
 test('interest list follows pt.package_interest', () => {

@@ -36,7 +36,7 @@ export const PAYMENT = {
 
 export const PACKAGE = {
   id: 'pk1', gymId: GYM_ID, trainerId: 't1', trainerName: 'Omar Fathy', memberId: 'm1', templateId: 'tpl1', name: '12 sessions', totalSessions: 12, remainingSessions: 5,
-  pricePerSession: 250, totalPrice: 3000, currency: 'EGP', status: 'Active', expiresAt: null, usageHistory: [], assignedBy: 'desk-1', createdAt: hoursAgo(48), isTrial: false, memberName: 'Ali Hassan', paidAmount: 2000, moneyState: 'PartPaid', coachLeft: false,
+  pricePerSession: 250, totalPrice: 3000, currency: 'EGP', status: 'Active', expiresAt: null, usageHistory: [], assignedBy: 'desk-1', createdAt: hoursAgo(48), isTrial: false, memberName: 'Ali Hassan', paidAmount: 2000, moneyState: 'PartPaid', coachLeft: false, memberLeft: false, finishedAt: null,
 };
 
 export const TEMPLATE = {
@@ -63,6 +63,8 @@ export const quietGym = () => ({
   'GET /billing/plans': [MONTHLY],
   'GET /billing/package-templates': [TEMPLATE],
   'GET /billing/packages': [PACKAGE],
+  'GET /billing/packages/finished': [],
+  'GET /billing/packages/pk1/payments': [],
   'GET /billing/plan-features': { gymId: GYM_ID, planCode: 'pro', planName: 'Pro', memberLimit: 500, trainerLimit: 20, staffLimit: -1, features: [{ featureCode: 'data_import', isEnabled: true }] },
   'GET /billing/package-interest': [],
   'GET /billing/trials/not-converted': [],

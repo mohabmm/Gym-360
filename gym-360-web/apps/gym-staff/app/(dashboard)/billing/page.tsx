@@ -3,20 +3,17 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader, StatusBadge, KpiCard, Modal, formatCurrency, formatDate } from '@gym360/ui';
-import { CreditCard, DollarSign, Plus, Receipt, Package, Edit, Trash2 } from 'lucide-react';
+import { CreditCard, DollarSign, Plus, Receipt, Edit, Trash2 } from 'lucide-react';
 import {
-  useMembershipPlans, useSessionPackageTemplates, usePayments,
-  useVoidPayment, useCreateMembershipPlan, useUpdateMembershipPlan,
-  useCreatePackageTemplate, useUpdatePackageTemplate,
+  useMembershipPlans, usePayments, useVoidPayment, useCreateMembershipPlan, useUpdateMembershipPlan,
 } from '@/lib/hooks/useBilling';
 import { useMembers } from '@/lib/hooks/useMembers';
 import { useRevenue } from '@/lib/hooks/useRevenue';
 import { useRunsTheGym } from '@/lib/hooks/query-helpers';
 import { apiErrorMessage } from '@/lib/api-error';
-import { PackagesTable } from '@/components/billing/PackagesTable';
+import { PackagesPanel } from '@/components/billing/PackagesPanel';
 import { revenueStats } from '@/lib/dashboard-stats';
 import { RecordPaymentModal } from '@/components/billing/RecordPaymentModal';
-import { AssignPackageModal } from '@/components/billing/AssignPackageModal';
 
 type MembershipPlan = {
   id: string;
@@ -26,40 +23,18 @@ type MembershipPlan = {
   isActive: boolean;
 };
 
-type SessionPackageTemplate = {
-  id: string;
-  name: string;
-  sessionCount: number;
-  pricePerSession: number;
-  totalPrice: number;
-  validityDays: number | null;
-  isActive: boolean;
-};
-
-type ActivePackage = {
-  id: string;
-  memberName: string;
-  templateName: string;
-  remaining: number;
-  total: number;
-  expiresAt: string;
-};
-
 const tabs = ['Payments', 'Plans', 'Packages'] as const;
 
 type MutationCallbacks = { onSuccess: () => void; onError: (err: unknown) => void };
 
 interface SaveEntityOptions<T> {
-  label: 'Plan' | 'Template';
+  label: 'Plan';
   close: () => void;
   update: (entity: T, cbs: MutationCallbacks) => void;
   create: (entity: T, cbs: MutationCallbacks) => void;
 }
 
-/** "Valid for N days": empty = no limit, else a whole number from 1 to 730. */
-const isValidity = (days: number | null) => days === null || (Number.isInteger(days) && days >= 1 && days <= 730);
-
-// Shared create-or-update flow for plans and package templates: an empty id means "new".
+// Create or update: an empty id means "new".
 function saveEntity<T extends { id: string; name: string }>(entity: T | null, opts: SaveEntityOptions<T>) {
   if (!entity) return;
   if (!entity.name.trim()) {
@@ -82,12 +57,8 @@ export default function BillingPage() {
   const [showRecordPayment, setShowRecordPayment] = useState(false);
   const [showPlanModal, setShowPlanModal] = useState(false);
   const [editingPlan, setEditingPlan] = useState<MembershipPlan | null>(null);
-  const [showTemplateModal, setShowTemplateModal] = useState(false);
-  const [editingTemplate, setEditingTemplate] = useState<SessionPackageTemplate | null>(null);
-  const [showAssignModal, setShowAssignModal] = useState(false);
 
   const { data: plans = [] } = useMembershipPlans();
-  const { data: templates = [] } = useSessionPackageTemplates();
   const { data: recentPayments = [] } = usePayments(50);
   const seesIncome = useRunsTheGym();
   const { data: monthlyRevenue = [] } = useRevenue();
@@ -95,8 +66,6 @@ export default function BillingPage() {
   const voidPayment = useVoidPayment();
   const createPlan = useCreateMembershipPlan();
   const updatePlan = useUpdateMembershipPlan();
-  const createTemplate = useCreatePackageTemplate();
-  const updateTemplate = useUpdatePackageTemplate();
 
   function showApiError(err: unknown, fallback: string) {
     toast.error(apiErrorMessage(err, fallback));
@@ -141,68 +110,19 @@ export default function BillingPage() {
   }
 
   // Soft-delete via isActive=false after a native confirm; toasts on either outcome.
-  function deactivate(
-    mutation: { mutate: (vars: { id: string; isActive: boolean }, cbs: MutationCallbacks) => void },
-    id: string,
-    question: string,
-    entity: 'plan' | 'template',
-  ) {
+  function deactivatePlan(id: string, question: string) {
     if (!confirm(question)) return;
-    mutation.mutate(
+    updatePlan.mutate(
       { id, isActive: false },
       {
-        onSuccess: () => toast.success(`${entity === 'plan' ? 'Plan' : 'Template'} deactivated.`),
-        onError: (err) => showApiError(err, `Failed to deactivate ${entity}.`),
+        onSuccess: () => toast.success('Plan deactivated.'),
+        onError: (err) => showApiError(err, 'Failed to deactivate plan.'),
       },
     );
   }
 
   function confirmDeactivatePlan(p: MembershipPlan) {
-    deactivate(updatePlan, p.id, `Deactivate plan "${p.name}"? Existing members keep their plan; new sign-ups won't see it.`, 'plan');
-  }
-
-  function confirmDeactivateTemplate(t: SessionPackageTemplate) {
-    deactivate(updateTemplate, t.id, `Deactivate package "${t.name}"? Active member packages keep working; new purchases won't see it.`, 'template');
-  }
-
-  function reactivateTemplate(t: SessionPackageTemplate) {
-    updateTemplate.mutate(
-      { id: t.id, isActive: true },
-      {
-        onSuccess: () => toast.success(`"${t.name}" is visible to members again.`),
-        onError: (err) => showApiError(err, 'Failed to show package.'),
-      },
-    );
-  }
-
-  function openNewTemplate() {
-    setEditingTemplate({ id: '', name: '', sessionCount: 10, pricePerSession: 0, totalPrice: 0, validityDays: null, isActive: true });
-    setShowTemplateModal(true);
-  }
-  function openEditTemplate(t: SessionPackageTemplate) {
-    setEditingTemplate({ ...t });
-    setShowTemplateModal(true);
-  }
-  function saveTemplate() {
-    if (editingTemplate && !isValidity(editingTemplate.validityDays)) {
-      toast.error('Valid days must be from 1 to 730. Leave it empty for no limit.');
-      return;
-    }
-    saveEntity(editingTemplate, {
-      label: 'Template',
-      close: () => {
-        setShowTemplateModal(false);
-        setEditingTemplate(null);
-      },
-      update: (t, cbs) => updateTemplate.mutate(
-        { id: t.id, name: t.name, sessionCount: t.sessionCount, pricePerSession: t.pricePerSession, validityDays: t.validityDays },
-        cbs,
-      ),
-      create: (t, cbs) => createTemplate.mutate(
-        { name: t.name, sessionCount: t.sessionCount, pricePerSession: t.pricePerSession, validityDays: t.validityDays },
-        cbs,
-      ),
-    });
+    deactivatePlan(p.id, `Deactivate plan "${p.name}"? Existing members keep their plan; new sign-ups won't see it.`);
   }
 
   const thisMonth = revenueStats(monthlyRevenue);
@@ -323,76 +243,7 @@ export default function BillingPage() {
         </div>
       )}
 
-      {activeTab === 'Packages' && (
-        <div className="space-y-6">
-          {/* Package Templates */}
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-semibold">Session Package Templates ({templates.length})</h3>
-              <button
-                onClick={openNewTemplate}
-                className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-primary/90"
-              >
-                <Plus className="h-3.5 w-3.5" /> New Template
-              </button>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              {templates.map((t) => (
-                <div key={t.id} className={`rounded-xl border bg-card p-4 shadow-sm ${t.isActive ? '' : 'opacity-60'}`}>
-                  <div className="flex items-center gap-2 mb-2">
-                    <Package className="h-4 w-4 text-primary" />
-                    <h4 className="text-sm font-semibold flex-1">{t.name}</h4>
-                    {!t.isActive && <StatusBadge variant="inactive" label="Hidden from members" />}
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 text-xs mb-3">
-                    <div>
-                      <div className="text-muted-foreground">Sessions</div>
-                      <div className="font-semibold">{t.sessionCount}</div>
-                    </div>
-                    <div>
-                      <div className="text-muted-foreground">Per session</div>
-                      <div className="font-semibold">{formatCurrency(t.pricePerSession)}</div>
-                    </div>
-                    <div>
-                      <div className="text-muted-foreground">Total</div>
-                      <div className="font-semibold">{formatCurrency(t.totalPrice)}</div>
-                    </div>
-                    <div>
-                      <div className="text-muted-foreground">Valid</div>
-                      <div className="font-semibold">{t.validityDays ? `${t.validityDays} days` : 'No limit'}</div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button onClick={() => openEditTemplate(t)} className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-md border px-2 py-1.5 text-xs hover:bg-accent">
-                      <Edit className="h-3 w-3" /> Edit
-                    </button>
-                    {t.isActive && (
-                      <button
-                        onClick={() => confirmDeactivateTemplate(t)}
-                        disabled={updateTemplate.isPending}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-md border border-red-200 bg-red-50 px-2 py-1.5 text-xs text-red-700 hover:bg-red-100 disabled:opacity-50"
-                      >
-                        <Trash2 className="h-3 w-3" /> Deactivate
-                      </button>
-                    )}
-                    {!t.isActive && (
-                      <button
-                        onClick={() => reactivateTemplate(t)}
-                        disabled={updateTemplate.isPending}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-md border px-2 py-1.5 text-xs hover:bg-accent disabled:opacity-50"
-                      >
-                        Show to members
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <PackagesTable onSell={() => setShowAssignModal(true)} />
-        </div>
-      )}
+      {activeTab === 'Packages' && <PackagesPanel />}
 
       {/* Plan Edit Modal */}
       <Modal
@@ -432,54 +283,6 @@ export default function BillingPage() {
           </div>
         )}
       </Modal>
-
-      {/* Template Edit Modal */}
-      <Modal
-        open={showTemplateModal}
-        onClose={() => setShowTemplateModal(false)}
-        title={editingTemplate?.id ? 'Edit Template' : 'New Template'}
-        size="md"
-        footer={
-          <>
-            <button onClick={() => setShowTemplateModal(false)} className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted">Cancel</button>
-            <button onClick={saveTemplate} disabled={createTemplate.isPending || updateTemplate.isPending} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50">Save</button>
-          </>
-        }
-      >
-        {editingTemplate && (
-          <div className="space-y-3">
-            <label className="block">
-              <span className="text-sm font-medium">Name</span>
-              <input value={editingTemplate.name} onChange={(e) => setEditingTemplate({ ...editingTemplate, name: e.target.value })} className="mt-1 w-full h-9 rounded-lg border px-3 text-sm" />
-            </label>
-            <div className="grid grid-cols-3 gap-3">
-              <label className="block">
-                <span className="text-sm font-medium">Sessions</span>
-                <input type="number" value={editingTemplate.sessionCount} onChange={(e) => setEditingTemplate({ ...editingTemplate, sessionCount: Number(e.target.value) })} className="mt-1 w-full h-9 rounded-lg border px-3 text-sm" />
-              </label>
-              <label className="block">
-                <span className="text-sm font-medium">Price/session</span>
-                <input type="number" value={editingTemplate.pricePerSession} onChange={(e) => setEditingTemplate({ ...editingTemplate, pricePerSession: Number(e.target.value) })} className="mt-1 w-full h-9 rounded-lg border px-3 text-sm" />
-              </label>
-              <label className="block">
-                <span className="text-sm font-medium">Valid (days)</span>
-                <input type="number" min={1} max={730} placeholder="No limit" value={editingTemplate.validityDays ?? ''} onChange={(e) => setEditingTemplate({ ...editingTemplate, validityDays: e.target.value === '' ? null : Number(e.target.value) })} className="mt-1 w-full h-9 rounded-lg border px-3 text-sm" />
-              </label>
-            </div>
-            <div className="rounded-lg bg-muted px-3 py-2 text-sm">
-              Total: <span className="font-semibold">{formatCurrency(editingTemplate.pricePerSession * editingTemplate.sessionCount)}</span>
-            </div>
-          </div>
-        )}
-      </Modal>
-
-      {/* Assign Package Modal */}
-      <AssignPackageModal
-        open={showAssignModal}
-        onClose={() => setShowAssignModal(false)}
-        members={members}
-        templates={templates}
-      />
 
       <RecordPaymentModal open={showRecordPayment} onClose={() => setShowRecordPayment(false)} members={members} />
     </div>

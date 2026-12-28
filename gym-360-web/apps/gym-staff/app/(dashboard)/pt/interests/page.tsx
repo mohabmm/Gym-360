@@ -3,8 +3,9 @@
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { PageHeader, formatDateTime } from '@gym360/ui';
-import { type PackageInterestLead, useDismissInterest, usePendingInterests, whatsAppUrl } from '@/lib/hooks/usePt';
+import { type PackageInterestLead, useDismissInterest, usePendingInterests } from '@/lib/hooks/usePt';
 import { type PtText, usePtText } from '@/lib/pt-text';
+import { ContactLinks } from '@/components/pt/ContactLinks';
 import { PtCell, PtState, PtTable } from '@/components/pt/PtTable';
 
 function requestLabel(t: PtText, lead: PackageInterestLead): string {
@@ -13,17 +14,25 @@ function requestLabel(t: PtText, lead: PackageInterestLead): string {
   return lead.recommendedSessions ? `${what} · ${t.sessionsCount(lead.recommendedSessions)}` : what;
 }
 
+/** The sale, filled in with what they asked for. */
+function saleLink(lead: PackageInterestLead) {
+  const asked = { memberId: lead.memberId, trainerId: lead.trainerId, templateId: lead.requestedTemplateId ?? '' };
+  return `/packages?${new URLSearchParams(asked)}`;
+}
+
 /** pt.package_interest — trainees who tapped "I'm interested"; the desk calls them and sells the package. */
 export default function PackageInterestsPage() {
   const t = usePtText();
   const { data: leads = [], isLoading, isError } = usePendingInterests();
   const dismiss = useDismissInterest();
 
-  const close = (id: string) =>
+  function close(id: string) {
+    if (!confirm(t.closeLeadConfirm)) return;
     dismiss.mutate(id, {
       onSuccess: () => toast.success(t.leadClosed),
       onError: () => toast.error(t.loadError),
     });
+  }
 
   return (
     <div className="space-y-6">
@@ -43,12 +52,8 @@ export default function PackageInterestsPage() {
               <PtCell>{requestLabel(t, lead)}</PtCell>
               <PtCell>{formatDateTime(lead.createdAt)}</PtCell>
               <PtCell className="text-end whitespace-nowrap space-x-3 rtl:space-x-reverse">
-                {lead.memberPhone && (
-                  <>
-                    <a href={`tel:${lead.memberPhone}`} className="text-sm font-medium text-primary hover:underline">{t.call}</a>
-                    <a href={whatsAppUrl(lead.memberPhone)} target="_blank" rel="noreferrer" className="text-sm font-medium text-primary hover:underline">{t.whatsapp}</a>
-                  </>
-                )}
+                <Link href={saleLink(lead)} className="text-sm font-medium text-primary hover:underline">{t.sell}</Link>
+                <ContactLinks phone={lead.memberPhone} />
                 <Link href={`/members/${lead.memberId}`} className="text-sm font-medium text-primary hover:underline">{t.openProfile}</Link>
                 <button
                   type="button"

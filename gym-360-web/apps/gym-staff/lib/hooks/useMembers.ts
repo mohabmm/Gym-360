@@ -300,6 +300,8 @@ function invalidateAfterQuickAssign(qc: QueryClient, gymId: string | undefined, 
  */
 export interface QuickAssignInput {
   memberId: string; trainerId: string; sessionCount: number; totalPrice?: number; paymentMethod?: string;
+  /** A part of the price, received at the moment of the sale. */
+  paidAmount?: number;
   /** The desk said the money is still to come. */
   notPaidYet?: boolean;
   /** pt.trial_sessions: a free 1–20 session trial (one per trainee). */
@@ -327,6 +329,7 @@ export function useQuickAssignTrainer() {
         paymentMethod: data.paymentMethod,
         assignedBy: userId,
         ...(data.isTrial ? { isTrial: true } : {}),
+        ...(data.paidAmount ? { paidAmount: data.paidAmount } : {}),
         ...(data.notPaidYet ? { notPaidYet: true } : {}),
       });
       return res.data;

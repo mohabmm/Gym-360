@@ -7,7 +7,7 @@ const menuOf = (subRole: 'owner' | 'manager' | 'receptionist') =>
   staffNavSections(ptText('en'), subRole, () => true).flatMap((section) => section.items.map((item) => item.href));
 
 test("the desk's menu holds only pages the desk can open, and all of them", () => {
-  expect(menuOf('receptionist')).toEqual(['/', '/members', '/trainers', '/pt/interests', '/pt/trials', '/pt/review', '/billing', '/check-ins']);
+  expect(menuOf('receptionist')).toEqual(['/', '/members', '/trainers', '/packages', '/pt/interests', '/pt/trials', '/pt/finished', '/pt/review', '/billing', '/check-ins']);
 });
 
 test('the owner and the manager have every page in their menu', () => {

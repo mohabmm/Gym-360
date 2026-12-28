@@ -3,7 +3,7 @@ import { isPathEnabled, type NavSection, type StaffSubRole } from '@gym360/ui';
 import {
   LayoutDashboard, Users, Dumbbell, CalendarDays, BookOpen,
   CreditCard, Trophy, Megaphone, BarChart3, DoorOpen, UserCog, Settings,
-  FileSpreadsheet, Lock, Gift, AlertTriangle, LineChart, ThumbsUp, ClipboardList, Award,
+  FileSpreadsheet, Lock, Gift, AlertTriangle, LineChart, ThumbsUp, ClipboardList, Award, Package, RotateCcw,
 } from 'lucide-react';
 import { STAFF_ROUTE_FLAGS } from '@/lib/feature-flags';
 import { isReceptionistPathAllowed } from '@/lib/receptionist-paths';
@@ -27,8 +27,10 @@ function allSections(t: PtText, subRole: StaffSubRole): NavSection[] {
     {
       label: t.navPt,
       items: [
+        { label: t.navPackages, href: '/packages', icon: icon(Package) },
         { label: t.navInterests, href: '/pt/interests', icon: icon(ThumbsUp) },
         { label: t.navTrials, href: '/pt/trials', icon: icon(Gift) },
+        { label: t.navFinished, href: '/pt/finished', icon: icon(RotateCcw) },
         { label: t.navReview, href: '/pt/review', icon: icon(AlertTriangle) },
         { label: t.navChallenge, href: '/pt/challenge', icon: icon(Award) },
         ...(canSeePtDashboard ? [{ label: t.navDashboard, href: '/pt/dashboard', icon: icon(LineChart) }] : []),

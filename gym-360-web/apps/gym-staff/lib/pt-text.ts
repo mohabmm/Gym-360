@@ -12,6 +12,8 @@ export interface SessionBalance {
 const TEXT = {
   en: {
     navPt: 'Private training',
+    navPackages: 'Packages',
+    navFinished: 'Finished, not renewed',
     navTrials: 'Trials not converted',
     navReview: 'Disputed sessions',
     navDashboard: 'PT dashboard',
@@ -75,11 +77,15 @@ const TEXT = {
     wantsPackage: (n: number, name?: string | null) => `Wants ${n} sessions${name ? ` (${name})` : ''}`,
     call: 'Call',
     whatsapp: 'WhatsApp',
+    sell: 'Sell',
     closeLead: 'Close lead',
+    closeLeadConfirm: 'Close this request? It leaves the list, unless they tap “I’m interested” again.',
     leadClosed: 'Lead closed.',
   },
   ar: {
     navPt: 'التدريب الشخصي',
+    navPackages: 'الباقات',
+    navFinished: 'خلصوا ومجددوش',
     navTrials: 'تجارب لم تتحول',
     navReview: 'حصص معترض عليها',
     navDashboard: 'لوحة التدريب الشخصي',
@@ -143,7 +149,9 @@ const TEXT = {
     wantsPackage: (n: number, name?: string | null) => `عايز ${n} حصة${name ? ` (${name})` : ''}`,
     call: 'اتصال',
     whatsapp: 'واتساب',
+    sell: 'بيع',
     closeLead: 'إغلاق الطلب',
+    closeLeadConfirm: 'تقفل الطلب؟ هيتشال من القايمة ومش هيظهر تاني غير بضغطة «مهتم» جديدة.',
     leadClosed: 'تم إغلاق الطلب.',
   },
 } as const;

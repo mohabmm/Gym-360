@@ -1,7 +1,8 @@
 import { StatusBadge, formatCurrency, formatDate, FEATURE_FLAG_KEYS as K } from '@gym360/ui';
 import type { MemberListItem, PaymentListItem } from '@gym360/ui';
 import type { MemberPackage } from '@/lib/hooks/useMembers';
-import { PackageMoney } from '@/components/billing/PackageMoney';
+import { PackageMoneyButton } from '@/components/billing/PackageMoneyButton';
+import { priceText } from '@/lib/package-money';
 import { UnderlineTabs } from '@/components/UnderlineTabs';
 
 export const MEMBER_TABS = ['Profile', 'Payments', 'Sessions'] as const;
@@ -75,7 +76,7 @@ function usedPercent(used: number, total: number) {
   return total > 0 ? (used / total) * 100 : 0;
 }
 
-function PackageCard({ pkg: p, trainerName }: { pkg: MemberPackage; trainerName: string }) {
+function PackageCard({ pkg: p, trainerName, memberName }: { pkg: MemberPackage; trainerName: string; memberName: string }) {
   const used = Math.max(0, p.totalSessions - p.remainingSessions);
   return (
     <div className="rounded-lg border p-4">
@@ -95,8 +96,8 @@ function PackageCard({ pkg: p, trainerName }: { pkg: MemberPackage; trainerName:
         </div>
         <div className="text-right">
           <StatusBadge variant={p.status.toLowerCase()} />
-          <p className="text-sm font-medium mt-1">{formatCurrency(p.totalPrice)}</p>
-          <PackageMoney pkg={p} />
+          <p className="text-sm font-medium mt-1">{priceText(p.totalPrice)}</p>
+          <PackageMoneyButton pkg={{ ...p, memberName }} />
         </div>
       </div>
       <div className="mt-3 flex items-center gap-3">
@@ -118,9 +119,10 @@ interface SessionsTabProps {
   packages: MemberPackage[];
   loading: boolean;
   trainerNameById: Map<string, string>;
+  memberName: string;
 }
 
-function PackageList({ packages, loading, trainerNameById }: SessionsTabProps) {
+function PackageList({ packages, loading, trainerNameById, memberName }: SessionsTabProps) {
   if (loading) return <p className="text-sm text-muted-foreground">Loading packages…</p>;
   if (packages.length === 0) {
     return <p className="text-sm text-muted-foreground">No trainer assigned yet. Use "Assign Trainer" to start a package.</p>;
@@ -128,7 +130,7 @@ function PackageList({ packages, loading, trainerNameById }: SessionsTabProps) {
   return (
     <div className="space-y-3">
       {packages.map((p) => (
-        <PackageCard key={p.id} pkg={p} trainerName={trainerNameById.get(p.trainerId) ?? '—'} />
+        <PackageCard key={p.id} pkg={p} trainerName={trainerNameById.get(p.trainerId) ?? '—'} memberName={memberName} />
       ))}
     </div>
   );
@@ -153,7 +155,7 @@ export function MemberTabBar({ tabs, active, onChange }: MemberTabBarProps) {
   return <UnderlineTabs tabs={tabs} active={active} onChange={onChange} />;
 }
 
-interface MemberTabContentProps extends SessionsTabProps {
+interface MemberTabContentProps extends Omit<SessionsTabProps, 'memberName'> {
   tab: MemberTab;
   member: MemberListItem;
   payments: PaymentListItem[];
@@ -166,6 +168,6 @@ export function MemberTabContent({ tab, member, payments, ...sessions }: MemberT
     case 'Payments':
       return <PaymentsTab payments={payments} />;
     case 'Sessions':
-      return <SessionsTab {...sessions} />;
+      return <SessionsTab {...sessions} memberName={member.name} />;
   }
 }
