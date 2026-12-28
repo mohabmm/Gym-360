@@ -86,7 +86,7 @@ Map<String, dynamic> _message(String id, String text) => {
       'content': text,
       'mediaType': 'None',
       'isRead': false,
-      'sentAt': '2026-12-20T10:0$id:00Z',
+      'sentAt': DateTime.utc(2026, 12, 20, 10, int.parse(id)).toIso8601String(),
     };
 
 void _coachWrote(MemberApp app, List<String> texts) => app.server.answers[_messages] = {
@@ -123,6 +123,20 @@ void _chatTests() {
     await app.tap(tester, find.text('Coach Omar'));
 
     expect(find.text('خليها 7'), findsOneWidget);
+  });
+
+  memberTest('is at its end, on the newest message, also when it is long', (tester, app) async {
+    final long = [for (var i = 0; i < 150; i++) 'رسالة $i'];
+    _coachWrote(app, long);
+    await app.open(tester);
+    await app.go(tester, AppRoutes.chat);
+    await app.tap(tester, find.text('Coach Omar'));
+    await app.tap(tester, find.byType(BackButton));
+    _coachWrote(app, [...long, for (var i = 0; i < 40; i++) 'جديدة $i']);
+
+    await app.tap(tester, find.text('Coach Omar'));
+
+    expect(find.text('جديدة 39'), findsOneWidget);
   });
 
   memberTest('still open, has what came while the phone was in the pocket', (tester, app) async {

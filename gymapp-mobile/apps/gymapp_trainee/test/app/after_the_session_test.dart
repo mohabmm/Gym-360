@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_trainee/core/router.dart';
 
 import 'languages.dart';
 import 'member_app.dart';
@@ -31,13 +32,15 @@ void _confirmTests() {
 
   memberTest('confirmed goes off the list, and the sessions left are read again', (tester, app) async {
     await app.open(tester);
+    // Read twice: what is running, for the sessions, and all of them, for the packages page.
     final before = app.server.reads(ApiEndpoints.myPackages);
     _allAre(app, 'Confirmed');
 
     await app.tap(tester, find.text('تأكيد'));
 
     expect(find.text('ليست لي'), findsNothing);
-    expect(app.server.reads(ApiEndpoints.myPackages), greaterThan(before));
+    await app.go(tester, AppRoutes.membership);
+    expect(app.server.reads(ApiEndpoints.myPackages), before + 2);
   });
 }
 

@@ -13,6 +13,7 @@ void main() {
   MemberApp.setUpPhone();
   group('packages that did not load', _notLoadedTests);
   group('a member of many years', _longHistoryTests);
+  group('a member who bought the next package', _renewedTests);
   group('a finished package', _finishedTests);
 }
 
@@ -104,6 +105,27 @@ void _longHistoryTests() {
 
     expect(find.text('Renew with Coach Bassem'), findsOneWidget);
   });
+}
+
+void _renewedTests() {
+  for (final screen in [AppRoutes.membership, AppRoutes.schedule]) {
+    memberTest('is not asked to renew the old one on $screen', (tester, app) async {
+      app.server.answers
+        ..[ApiEndpoints.featureFlagsMe] = ptGymFlags()
+        ..[ApiEndpoints.myPackages] = {
+          'items': [
+            {...runningPackageJson(), 'id': 'old', 'remainingSessions': 1},
+            {...runningPackageJson(), 'id': 'new', 'remainingSessions': 10},
+          ],
+        };
+      await app.open(tester);
+
+      await app.go(tester, screen);
+
+      expect(find.textContaining('10'), findsWidgets);
+      expect(find.byType(InterestButton), findsNothing);
+    });
+  }
 }
 
 void _finishedTests() {
