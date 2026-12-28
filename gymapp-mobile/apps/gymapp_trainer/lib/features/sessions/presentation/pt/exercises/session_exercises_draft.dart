@@ -342,15 +342,16 @@ class SessionExercisesDraft {
 
   /// What is already saved for [sessionId] on the client's board, in the coach's order; empty
   /// when that session has no exercises yet. Saving replaces a session's exercises, so the form
-  /// has to open on these.
+  /// has to open on these: an exercise done twice in the session comes back twice.
   static List<ExerciseRowDraft> savedFor(ExerciseProgressModel? board, String sessionId) {
     if (board == null) return const [];
-    ExerciseEntryModel? entryOf(ExerciseHistoryModel e) => e.entries.where((x) => x.sessionId == sessionId).lastOrNull;
     final order = board.sessions.where((s) => s.sessionId == sessionId).firstOrNull?.exerciseKeys ?? const <String>[];
-    final saved = board.exercises.where((e) => entryOf(e) != null).toList();
     int rank(ExerciseHistoryModel e) => order.contains(e.key) ? order.indexOf(e.key) : order.length;
-    final sorted = [...saved]..sort((a, b) => rank(a).compareTo(rank(b)));
-    return [for (final e in sorted) ExerciseRowDraft.fromSaved(e, entryOf(e)!)];
+    final sorted = [...board.exercises]..sort((a, b) => rank(a).compareTo(rank(b)));
+    return [
+      for (final e in sorted)
+        for (final entry in e.entries.where((x) => x.sessionId == sessionId)) ExerciseRowDraft.fromSaved(e, entry),
+    ];
   }
 
   /// True when [sessionId] already has exercises on the client's board.

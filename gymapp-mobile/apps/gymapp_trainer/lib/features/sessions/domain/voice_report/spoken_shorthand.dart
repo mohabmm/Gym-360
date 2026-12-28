@@ -94,14 +94,18 @@ class SpokenShorthand {
   static const _repsLabels = {'العدات', 'والعدات'};
   static const _weightWords = {'ب', 'وب', 'وزن', 'ووزن', 'بوزن', 'وبوزن', 'اوزان', 'باوزان', 'علي', 'وعلي'};
 
-  /// "الاوزان 40 50 60 والعدات 12 10 8" and "وزن 40 عدات 12". A full stop keeps the two lists apart.
+  /// "الاوزان 40 50 60 والعدات 12 10 8": a full stop keeps the two lists apart. "وزن 40 عدات 12" is "وزن 40 في 12".
   int? _labelAt(_Place here) {
     if (!here.next.isNumber) return null;
     if (_weightLabels.contains(here.word)) {
       _say('اوزان', here);
       return 1;
     }
-    if (!_repsLabels.contains(here.word) && !_isAfterWeight(here)) return null;
+    if (_isAfterWeight(here)) {
+      _say('في', here);
+      return 1;
+    }
+    if (!_repsLabels.contains(here.word)) return null;
     _out.add(ReportToken(TokenKind.stop, here.token!.start, here.token!.end));
     return 1;
   }
