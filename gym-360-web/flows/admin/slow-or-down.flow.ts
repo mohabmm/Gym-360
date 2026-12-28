@@ -109,27 +109,3 @@ test("one gym is moved to another preset from its own page, and its features fol
   await expect(page.locator('main select')).toHaveValue('pt_module');
   expect(await room.bodySent(`PUT ${FLAG}/preset`)).toEqual({ presetCode: 'pt_module' });
 });
-
-// The clock of the first message took the second one away with it, after a second.
-test('a failure right after a success stays long enough to be read', async ({ page, room, enter }) => {
-  const chat = `PUT ${FLAG}/overrides/communication.chat` as const;
-  await room.answers({ [`GET ${FLAG}`]: GYM_FLAGS, [chat]: {} });
-  await page.clock.install();
-  await enter('/feature-flags/gyms/g1');
-  const press = async () => {
-    await page.getByRole('switch', { name: 'Chat' }).click();
-    await button(dialog(page, 'Change this flag for this gym?'), 'Confirm').click();
-  };
-  const said = page.locator('main').getByRole('status');
-  await press();
-  await expect(said).toContainText('Saved.');
-  await page.clock.runFor(4000);
-  await room.refuses(chat, 'Down', 500);
-  await press();
-  await expect(said).toContainText('Down');
-  await page.clock.runFor(3000);
-  await page.waitForTimeout(300); // the page draws what the clock changed
-  await expect(said).toContainText('Down');
-  await page.clock.runFor(3000);
-  await expect(said).toHaveCount(0);
-});

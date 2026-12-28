@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { Clock } from 'lucide-react';
 import { ConfirmModal, PageHeader, cn } from '@gym360/ui';
 import { errorMessage } from '@/lib/gym-detail';
+import { showFor } from '@/lib/show-for';
 import { useFlagsText } from '@/lib/feature-flags-text';
 
 export const FLAGS_BASE = '/feature-flags';
@@ -77,10 +78,7 @@ export function FlagToast({ message, error }: { message: string | null; error?: 
 export function useFlash() {
   const [toast, setToast] = useState<{ message: string; error: boolean } | null>(null);
   const flash = useCallback((message: string, error = false) => {
-    const next = { message, error };
-    setToast(next);
-    // Only this one goes away, not a newer one.
-    window.setTimeout(() => setToast((now) => (now === next ? null : now)), 5000);
+    showFor(setToast, { message, error }, 5000);
   }, []);
   return { toast, flash };
 }
