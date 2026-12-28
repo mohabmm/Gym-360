@@ -61,16 +61,17 @@ public class CreateMemberByStaffCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_NewMember_GetsFixedDefaultPassword()
+    public async Task Each_new_member_gets_a_password_of_their_own_and_the_desk_is_told_it()
     {
-        _userRepository.GetByPhoneAsync(Arg.Any<PhoneNumber>(), Arg.Any<CancellationToken>())
-            .Returns((User?)null);
-        _userRepository.GetByEmailAsync(Arg.Any<Email>(), Arg.Any<CancellationToken>())
-            .Returns((User?)null);
+        var saved = new List<User>();
+        await _userRepository.AddAsync(Arg.Do<User>(saved.Add), Arg.Any<CancellationToken>());
+        _passwordHasher.Hash(Arg.Any<string>()).Returns(ci => $"hashed:{ci.Arg<string>()}");
 
-        await _sut.Handle(Command(), CancellationToken.None);
+        var told = new[] { await _sut.Handle(Command(), default), await _sut.Handle(Command(), default) };
 
-        _passwordHasher.Received(1).Hash("12345678");
+        saved.Select(u => (u.Id, u.PasswordHash)).Should()
+            .Equal(told.Select(t => (t.Value.UserId, $"hashed:{t.Value.InitialPassword}")));
+        told[0].Value.InitialPassword.Should().NotBe(told[1].Value.InitialPassword);
     }
 
     [Fact]

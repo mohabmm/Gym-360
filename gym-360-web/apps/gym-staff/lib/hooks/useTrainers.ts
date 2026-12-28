@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 import apiClient from '@/lib/api-client';
 import type { TrainerListItem } from '@gym360/ui';
+import { apiErrorMessage } from '@/lib/api-error';
 import { useGymMutation, postData, type GymScope } from './query-helpers';
 
 export interface TrainerClientItem {
@@ -89,7 +90,12 @@ function extractUserId(payload: any): string | null {
 }
 
 /** The trainer's id, and their first password — null when they already had an account. */
-export interface CreatedTrainer { userId: string; initialPassword: string | null }
+export interface CreatedTrainer {
+  userId: string;
+  initialPassword: string | null;
+  /** Why the gym's list refused a new coach. Their account is made and its password is said once, so it still comes back. */
+  listError?: string;
+}
 
 async function createTrainerUser(data: CreateTrainerInput): Promise<CreatedTrainer> {
   const [firstName, ...rest] = data.name.trim().split(/\s+/);
@@ -113,8 +119,13 @@ const trainersKey = ({ gymId }: GymScope) => ['trainers', gymId];
 export function useCreateTrainer() {
   return useGymMutation(async (data: CreateTrainerInput, { gymId }): Promise<CreatedTrainer> => {
     const created = await createTrainerUser(data);
-    await postData(`/gyms/${gymId}/trainers`, { trainerId: created.userId });
-    return created;
+    try {
+      await postData(`/gyms/${gymId}/trainers`, { trainerId: created.userId });
+      return created;
+    } catch (e) {
+      if (!created.initialPassword) throw e;
+      return { ...created, listError: apiErrorMessage(e, "Failed to put the coach on the gym's list.") };
+    }
   }, trainersKey);
 }
 

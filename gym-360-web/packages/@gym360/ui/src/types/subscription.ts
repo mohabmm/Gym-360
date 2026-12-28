@@ -51,17 +51,6 @@ export interface FeatureMatrixResponse {
   matrix: PlanFeature[];
 }
 
-export interface FeatureOverride {
-  id: string;
-  gymId: string;
-  featureId: string;
-  featureCode: string;
-  featureName: string;
-  /** On or off for this gym, whatever its plan says. */
-  overrideValue: boolean;
-  reason: string | null;
-}
-
 export interface FeatureMatrixCell {
   planId: string;
   featureId: string;

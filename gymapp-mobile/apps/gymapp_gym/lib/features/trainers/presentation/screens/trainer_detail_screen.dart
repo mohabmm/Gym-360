@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/first_login.dart';
+import '../../../../core/give_first_password.dart';
 import '../../../../core/permissions.dart';
 import '../../../../core/providers.dart';
 import '../providers/trainers_provider.dart';
@@ -21,7 +23,6 @@ class TrainerDetailScreen extends ConsumerWidget {
     final canSeeRatings =
         ref.watch(authProvider).valueOrNull?.hasPermission(StaffPermission.viewTrainerRatings) ?? false;
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -44,31 +45,12 @@ class TrainerDetailScreen extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              AppCard(
-                child: Column(
-                  children: [
-                    AvatarWidget(
-                      imageUrl: t.photoUrl,
-                      name: '${t.firstName} ${t.lastName}',
-                      size: 72,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      '${t.firstName} ${t.lastName}',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    if (t.phone != null) ...[
-                      const SizedBox(height: 4),
-                      PhoneText(t.phone!, style: theme.textTheme.bodySmall),
-                    ],
-                    if (t.email.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(t.email, style: theme.textTheme.bodySmall),
-                    ],
-                  ],
-                ),
+              _CoachCard(coach: t),
+              const SizedBox(height: 16),
+              GiveFirstPasswordButton(
+                person: t,
+                app: LoginApp.coach,
+                refresh: (desk) => desk.invalidate(trainersProvider),
               ),
               const SizedBox(height: 16),
               if (ratingsOn) _RatingsSummary(trainerId: trainerId, isArabic: isArabic),
@@ -82,6 +64,44 @@ class TrainerDetailScreen extends ConsumerWidget {
           onRetry: () => ref.invalidate(trainersProvider),
         ),
       )),
+    );
+  }
+}
+
+/// Who the coach is: photo, name, and how to reach them.
+class _CoachCard extends StatelessWidget {
+  final UserModel coach;
+
+  const _CoachCard({required this.coach});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AppCard(
+      child: Column(
+        children: [
+          AvatarWidget(
+            imageUrl: coach.photoUrl,
+            name: '${coach.firstName} ${coach.lastName}',
+            size: 72,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            '${coach.firstName} ${coach.lastName}',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          if (coach.phone != null) ...[
+            const SizedBox(height: 4),
+            PhoneText(coach.phone!, style: theme.textTheme.bodySmall),
+          ],
+          if (coach.email.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(coach.email, style: theme.textTheme.bodySmall),
+          ],
+        ],
+      ),
     );
   }
 }

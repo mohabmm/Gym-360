@@ -1,5 +1,8 @@
 using System.Net;
+using System.Net.Http.Json;
+using GymApp.Common.Application.FeatureFlags;
 using GymApp.Tests.Integration.Abstractions;
+using GymApp.Tests.Integration.Pt;
 
 namespace GymApp.Tests.Integration.Authorization;
 
@@ -97,6 +100,52 @@ public sealed class RoleGapsAuthorizationIntegrationTests : GymRolesIntegrationT
         (await Status(Owner.GetAsync("api/v1/gyms/pending"))).Should().Be(HttpStatusCode.Forbidden);
         (await Status(Admin.GetAsync("api/v1/gyms"))).Should().NotBe(HttpStatusCode.Forbidden);
     }
+
+    // --- What the desk may not see or change, and what a manager may ---------------------
+
+    // PRODUCT_SPEC 1.4: what a coach is paid and how the gym looks are for the owner and the manager.
+    [Fact]
+    public async Task Reception_does_not_read_a_coachs_rate_or_change_the_gyms_look()
+    {
+        var rate = $"api/v1/gyms/{GymId}/trainers/{CoachId}/rate";
+        Task<HttpResponseMessage> PaintAsync(HttpClient who) =>
+            who.PutAsJsonAsync($"api/v1/gyms/{GymId}/branding", new { primaryColor = "#112233" });
+
+        (await Status(Receptionist.GetAsync(rate))).Should().Be(HttpStatusCode.Forbidden);
+        (await Status(PaintAsync(Receptionist))).Should().Be(HttpStatusCode.Forbidden);
+        (await Status(Manager.GetAsync(rate))).Should().NotBe(HttpStatusCode.Forbidden);
+        (await Status(PaintAsync(Manager))).Should().NotBe(HttpStatusCode.Forbidden);
+    }
+
+    // The manager's app and site have the "add staff" button; the server refused it.
+    [Theory]
+    [InlineData("Receptionist", true)]
+    [InlineData("Manager", true)]
+    [InlineData("Owner", false)]
+    [InlineData("0", false)]
+    public async Task A_manager_adds_staff_but_never_an_owner(string role, bool may)
+    {
+        var gym = await PtTestGym.RegisterAsync(Factory.Services, Guid.NewGuid(), FeatureRegistry.BusinessPreset);
+        var manager = CreateAuthenticatedClient(new TestPrincipal("gym_staff") { GymId = gym, StaffRole = "staff", StaffSubRole = "Manager" });
+
+        (await Status(AddStaffAsync(manager, role, gym))).Should().Be(may ? HttpStatusCode.Created : HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Reception_and_another_gyms_manager_add_no_staff()
+    {
+        var elsewhere = CreateAuthenticatedClient(
+            new TestPrincipal("gym_staff") { GymId = Guid.NewGuid(), StaffRole = "staff", StaffSubRole = "Manager" });
+
+        (await Status(AddStaffAsync(Receptionist, "Receptionist"))).Should().Be(HttpStatusCode.Forbidden);
+        (await Status(AddStaffAsync(elsewhere, "Receptionist"))).Should().BeOneOf(HttpStatusCode.Forbidden, HttpStatusCode.NotFound);
+    }
+
+    private Task<HttpResponseMessage> AddStaffAsync(HttpClient who, string role, Guid? gym = null) =>
+        who.PostAsJsonAsync($"api/v1/gyms/{gym ?? GymId}/staff/create", new
+        {
+            email = $"{Guid.NewGuid():N}@staff.test", password = $"Aa1{Guid.NewGuid():N}", firstName = "Huda", lastName = "Samir", staffSubRole = role,
+        });
 
     // --- Sessions, workouts and coaching tools ---------------------------------------
 

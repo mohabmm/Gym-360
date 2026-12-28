@@ -85,24 +85,7 @@ class _ExerciseSheetState extends State<_ExerciseSheet> {
           onChanged: (m) => setState(() => _draft.seconds = m == ExerciseMeasure.time ? (_draft.seconds ?? 30) : null),
         ),
         const SizedBox(height: 12),
-        if (_draft.isTimed)
-          ExerciseTextField(
-            label: s.timeLabel,
-            initial: '${_draft.seconds}',
-            keyboardType: TextInputType.number,
-            inputFormatters: const [NumberInputFormatter(digits: 4)],
-            errorText: _draft.isMeasureValid ? null : s.timeError(ExerciseDraft.maxSeconds),
-            onChanged: (v) => setState(() => _draft.seconds = parseWholeNumber(v) ?? _draft.seconds),
-          )
-        else
-          ExerciseTextField(
-            label: s.repsLabel,
-            initial: _draft.reps,
-            keyboardType: TextInputType.text,
-            // A plan takes a range or a per-set list ("8-12", "12,10,8"), not only one number.
-            inputFormatters: const [PlanRepsInputFormatter()],
-            onChanged: (v) => setState(() => _draft.reps = v),
-          ),
+        _measureField(s),
         const SizedBox(height: 12),
         Text(s.restLabel, style: Theme.of(context).textTheme.labelLarge),
         Wrap(spacing: 8, children: [
@@ -140,6 +123,25 @@ class _ExerciseSheetState extends State<_ExerciseSheet> {
       ],
     );
   }
+
+  /// How long, or how many times, as the switch above says.
+  Widget _measureField(TrainerPlanStrings s) => _draft.isTimed
+      ? ExerciseTextField(
+          label: s.timeLabel,
+          initial: '${_draft.seconds}',
+          keyboardType: TextInputType.number,
+          inputFormatters: const [NumberInputFormatter(digits: 4)],
+          errorText: _draft.isMeasureValid ? null : s.timeError(ExerciseDraft.maxSeconds),
+          onChanged: (v) => setState(() => _draft.seconds = parseWholeNumber(v) ?? _draft.seconds),
+        )
+      : ExerciseTextField(
+          label: s.repsLabel,
+          initial: _draft.reps,
+          keyboardType: TextInputType.text,
+          // A plan takes a range or a per-set list ("8-12", "12,10,8"), not only one number.
+          inputFormatters: const [PlanRepsInputFormatter()],
+          onChanged: (v) => setState(() => _draft.reps = v),
+        );
 }
 
 class _RpeChips extends StatelessWidget {

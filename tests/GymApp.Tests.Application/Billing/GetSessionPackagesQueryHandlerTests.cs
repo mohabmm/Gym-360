@@ -3,6 +3,7 @@ using GymApp.Modules.Billing.Application.Queries.SessionPackages;
 using GymApp.Modules.Billing.Domain.Entities;
 using GymApp.Modules.Billing.Domain.Repositories;
 using GymApp.Modules.Billing.Domain.ValueObjects;
+using GymApp.Modules.Gyms.Shared;
 
 namespace GymApp.Tests.Application.Billing;
 
@@ -16,18 +17,29 @@ public class GetSessionPackagesQueryHandlerTests
     private readonly GetSessionPackagesQueryHandler _handler;
     private readonly Guid _gymId = Guid.NewGuid();
     private readonly Guid _mona = Guid.NewGuid();
+    private readonly IGymMembershipChecker _gym = Substitute.For<IGymMembershipChecker>();
+    private readonly List<Guid> _roster = [];
 
     public GetSessionPackagesQueryHandlerTests()
     {
-        _handler = new GetSessionPackagesQueryHandler(_packageRepository, BillingSamples.Names((_mona, "Mona Adel")));
+        _handler = new GetSessionPackagesQueryHandler(_packageRepository, BillingSamples.Names((_mona, "Mona Adel")), _gym);
+        _gym.GetMemberIdsAsync(_gymId, Arg.Any<CancellationToken>()).Returns(_roster);
     }
 
-    private SessionPackage Package(Guid? trainerId = null, Guid? memberId = null) =>
+    /// <summary>A package of a member who is in the gym.</summary>
+    private SessionPackage Package(Guid? trainerId = null, Guid? memberId = null)
+    {
+        var member = memberId ?? Guid.NewGuid();
+        _roster.Add(member);
+        return Sold(trainerId ?? Guid.NewGuid(), member);
+    }
+
+    private SessionPackage Sold(Guid trainerId, Guid memberId) =>
         SessionPackage.Create(new SessionPackageDetails
         {
             GymId = _gymId,
-            TrainerId = trainerId ?? Guid.NewGuid(),
-            MemberId = memberId ?? Guid.NewGuid(),
+            TrainerId = trainerId,
+            MemberId = memberId,
             TemplateId = Guid.NewGuid(),
             Name = "10 Sessions",
             TotalSessions = 10,
@@ -57,6 +69,18 @@ public class GetSessionPackagesQueryHandlerTests
 
         await _packageRepository.DidNotReceive()
             .GetByTrainerAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Someone_the_gym_removed_is_off_the_list_but_their_own_packages_still_answer()
+    {
+        var gone = Guid.NewGuid();
+        var (here, left) = (Package(), Sold(Guid.NewGuid(), gone));
+        GymHas(here, left);
+        _packageRepository.GetByMemberAsync(_gymId, gone, Arg.Any<CancellationToken>()).Returns([left]);
+
+        (await ListAsync(WholeGym)).Select(p => p.Id).Should().Equal(here.Id);
+        (await ListAsync(WholeGym with { MemberId = gone })).Select(p => p.Id).Should().Equal(left.Id);
     }
 
     // The site's Packages tab showed "—" for every member, because the name was never sent.

@@ -26,6 +26,20 @@ public static class BillingErrors
         "Billing.Coach.AlreadyExists",
         "This member already has a coach with sessions left. Assign a new coach after those sessions are used.");
 
+    /// <summary>The code the staff apps already explain in the desk's language when a check-in is refused for it.</summary>
+    public static readonly Error MemberNotInGym = new(
+        "Gyms.MemberNotOnRoster",
+        "This person is not a member of this gym any more. Add them again from Members first.");
+
+    public static readonly Error CoachNotInGym = new(
+        "Billing.CoachNotInGym", "This coach is not at the gym any more. Pick another coach.");
+
+    public static readonly Error InvalidPaymentMethod = new(
+        "Billing.InvalidPaymentMethod", "Invalid payment method.");
+
+    public static readonly Error InvalidPurpose = new(
+        "Billing.InvalidPurpose", "Invalid payment purpose.");
+
     public static readonly Error TrialAlreadyUsed = new(
         "Billing.Trial.AlreadyExists", "This trainee already had a free trial.");
 

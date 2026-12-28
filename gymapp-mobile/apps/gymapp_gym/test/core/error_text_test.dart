@@ -50,6 +50,7 @@ void main() {
         'User.Phone.AlreadyExists': 'A member with this phone number is already registered. Use "Add existing member" to link them to your gym.',
         'User.InvalidPhoneNumber': 'The provided phone number is not valid.',
         'Billing.Trial.AlreadyExists': 'This trainee already had a free trial.',
+        'Billing.CoachNotInGym': 'This coach is not at the gym any more. Pick another coach.',
         'Billing.Coach.AlreadyExists': 'This member already has a coach with sessions left. Assign a new coach after those sessions are used.',
       };
 
@@ -135,5 +136,10 @@ void _throughTheRealClientTests() {
     expect(await _readAfter(400, 'User.EmailReservedForOtherRole'), startsWith('الإيميل ده مستخدم في حساب تاني'));
     expect(await _readAfter(409, 'User.Phone.AlreadyExists'), 'رقم الموبايل ده متسجل قبل كده باسم عضو تاني.');
     expect(await _readAfter(409, 'Billing.Trial.AlreadyExists'), startsWith('العضو ده أخد حصص تجريبية مجانية'));
+  });
+
+  test("a full plan and a suspended gym say so, not \"you have no permission\"", () async {
+    expect(await _readAfter(403, 'PLAN.LIMIT_EXCEEDED'), startsWith('الباقة اللي الجيم مشترك فيها وصلت لأقصى عدد'));
+    expect(await _readAfter(403, 'GYM_SUSPENDED'), startsWith('حساب الجيم موقوف'));
   });
 }

@@ -205,6 +205,7 @@ void main() {
   });
   _findingTheMember();
   _coachAndPackage();
+  _confirmedSale();
   _renewalWithTheSameCoach();
   _gymWithNoCoaches();
   _secondTryAfterALostAnswer();
@@ -495,6 +496,28 @@ void _coachAndPackage() {
 
     expect(find.text('Session Packages'), findsOneWidget);
   });
+}
+
+void _confirmedSale() {
+  // The package was sold and its 1,800 never reached the owner's income: nobody was asked.
+  testWidgets('the sale says how the member paid, and "not paid yet" records no money', (tester) async {
+    for (final (choice, confirm, sent) in [('Card', 'Paid: Card', 'Card'), ('Not paid yet', 'Paid: not yet', null)]) {
+      final t = await _pump(tester, _renewal);
+      await tester.tap(find.byKey(const ValueKey('template-tpl-12')));
+      await tester.tap(find.byKey(const ValueKey('paid-by')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(choice).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('assign-package')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(confirm), findsOneWidget);
+      await tester.tap(find.text('Confirm'));
+      await tester.pumpAndSettle();
+
+      expect(t.adapter.recorded.firstWhere((r) => r.method == 'POST').bodyAsMap!['paymentMethod'], sent);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
 
   testWidgets('member, coach and package → confirm → POST without assignedBy', (tester) async {
     final t = await _pump(tester, const _Desk(fromMemberProfile: 'member-1'));
@@ -516,7 +539,7 @@ void _coachAndPackage() {
     await tester.pumpAndSettle();
 
     final body = t.adapter.recorded.firstWhere((r) => r.method == 'POST').bodyAsMap!;
-    expect(body, {'gymId': 'gym-1', 'memberId': 'member-1', 'trainerId': 'coach-1', 'templateId': 'tpl-12'});
+    expect(body, {'gymId': 'gym-1', 'memberId': 'member-1', 'trainerId': 'coach-1', 'templateId': 'tpl-12', 'paymentMethod': 'Cash'});
     expect(find.text('Package assigned'), findsOneWidget);
     expect(find.text('open'), findsOneWidget);
   });

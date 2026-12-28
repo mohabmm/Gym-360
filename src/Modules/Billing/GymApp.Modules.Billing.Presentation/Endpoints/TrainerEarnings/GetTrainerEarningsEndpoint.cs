@@ -24,7 +24,7 @@ internal sealed class GetTrainerEarningsEndpoint : IEndpoint
                 HttpContext httpContext,
                 ISender sender) =>
             {
-                // Gym staff see any coach's earnings; a coach sees only their own.
+                // The owner and the manager see any coach's earnings; a coach sees only their own.
                 if (!CanSeeEarnings(httpContext.User, trainerId))
                     return ApiResults.Problem("FORBIDDEN", "You can only see your own earnings.", 403);
 
@@ -44,7 +44,7 @@ internal sealed class GetTrainerEarningsEndpoint : IEndpoint
             })
         .WithTags("Billing")
         .WithSummary("Get trainer earnings summary")
-        .WithDescription("Returns the earnings summary for a trainer at a specific gym within the given date range. Trainers can only see their own earnings; gym_staff and gym_owner can see any trainer's earnings.")
+        .WithDescription("Returns the earnings summary for a trainer at a specific gym within the given date range. Trainers can only see their own earnings; the gym owner and manager can see any trainer's earnings (PRODUCT_SPEC 1.4: not reception).")
         .Produces<ApiResponse<TrainerEarningsSummaryDto>>(200)
         .Produces<ApiResponse<object>>(400)
         .Produces<ApiResponse<object>>(401)
@@ -52,7 +52,9 @@ internal sealed class GetTrainerEarningsEndpoint : IEndpoint
     }
 
     private static bool CanSeeEarnings(ClaimsPrincipal user, Guid trainerId) =>
-        !string.IsNullOrEmpty(user.FindFirstValue("staffRole"))
+        string.Equals(user.FindFirstValue("staffRole"), "owner", StringComparison.OrdinalIgnoreCase)
+        || user.FindAll("staffSubRole").Any(c => c.Value.Equals("Owner", StringComparison.OrdinalIgnoreCase)
+            || c.Value.Equals("Manager", StringComparison.OrdinalIgnoreCase))
         || !string.IsNullOrEmpty(user.FindFirstValue("adminRole"))
         || Guid.TryParse(
             user.FindFirstValue(ClaimTypes.NameIdentifier) ?? user.FindFirstValue("sub"),

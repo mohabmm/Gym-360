@@ -6,9 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_gym/core/providers.dart';
-import 'package:gymapp_gym/core/staff_created_account.dart';
+import 'package:gymapp_gym/core/first_login.dart';
 import 'package:gymapp_gym/features/members/presentation/screens/add_member_screen.dart';
-import 'package:gymapp_gym/features/members/presentation/widgets/member_added_dialog.dart';
 import 'package:gymapp_gym/features/trainers/presentation/providers/trainers_provider.dart';
 
 class _Call {
@@ -52,7 +51,7 @@ class _FakeApi implements ApiClient {
       return parser(<String, dynamic>{'userId': 'u-1', 'initialPassword': 'first-pass-77', 'memberNumber': '1042'});
     }
     if (path == ApiEndpoints.identityStaffLinkExisting) {
-      return parser(<String, dynamic>{'userId': 'u-9', 'memberNumber': '0031'});
+      return parser(<String, dynamic>{'userId': 'u-9', 'memberNumber': '0031', 'email': 'sara.old@mail.eg'});
     }
     if (path == ApiEndpoints.quickAssignPackage && assignAnswerLost) {
       throw const ApiException(message: 'too slow', statusCode: 408, errorCode: 'TIMEOUT');
@@ -78,7 +77,7 @@ class _FakeApi implements ApiClient {
       'userId': 'u-9',
       'firstName': 'Sara',
       'lastName': 'Adel',
-      'email': 'sara.old@mail.eg',
+      'email': 's***@mail.eg', // hidden until they are this gym's member
       'phone': '01099999999',
       'isAlreadyMemberOfThisGym': false,
     });
@@ -175,7 +174,7 @@ Future<void> _fillAndSubmit(WidgetTester tester, {bool trial = false}) async {
 }
 
 Finder _inDialog(Finder what) =>
-    find.descendant(of: find.byKey(const ValueKey('member-added-dialog')), matching: what);
+    find.descendant(of: find.byKey(const ValueKey('first-login-dialog')), matching: what);
 
 /// The Add button keeps its spinner while a dialog is up, so pumpAndSettle would never return.
 Future<void> _settle(WidgetTester tester) async {
@@ -201,7 +200,7 @@ void main() {
     await _fillAndSubmit(tester);
 
     expect(find.text('Assign Trainer'), findsNothing, reason: 'the member has the sessions: no second assign dialog');
-    expect(find.byKey(const ValueKey('member-added-dialog')), findsOneWidget);
+    expect(find.byKey(const ValueKey('first-login-dialog')), findsOneWidget);
     expect(api._salesSent, 1);
   });
 
@@ -221,7 +220,7 @@ void main() {
     await _settle(tester);
 
     expect(api._salesSent, 1);
-    expect(find.byKey(const ValueKey('member-added-dialog')), findsOneWidget);
+    expect(find.byKey(const ValueKey('first-login-dialog')), findsOneWidget);
   });
 
   group('the desk sees the member was added, with login details', () {
@@ -229,16 +228,17 @@ void main() {
       await _pump(tester);
       await _fillAndSubmit(tester);
 
-      expect(find.byKey(const ValueKey('member-added-dialog')), findsOneWidget);
+      expect(find.byKey(const ValueKey('first-login-dialog')), findsOneWidget);
       expect(find.text('تمت إضافة العضو'), findsOneWidget);
       expect(find.text('Mona Ali'), findsOneWidget);
       expect(find.text('1042'), findsOneWidget);
       expect(_inDialog(find.text('mona@mail.eg')), findsOneWidget);
       expect(find.text('كلمة المرور: first-pass-77'), findsOneWidget);
-      expect(find.byKey(const ValueKey('member-added-copy')), findsOneWidget);
-      expect(find.byKey(const ValueKey('member-added-whatsapp')), findsOneWidget);
+      expect(_inDialog(find.text('انسخها أو ابعتها دلوقتي، مش هتظهر تاني.')), findsOneWidget);
+      expect(find.byKey(const ValueKey('first-login-copy')), findsOneWidget);
+      expect(find.byKey(const ValueKey('first-login-whatsapp')), findsOneWidget);
 
-      await tester.tap(find.byKey(const ValueKey('member-added-done')));
+      await tester.tap(find.byKey(const ValueKey('first-login-done')));
       await tester.pumpAndSettle();
       expect(find.text('members list'), findsOneWidget);
     });
@@ -254,34 +254,36 @@ void main() {
       expect(find.text('0031'), findsOneWidget);
       expect(find.textContaining('old password still applies'), findsOneWidget);
       expect(find.textContaining('first-pass'), findsNothing);
+      expect(find.textContaining('not shown again'), findsNothing);
+      expect(find.textContaining('give them a new one from their page'), findsOneWidget);
     });
   });
 
   group('login details text', () {
-    const login = NewMemberLogin(
+    const login = FirstLogin(
         name: 'Mona Ali', email: 'mona@mail.eg', phone: '010 1234 5678', memberNumber: '1042', initialPassword: 'first-pass-77');
 
-    test('WhatsApp opens the member chat with the app link and login email, never the password', () {
+    // It is theirs alone now, so it goes to their own chat with the rest of what they need.
+    test('WhatsApp opens the member chat with the app link, the login email and their password', () {
       final link = login.whatsApp(true)!;
 
       expect(link.host, 'wa.me');
       expect(link.path, '/201012345678');
       final text = link.queryParameters['text']!;
-      expect(text, contains(kMemberAppLink));
+      expect(text, contains(LoginApp.member.link));
       expect(text, contains('mona@mail.eg'));
       expect(text, contains('أهلاً Mona'));
-      expect(text, isNot(contains('first-pass-77')));
+      expect(text, contains('كلمة المرور: first-pass-77'));
       expect(link.toString(), isNot(contains('+')), reason: 'WhatsApp shows a + literally');
     });
 
     test('no usable phone: no WhatsApp link', () {
-      expect(const NewMemberLogin(name: 'A', email: 'a@b.c', phone: '').whatsApp(true), isNull);
+      expect(const FirstLogin(name: 'A', email: 'a@b.c', phone: '').whatsApp(true), isNull);
     });
 
     test('when the API does not say the password, the gym-set one is named, not guessed', () {
-      const unknown = NewMemberLogin(name: 'A', email: 'a@b.c', phone: '01012345678');
+      const unknown = FirstLogin(name: 'A', email: 'a@b.c', phone: '01012345678');
       expect(unknown.passwordText(true), 'كلمة المرور: اللي بيحددها الجيم');
-      expect(unknown.passwordText(true), isNot(contains(kStaffCreatedAccountPassword)));
     });
 
     testWidgets('Copy puts the link, email and password on the clipboard', (tester) async {
@@ -299,7 +301,7 @@ void main() {
         home: Scaffold(
           body: Builder(
             builder: (context) => TextButton(
-              onPressed: () => showMemberAddedDialog(context, login, launch: (link) async {
+              onPressed: () => showFirstLoginDialog(context, login, launch: (link) async {
                 opened.add(link);
                 return true;
               }),
@@ -311,14 +313,14 @@ void main() {
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const ValueKey('member-added-copy')));
+      await tester.tap(find.byKey(const ValueKey('first-login-copy')));
       await tester.pumpAndSettle();
-      expect(copied, contains(kMemberAppLink));
+      expect(copied, contains(LoginApp.member.link));
       expect(copied, contains('mona@mail.eg'));
       expect(copied, contains('first-pass-77'));
       expect(find.text('اتنسخت البيانات'), findsOneWidget);
 
-      await tester.tap(find.byKey(const ValueKey('member-added-whatsapp')));
+      await tester.tap(find.byKey(const ValueKey('first-login-whatsapp')));
       expect(opened.single.path, '/201012345678');
     });
   });

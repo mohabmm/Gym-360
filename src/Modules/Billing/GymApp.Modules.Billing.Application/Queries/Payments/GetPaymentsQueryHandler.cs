@@ -9,6 +9,9 @@ namespace GymApp.Modules.Billing.Application.Queries.Payments;
 
 internal sealed class GetPaymentsQueryHandler : IQueryHandler<GetPaymentsQuery, PagedResponse<PaymentDto>>
 {
+    // The staff app's home page asks for the month's payments in one page of 500.
+    private const int MaxPageSize = 500;
+
     private readonly IPaymentRepository _paymentRepository;
     private readonly IUserDisplayLookup _userDisplayLookup;
 
@@ -25,8 +28,10 @@ internal sealed class GetPaymentsQueryHandler : IQueryHandler<GetPaymentsQuery, 
         var from = request.From is { } firstDay ? GymCalendar.StartOfDayUtc(firstDay) : DateTime.MinValue;
         var to = request.To is { } lastDay ? GymCalendar.EndOfDayUtc(lastDay) : DateTime.MaxValue;
 
+        var window = PageWindow.Create(request.Page, request.PageSize, MaxPageSize);
         var payments = await _paymentRepository.GetByGymIdAsync(
-            request.GymId, from, to, request.Page, request.PageSize, cancellationToken);
+            request.GymId, from, to, window.Page, window.PageSize, cancellationToken);
+        var totalCount = await _paymentRepository.CountByGymIdAsync(request.GymId, from, to, cancellationToken);
 
         // payment.MemberId is the trainee's Identity user id (see RecordPaymentCommand /
         // GymMembershipChecker), so the cross-tenant Identity directory resolves names.
@@ -50,13 +55,6 @@ internal sealed class GetPaymentsQueryHandler : IQueryHandler<GetPaymentsQuery, 
             p.CreatedAt,
             names.TryGetValue(p.MemberId, out var d) ? d.FullName : null)).ToList();
 
-        // Total count would ideally come from repository; using payments.Count as approximation
-        var totalCount = payments.Count;
-        var totalPages = (int)Math.Ceiling((double)totalCount / request.PageSize);
-
-        var response = new PagedResponse<PaymentDto>(
-            dtos, request.Page, request.PageSize, totalCount, totalPages);
-
-        return Result.Success(response);
+        return Result.Success(window.ToResponse(dtos, totalCount));
     }
 }

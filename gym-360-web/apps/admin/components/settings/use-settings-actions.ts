@@ -34,7 +34,7 @@ export interface PlatformConfig {
 
 /** The password too: one the server makes up is shown to nobody, and the new admin could never sign in. */
 export function isAdminFormComplete(form: Pick<AddAdminForm, 'email' | 'password' | 'firstName' | 'lastName'>): boolean {
-  return [form.email, form.firstName, form.lastName].every((value) => value.trim() !== '') && form.password.length >= 8;
+  return [form.email, form.firstName, form.lastName].every((value) => value.trim() !== '') && form.password.trim().length >= 8;
 }
 
 /** What just happened, green or red; it goes away by itself. */

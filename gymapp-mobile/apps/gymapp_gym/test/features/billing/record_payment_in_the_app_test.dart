@@ -37,6 +37,7 @@ extension on DeskApp {
 void main() {
   useDeskPhone();
   _savedTests();
+  _existingPackageTests();
   _notSentTests();
   _failureTests();
 }
@@ -66,6 +67,7 @@ void _savedTests() {
     await app.openAndPickMember(tester);
     await app.typeAmount(tester, '1200');
     await app.tapText('باقة حصص');
+    await app.tapText('باقة جديدة');
     await app.chooseIn<String>('المدرب');
     expect(find.text('طارق سعيد'), findsNothing, reason: 'not approved yet');
     await app.tapText('عمر سعيد');
@@ -82,6 +84,46 @@ void _savedTests() {
       'trainerId': kCoachId,
       'sessionCount': 12,
     });
+    await app.close();
+  });
+}
+
+// A member paying for the package they already have was given a second one with it.
+void _existingPackageTests() {
+  testWidgets('money for the package a member already has is recorded on it, with no new sessions', (tester) async {
+    final app = DeskApp(tester)..server.accepts(_payments);
+    await app.openAndPickMember(tester);
+    await app.typeAmount(tester, '900');
+    await app.tapText('باقة حصص');
+    expect(find.widgetWithText(DropdownButtonFormField<String>, 'المدرب'), findsNothing);
+    await app.save();
+    expect(find.text('اختر الدفعة دي لأنهي باقة'), findsOneWidget);
+    expect(app.paymentsSent, isEmpty);
+
+    await app.messageGone();
+    await app.tap(find.textContaining('باقي 3 حصص'));
+    await app.save();
+
+    expect(app.paymentsSent.single, {
+      'gymId': kGymId, 'memberId': kMemberId, 'amount': 900.0, 'paymentMethod': 'Cash', 'purpose': 'SessionPackage', 'referenceId': 'pkg-1',
+    });
+    await app.close();
+  });
+
+  testWidgets('a package used up before it was paid can still be paid, and free sessions are not offered', (tester) async {
+    final app = DeskApp(tester)..server.accepts(_payments);
+    app.server.answersGet(ApiEndpoints.sessionPackages, [
+      {...packageJson(app.words), 'id': 'pkg-done', 'remainingSessions': 0, 'status': 'Exhausted'},
+      {...packageJson(app.words), 'id': 'pkg-free', 'totalPrice': 0},
+    ]);
+    await app.openAndPickMember(tester);
+    await app.typeAmount(tester, '900');
+    await app.tapText('باقة حصص');
+    expect(find.byType(ChoiceChip), findsNWidgets(4 + 3 + 2), reason: 'ways to pay, kinds, then this package or a new one');
+    await app.tap(find.textContaining('خلصت'));
+    await app.save();
+
+    expect((app.paymentsSent.single! as Map)['referenceId'], 'pkg-done');
     await app.close();
   });
 }
@@ -104,6 +146,7 @@ void _notSentTests() {
     await package.openAndPickMember(tester);
     await package.typeAmount(tester, '100');
     await package.tapText('باقة حصص');
+    await package.tapText('باقة جديدة');
     await package.save();
     expect(find.text('اختر المدرب لباقة الحصص'), findsOneWidget);
     expect([...app.paymentsSent, ...package.paymentsSent], isEmpty);

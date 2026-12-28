@@ -11,6 +11,8 @@ import { useMembersPaged } from '@/lib/hooks/useMembers';
 import { useStaffFlags } from '@/lib/feature-flags';
 import { useRunsTheGym } from '@/lib/hooks/query-helpers';
 import type { MemberListItem } from '@gym360/ui';
+import type { LoginDetails } from '@/lib/login-details';
+import { LoginDetailsModal } from '@/components/login/LoginDetailsModal';
 
 const PAGE_SIZE = 20;
 
@@ -120,6 +122,7 @@ export default function MembersPage() {
   const router = useRouter();
   const list = useMembersList();
   const [showAddMember, setShowAddMember] = useState(false);
+  const [login, setLogin] = useState<LoginDetails | null>(null);
 
   return (
     <div className="space-y-6">
@@ -147,7 +150,8 @@ export default function MembersPage() {
         onRowClick={(member) => router.push(`/members/${member.id}`)}
       />
 
-      <AddMemberModal open={showAddMember} onClose={() => setShowAddMember(false)} />
+      <AddMemberModal open={showAddMember} onClose={() => setShowAddMember(false)} onLogin={setLogin} />
+      <LoginDetailsModal title="Member added" details={login} onClose={() => setLogin(null)} />
     </div>
   );
 }

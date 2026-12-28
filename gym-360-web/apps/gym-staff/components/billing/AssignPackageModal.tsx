@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Modal, formatCurrency } from '@gym360/ui';
+import { SALE_PAYMENT_METHODS } from '@/lib/assign-package';
 import { useAssignPackage } from '@/lib/hooks/useBilling';
 import { useTrainers } from '@/lib/hooks/useTrainers';
 import { apiErrorMessage } from '@/lib/api-error';
@@ -29,16 +30,19 @@ interface PickerProps {
   value: string;
   options: Option[];
   onPick: (id: string) => void;
+  none?: string;
 }
 
-const emptySale = { memberId: '', trainerId: '', templateId: '' };
+const emptySale = { memberId: '', trainerId: '', templateId: '', paymentMethod: 'Cash' };
 
-function Picker({ label, value, options, onPick }: PickerProps) {
+const PAYMENTS = SALE_PAYMENT_METHODS.map((m) => ({ id: m.value, name: m.label }));
+
+function Picker({ label, value, options, onPick, none = `Select ${label.toLowerCase()}...` }: PickerProps) {
   return (
     <label className="block">
       <span className="text-sm font-medium">{label}</span>
       <select value={value} onChange={(e) => onPick(e.target.value)} className="mt-1 w-full h-9 rounded-lg border px-3 text-sm">
-        <option value="">Select {label.toLowerCase()}...</option>
+        <option value="">{none}</option>
         {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
       </select>
     </label>
@@ -55,7 +59,7 @@ export function AssignPackageModal({ open, onClose, members, templates }: Props)
     .map((t) => ({ id: t.id, name: `${t.name} — ${formatCurrency(t.totalPrice)}` }));
 
   function submit() {
-    if (Object.values(sale).includes('')) {
+    if ([sale.memberId, sale.trainerId, sale.templateId].includes('')) {
       toast.error('Select a member, a trainer and a template.');
       return;
     }
@@ -86,6 +90,7 @@ export function AssignPackageModal({ open, onClose, members, templates }: Props)
         <Picker label="Member" value={sale.memberId} options={members} onPick={(memberId) => setSale({ ...sale, memberId })} />
         <Picker label="Trainer" value={sale.trainerId} options={trainers.filter((t) => t.status === 'active')} onPick={(trainerId) => setSale({ ...sale, trainerId })} />
         <Picker label="Template" value={sale.templateId} options={packages} onPick={(templateId) => setSale({ ...sale, templateId })} />
+        <Picker label="Paid by" value={sale.paymentMethod} options={PAYMENTS} none="Not paid yet" onPick={(paymentMethod) => setSale({ ...sale, paymentMethod })} />
       </div>
     </Modal>
   );

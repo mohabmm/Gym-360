@@ -42,8 +42,9 @@ public class RepeatedPackageSaleTests
         _templates.GetByIdAsync(_twelve.Id, Arg.Any<CancellationToken>()).Returns(_twelve);
         _templates.GetByIdAsync(_twentyFour.Id, Arg.Any<CancellationToken>()).Returns(_twentyFour);
         _sold = new SoldPackages(_packages);
-        _quickAssign = new QuickAssignSessionPackageCommandHandler(_packages, _payments, _flags, _uow, _events);
-        _templateAssign = new AssignSessionPackageCommandHandler(_packages, _templates, _flags, _uow, _events);
+        var desk = new SaleDesk(_packages, _payments, _events);
+        _quickAssign = new QuickAssignSessionPackageCommandHandler(desk.Rules, desk.Book, _flags, _uow);
+        _templateAssign = new AssignSessionPackageCommandHandler(desk.Rules, desk.Book, _templates, _flags, _uow);
     }
 
     private static SessionPackageTemplate Template(string name, int sessions) =>

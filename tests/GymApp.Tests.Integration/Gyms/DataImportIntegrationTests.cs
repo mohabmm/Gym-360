@@ -97,7 +97,7 @@ public sealed class DataImportIntegrationTests : BaseIntegrationTest
         var roster = await RosterOfAsync(2);
         var sara = roster["7824"];
         (sara.GetProperty("firstName").GetString(), sara.GetProperty("phoneNumber").GetString(), sara.GetProperty("section").GetString())
-            .Should().Be(("Sara", saraPhone, "Ladies"));
+            .Should().Be(("Sara", saraPhone, "Womens"));
         sara.GetProperty("joinedAt").GetDateTime().Should().Be(new DateTime(2024, 3, 1), "a member since 2024 is not a new member");
         var saraId = sara.GetProperty("memberId").GetGuid();
 

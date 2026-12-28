@@ -5,6 +5,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 /// the exception. A slow or unreachable server gets the shared connection wording.
 String friendlyError(Object error, {required bool isArabic}) =>
     ConnectionErrorText.of(error, isArabic: isArabic) ??
+    GymSuspendedException.textOf(error, isArabic: isArabic) ??
     ConnectionErrorText.fromText(error.toString(), isArabic: isArabic) ??
     (isArabic ? 'حصلت مشكلة. جرّب تاني بعد شوية.' : 'Something went wrong. Please try again in a bit.');
 

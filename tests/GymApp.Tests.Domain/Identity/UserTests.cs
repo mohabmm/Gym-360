@@ -1,3 +1,4 @@
+using GymApp.Modules.Identity.Domain.Errors;
 using GymApp.Common.Domain;
 using GymApp.Modules.Identity.Domain.Entities;
 using GymApp.Modules.Identity.Domain.Enums;
@@ -327,6 +328,15 @@ public sealed class UserTests
 
 public sealed class EmailValueObjectTests
 {
+    // The desk saw "server error" for an email with something pasted into it.
+    [Fact]
+    public void An_email_longer_than_one_can_be_kept_is_not_an_email()
+    {
+        const string site = "@example.com";
+        Email.Create(new string('a', 256 - site.Length) + site).IsSuccess.Should().BeTrue();
+        Email.Create(new string('a', 257 - site.Length) + site).Error.Should().Be(UserErrors.InvalidEmail);
+    }
+
     [Fact]
     public void Create_ValidEmail_ShouldSucceed()
     {

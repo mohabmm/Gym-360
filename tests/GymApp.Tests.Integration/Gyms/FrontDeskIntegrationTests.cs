@@ -63,6 +63,35 @@ public sealed class FrontDeskIntegrationTests : BaseIntegrationTest
         (await _owner.GetDataAsync(Gym("check-ins?page=1&pageSize=10"))).GetProperty("totalCount").GetInt32().Should().Be(1);
     }
 
+    // The numbers we give are 0001, 0002…: the desk typed 42 and was told there is no such member.
+    [Theory]
+    [InlineData("42")]
+    [InlineData("٤٢")]
+    [InlineData("٠٠٤٢")]
+    [InlineData("0042")]
+    public async Task Member_0042_gets_in_with_42_in_either_digits(string typed)
+    {
+        var huda = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainee);
+        await AddMemberAsync(huda, new("0042", "Womens"));
+
+        await CheckInAsync(typed).ShouldBeAsync(HttpStatusCode.Created);
+
+        (await CheckInAsync("0042").ErrorCodeAsync()).Should().Be("Gyms.DuplicateCheckIn");
+    }
+
+    // A gym that brought its own numbers can have both a 7 and an 0007.
+    [Fact]
+    public async Task The_number_exactly_as_written_wins_over_a_longer_spelling()
+    {
+        var (seven, longSeven) = (await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainee), await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainee));
+        await AddMemberAsync(seven, new("7", "Mens"));
+        await AddMemberAsync(longSeven, new("0007", "Mens"));
+
+        await CheckInAsync("7").ShouldBeAsync(HttpStatusCode.Created);
+        await CheckInAsync("0007").ShouldBeAsync(HttpStatusCode.Created);
+        (await CheckInAsync("7").ErrorCodeAsync()).Should().Be("Gyms.DuplicateCheckIn");
+    }
+
     [Fact]
     public async Task Coming_in_counts_for_the_members_own_check_in_streak()
     {

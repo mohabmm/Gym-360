@@ -92,6 +92,7 @@ internal sealed class ProcessGymSubscriptionStatusJob : IJob
 
         var sweep = new SweepContext(dbContext, subscriptions, DateTime.UtcNow);
 
+        await ClearOverdueWithoutDateAsync(sweep, ct);
         var overdue = await MarkOverdueAsync(sweep, ct);
         var grace = await EnterGracePeriodAsync(sweep, ct);
         var suspended = await SuspendExpiredGracePeriodsAsync(sweep, ct);
@@ -103,6 +104,19 @@ internal sealed class ProcessGymSubscriptionStatusJob : IJob
             "ProcessGymSubscriptionStatusJob[{Prefix}]: Completed. Overdue: {Overdue}, Grace: {Grace}, Suspended: {Suspend}, Terminated: {Terminated}.",
             gym?.SchemaPrefix ?? "soft",
             overdue, grace, suspended, terminated);
+    }
+
+    // Step 0: called late, but there is no date it had to pay by → not late
+    private async Task ClearOverdueWithoutDateAsync(SweepContext sweep, CancellationToken ct)
+    {
+        var gymIds = sweep.GymIdsWhere(s => s.PaymentStatus == "Paid" && s.NextPaymentDue is null);
+        var gyms = await sweep.Db.Gyms
+            .Where(g => g.PaymentStatus == PaymentStatus.Overdue && gymIds.Contains(g.Id))
+            .ToListAsync(ct);
+
+        foreach (var g in gyms)
+            LogTransition(g.ClearOverdue(), nameof(Gym.ClearOverdue), g.Id,
+                () => _logger.LogInformation("ProcessGymSubscriptionStatusJob: Gym {GymId} is no longer Overdue: it has no payment date.", g.Id));
     }
 
     // Step 1: Active → Overdue (NextPaymentDue + 3 days ago)

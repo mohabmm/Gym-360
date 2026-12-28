@@ -1,13 +1,9 @@
 import { expect, test } from '../support/admin';
-import { CHAT_FLAG, FLAG_GYMS, flagPage } from '../support/admin-data';
+import { FLAG_GYMS, GOLD_FLAGS, flagPage } from '../support/admin-data';
 import { page as listPage } from '../support/pages';
 import { box, button, dialog, field, row, warning } from '../support/page';
 
 const FLAG = '/admin/feature-flags/gyms/g1';
-const GOLD_FLAGS = {
-  gymId: 'g1', name: 'Gold House', presetCode: 'business',
-  flags: [{ feature: CHAT_FLAG, enabled: false, source: 'override', hasOverride: true, presetValue: true, reason: null, updatedAtUtc: null }],
-};
 
 test('deleting a plan only switches it off, and the admin is told that gyms on it keep it', async ({ page, room, enter }) => {
   await room.refuses('DELETE /admin/plans/pro', 'The specified membership plan was not found.', 404, 'Billing.PlanNotFound');
@@ -111,7 +107,7 @@ test('plans that cannot be read are not shown as every feature off', async ({ pa
 test('subscriptions: how many gyms each plan has and what they pay; its price is changed there', async ({ page, room, enter }) => {
   await room.answers({ 'PUT /admin/plans/pro': {} });
   await enter('/subscriptions');
-  await expect(box(page, 'Pro')).toContainText(/Gyms1Revenue.*1,500/);
+  await expect(box(page, 'Pro')).toContainText(/Gyms1Plan Prices per Month.*1,500/);
   await expect(row(page, 'Silver House')).toContainText(/Starter.*700/);
   await box(page, 'Pro').getByRole('button').click();
   const window = dialog(page, 'Edit Pro Plan');

@@ -178,7 +178,7 @@ public sealed class ProductionTenancyIntegrationTests : HardTenancyTest
             OwnerId = Guid.NewGuid(),
             Name = "Half made",
             Slug = Guid.NewGuid().ToString("N"),
-            SchemaPrefix = $"g{Random.Shared.Next(100000, 999999)}",
+            SchemaPrefix = $"g{Random.Shared.Next(100_000_000, 999_999_999)}",
             Status = "Active",
             CreatedAt = DateTime.UtcNow
         };

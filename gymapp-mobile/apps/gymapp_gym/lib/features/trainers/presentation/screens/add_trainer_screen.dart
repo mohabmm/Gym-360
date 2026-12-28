@@ -4,9 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/error_text.dart';
+import '../../../../core/first_login.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
-import '../../../../core/staff_created_account.dart';
 import '../../../billing/presentation/package_numbers.dart';
 import '../providers/trainers_provider.dart';
 import '../../../../core/close_screen.dart';
@@ -36,30 +36,36 @@ class NewTrainer {
 }
 
 /// The trainer's user id, and their first password — null when they already had an
-/// account (the backend leaves an existing trainer's password unchanged).
-typedef CreatedTrainer = ({String userId, String? initialPassword});
+/// account (the backend leaves an existing trainer's password unchanged). [listError] is what
+/// went wrong when a new coach was put on the gym's list.
+typedef CreatedTrainer = ({String userId, String? initialPassword, Object? listError});
 
 /// Creates the trainer's account (or reuses the one behind the phone/email),
 /// then adds them to this gym's roster. Same two calls as the staff web app.
 ///
-/// [firstPasswords] remembers, by user id, the passwords handed out so far: when the second
-/// call fails and staff try again, the account exists and its password does not come back.
+/// A new account's password is said once, so a failure after it does not throw: it comes back
+/// with the password. (The account itself also puts the coach on the list, a little later.)
 Future<CreatedTrainer> createTrainerForGym(ApiClient apiClient,
-    {required String gymId, required NewTrainer trainer, Map<String, String>? firstPasswords}) async {
+    {required String gymId, required NewTrainer trainer}) async {
   final created = await apiClient.post<Map<String, dynamic>>(
     ApiEndpoints.identityStaffCreateTrainer,
     data: trainer.toJson(),
     parser: (data) => data as Map<String, dynamic>,
   );
   final userId = created['userId'] as String;
-  final password = created['initialPassword'] as String? ?? firstPasswords?[userId];
-  if (password != null) firstPasswords?[userId] = password;
-  await apiClient.post<void>(
-    ApiEndpoints.gymTrainers(GymId(gymId)),
-    data: {'trainerId': userId},
-    parser: (_) {},
-  );
-  return (userId: userId, initialPassword: password);
+  final initialPassword = created['initialPassword'] as String?;
+  Object? listError;
+  try {
+    await apiClient.post<void>(
+      ApiEndpoints.gymTrainers(GymId(gymId)),
+      data: {'trainerId': userId},
+      parser: (_) {},
+    );
+  } catch (e) {
+    if (initialPassword == null) rethrow;
+    listError = e;
+  }
+  return (userId: userId, initialPassword: initialPassword, listError: listError);
 }
 
 /// Opens Add Trainer and returns the new coach's user id, or null if staff backed out.
@@ -78,7 +84,6 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
   final _lastNameController = TextEditingController();
   final _phoneController = TextEditingController();
   final _emailController = TextEditingController();
-  final Map<String, String> _firstPasswords = {};
   bool _loading = false;
 
   bool get _isArabic => Localizations.localeOf(context).languageCode == 'ar';
@@ -95,23 +100,22 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _loading = true);
-    final phone = PackageNumbers.western(_phoneController.text);
-    final email = _emailController.text.trim();
+    final coach = NewTrainer(
+      firstName: _firstNameController.text.trim(),
+      lastName: _lastNameController.text.trim(),
+      phone: PackageNumbers.western(_phoneController.text),
+      email: _emailController.text.trim(),
+    );
     try {
       final created = await createTrainerForGym(
         ref.read(apiClientProvider),
         gymId: ref.read(currentGymIdProvider),
-        trainer: NewTrainer(
-          firstName: _firstNameController.text.trim(),
-          lastName: _lastNameController.text.trim(),
-          phone: phone,
-          email: email,
-        ),
-        firstPasswords: _firstPasswords,
+        trainer: coach,
       );
       ref.invalidate(trainersProvider);
       if (!mounted) return;
-      await _showLoginDetails(email, created.initialPassword);
+      await showFirstLoginDialog(context, _loginOf(coach, created.initialPassword));
+      if (mounted && created.listError != null) _showError(created.listError!);
       // Hand the id back so a caller (e.g. Add Member) can select the new coach.
       if (mounted) closeScreen(context, fallback: RoutePaths.trainers, result: created.userId);
     } catch (e) {
@@ -121,6 +125,16 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
     }
   }
 
+  /// Without a password the coach had an account already, and keeps signing in with their own.
+  FirstLogin _loginOf(NewTrainer coach, String? initialPassword) => FirstLogin(
+        name: '${coach.firstName} ${coach.lastName}',
+        email: coach.email,
+        phone: coach.phone,
+        initialPassword: initialPassword,
+        reason: initialPassword == null ? LoginReason.linkedExisting : LoginReason.added,
+        app: LoginApp.coach,
+      );
+
   void _showError(Object error) {
     final alreadyAdded =
         error is ApiException && error.message.trim() == trainerAlreadyAddedMessage;
@@ -128,24 +142,6 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
         ? 'هذا المدرب مضاف بالفعل إلى الصالة.'
         : staffErrorText(error, isArabic: _isArabic);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
-  }
-
-  Future<void> _showLoginDetails(String email, String? initialPassword) {
-    final isArabic = _isArabic;
-    return showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        title: Text(isArabic ? 'تمت إضافة المدرب' : 'Trainer added'),
-        content: _LoginDetails(email: email, initialPassword: initialPassword, isArabic: isArabic),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(isArabic ? 'تم' : 'Done'),
-          ),
-        ],
-      ),
-    );
   }
 
   String? _required(String? v) =>
@@ -214,8 +210,8 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
                   const SizedBox(height: 12),
                   Text(
                     isArabic
-                        ? 'كلمة المرور الأولى للمدرب الجديد: $kStaffCreatedAccountPassword'
-                        : "A new trainer's first password: $kStaffCreatedAccountPassword",
+                        ? 'المدرب بياخد كلمة مرور خاصة بيه، وهتظهر لك مرة واحدة بعد الإضافة.'
+                        : 'The trainer gets a password of their own. You see it once, after adding them.',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
@@ -232,60 +228,6 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
           ),
         ],
       )),
-    );
-  }
-}
-
-/// Login details after adding: email + first password for a new account, or a note
-/// that an existing trainer keeps signing in with their own password.
-class _LoginDetails extends StatelessWidget {
-  final String email;
-  final String? initialPassword;
-  final bool isArabic;
-  const _LoginDetails({required this.email, required this.initialPassword, required this.isArabic});
-
-  @override
-  Widget build(BuildContext context) {
-    final password = initialPassword;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(password == null
-            ? (isArabic
-                ? 'هذا المدرب لديه حساب بالفعل. يسجل الدخول في تطبيق المدرب بكلمة المرور الحالية الخاصة به:'
-                : 'This trainer already has an account. They sign in to the Trainer app with their current password:')
-            : (isArabic
-                ? 'يسجل المدرب الدخول في تطبيق المدرب بهذه البيانات، ثم يغير كلمة المرور:'
-                : 'The trainer signs in to the Trainer app with these details, then changes the password:')),
-        const SizedBox(height: 12),
-        _LoginLine(label: isArabic ? 'البريد الإلكتروني' : 'Email', value: email),
-        if (password != null) _LoginLine(label: isArabic ? 'كلمة المرور' : 'Password', value: password),
-      ],
-    );
-  }
-}
-
-class _LoginLine extends StatelessWidget {
-  final String label;
-  final String value;
-  const _LoginLine({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        children: [
-          Text('$label: '),
-          // Phone and password read left-to-right even in Arabic.
-          SelectableText(
-            value,
-            textDirection: TextDirection.ltr,
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
-        ],
-      ),
     );
   }
 }
