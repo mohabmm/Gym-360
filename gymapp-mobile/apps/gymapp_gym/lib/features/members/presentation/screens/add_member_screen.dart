@@ -218,7 +218,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
 
     final name = '${match['firstName'] ?? ''} ${match['lastName'] ?? ''}'.trim();
     if (match['isAlreadyMemberOfThisGym'] == true) {
-      _tell(_isArabic ? '$name عضو بالفعل في هذه الصالة' : '$name is already a member of this gym');
+      _tell(_isArabic ? '$name عضو بالفعل في هذا الجيم' : '$name is already a member of this gym');
       return null;
     }
 
@@ -252,7 +252,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
       builder: (ctx) => AlertDialog(
         title: Text(isArabic ? 'عضو موجود' : 'Existing member'),
         content: Text(isArabic
-            ? 'يوجد عضو مسجل بهذا الرقم: $name (${email ?? ''}). إضافته إلى صالتك؟'
+            ? 'يوجد عضو مسجل بهذا الرقم: $name (${email ?? ''}). إضافته إلى الجيم؟'
             : 'A member with this phone already exists: $name (${email ?? ''}). Add them to your gym?'),
         actions: [
           TextButton(

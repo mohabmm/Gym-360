@@ -74,7 +74,7 @@ const _Wording _badDetails = (ar: 'البيانات مش مظبوطة. راجع�
 
 const _Wording _noGym = (ar: 'الحساب ده مش مربوط بجيم. سجّل الدخول تاني.', en: 'This account is not linked to a gym. Please sign in again.');
 
-const _Wording _alreadyInGym = (ar: 'العضو مضاف بالفعل إلى هذه الصالة.', en: 'The member is already added to this gym.');
+const _Wording _alreadyInGym = (ar: 'العضو مضاف بالفعل إلى هذا الجيم.', en: 'The member is already added to this gym.');
 
 const _Wording _hasCoach = (
   ar: 'العضو ده لسه معاه حصص مع مدرب. تقدر تعيّن مدرب تاني بعد ما الحصص دي تخلص.',
@@ -157,7 +157,7 @@ const Map<String, _Wording> _byCode = {
   ),
   'Gyms.KioskPinCurrentIncorrect': (ar: 'PIN الحالي غير صحيح.', en: 'The current PIN is not correct.'),
   'Gyms.KioskPinCurrentRequired': (ar: 'أدخل PIN الحالي.', en: 'Enter the current PIN.'),
-  'Gyms.KioskPinNotSet': (ar: 'لا يوجد PIN مضبوط لهذه الصالة.', en: 'No PIN is set for this gym.'),
+  'Gyms.KioskPinNotSet': (ar: 'لا يوجد PIN مضبوط لهذا الجيم.', en: 'No PIN is set for this gym.'),
   'Gyms.MemberFrozen': _frozen,
   'Gyms.MemberAlreadyFrozen': (ar: 'العضوية متجمدة بالفعل.', en: 'The membership is already frozen.'),
   'Gyms.MemberNotFrozen': (ar: 'العضوية مش متجمدة.', en: 'The membership is not frozen.'),

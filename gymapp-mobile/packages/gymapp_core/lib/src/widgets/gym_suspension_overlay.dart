@@ -41,7 +41,7 @@ class GymSuspensionOverlay extends StatelessWidget {
               const SizedBox(height: 24),
               Text(
                 isArabic
-                    ? 'هذه الصالة غير متاحة حاليا'
+                    ? 'هذا الجيم غير متاح حاليا'
                     : 'This gym is temporarily unavailable',
                 style: const TextStyle(
                   fontSize: 28,
@@ -53,7 +53,7 @@ class GymSuspensionOverlay extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 isArabic
-                    ? 'يرجى التواصل مع إدارة الصالة'
+                    ? 'يرجى التواصل مع إدارة الجيم'
                     : 'Please contact gym management',
                 style: TextStyle(
                   fontSize: 18,
@@ -154,7 +154,7 @@ class GymSuspensionOverlay extends StatelessWidget {
                 const SizedBox(height: 16),
                 Text(
                   isArabic
-                      ? 'تم تعليق اشتراك الصالة الرياضية. يرجى التواصل مع إدارة الصالة.'
+                      ? 'تم تعليق اشتراك الجيم. يرجى التواصل مع إدارة الجيم.'
                       : 'Your gym\'s subscription has been suspended. Please contact your gym management.',
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         color: Theme.of(context)

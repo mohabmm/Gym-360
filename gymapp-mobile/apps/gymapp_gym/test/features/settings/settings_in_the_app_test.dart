@@ -14,9 +14,9 @@ const _notifications = ApiEndpoints.notificationPreferences;
 /// The settings page's rows, with the page each opens.
 const _tiles = {
   'العلامة التجارية': RoutePaths.branding,
-  'مرافق الصالة': RoutePaths.amenities,
+  'مرافق الجيم': RoutePaths.amenities,
   'سياسات الحصص': RoutePaths.sessionPolicies,
-  'اقسام الصالة': RoutePaths.gymSections,
+  'اقسام الجيم': RoutePaths.gymSections,
   'ساعات موسمية': RoutePaths.seasonalHours,
   'إعدادات الإشعارات': RoutePaths.notificationSettings,
   'رقم PIN الكيوسك': RoutePaths.kioskPin,
@@ -67,7 +67,7 @@ void _tilesTests() {
     await app.open(RoutePaths.gymProfile);
 
     expect(_tiles.keys.where((row) => find.text(row).evaluate().isNotEmpty),
-        ['مرافق الصالة', 'اقسام الصالة', 'ساعات موسمية', 'إعدادات الإشعارات']);
+        ['مرافق الجيم', 'اقسام الجيم', 'ساعات موسمية', 'إعدادات الإشعارات']);
     await app.close();
   });
 }

@@ -186,7 +186,7 @@ class _AnnouncementsFeed extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SectionHeader(
-              title: isArabic ? 'إعلانات الصالة' : 'Gym Announcements',
+              title: isArabic ? 'إعلانات الجيم' : 'Gym Announcements',
               actionText: isArabic ? 'عرض الكل' : 'View All',
               onAction: () => context.push(AppRoutes.announcements),
               icon: Icons.campaign_rounded,

@@ -120,7 +120,7 @@ class _ExerciseManagerScreenState
 const _customExerciseFeature = 'custom_exercise_library';
 
 String _featureUnavailableMessage(bool isArabic) => isArabic
-    ? 'التمارين المخصصة غير متاحة في باقة الصالة الحالية. تواصل مع إدارة الصالة للترقية.'
+    ? 'التمارين المخصصة غير متاحة في باقة الجيم الحالية. تواصل مع إدارة الجيم للترقية.'
     : "Custom exercises aren't included in your gym's current plan. Ask the gym to upgrade.";
 
 // Matches backend enum names in src/Modules/Training/.../Enums — these must

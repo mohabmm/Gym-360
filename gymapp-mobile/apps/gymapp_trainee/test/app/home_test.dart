@@ -105,7 +105,7 @@ void _announcementTests() {
     app.server.answers[path] = {'items': <dynamic>[]};
     await app.open(tester);
 
-    expect(find.text('إعلانات الصالة'), findsNothing);
+    expect(find.text('إعلانات الجيم'), findsNothing);
   });
 }
 

@@ -14,7 +14,7 @@ void main() {
       );
       expect(
         staffErrorText(error, isArabic: true),
-        'العضو مضاف بالفعل إلى هذه الصالة.',
+        'العضو مضاف بالفعل إلى هذا الجيم.',
       );
       expect(staffErrorText(error, isArabic: false), error.message);
     });

@@ -1215,7 +1215,7 @@ String kioskErrorText(String error, bool isArabic) {
     return isArabic ? 'العضوية متجمدة، كلّم الاستقبال' : 'Membership is frozen. Please see the front desk.';
   }
   if (text.contains('not_member') || text.contains('not a member')) {
-    return isArabic ? 'هذا الشخص ليس عضوا في الصالة' : 'This person is not a gym member';
+    return isArabic ? 'هذا الشخص ليس عضوا في الجيم' : 'This person is not a gym member';
   }
   if (text.contains('already') || text.contains('duplicate')) {
     return isArabic ? 'تم تسجيل الحضور مسبقا اليوم' : 'Already checked in today';

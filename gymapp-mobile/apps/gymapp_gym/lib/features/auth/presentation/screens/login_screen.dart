@@ -166,7 +166,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     return showDialog<String>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: Text(isArabic ? 'اختر الصالة' : 'Choose a gym'),
+        title: Text(isArabic ? 'اختر الجيم' : 'Choose a gym'),
         children: [
           for (final gym in gyms)
             SimpleDialogOption(
@@ -217,7 +217,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     const SizedBox(height: 8),
                     Text(
                       isArabic
-                          ? 'تسجيل دخول موظفي الصالة'
+                          ? 'تسجيل دخول موظفي الجيم'
                           : 'Gym Staff Login',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyLarge?.copyWith(

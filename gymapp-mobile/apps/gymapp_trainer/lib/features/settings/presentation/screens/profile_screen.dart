@@ -245,7 +245,7 @@ String _localizedRole(String role, bool isArabic) {
       return isArabic ? 'موظف استقبال' : 'Staff';
     case 'owner':
     case 'gym_owner':
-      return isArabic ? 'مالك صالة' : 'Gym Owner';
+      return isArabic ? 'مالك جيم' : 'Gym Owner';
     case 'admin':
     case 'super_admin':
       return isArabic ? 'مدير النظام' : 'Admin';

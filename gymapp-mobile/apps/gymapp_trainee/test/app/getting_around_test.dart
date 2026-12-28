@@ -146,7 +146,7 @@ void _featureTests() {
 }
 
 void _suspendedTests() {
-  final notice = find.text('تم تعليق اشتراك الصالة الرياضية. يرجى التواصل مع إدارة الصالة.');
+  final notice = find.text('تم تعليق اشتراك الجيم. يرجى التواصل مع إدارة الجيم.');
 
   memberTest('says so once, in place of an error on every screen, until the gym is back', (tester, app) async {
     app.server.refuse(ApiEndpoints.myPackages, 403, 'GYM_SUSPENDED');
