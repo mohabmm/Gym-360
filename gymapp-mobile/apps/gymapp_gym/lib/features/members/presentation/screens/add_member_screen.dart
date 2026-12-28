@@ -204,6 +204,11 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
     return showAssignTrainerDialog(context, ref, memberId: memberId, guard: guard);
   }
 
+  String? _signInEmailOf(Map<String, dynamic> answer) {
+    final email = answer['email']?.toString() ?? '';
+    return email.isEmpty ? null : email;
+  }
+
   /// Resolves the existing trainee behind a duplicate phone, asks staff to confirm,
   /// then re-links them to this gym via staff-link-existing (no duplicate created).
   /// Returns the member's user id once linked, or null when nothing was linked.
@@ -232,13 +237,12 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
     );
     final userId = match['userId'] as String?;
     if (userId == null) return null;
-    final email = (linked['email'] ?? match['email'])?.toString() ?? '';
     return (
       id: userId,
       login: FirstLogin(
         name: name,
         memberNumber: linked['memberNumber'] as String?,
-        email: email.isEmpty ? _emailController.text.trim() : email,
+        email: _signInEmailOf(linked) ?? _signInEmailOf(match) ?? _emailController.text.trim(),
         phone: phone,
         reason: LoginReason.linkedExisting,
       ),

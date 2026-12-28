@@ -154,6 +154,11 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
   @override
   Widget build(BuildContext context) => PopScope(canPop: !_loading, child: _screen());
 
+  List<Widget> _paymentStep() => [
+        StepTitle(number: 4, title: _ar ? 'الدفع' : 'Payment'),
+        PaidByField(value: _paidBy, isArabic: _ar, onChanged: (v) => setState(() => _paidBy = v)),
+      ];
+
   Widget _screen() {
     final canSubmit = _allPicked && !_loading;
     return Scaffold(
@@ -170,8 +175,7 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
           _coachStep(),
           StepTitle(number: 3, title: _ar ? 'الباقة' : 'Package'),
           _templatesStep(),
-          StepTitle(number: 4, title: _ar ? 'الدفع' : 'Payment'),
-          PaidByField(value: _paidBy, isArabic: _ar, onChanged: (v) => setState(() => _paidBy = v)),
+          ..._paymentStep(),
         ],
       )),
       bottomNavigationBar: TabletBar(child: SafeArea(

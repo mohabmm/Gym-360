@@ -74,7 +74,7 @@ void main() {
   _gymChangesTests();
 }
 
-void _doorTests() {
+void _signedOutTests() {
   testWidgets('nobody signed in: the login, with registering one tap away and back', (tester) async {
     await t.storage.clearAll();
     final app = await openCoachApp(tester, t);
@@ -100,7 +100,9 @@ void _doorTests() {
     expect(find.byType(LoginScreen), findsOneWidget);
     expect(find.byType(AlertDialog), findsNothing);
   });
+}
 
+void _signingInTests() {
   testWidgets('a coach who signs in lands on Home and cannot go back to the login', (tester) async {
     await t.storage.clearAll();
     t.adapter.onPost(ApiEndpoints.login, respond: (_) => t.adapter.ok(Samples.authResponse()));
@@ -152,6 +154,11 @@ void _doorTests() {
     expect(find.byType(LoginScreen), findsOneWidget);
     expect(app.at, AppRoutes.login);
   });
+}
+
+void _doorTests() {
+  _signedOutTests();
+  _signingInTests();
 }
 
 void _menuTests() {

@@ -30,9 +30,10 @@ internal sealed class OwnerCreateGymStaffEndpoint : IEndpoint
 
     /// <summary>A manager gives no role above their own.</summary>
     private static bool MayGive(string? role, ClaimsPrincipal user) =>
+        string.IsNullOrWhiteSpace(role) || BelowOwner.Contains(role, StringComparer.OrdinalIgnoreCase) || OwnsTheGym(user);
+
+    private static bool OwnsTheGym(ClaimsPrincipal user) =>
         user.IsAdminOrAbove()
         || user.HasClaim("staffRole", "owner")
-        || user.HasClaim(c => c.Type == "staffSubRole" && c.Value.Equals("Owner", StringComparison.OrdinalIgnoreCase))
-        || string.IsNullOrWhiteSpace(role)
-        || BelowOwner.Contains(role, StringComparer.OrdinalIgnoreCase);
+        || user.HasClaim(c => c.Type == "staffSubRole" && c.Value.Equals("Owner", StringComparison.OrdinalIgnoreCase));
 }

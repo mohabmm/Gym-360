@@ -54,7 +54,7 @@ class _Settings {
   }
 }
 
-void main() {
+void _savingTests() {
   testWidgets('the new password is saved, and the person is told the other phones have to sign in again', (tester) async {
     final settings = _Settings();
     await settings.open(tester);
@@ -80,7 +80,9 @@ void main() {
     await settings.submit(tester);
     expect(find.textContaining('كلمة المرور اتغيّرت'), findsOneWidget);
   });
+}
 
+void _refusedBeforeSendingTests() {
   for (final (what, next, says) in [
     ('too short', 'abc123', '8 حروف أو أرقام على الأقل'),
     ('the same as now', 'first-pass1', 'اختار كلمة مرور غير الحالية'),
@@ -108,7 +110,9 @@ void main() {
     expect(find.text('اكتب كلمة المرور الحالية'), findsOneWidget);
     expect(settings.sent, isEmpty);
   });
+}
 
+void _refusedByTheServerTests() {
   for (final (what, refusal, says) in [
     ('no connection', const ApiException(message: 'x', errorCode: 'NETWORK_ERROR'), 'مش قادرين نوصل للسيرفر'),
     ('a password the server finds too weak', const ApiException(message: 'Password must be at least 8 characters.', errorCode: 'VALIDATION_ERROR'), 'الجديدة ضعيفة'),
@@ -149,4 +153,10 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.textContaining('current password is not right'), findsOneWidget);
   });
+}
+
+void main() {
+  _savingTests();
+  _refusedBeforeSendingTests();
+  _refusedByTheServerTests();
 }

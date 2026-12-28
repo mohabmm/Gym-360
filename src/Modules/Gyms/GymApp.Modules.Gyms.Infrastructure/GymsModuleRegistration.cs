@@ -47,14 +47,7 @@ public static class GymsModuleRegistration
         services.AddScoped<IDataImportJobRepository, DataImportJobRepository>();
         services.AddScoped<IGymTrainerRequestRepository, GymTrainerRequestRepository>();
         services.AddScoped<IGymMemberRepository, GymMemberRepository>();
-        services.AddSingleton<IImportFileStorage, LocalImportFileStorage>();
-        services.AddScoped<IImportParser, ExcelImportParser>();
-        services.AddScoped<DataImportFileProcessor>();
-        services.AddScoped<ImportedMoneyRows>();
-        services.AddScoped<DataImportRowCheck>();
-        services.AddScoped<DataImportRunner>();
-        services.AddScoped<IImportJobScheduler, QuartzImportJobScheduler>();
-        services.AddScoped<IImportTemplateProvider, ExcelImportTemplateProvider>();
+        services.AddDataImport();
 
         services.AddScoped<IGymQueryService, GymQueryService>();
         services.AddScoped<IGymLookupService, GymLookupService>();
@@ -98,5 +91,17 @@ public static class GymsModuleRegistration
         });
 
         return services;
+    }
+
+    private static void AddDataImport(this IServiceCollection services)
+    {
+        services.AddSingleton<IImportFileStorage, LocalImportFileStorage>();
+        services.AddScoped<IImportParser, ExcelImportParser>();
+        services.AddScoped<DataImportFileProcessor>();
+        services.AddScoped<ImportedMoneyRows>();
+        services.AddScoped<DataImportRowCheck>();
+        services.AddScoped<DataImportRunner>();
+        services.AddScoped<IImportJobScheduler, QuartzImportJobScheduler>();
+        services.AddScoped<IImportTemplateProvider, ExcelImportTemplateProvider>();
     }
 }

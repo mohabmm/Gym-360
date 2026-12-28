@@ -183,6 +183,72 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
+void _loginTextTests() {
+  const login = FirstLogin(
+      name: 'Mona Ali', email: 'mona@mail.eg', phone: '010 1234 5678', memberNumber: '1042', initialPassword: 'first-pass-77');
+
+  // It is theirs alone now, so it goes to their own chat with the rest of what they need.
+  test('WhatsApp opens the member chat with the app link, the login email and their password', () {
+    final link = login.whatsApp(true)!;
+
+    expect(link.host, 'wa.me');
+    expect(link.path, '/201012345678');
+    final text = link.queryParameters['text']!;
+    expect(text, contains(LoginApp.member.link));
+    expect(text, contains('mona@mail.eg'));
+    expect(text, contains('أهلاً Mona'));
+    expect(text, contains('كلمة المرور: first-pass-77'));
+    expect(link.toString(), isNot(contains('+')), reason: 'WhatsApp shows a + literally');
+  });
+
+  test('no usable phone: no WhatsApp link', () {
+    expect(const FirstLogin(name: 'A', email: 'a@b.c', phone: '').whatsApp(true), isNull);
+  });
+
+  test('when the API does not say the password, the gym-set one is named, not guessed', () {
+    const unknown = FirstLogin(name: 'A', email: 'a@b.c', phone: '01012345678');
+    expect(unknown.passwordText(true), 'كلمة المرور: اللي بيحددها الجيم');
+  });
+
+  testWidgets('Copy puts the link, email and password on the clipboard', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String?;
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    final opened = <Uri>[];
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('ar'),
+      supportedLocales: const [Locale('ar'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showFirstLoginDialog(context, login, launch: (link) async {
+              opened.add(link);
+              return true;
+            }),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('first-login-copy')));
+    await tester.pumpAndSettle();
+    expect(copied, contains(LoginApp.member.link));
+    expect(copied, contains('mona@mail.eg'));
+    expect(copied, contains('first-pass-77'));
+    expect(find.text('اتنسخت البيانات'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('first-login-whatsapp')));
+    expect(opened.single.path, '/201012345678');
+  });
+}
+
 void main() {
   testWidgets('a free trial picked in Add Member is sent as a trial', (tester) async {
     final api = await _pump(tester);
@@ -259,69 +325,5 @@ void main() {
     });
   });
 
-  group('login details text', () {
-    const login = FirstLogin(
-        name: 'Mona Ali', email: 'mona@mail.eg', phone: '010 1234 5678', memberNumber: '1042', initialPassword: 'first-pass-77');
-
-    // It is theirs alone now, so it goes to their own chat with the rest of what they need.
-    test('WhatsApp opens the member chat with the app link, the login email and their password', () {
-      final link = login.whatsApp(true)!;
-
-      expect(link.host, 'wa.me');
-      expect(link.path, '/201012345678');
-      final text = link.queryParameters['text']!;
-      expect(text, contains(LoginApp.member.link));
-      expect(text, contains('mona@mail.eg'));
-      expect(text, contains('أهلاً Mona'));
-      expect(text, contains('كلمة المرور: first-pass-77'));
-      expect(link.toString(), isNot(contains('+')), reason: 'WhatsApp shows a + literally');
-    });
-
-    test('no usable phone: no WhatsApp link', () {
-      expect(const FirstLogin(name: 'A', email: 'a@b.c', phone: '').whatsApp(true), isNull);
-    });
-
-    test('when the API does not say the password, the gym-set one is named, not guessed', () {
-      const unknown = FirstLogin(name: 'A', email: 'a@b.c', phone: '01012345678');
-      expect(unknown.passwordText(true), 'كلمة المرور: اللي بيحددها الجيم');
-    });
-
-    testWidgets('Copy puts the link, email and password on the clipboard', (tester) async {
-      String? copied;
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
-        if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String?;
-        return null;
-      });
-      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
-      final opened = <Uri>[];
-      await tester.pumpWidget(MaterialApp(
-        locale: const Locale('ar'),
-        supportedLocales: const [Locale('ar'), Locale('en')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => TextButton(
-              onPressed: () => showFirstLoginDialog(context, login, launch: (link) async {
-                opened.add(link);
-                return true;
-              }),
-              child: const Text('open'),
-            ),
-          ),
-        ),
-      ));
-      await tester.tap(find.text('open'));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(const ValueKey('first-login-copy')));
-      await tester.pumpAndSettle();
-      expect(copied, contains(LoginApp.member.link));
-      expect(copied, contains('mona@mail.eg'));
-      expect(copied, contains('first-pass-77'));
-      expect(find.text('اتنسخت البيانات'), findsOneWidget);
-
-      await tester.tap(find.byKey(const ValueKey('first-login-whatsapp')));
-      expect(opened.single.path, '/201012345678');
-    });
-  });
+  group('login details text', _loginTextTests);
 }

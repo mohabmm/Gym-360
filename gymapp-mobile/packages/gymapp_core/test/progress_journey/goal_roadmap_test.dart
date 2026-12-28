@@ -3,9 +3,83 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_core/src/progress_journey/widgets/goal_roadmap_fields.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
-void main() {
-  setUpAll(() => initializeDateFormatting('ar'));
+void _aroundTheDayTests() {
+  ProgressJourney wedding(DateTime day) => ProgressJourney.from(ProgressJourneyModel(
+        userId: 'm1',
+        entries: const [],
+        goal: ProgressGoalModel(goal: ProgressGoalType.loseFat, targetWeight: 80, eventType: GoalEventType.wedding, eventDate: day),
+      ));
+  final wed = DateTime(2027, 1, 17);
+  const s = GoalRoadmapStrings(true);
+  String countdown(DateTime now) => s.countdown(GoalRoadmap.of(wedding(wed), now)!).split(' · ').last;
 
+  test('the last week is counted in days', () {
+    expect(countdown(DateTime(2027, 1, 3, 23)), 'فاضل أسبوعين');
+    expect(countdown(DateTime(2027, 1, 12, 23)), 'فاضل 5 أيام');
+    expect(countdown(DateTime(2027, 1, 15, 9)), 'فاضل يومين');
+    expect(countdown(DateTime(2027, 1, 16, 23)), 'بكرة');
+    expect(countdown(DateTime(2027, 1, 17, 1)), 'النهارده');
+  });
+
+  test('on the day nobody is told what they still have to lose', () {
+    final today = GoalRoadmap.of(wedding(wed), DateTime(2027, 1, 17, 9))!;
+
+    expect(today.isToday, isTrue);
+    expect(s.headline(ProgressGoalType.loseFat, today, 6), 'يومك جه! مبروك على كل اللي وصلتله');
+    expect(today.expected, isNull);
+  });
+
+  test('once it has passed there is no countdown to it any more', () {
+    expect(GoalRoadmap.of(wedding(wed), DateTime(2027, 1, 18, 0, 5)), isNull);
+  });
+
+  test('an occasion with no name of its own reads as Arabic', () {
+    String before(GoalEventType type) => s.headline(
+        ProgressGoalType.loseFat, GoalRoadmap(eventType: type, eventDate: wed, weeksLeft: 3, phases: const []), 6);
+    expect(before(GoalEventType.wedding), 'تنزل 6 كجم قبل الفرح');
+    expect(before(GoalEventType.health), 'تنزل 6 كجم قبل معاد الدكتور');
+    expect(before(GoalEventType.other), 'تنزل 6 كجم قبل المناسبة');
+  });
+}
+
+void _expectedResultTests() {
+  ProgressGoalModel goal(ProgressGoalType type, {double? target, double? min, double? max}) =>
+      ProgressGoalModel(goal: type, targetWeight: target, expectedMinKg: min, expectedMaxKg: max);
+
+  test("the coach's range wins", () {
+    final r = GoalRoadmap.expectedFor(goal(ProgressGoalType.loseFat, min: 7, max: 11), 90, 14)!;
+    expect((r.minKg, r.maxKg, r.fromCoach), (7.0, 11.0, true));
+  });
+
+  test('fat loss falls back to 0.5–1 kg a week', () {
+    final r = GoalRoadmap.expectedFor(goal(ProgressGoalType.loseFat), 90, 12)!;
+    expect((r.minKg, r.maxKg, r.fromCoach, r.isGain), (6.0, 12.0, false, false));
+  });
+
+  test('the estimate never passes the target weight', () {
+    final r = GoalRoadmap.expectedFor(goal(ProgressGoalType.loseFat, target: 82), 90, 20)!;
+    expect((r.minKg, r.maxKg), (8.0, 8.0));
+    expect(GoalRoadmap.expectedFor(goal(ProgressGoalType.loseFat, target: 92), 90, 20), isNull);
+  });
+
+  test('a member already at the target, or with less than half a kilo to go, is promised nothing', () {
+    ExpectedResult? at(double kg) =>
+        GoalRoadmap.expectedFor(const ProgressGoalModel(goal: ProgressGoalType.loseFat, targetWeight: 80), kg, 8);
+    expect([79.0, 80.0, 80.4].map(at), [null, null, null]);
+    expect((at(80.5)!.minKg, at(80.5)!.maxKg), (0.5, 0.5));
+  });
+
+  test('muscle gain is slow and rounds down to half kilos', () {
+    final r = GoalRoadmap.expectedFor(goal(ProgressGoalType.buildMuscle), 70, 10)!;
+    expect((r.minKg, r.maxKg, r.isGain), (1.0, 2.5, true));
+  });
+
+  test('general fitness has no number', () {
+    expect(GoalRoadmap.expectedFor(goal(ProgressGoalType.generalFitness), 80, 10), isNull);
+  });
+}
+
+void _phaseTests() {
   group('phases', () {
     test('week 1 is the trial, the rest splits 25/45/30 and covers every week', () {
       final phases = GoalRoadmap.phasesFor(13);
@@ -54,83 +128,9 @@ void main() {
       expect(GoalRoadmap.phasesFor(1, trial: false).map((p) => (p.phase, p.startWeek, p.endWeek)), [(RoadmapPhase.finish, 1, 1)]);
     });
   });
+}
 
-  group('around the day', () {
-    ProgressJourney wedding(DateTime day) => ProgressJourney.from(ProgressJourneyModel(
-          userId: 'm1',
-          entries: const [],
-          goal: ProgressGoalModel(goal: ProgressGoalType.loseFat, targetWeight: 80, eventType: GoalEventType.wedding, eventDate: day),
-        ));
-    final wed = DateTime(2027, 1, 17);
-    const s = GoalRoadmapStrings(true);
-    String countdown(DateTime now) => s.countdown(GoalRoadmap.of(wedding(wed), now)!).split(' · ').last;
-
-    test('the last week is counted in days', () {
-      expect(countdown(DateTime(2027, 1, 3, 23)), 'فاضل أسبوعين');
-      expect(countdown(DateTime(2027, 1, 12, 23)), 'فاضل 5 أيام');
-      expect(countdown(DateTime(2027, 1, 15, 9)), 'فاضل يومين');
-      expect(countdown(DateTime(2027, 1, 16, 23)), 'بكرة');
-      expect(countdown(DateTime(2027, 1, 17, 1)), 'النهارده');
-    });
-
-    test('on the day nobody is told what they still have to lose', () {
-      final today = GoalRoadmap.of(wedding(wed), DateTime(2027, 1, 17, 9))!;
-
-      expect(today.isToday, isTrue);
-      expect(s.headline(ProgressGoalType.loseFat, today, 6), 'يومك جه! مبروك على كل اللي وصلتله');
-      expect(today.expected, isNull);
-    });
-
-    test('once it has passed there is no countdown to it any more', () {
-      expect(GoalRoadmap.of(wedding(wed), DateTime(2027, 1, 18, 0, 5)), isNull);
-    });
-
-    test('an occasion with no name of its own reads as Arabic', () {
-      String before(GoalEventType type) => s.headline(
-          ProgressGoalType.loseFat, GoalRoadmap(eventType: type, eventDate: wed, weeksLeft: 3, phases: const []), 6);
-      expect(before(GoalEventType.wedding), 'تنزل 6 كجم قبل الفرح');
-      expect(before(GoalEventType.health), 'تنزل 6 كجم قبل معاد الدكتور');
-      expect(before(GoalEventType.other), 'تنزل 6 كجم قبل المناسبة');
-    });
-  });
-
-  group('expected result', () {
-    ProgressGoalModel goal(ProgressGoalType type, {double? target, double? min, double? max}) =>
-        ProgressGoalModel(goal: type, targetWeight: target, expectedMinKg: min, expectedMaxKg: max);
-
-    test("the coach's range wins", () {
-      final r = GoalRoadmap.expectedFor(goal(ProgressGoalType.loseFat, min: 7, max: 11), 90, 14)!;
-      expect((r.minKg, r.maxKg, r.fromCoach), (7.0, 11.0, true));
-    });
-
-    test('fat loss falls back to 0.5–1 kg a week', () {
-      final r = GoalRoadmap.expectedFor(goal(ProgressGoalType.loseFat), 90, 12)!;
-      expect((r.minKg, r.maxKg, r.fromCoach, r.isGain), (6.0, 12.0, false, false));
-    });
-
-    test('the estimate never passes the target weight', () {
-      final r = GoalRoadmap.expectedFor(goal(ProgressGoalType.loseFat, target: 82), 90, 20)!;
-      expect((r.minKg, r.maxKg), (8.0, 8.0));
-      expect(GoalRoadmap.expectedFor(goal(ProgressGoalType.loseFat, target: 92), 90, 20), isNull);
-    });
-
-    test('a member already at the target, or with less than half a kilo to go, is promised nothing', () {
-      ExpectedResult? at(double kg) =>
-          GoalRoadmap.expectedFor(const ProgressGoalModel(goal: ProgressGoalType.loseFat, targetWeight: 80), kg, 8);
-      expect([79.0, 80.0, 80.4].map(at), [null, null, null]);
-      expect((at(80.5)!.minKg, at(80.5)!.maxKg), (0.5, 0.5));
-    });
-
-    test('muscle gain is slow and rounds down to half kilos', () {
-      final r = GoalRoadmap.expectedFor(goal(ProgressGoalType.buildMuscle), 70, 10)!;
-      expect((r.minKg, r.maxKg, r.isGain), (1.0, 2.5, true));
-    });
-
-    test('general fitness has no number', () {
-      expect(GoalRoadmap.expectedFor(goal(ProgressGoalType.generalFitness), 80, 10), isNull);
-    });
-  });
-
+void _savedGoalTests() {
   test('the goal JSON carries the date and range', () {
     final g = ProgressGoalModel.tryFromJson({
       'goal': 'LoseFat',
@@ -178,4 +178,15 @@ void main() {
     expect(ExpectedRangeInput.parse('11', '7').isValid, isFalse);
     expect(ExpectedRangeInput.parse('5', '60').isValid, isFalse);
   });
+}
+
+void main() {
+  setUpAll(() => initializeDateFormatting('ar'));
+
+  _phaseTests();
+  group('around the day', _aroundTheDayTests);
+
+  group('expected result', _expectedResultTests);
+
+  _savedGoalTests();
 }

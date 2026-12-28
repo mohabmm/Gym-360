@@ -114,8 +114,7 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
       );
       ref.invalidate(trainersProvider);
       if (!mounted) return;
-      await showFirstLoginDialog(context, _loginOf(coach, created.initialPassword));
-      if (mounted && created.listError != null) _showError(created.listError!);
+      await _showLogin(coach, created);
       // Hand the id back so a caller (e.g. Add Member) can select the new coach.
       if (mounted) closeScreen(context, fallback: RoutePaths.trainers, result: created.userId);
     } catch (e) {
@@ -123,6 +122,11 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Future<void> _showLogin(NewTrainer coach, CreatedTrainer created) async {
+    await showFirstLoginDialog(context, _loginOf(coach, created.initialPassword));
+    if (created.listError case final error? when mounted) _showError(error);
   }
 
   /// Without a password the coach had an account already, and keeps signing in with their own.

@@ -84,14 +84,8 @@ class SettingsScreen extends ConsumerWidget {
           const _NotificationPreferencesSection(),
 
           // PDPL Data Privacy
-          _SectionHeader(
-              label: isArabic ? 'الخصوصية والبيانات' : 'Privacy & Data'),
-          ListTile(
-            leading: const Icon(Icons.lock_outline),
-            title: Text(changePasswordTitle(isArabic: isArabic)),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => changeMyPassword(context, ref.read(apiClientProvider).changePassword),
-          ),
+          _SectionHeader(label: isArabic ? 'الخصوصية والبيانات' : 'Privacy & Data'),
+          const _ChangePasswordTile(),
           ListTile(
             leading: const Icon(Icons.privacy_tip_outlined),
             title: Text(isArabic ? 'إعدادات الموافقة' : 'Consent Settings'),
@@ -780,6 +774,18 @@ class _WhoSees extends StatelessWidget {
         subtitle: Text(isArabic
             ? 'مدربك بيشوف حصصك وقياساتك وأكلك عشان يتابع تقدمك، وإدارة الجيم بتشوف حصصك وباقاتك. صورك محدش بيشوفها غيرك، إلا لو شاركت قصتك.'
             : 'Your coach sees your sessions, measurements and food to follow your progress; the gym sees your sessions and packages. Nobody else sees your photos, unless you share your story.'),
+      );
+}
+
+class _ChangePasswordTile extends ConsumerWidget {
+  const _ChangePasswordTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => ListTile(
+        leading: const Icon(Icons.lock_outline),
+        title: Text(changePasswordTitle(isArabic: Localizations.localeOf(context).languageCode == 'ar')),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => changeMyPassword(context, ref.read(apiClientProvider).changePassword),
       );
 }
 

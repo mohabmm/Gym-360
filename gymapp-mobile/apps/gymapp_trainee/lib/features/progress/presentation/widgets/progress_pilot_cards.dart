@@ -95,6 +95,16 @@ class LatestCoachNoteCard extends ConsumerWidget {
   }
 }
 
+bool _neverBought(WidgetRef ref) =>
+    !PackageBalance.of(ref.watch(allPackagesProvider).valueOrNull ?? const []).trialStageOver;
+
+/// Null when it is not known. An unbelievable saved target (a typo like 2 kg) never turns into "lose 81 kg".
+double? _kilosToTarget(ProgressJourney journey) {
+  final (target, current) = (journey.goal?.targetWeight, journey.currentWeight);
+  if (target == null || current == null) return null;
+  return TargetWeightInput.isRealistic(target) ? (current - target).abs() : null;
+}
+
 /// pt.goal_roadmap: the member's goal and date as a week-by-week plan with what to expect.
 /// No date yet → a prompt to set one. The weeks after the trial look locked until they have a
 /// paid package; the button opens the gym's packages and prices.
@@ -110,17 +120,11 @@ class GoalRoadmapCard extends ConsumerWidget {
     final s = GoalRoadmapStrings(_ar(context));
     final packages = ref.watch(activePackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
     final hasPaid = packages.any((p) => !p.isTrial);
-    final everBought = PackageBalance.of(ref.watch(allPackagesProvider).valueOrNull ?? const []).trialStageOver;
-    final roadmap = GoalRoadmap.of(journey, DateTime.now(), trial: !hasPaid && !everBought);
+    final roadmap = GoalRoadmap.of(journey, DateTime.now(), trial: !hasPaid && _neverBought(ref));
     if (roadmap == null) return _SetDatePrompt(strings: s, onTap: onEditGoal);
 
     final text = Theme.of(context).textTheme;
     final goal = journey.goal!;
-    final current = journey.currentWeight;
-    // An unbelievable saved target (a typo like 2 kg) never turns into "lose 81 kg".
-    final toTarget = !TargetWeightInput.isRealistic(goal.targetWeight) || current == null
-        ? null
-        : (current - goal.targetWeight!).abs();
     return Card(
       key: const Key('goal_roadmap_card'),
       margin: const EdgeInsets.only(bottom: 12),
@@ -138,16 +142,13 @@ class GoalRoadmapCard extends ConsumerWidget {
               ],
             ),
             Text(
-              s.headline(goal.goal, roadmap, toTarget),
+              s.headline(goal.goal, roadmap, _kilosToTarget(journey)),
               key: const Key('roadmap_headline'),
               style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 2),
             Text(s.countdown(roadmap), style: text.bodySmall),
-            if (roadmap.phases.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              _PhaseStrip(roadmap: roadmap, strings: s, locked: !hasPaid),
-            ],
+            _PhaseStrip(roadmap: roadmap, strings: s, locked: !hasPaid),
             if (roadmap.expected case final expected?) ...[
               const SizedBox(height: 12),
               Text(
@@ -157,17 +158,7 @@ class GoalRoadmapCard extends ConsumerWidget {
               ),
               Text(s.noPromise, style: text.bodySmall),
             ],
-            if (!hasPaid && !roadmap.isToday) ...[
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  key: const Key('roadmap_cta'),
-                  onPressed: () => context.push(AppRoutes.trialComplete),
-                  child: Text(s.continueCta),
-                ),
-              ),
-            ],
+            if (!hasPaid && !roadmap.isToday) _GoOnButton(strings: s),
           ],
         ),
       ),
@@ -198,6 +189,26 @@ class _SetDatePrompt extends StatelessWidget {
   }
 }
 
+/// To the page after the trial, where the member picks a package.
+class _GoOnButton extends StatelessWidget {
+  final GoalRoadmapStrings strings;
+
+  const _GoOnButton({required this.strings});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            key: const Key('roadmap_cta'),
+            onPressed: () => context.push(AppRoutes.trialComplete),
+            child: Text(strings.continueCta),
+          ),
+        ),
+      );
+}
+
 class _PhaseStrip extends StatelessWidget {
   final GoalRoadmap roadmap;
   final GoalRoadmapStrings strings;
@@ -213,10 +224,12 @@ class _PhaseStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (roadmap.phases.isEmpty) return const SizedBox.shrink();
     final text = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const SizedBox(height: 12),
         Row(
           children: [
             for (final span in roadmap.phases)

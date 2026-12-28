@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
-void main() {
+void _clientPlanTests() {
   test('a plan with nothing done yet is not finished, and an empty plan never is', () {
     expect(PlanCursorModel.fromJson(const {'nextDayKey': 'd1', 'total': 3}).finished, isFalse);
     expect(PlanCursorModel.fromJson(const {}).finished, isFalse, reason: 'no workouts at all');
@@ -48,7 +48,9 @@ void main() {
     expect((plan.isActive, plan.isStarter, plan.isOneWeek, plan.hasEnded, plan.endsOn), (true, false, false, false, null));
     expect(plan.displayName(true), 'P', reason: 'no Arabic name');
   });
+}
 
+void _planEditingTests() {
   test('days a week is the fullest week, not the first', () {
     PlanWeekModel week(int n, int days) => PlanWeekModel(week: n, days: [for (var i = 0; i < days; i++) PlanDayModel(title: '$i')]);
 
@@ -72,7 +74,9 @@ void main() {
     expect((program('Beginner').displayDescription(true), program('Beginner').displayDescription(false)), ('و', 'd'));
     expect(program('Beginner').category, ProgramCategory.cardio);
   });
+}
 
+void _historyTests() {
   test('the weight trend of an exercise: first, latest and best', () {
     final trend = PlanExerciseTrendModel.fromJson(const {
       'identity': 'squat',
@@ -109,7 +113,9 @@ void main() {
     expect((old.week, old.setsDone, old.fromCoachSession, old.isVoided), (1, 0, false, false));
     expect(old.displayTitle(true), 'Push', reason: 'an empty Arabic title falls back to the one there is');
   });
+}
 
+void _wordsTests() {
   test('the first-month challenge: how far, what is won, and when the card goes away', () {
     ChallengeStatusModel at(int count, {String status = ChallengeStatusModel.active, String? delivered, String en = 'Free shake'}) =>
         ChallengeStatusModel.fromJson({
@@ -136,4 +142,11 @@ void main() {
     expect([45, 90, 600, 1200].map((n) => s.prescription(run(n))), ['1 × 45 ث', '1 × 90 ث', '1 × 10 دقايق', '1 × 20 دقيقة']);
     expect(const PlanStrings(false).prescription(run(600)), '1 × 10 min');
   });
+}
+
+void main() {
+  _clientPlanTests();
+  _planEditingTests();
+  _historyTests();
+  _wordsTests();
 }

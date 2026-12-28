@@ -141,6 +141,11 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
             : 'The first try was already recorded. It was not recorded again.',
       };
 
+  void _pickMember(UserModel? member) => setState(() {
+        _member = member;
+        _paidFor = null;
+      });
+
   /// "The one they have (12 sessions, 5 left)" or a new package.
   Widget _paidForChoice(List<SessionPackageModel> bought, bool isArabic) {
     String left(SessionPackageModel p) => switch ((p.remainingSessions, isArabic)) {
@@ -196,10 +201,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                   const SizedBox(height: 8),
                   MemberPicker(
                     selected: _member,
-                    onChanged: (m) => setState(() {
-                      _member = m;
-                      _paidFor = null;
-                    }),
+                    onChanged: _pickMember,
                     isArabic: isArabic,
                   ),
                   const SizedBox(height: 16),

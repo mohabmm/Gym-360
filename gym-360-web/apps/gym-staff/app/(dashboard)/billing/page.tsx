@@ -6,7 +6,7 @@ import { PageHeader, StatusBadge, KpiCard, Modal, formatCurrency, formatDate } f
 import { CreditCard, DollarSign, Plus, Receipt, Package, Edit, Trash2 } from 'lucide-react';
 import {
   useMembershipPlans, useSessionPackageTemplates, useActivePackages, usePayments,
-  useCreatePayment, useVoidPayment, useCreateMembershipPlan, useUpdateMembershipPlan,
+  useVoidPayment, useCreateMembershipPlan, useUpdateMembershipPlan,
   useCreatePackageTemplate, useUpdatePackageTemplate,
 } from '@/lib/hooks/useBilling';
 import { useMembers } from '@/lib/hooks/useMembers';
@@ -15,7 +15,7 @@ import { useRunsTheGym } from '@/lib/hooks/query-helpers';
 import { apiErrorMessage } from '@/lib/api-error';
 import { usePtText } from '@/lib/pt-text';
 import { revenueStats } from '@/lib/dashboard-stats';
-import { PaidPackagePicker } from '@/components/billing/PaidPackagePicker';
+import { RecordPaymentModal } from '@/components/billing/RecordPaymentModal';
 import { AssignPackageModal } from '@/components/billing/AssignPackageModal';
 
 type MembershipPlan = {
@@ -77,8 +77,6 @@ function saveEntity<T extends { id: string; name: string }>(entity: T | null, op
   else opts.create(entity, cbs);
 }
 
-const EMPTY_PAYMENT = { memberId: '', amount: '', type: 'Membership', method: 'Cash', packageId: '' };
-
 export default function BillingPage() {
   const pt = usePtText();
   const [activeTab, setActiveTab] = useState<(typeof tabs)[number]>('Payments');
@@ -88,8 +86,6 @@ export default function BillingPage() {
   const [showTemplateModal, setShowTemplateModal] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<SessionPackageTemplate | null>(null);
   const [showAssignModal, setShowAssignModal] = useState(false);
-  const [paymentForm, setPaymentForm] = useState(EMPTY_PAYMENT);
-  const isForPackage = paymentForm.type === 'SessionPackage';
 
   const { data: plans = [] } = useMembershipPlans();
   const { data: templates = [] } = useSessionPackageTemplates();
@@ -98,7 +94,6 @@ export default function BillingPage() {
   const seesIncome = useRunsTheGym();
   const { data: monthlyRevenue = [] } = useRevenue();
   const { data: members = [] } = useMembers();
-  const createPayment = useCreatePayment();
   const voidPayment = useVoidPayment();
   const createPlan = useCreateMembershipPlan();
   const updatePlan = useUpdateMembershipPlan();
@@ -107,34 +102,6 @@ export default function BillingPage() {
 
   function showApiError(err: unknown, fallback: string) {
     toast.error(apiErrorMessage(err, fallback));
-  }
-
-  function submitPayment() {
-    const amount = parseFloat(paymentForm.amount);
-    if (!paymentForm.memberId) {
-      toast.error('Select a member.');
-      return;
-    }
-    if (!amount || amount <= 0) {
-      toast.error('Enter a valid amount.');
-      return;
-    }
-    if (isForPackage && !paymentForm.packageId) {
-      toast.error('Select the package this payment is for.');
-      return;
-    }
-    const member = members.find((m) => m.id === paymentForm.memberId);
-    createPayment.mutate(
-      { memberId: paymentForm.memberId, amount, method: paymentForm.method, type: paymentForm.type, packageId: isForPackage ? paymentForm.packageId : undefined },
-      {
-        onSuccess: () => {
-          toast.success(`Payment of ${formatCurrency(amount)} recorded for ${member?.name}.`);
-          setPaymentForm(EMPTY_PAYMENT);
-          setShowRecordPayment(false);
-        },
-        onError: (err) => showApiError(err, 'Failed to record payment.'),
-      },
-    );
   }
 
   function openNewPlan() {
@@ -556,53 +523,7 @@ export default function BillingPage() {
         templates={templates}
       />
 
-      {/* Record Payment Modal */}
-      <Modal
-        open={showRecordPayment}
-        onClose={() => setShowRecordPayment(false)}
-        title="Record Payment"
-        size="md"
-        footer={
-          <>
-            <button onClick={() => setShowRecordPayment(false)} className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted">Cancel</button>
-            <button onClick={submitPayment} disabled={createPayment.isPending} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50">Record Payment</button>
-          </>
-        }
-      >
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium mb-1.5">Member</label>
-            <select value={paymentForm.memberId} onChange={(e) => setPaymentForm({ ...paymentForm, memberId: e.target.value, packageId: '' })} className="w-full h-9 rounded-lg border border-input bg-background px-3 text-sm">
-              <option value="">Select member...</option>
-              {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-            </select>
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1.5">Amount (EGP)</label>
-            <input type="number" value={paymentForm.amount} onChange={(e) => setPaymentForm({ ...paymentForm, amount: e.target.value })} className="w-full h-9 rounded-lg border border-input bg-background px-3 text-sm" />
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1.5">Payment Type</label>
-            <select value={paymentForm.type} onChange={(e) => setPaymentForm({ ...paymentForm, type: e.target.value })} className="w-full h-9 rounded-lg border border-input bg-background px-3 text-sm">
-              <option value="Membership">Membership</option>
-              <option value="SessionPackage">Session Package</option>
-              <option value="Product">Product</option>
-            </select>
-          </div>
-          {isForPackage && (
-            <PaidPackagePicker memberId={paymentForm.memberId} value={paymentForm.packageId} onPick={(packageId) => setPaymentForm({ ...paymentForm, packageId })} />
-          )}
-          <div>
-            <label className="block text-sm font-medium mb-1.5">Payment Method</label>
-            <select value={paymentForm.method} onChange={(e) => setPaymentForm({ ...paymentForm, method: e.target.value })} className="w-full h-9 rounded-lg border border-input bg-background px-3 text-sm">
-              <option value="Cash">Cash</option>
-              <option value="Card">Card</option>
-              <option value="Online">Online</option>
-              <option value="BankTransfer">Bank Transfer</option>
-            </select>
-          </div>
-        </div>
-      </Modal>
+      <RecordPaymentModal open={showRecordPayment} onClose={() => setShowRecordPayment(false)} members={members} />
     </div>
   );
 }

@@ -46,26 +46,7 @@ Future<void> _pump(WidgetTester tester, Widget child) async {
   await tester.pumpAndSettle();
 }
 
-void main() {
-  setUp(() {
-    t = buildTestApiClient();
-    t.adapter.onPost(ApiEndpoints.calorieTarget, respond: (_) => t.adapter.ok({
-          'bmr': 1450, 'maintenance': 2000, 'calories': 1600, 'proteinGrams': 140, 'carbsGrams': 155, 'fatGrams': 45, 'goal': 'FatLoss',
-        }));
-    t.adapter.onGet(ApiEndpoints.readyDiets, respond: (_) => t.adapter.ok([
-          _diet('fat_loss_high_protein', 'تخسيس بأكل مصري – بروتين عالي', 'FatLoss'),
-          _diet('ramadan', 'رمضان – فطار وسحور', null),
-        ]));
-    t.adapter.onGet(ApiEndpoints.readyDietByKey('fat_loss_high_protein'), respond: (_) => t.adapter.ok({
-          'summary': _diet('fat_loss_high_protein', 'تخسيس', 'FatLoss'),
-          'calories': 1600,
-          'days': [
-            {'dayOfWeek': 'saturday', 'plannedMeals': [_meal('الفطار: فول وبيض', 380)], 'alternatives': []},
-          ],
-        }));
-    t.adapter.onPost(ApiEndpoints.clientDiet('client-1'), respond: (_) => t.adapter.ok({'id': 'plan-1'}));
-  });
-
+void _givingADietTests() {
   testWidgets('prefilled calculator → target → the goal\'s diet → give: the scaled target is sent', (tester) async {
     await _pump(tester, const DietBuilderScreen(
       clientId: 'client-1',
@@ -108,7 +89,9 @@ void main() {
     final calc = t.adapter.recorded.lastWhere((r) => r.path == ApiEndpoints.calorieTarget).bodyAsMap!;
     expect((calc['age'], calc['heightCm'], calc['weightKg']), (28, 165.0, 72.5));
   });
+}
 
+void _calculatorTests() {
   // The desk does not ask for it, so every woman was worked out as a man: about 170 calories a day too many.
   testWidgets('a client not known as a man or a woman is never taken for a man: the coach picks first', (tester) async {
     await _pump(tester, const DietBuilderScreen(clientId: 'client-1', prefill: DietPrefill(age: 28, weightKg: 72)));
@@ -134,4 +117,28 @@ void main() {
     expect(find.text('اختار ذكر أو أنثى، واكمل السن والطول والوزن'), findsOneWidget);
     expect(t.adapter.recorded.where((r) => r.path == ApiEndpoints.calorieTarget), isEmpty);
   });
+}
+
+void main() {
+  setUp(() {
+    t = buildTestApiClient();
+    t.adapter.onPost(ApiEndpoints.calorieTarget, respond: (_) => t.adapter.ok({
+          'bmr': 1450, 'maintenance': 2000, 'calories': 1600, 'proteinGrams': 140, 'carbsGrams': 155, 'fatGrams': 45, 'goal': 'FatLoss',
+        }));
+    t.adapter.onGet(ApiEndpoints.readyDiets, respond: (_) => t.adapter.ok([
+          _diet('fat_loss_high_protein', 'تخسيس بأكل مصري – بروتين عالي', 'FatLoss'),
+          _diet('ramadan', 'رمضان – فطار وسحور', null),
+        ]));
+    t.adapter.onGet(ApiEndpoints.readyDietByKey('fat_loss_high_protein'), respond: (_) => t.adapter.ok({
+          'summary': _diet('fat_loss_high_protein', 'تخسيس', 'FatLoss'),
+          'calories': 1600,
+          'days': [
+            {'dayOfWeek': 'saturday', 'plannedMeals': [_meal('الفطار: فول وبيض', 380)], 'alternatives': []},
+          ],
+        }));
+    t.adapter.onPost(ApiEndpoints.clientDiet('client-1'), respond: (_) => t.adapter.ok({'id': 'plan-1'}));
+  });
+
+  _givingADietTests();
+  _calculatorTests();
 }

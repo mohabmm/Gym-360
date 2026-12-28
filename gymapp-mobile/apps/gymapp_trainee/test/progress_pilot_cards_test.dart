@@ -120,97 +120,98 @@ void _coachNoteTests() {
   }
 }
 
-void _roadmapTests() {
-  {
-    for (final (daysAgo, prompt) in const [(0, false), (1, true)]) {
-      testWidgets('$daysAgo days after the occasion: ${prompt ? 'asks for the next one' : 'only wishes them well'}', (tester) async {
-        final day = DateTime.now().subtract(Duration(days: daysAgo));
-        await _pump(
-          tester,
-          GoalRoadmapCard(onEditGoal: () {}),
-          _Member(
-            goal: ProgressGoalModel(goal: ProgressGoalType.loseFat, targetWeight: 82, eventType: GoalEventType.wedding, eventDate: DateTime(day.year, day.month, day.day)),
-          ),
-        );
-        expect(find.byKey(const Key('goal_roadmap_prompt')), prompt ? findsOneWidget : findsNothing);
-        expect(find.textContaining('Your day is here'), prompt ? findsNothing : findsOneWidget);
-        expect(find.byKey(const Key('roadmap_cta')), findsNothing);
-        expect(find.text('Trial'), findsNothing);
-      });
-    }
-
-    testWidgets('without a date it asks for one', (tester) async {
-      await _pump(tester, GoalRoadmapCard(onEditGoal: () {}),
-          const _Member(goal: ProgressGoalModel(goal: ProgressGoalType.loseFat, targetWeight: 82)));
-      expect(find.byKey(const Key('goal_roadmap_prompt')), findsOneWidget);
-      expect(find.text('Set the date'), findsOneWidget);
-    });
-
-    testWidgets("with a date: headline, phases, the coach's range and the packages button", (tester) async {
-      final event = DateTime.now().add(const Duration(days: 7 * 12));
+void _occasionTests() {
+  for (final (daysAgo, prompt) in const [(0, false), (1, true)]) {
+    testWidgets('$daysAgo days after the occasion: ${prompt ? 'asks for the next one' : 'only wishes them well'}', (tester) async {
+      final day = DateTime.now().subtract(Duration(days: daysAgo));
       await _pump(
         tester,
         GoalRoadmapCard(onEditGoal: () {}),
         _Member(
-          goal: ProgressGoalModel(
-            goal: ProgressGoalType.loseFat,
-            targetWeight: 82,
-            eventType: GoalEventType.wedding,
-            eventDate: event,
-            eventLabel: "my sister's wedding",
-            expectedMinKg: 6,
-            expectedMaxKg: 8,
-          ),
+          goal: ProgressGoalModel(goal: ProgressGoalType.loseFat, targetWeight: 82, eventType: GoalEventType.wedding, eventDate: DateTime(day.year, day.month, day.day)),
         ),
       );
-      expect(find.text("Lose 8 kg before my sister's wedding"), findsOneWidget);
-      expect(find.text('Trial'), findsOneWidget);
-      expect(find.text('Final shape'), findsOneWidget);
-      expect(find.textContaining("Coach Ahmed's estimate: 6 – 8 kg loss"), findsOneWidget);
-      expect(find.text('An estimate, not a promise.'), findsOneWidget);
-      expect(find.byKey(const Key('roadmap_cta')), findsOneWidget);
-      expect(find.text('The other weeks open with a package'), findsOneWidget);
-    });
-
-    testWidgets('a paying member sees no lock and no packages button; Arabic renders', (tester) async {
-      await _pump(
-        tester,
-        GoalRoadmapCard(onEditGoal: () {}),
-        _Member(
-          goal: ProgressGoalModel(
-            goal: ProgressGoalType.loseFat,
-            eventType: GoalEventType.summer,
-            eventDate: DateTime.now().add(const Duration(days: 70)),
-          ),
-          packages: const [SessionPackageModel(id: 'p1', isTrial: false, status: 'Active')],
-          locale: 'ar',
-        ),
-      );
+      expect(find.byKey(const Key('goal_roadmap_prompt')), prompt ? findsOneWidget : findsNothing);
+      expect(find.textContaining('Your day is here'), prompt ? findsNothing : findsOneWidget);
       expect(find.byKey(const Key('roadmap_cta')), findsNothing);
-      expect(find.textContaining('تقدير تلقائي بمعدل آمن'), findsOneWidget);
-      expect(find.text('التجربة'), findsNothing, reason: 'their trial is behind them');
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('a one-week phase keeps room for its name beside the long ones', (tester) async {
-      await _pump(
-        tester,
-        GoalRoadmapCard(onEditGoal: () {}),
-        _Member(
-          goal: ProgressGoalModel(
-            goal: ProgressGoalType.loseFat,
-            eventType: GoalEventType.summer,
-            eventDate: DateTime.now().add(const Duration(days: 84)),
-          ),
-          locale: 'ar',
-        ),
-      );
-      double start(String phase) => tester.getTopRight(find.text(phase)).dx;
-
-      final strip = start('التجربة') - tester.getTopLeft(find.byType(GoalRoadmapCard)).dx;
-      expect(start('التجربة') - start('تأسيس'), greaterThan(strip / 8));
+      expect(find.text('Trial'), findsNothing);
     });
   }
+
+  testWidgets('without a date it asks for one', (tester) async {
+    await _pump(tester, GoalRoadmapCard(onEditGoal: () {}),
+        const _Member(goal: ProgressGoalModel(goal: ProgressGoalType.loseFat, targetWeight: 82)));
+    expect(find.byKey(const Key('goal_roadmap_prompt')), findsOneWidget);
+    expect(find.text('Set the date'), findsOneWidget);
+  });
+}
+
+/// An Arabic member with a summer date so many days away.
+_Member _readyForSummer({required int days, List<SessionPackageModel> packages = const []}) => _Member(
+      goal: ProgressGoalModel(
+        goal: ProgressGoalType.loseFat,
+        eventType: GoalEventType.summer,
+        eventDate: DateTime.now().add(Duration(days: days)),
+      ),
+      packages: packages,
+      locale: 'ar',
+    );
+
+void _roadmapWithADateTests() {
+  testWidgets("with a date: headline, phases, the coach's range and the packages button", (tester) async {
+    final event = DateTime.now().add(const Duration(days: 7 * 12));
+    await _pump(
+      tester,
+      GoalRoadmapCard(onEditGoal: () {}),
+      _Member(
+        goal: ProgressGoalModel(
+          goal: ProgressGoalType.loseFat,
+          targetWeight: 82,
+          eventType: GoalEventType.wedding,
+          eventDate: event,
+          eventLabel: "my sister's wedding",
+          expectedMinKg: 6,
+          expectedMaxKg: 8,
+        ),
+      ),
+    );
+    expect(find.text("Lose 8 kg before my sister's wedding"), findsOneWidget);
+    expect(find.text('Trial'), findsOneWidget);
+    expect(find.text('Final shape'), findsOneWidget);
+    expect(find.textContaining("Coach Ahmed's estimate: 6 – 8 kg loss"), findsOneWidget);
+    expect(find.text('An estimate, not a promise.'), findsOneWidget);
+    expect(find.byKey(const Key('roadmap_cta')), findsOneWidget);
+    expect(find.text('The other weeks open with a package'), findsOneWidget);
+  });
+
+  testWidgets('a paying member sees no lock and no packages button; Arabic renders', (tester) async {
+    await _pump(
+      tester,
+      GoalRoadmapCard(onEditGoal: () {}),
+      _readyForSummer(days: 70, packages: const [SessionPackageModel(id: 'p1', isTrial: false, status: 'Active')]),
+    );
+    expect(find.byKey(const Key('roadmap_cta')), findsNothing);
+    expect(find.textContaining('تقدير تلقائي بمعدل آمن'), findsOneWidget);
+    expect(find.text('التجربة'), findsNothing, reason: 'their trial is behind them');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a one-week phase keeps room for its name beside the long ones', (tester) async {
+    await _pump(
+      tester,
+      GoalRoadmapCard(onEditGoal: () {}),
+      _readyForSummer(days: 84),
+    );
+    double start(String phase) => tester.getTopRight(find.text(phase)).dx;
+
+    final strip = start('التجربة') - tester.getTopLeft(find.byType(GoalRoadmapCard)).dx;
+    expect(start('التجربة') - start('تأسيس'), greaterThan(strip / 8));
+  });
+}
+
+void _roadmapTests() {
+  _occasionTests();
+  _roadmapWithADateTests();
 }
 
 void _peopleLikeYouTests() {

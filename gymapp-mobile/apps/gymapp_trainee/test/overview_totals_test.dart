@@ -80,15 +80,7 @@ Future<void> _pump(WidgetTester tester, Widget child, {String locale = 'en'}) as
 
 String _text(WidgetTester tester, String key) => tester.widget<Text>(find.byKey(Key(key))).data!;
 
-void main() {
-  test('"day N with your coach" moves on at midnight, also after the clocks went forward', () {
-    final first = DateTime(2026, 4, 1);
-
-    expect(dayWithCoach(first, DateTime(2026, 4, 1, 20)), 1);
-    expect(dayWithCoach(first, DateTime(2026, 4, 30, 0, 30)), 30);
-    expect(dayWithCoach(null, DateTime(2026, 4, 1)), isNull);
-  });
-
+void _firstSessionsTests() {
   testWidgets('first session: kg moved is reps × kg (timed plank left out), bests wait for session 2', (tester) async {
     await _pump(tester, OverviewTotals(board: _firstSessionBoard()));
 
@@ -124,7 +116,9 @@ void main() {
     expect(_text(tester, 'overview_records'), '1');
     expect(find.text('Personal bests'), findsOneWidget);
   });
+}
 
+void _weightGoalTests() {
   testWidgets('one weigh-in: the goal shows its target, no 0% ring', (tester) async {
     await _pump(tester, OverviewGoalBadge(journey: _journey([_weighIn('2026-12-09', 87)])));
 
@@ -149,4 +143,17 @@ void main() {
     expect(find.text('40%'), findsOneWidget);
     expect(find.text('of the way to 82 kg'), findsOneWidget);
   });
+}
+
+void main() {
+  test('"day N with your coach" moves on at midnight, also after the clocks went forward', () {
+    final first = DateTime(2026, 4, 1);
+
+    expect(dayWithCoach(first, DateTime(2026, 4, 1, 20)), 1);
+    expect(dayWithCoach(first, DateTime(2026, 4, 30, 0, 30)), 30);
+    expect(dayWithCoach(null, DateTime(2026, 4, 1)), isNull);
+  });
+
+  _firstSessionsTests();
+  _weightGoalTests();
 }

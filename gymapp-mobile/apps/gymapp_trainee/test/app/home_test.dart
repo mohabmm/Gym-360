@@ -21,7 +21,7 @@ void main() {
   group('asking to renew', _renewedTests);
 }
 
-void _homeTests() {
+void _betweenPackagesTests() {
   // They were told "once the desk sets your coach…", as if they had just joined.
   memberTest('a member the gym removed is told so, and whom to ask', (tester, app) async {
     final before = member();
@@ -50,7 +50,9 @@ void _homeTests() {
     expect(find.descendant(of: kilos, matching: find.text('—')), findsOneWidget);
     expect(find.descendant(of: kilos, matching: find.text('0')), findsNothing);
   });
+}
 
+void _homeActionTests() {
   memberTest('pulling it down asks for everything on it again', (tester, app) async {
     app.server.answers[ApiEndpoints.myPackages] = {
       'items': [
@@ -98,6 +100,11 @@ void _homeTests() {
 
     expect(find.descendant(of: find.byKey(const Key('journey_hero')), matching: find.textContaining('Omar')), findsOneWidget);
   });
+}
+
+void _homeTests() {
+  _betweenPackagesTests();
+  _homeActionTests();
 }
 
 void _greetingTests() {

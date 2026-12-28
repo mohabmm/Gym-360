@@ -37,19 +37,7 @@ public static class BillingModuleRegistration
 
         services.AddScoped<IBillingUnitOfWork>(sp => sp.GetRequiredService<BillingDbContext>());
 
-        // Repositories
-        services.AddScoped<IMembershipPlanRepository, MembershipPlanRepository>();
-        services.AddScoped<IPaymentRepository, PaymentRepository>();
-        services.AddScoped<ISessionPackageTemplateRepository, SessionPackageTemplateRepository>();
-        services.AddScoped<ISessionPackageRepository, SessionPackageRepository>();
-        services.AddScoped<IPackageInterestRepository, PackageInterestRepository>();
-        services.AddScoped<ISubscriptionPlanRepository, SubscriptionPlanRepository>();
-        services.AddScoped<IFeatureRepository, FeatureRepository>();
-        services.AddScoped<IPlanFeatureRepository, PlanFeatureRepository>();
-        services.AddScoped<IGymSubscriptionRepository, GymSubscriptionRepository>();
-        services.AddScoped<IGymFeatureOverrideRepository, GymFeatureOverrideRepository>();
-        services.AddScoped<IPlanChangeLogRepository, PlanChangeLogRepository>();
-        services.AddScoped<ITrainerEarningsRepository, TrainerEarningsRepository>();
+        services.AddRepositories();
 
         // Services
         services.AddScoped<IGymPlanService, GymPlanService>();
@@ -95,5 +83,21 @@ public static class BillingModuleRegistration
         });
 
         return services;
+    }
+
+    private static void AddRepositories(this IServiceCollection services)
+    {
+        services.AddScoped<IMembershipPlanRepository, MembershipPlanRepository>();
+        services.AddScoped<IPaymentRepository, PaymentRepository>();
+        services.AddScoped<ISessionPackageTemplateRepository, SessionPackageTemplateRepository>();
+        services.AddScoped<ISessionPackageRepository, SessionPackageRepository>();
+        services.AddScoped<IPackageInterestRepository, PackageInterestRepository>();
+        services.AddScoped<ISubscriptionPlanRepository, SubscriptionPlanRepository>();
+        services.AddScoped<IFeatureRepository, FeatureRepository>();
+        services.AddScoped<IPlanFeatureRepository, PlanFeatureRepository>();
+        services.AddScoped<IGymSubscriptionRepository, GymSubscriptionRepository>();
+        services.AddScoped<IGymFeatureOverrideRepository, GymFeatureOverrideRepository>();
+        services.AddScoped<IPlanChangeLogRepository, PlanChangeLogRepository>();
+        services.AddScoped<ITrainerEarningsRepository, TrainerEarningsRepository>();
     }
 }

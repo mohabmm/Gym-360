@@ -7,6 +7,21 @@ import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 
+class _ForgotPasswordButton extends StatelessWidget {
+  final bool isArabic;
+
+  const _ForgotPasswordButton({required this.isArabic});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: TextButton(
+          onPressed: () => _showForgotPasswordHelp(context, isArabic),
+          child: Text(isArabic ? 'نسيت كلمة المرور؟' : 'Forgot your password?'),
+        ),
+      );
+}
+
 /// The desk makes a coach's new password from the coach's page in the staff app or site.
 Future<void> _showForgotPasswordHelp(BuildContext context, bool isArabic) => showDialog<void>(
       context: context,
@@ -219,11 +234,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   onPressed: _isLoading ? null : _login,
                   isLoading: _isLoading,
                 ),
-                const SizedBox(height: 8),
-                TextButton(
-                  onPressed: () => _showForgotPasswordHelp(context, isArabic),
-                  child: Text(isArabic ? 'نسيت كلمة المرور؟' : 'Forgot your password?'),
-                ),
+                _ForgotPasswordButton(isArabic: isArabic),
 
                 // Register link
                 // Wrap: with large text on a narrow phone the question and the link do not fit

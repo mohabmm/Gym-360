@@ -23,6 +23,15 @@ class MemberDetailScreen extends ConsumerWidget {
 
   const MemberDetailScreen({super.key, required this.memberId});
 
+  Widget _newPassword(UserModel member) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: GiveFirstPasswordButton(
+          person: member,
+          app: LoginApp.member,
+          refresh: (desk) => desk.invalidate(memberDetailProvider(memberId)),
+        ),
+      );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final member = ref.watch(memberDetailProvider(memberId));
@@ -181,8 +190,7 @@ class MemberDetailScreen extends ConsumerWidget {
                     child: AppButton(
                       text: isArabic ? 'تعيين مدرب' : 'Assign Trainer',
                       icon: Icons.fitness_center,
-                      onPressed: () =>
-                          _showAssignTrainerDialog(context, ref, isArabic),
+                      onPressed: () => _showAssignTrainerDialog(context, ref, isArabic),
                     ),
                   ),
                 if (showAssign) const SizedBox(height: 8),
@@ -198,12 +206,7 @@ class MemberDetailScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 8),
                 ],
-                GiveFirstPasswordButton(
-                  person: m,
-                  app: LoginApp.member,
-                  refresh: (desk) => desk.invalidate(memberDetailProvider(memberId)),
-                ),
-                const SizedBox(height: 8),
+                _newPassword(m),
                 if (canFreeze)
                   SizedBox(
                     width: double.infinity,

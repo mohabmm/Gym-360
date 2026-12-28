@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { answerBox, button, card, dialog, field, row } from '../support/page';
 import { expect, test } from '../support/staff';
 import { page as listPage } from '../support/pages';
@@ -26,13 +27,19 @@ test("the desk sees each payment, and not what the gym earns", async ({ page, ro
   expect(await room.calls('GET /billing/revenue')).toEqual([]);
 });
 
+/** Opens "Record Payment" and fills who pays and how much. */
+async function paymentOf(page: Page, memberId: string, amount: string) {
+  await button(page, /Record Payment/).click();
+  const window = dialog(page, 'Record Payment');
+  await field(window, 'Member').selectOption(memberId);
+  await field(window, 'Amount').fill(amount);
+  return window;
+}
+
 test('a payment is recorded for the member the desk picked', async ({ page, room, enter }) => {
   await room.answers({ [PAY]: 'pay9' });
   await enter('receptionist', '/billing');
-  await button(page, /Record Payment/).click();
-  const window = dialog(page, 'Record Payment');
-  await field(window, 'Member').selectOption('m1');
-  await field(window, 'Amount').fill('800');
+  const window = await paymentOf(page, 'm1', '800');
   await field(window, 'Payment Method').selectOption('BankTransfer');
   await button(window, 'Record Payment').click();
   await expect(page.getByText(/Payment of .*800 recorded for Ali Hassan\./)).toBeVisible();
@@ -42,10 +49,7 @@ test('a payment is recorded for the member the desk picked', async ({ page, room
 test('money for a package is recorded on the package the desk picked', async ({ page, room, enter }) => {
   await room.answers({ [PAY]: 'pay9' });
   await enter('receptionist', '/billing');
-  await button(page, /Record Payment/).click();
-  const window = dialog(page, 'Record Payment');
-  await field(window, 'Member').selectOption('m1');
-  await field(window, 'Amount').fill('900');
+  const window = await paymentOf(page, 'm1', '900');
   await field(window, 'Payment Type').selectOption('SessionPackage');
   await button(window, 'Record Payment').click();
   await expect(page.getByText('Select the package this payment is for.')).toBeVisible();
@@ -58,10 +62,7 @@ test('money for a package is recorded on the package the desk picked', async ({ 
 test('a double click on "Record Payment" takes the money once', async ({ page, room, enter }) => {
   await room.answers({ [PAY]: 'pay9' });
   await enter('receptionist', '/billing');
-  await button(page, /Record Payment/).click();
-  const window = dialog(page, 'Record Payment');
-  await field(window, 'Member').selectOption('m1');
-  await field(window, 'Amount').fill('800');
+  const window = await paymentOf(page, 'm1', '800');
   await button(window, 'Record Payment').dblclick();
   await expect(window).toHaveCount(0);
   expect(await room.calls(PAY)).toHaveLength(1);
@@ -70,10 +71,7 @@ test('a double click on "Record Payment" takes the money once', async ({ page, r
 test('a refused payment says why and keeps what was typed; the next one starts empty', async ({ page, room, enter }) => {
   await room.refuses(PAY, 'This member left the gym');
   await enter('receptionist', '/billing');
-  await button(page, /Record Payment/).click();
-  const window = dialog(page, 'Record Payment');
-  await field(window, 'Member').selectOption('m2');
-  await field(window, 'Amount').fill('450');
+  const window = await paymentOf(page, 'm2', '450');
   await field(window, 'Payment Type').selectOption('Product');
   await button(window, 'Record Payment').click();
   await expect(page.getByText('This member left the gym')).toBeVisible();

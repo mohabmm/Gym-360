@@ -33,6 +33,13 @@ class ClientDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
+  TabBar _tabBar(List<String> names) => TabBar(
+        isScrollable: true,
+        // From the screen edge: the last tab shows enough of itself to be noticed.
+        tabAlignment: TabAlignment.start,
+        tabs: [for (final name in names) Tab(text: name)],
+      );
+
   @override
   Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
@@ -164,12 +171,7 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
                 ],
               ),
           ],
-          bottom: TabBar(
-            isScrollable: true,
-            // From the screen edge: the last tab shows enough of itself to be noticed.
-            tabAlignment: TabAlignment.start,
-            tabs: [for (final t in tabs) Tab(text: isArabic ? t.$1 : t.$2)],
-          ),
+          bottom: _tabBar([for (final t in tabs) isArabic ? t.$1 : t.$2]),
         ),
         body: TabletBody(child: clientAsync.when(
           data: (data) => TabBarView(
@@ -513,6 +515,13 @@ class _SessionsTab extends StatelessWidget {
     );
   }
 
+  bool _isReady(String status) => status == 'confirmed' || status == 'inprogress';
+
+  /// From ten minutes before its time; while the gym is testing, at any time and before it is confirmed too.
+  bool _canStart(String status, DateTime scheduledAt, {required bool testMode}) => testMode
+      ? _isReady(status) || status == 'pending'
+      : _isReady(status) && !DateTime.now().isBefore(scheduledAt.subtract(const Duration(minutes: 10)));
+
   void showDetailSheet(BuildContext context, SessionModel session) {
     showModalBottomSheet(
       context: context,
@@ -521,14 +530,8 @@ class _SessionsTab extends StatelessWidget {
         final theme = Theme.of(ctx);
         return Consumer(builder: (ctx, ref, _) {
           final testMode = ref.watch(testModeProvider);
-          final lead = const Duration(minutes: 10);
-          final canStartByTime =
-              !DateTime.now().isBefore(session.scheduledAt.subtract(lead));
           final s = shownStatusOf(session);
-          final canStart = (testMode || canStartByTime) &&
-              (s == 'confirmed' ||
-                  s == 'inprogress' ||
-                  (testMode && s == 'pending'));
+          final canStart = _canStart(s, session.scheduledAt, testMode: testMode);
           return SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -581,7 +584,7 @@ class _SessionsTab extends StatelessWidget {
                         context.push('/sessions/${session.id}/live');
                       },
                     )
-                  else if (s == 'confirmed' || s == 'inprogress')
+                  else if (_isReady(s))
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(

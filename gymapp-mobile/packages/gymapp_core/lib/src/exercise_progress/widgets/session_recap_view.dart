@@ -82,6 +82,36 @@ class SessionRecapView extends StatelessWidget {
   }
 }
 
+/// What went up (or how many exercises, on a first session), the sets, and the coach's effort mark.
+class _HeaderStats extends StatelessWidget {
+  final SessionHighlights highlights;
+  final ExerciseProgressStrings strings;
+
+  const _HeaderStats({required this.highlights, required this.strings});
+
+  @override
+  Widget build(BuildContext context) {
+    final recap = highlights.recap;
+    final effort = recap.session.coachRecap?.effortRating ?? 0;
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (recap.comparable > 0)
+            _HeaderStat(label: strings.wentUp, value: strings.ofTotal(recap.improved, recap.comparable))
+          else
+            _HeaderStat(label: strings.tabExercises, value: '${recap.rows.length}'),
+          _HeaderStat(label: strings.sets, value: '${highlights.totals.sets}'),
+          if (effort > 0)
+            _HeaderStat(label: strings.effort, value: strings.effortOutOf(effort), note: strings.byCoach)
+          else
+            _HeaderStat(label: strings.effort, value: '-'),
+        ],
+      ),
+    );
+  }
+}
+
 class _Header extends StatelessWidget {
   final SessionHighlights highlights;
   final ExerciseProgressStrings strings;
@@ -95,8 +125,6 @@ class _Header extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final pct = highlights.volumeChangePercent;
     final volume = highlights.totals.volume;
-    final effort = s.coachRecap?.effortRating ?? 0;
-    final rows = highlights.recap.rows;
     final cars = strings.sessionCars(volume);
     return Container(
       padding: const EdgeInsets.all(16),
@@ -129,18 +157,7 @@ class _Header extends StatelessWidget {
             if (cars != null) Text(cars, key: const Key('recap_cars'), style: text.bodySmall?.copyWith(color: const Color(0xFFFCD34D))),
           ],
           const SizedBox(height: 14),
-          IntrinsicHeight(
-              child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (highlights.recap.comparable > 0)
-                _HeaderStat(label: strings.wentUp, value: strings.ofTotal(highlights.recap.improved, highlights.recap.comparable))
-              else
-                _HeaderStat(label: strings.tabExercises, value: '${rows.length}'),
-              _HeaderStat(label: strings.sets, value: '${highlights.totals.sets}'),
-              _HeaderStat(label: strings.effort, value: effort > 0 ? strings.effortOutOf(effort) : '-', note: effort > 0 ? strings.byCoach : null),
-            ],
-          )),
+          _HeaderStats(highlights: highlights, strings: strings),
         ],
       ),
     );

@@ -103,9 +103,7 @@ Future<_Api> _pump(
   return api;
 }
 
-void main() {
-  group('asking the coach first', _askCoachTests);
-
+void _pickingAPackageTests() {
   testWidgets('trial numbers, coach plan, active packages with the coach pick preselected', (tester) async {
     await _pump(tester, recap: _recap);
 
@@ -150,7 +148,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.posted?['templateId'], 't20');
   });
+}
 
+void _afterTheTrialTests() {
   testWidgets('a member who already bought a package renews here: no trial wording, and the request is on that package',
       (tester) async {
     final api = await _pump(tester, recap: _recap, packages: [
@@ -203,6 +203,13 @@ void main() {
     expect(find.byKey(const Key('trial_no_packages')), findsOneWidget);
     expect(find.byKey(const Key('trial_continue')), findsOneWidget);
   });
+}
+
+void main() {
+  group('asking the coach first', _askCoachTests);
+
+  _pickingAPackageTests();
+  _afterTheTrialTests();
 }
 
 void _askCoachTests() {

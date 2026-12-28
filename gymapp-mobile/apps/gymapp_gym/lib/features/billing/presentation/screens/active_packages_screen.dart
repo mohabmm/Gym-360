@@ -11,6 +11,20 @@ import '../providers/billing_provider.dart';
 List<SessionPackageModel> packagesByFewestLeft(List<SessionPackageModel> packages) =>
     [...packages]..sort((a, b) => a.remainingSessions.compareTo(b.remainingSessions));
 
+/// How much of the package is left, from 0 to 1.
+double _shareLeft(SessionPackageModel pkg) =>
+    pkg.totalSessions > 0 ? (pkg.remainingSessions / pkg.totalSessions).clamp(0.0, 1.0) : 0.0;
+
+/// "12 sessions · Coach Omar"; empty when neither is known.
+String _nameAndCoach(SessionPackageModel pkg, bool isArabic) {
+  final name = (pkg.packageName ?? pkg.name ?? '').trim();
+  final coach = (pkg.trainerName ?? '').trim();
+  return [
+    if (name.isNotEmpty) packageDisplayName(name, isArabic),
+    if (coach.isNotEmpty) isArabic ? 'كابتن $coach' : 'Coach $coach',
+  ].join(' · ');
+}
+
 class ActivePackagesScreen extends ConsumerWidget {
   const ActivePackagesScreen({super.key});
 
@@ -40,14 +54,8 @@ class ActivePackagesScreen extends ConsumerWidget {
               itemCount: items.length,
               itemBuilder: (context, index) {
                 final pkg = items[index];
-                final progress = pkg.totalSessions > 0 ? pkg.remainingSessions / pkg.totalSessions : 0.0;
                 final left = sessionsLeftColor(pkg);
-                final rawName = (pkg.packageName ?? pkg.name ?? '').trim();
-                final coach = (pkg.trainerName ?? '').trim();
-                final details = [
-                  if (rawName.isNotEmpty) packageDisplayName(rawName, isArabic),
-                  if (coach.isNotEmpty) isArabic ? 'كابتن $coach' : 'Coach $coach',
-                ].join(' · ');
+                final details = _nameAndCoach(pkg, isArabic);
                 return AppCard(
                   key: ValueKey('active-package-${pkg.id}'),
                   margin: const EdgeInsets.only(bottom: 10),
@@ -77,7 +85,7 @@ class ActivePackagesScreen extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(999),
                         child: LinearProgressIndicator(
                           minHeight: 6,
-                          value: progress.clamp(0.0, 1.0),
+                          value: _shareLeft(pkg),
                           backgroundColor: AppColors.grey200,
                           valueColor: AlwaysStoppedAnimation<Color>(left),
                         ),

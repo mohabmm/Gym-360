@@ -71,6 +71,46 @@ function PendingTrainers({ trainers, onReject, onApprove }: { trainers: TrainerL
 
 const EMPTY_TRAINER = { name: '', email: '', phone: '' };
 
+function Figure({ icon, value, label }: { icon: ReactNode; value: number; label: string }) {
+  return (
+    <div className="text-center">
+      <div className="flex items-center justify-center gap-1">
+        {icon}
+        <span className="text-sm font-bold">{value}</span>
+      </div>
+      <p className="text-[10px] text-muted-foreground">{label}</p>
+    </div>
+  );
+}
+
+function TrainerCard({ trainer, canManage }: { trainer: TrainerListItem; canManage: boolean }) {
+  return (
+    <TrainerCardShell trainerId={trainer.id} linked={canManage}>
+      <div className="flex items-start gap-4">
+        <div className="h-14 w-14 rounded-full bg-primary/10 flex items-center justify-center text-lg font-bold text-primary shrink-0">
+          {trainer.name?.split(' ').slice(-1)[0]?.[0]}
+        </div>
+        <div className="flex-1 min-w-0">
+          <h3 className="font-semibold truncate">{trainer.name}</h3>
+          <p className="text-xs text-muted-foreground truncate">{trainer.nameAr}</p>
+          <div className="flex flex-wrap gap-1 mt-2">
+            {trainer.specializations.map((spec) => (
+              <span key={spec} className="text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full">{spec}</span>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t">
+        <Figure icon={<Star className="h-3.5 w-3.5 text-[#D4AF37]" fill="#D4AF37" />} value={trainer.rating} label="Rating" />
+        <Figure icon={<Users className="h-3.5 w-3.5 text-primary" />} value={trainer.activeMemberCount} label="Members" />
+        <Figure icon={<Trophy className="h-3.5 w-3.5 text-emerald-500" />} value={trainer.monthlyScore} label="Score" />
+      </div>
+      {/* The desk has no coach page to give it from. */}
+      {!canManage && <div className="mt-4"><GiveFirstPassword person={trainer} app="coach" /></div>}
+    </TrainerCardShell>
+  );
+}
+
 export default function TrainersPage() {
   const gymName = useGymName();
   const { data: session } = useSession();
@@ -174,47 +214,7 @@ export default function TrainersPage() {
       {/* Active Trainers Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {activeTrainers.map((trainer) => (
-          <TrainerCardShell key={trainer.id} trainerId={trainer.id} linked={canManage}>
-            <div className="flex items-start gap-4">
-              <div className="h-14 w-14 rounded-full bg-primary/10 flex items-center justify-center text-lg font-bold text-primary shrink-0">
-                {trainer.name?.split(' ').slice(-1)[0]?.[0]}
-              </div>
-              <div className="flex-1 min-w-0">
-                <h3 className="font-semibold truncate">{trainer.name}</h3>
-                <p className="text-xs text-muted-foreground truncate">{trainer.nameAr}</p>
-                <div className="flex flex-wrap gap-1 mt-2">
-                  {trainer.specializations.map((spec) => (
-                    <span key={spec} className="text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full">{spec}</span>
-                  ))}
-                </div>
-              </div>
-            </div>
-            <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t">
-              <div className="text-center">
-                <div className="flex items-center justify-center gap-1">
-                  <Star className="h-3.5 w-3.5 text-[#D4AF37]" fill="#D4AF37" />
-                  <span className="text-sm font-bold">{trainer.rating}</span>
-                </div>
-                <p className="text-[10px] text-muted-foreground">Rating</p>
-              </div>
-              <div className="text-center">
-                <div className="flex items-center justify-center gap-1">
-                  <Users className="h-3.5 w-3.5 text-primary" />
-                  <span className="text-sm font-bold">{trainer.activeMemberCount}</span>
-                </div>
-                <p className="text-[10px] text-muted-foreground">Members</p>
-              </div>
-              <div className="text-center">
-                <div className="flex items-center justify-center gap-1">
-                  <Trophy className="h-3.5 w-3.5 text-emerald-500" />
-                  <span className="text-sm font-bold">{trainer.monthlyScore}</span>
-                </div>
-                <p className="text-[10px] text-muted-foreground">Score</p>
-              </div>
-            </div>
-            {/* The desk has no coach page to give it from. */}
-            {!canManage && <div className="mt-4"><GiveFirstPassword person={trainer} app="coach" /></div>}
-          </TrainerCardShell>
+          <TrainerCard key={trainer.id} trainer={trainer} canManage={canManage} />
         ))}
       </div>
 

@@ -67,10 +67,7 @@ class HomeScreen extends ConsumerWidget {
             SliverToBoxAdapter(
               child: Padding(
                 padding: EdgeInsets.fromLTRB(pagePad, 12, pagePad, 4),
-                child: _GreetingRow(
-                  user: user,
-                  isArabic: isArabic,
-                ),
+                child: _GreetingRow(user: user, isArabic: isArabic),
               ),
             ),
             // Every section belongs to a feature; disabled ones are not built at all,

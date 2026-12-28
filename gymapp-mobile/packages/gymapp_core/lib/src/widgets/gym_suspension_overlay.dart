@@ -125,7 +125,11 @@ class GymSuspensionOverlay extends StatelessWidget {
       );
     }
 
-    // Trainee/Trainer app: full-screen overlay, no dismiss
+    return _appPaused(context, isArabic);
+  }
+
+  /// Trainee/Trainer app: full-screen overlay, no dismiss.
+  Widget _appPaused(BuildContext context, bool isArabic) {
     return Container(
       color: Theme.of(context).scaffoldBackgroundColor,
       child: SafeArea(

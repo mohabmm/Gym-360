@@ -138,14 +138,20 @@ void _askingTests() {
   });
 }
 
+/// The desk asked for a new password, and the server has not answered yet.
+Future<HeldAnswers> _askAndWait(WidgetTester tester, DeskServer server) async {
+  await server.open(tester, _memberPage);
+  final held = holdAnswers(server.api);
+  await _tap(tester, _button);
+  await tester.tap(find.byKey(_confirm));
+  await settle(tester);
+  return held;
+}
+
 void _slowAnswerTests() {
   testWidgets('while the answer is on its way a second tap asks for nothing', (tester) async {
     final server = _server();
-    await server.open(tester, _memberPage);
-    final held = holdAnswers(server.api);
-    await _tap(tester, _button);
-    await tester.tap(find.byKey(_confirm));
-    await settle(tester);
+    final held = await _askAndWait(tester, server);
 
     await tester.tap(find.byKey(_button), warnIfMissed: false);
     await settle(tester);
@@ -160,11 +166,7 @@ void _slowAnswerTests() {
   // The old password is gone by then: losing the new one too would lock them out.
   testWidgets('the desk left the page before the answer: the new password still shows', (tester) async {
     final server = _server();
-    await server.open(tester, _memberPage);
-    final held = holdAnswers(server.api);
-    await _tap(tester, _button);
-    await tester.tap(find.byKey(_confirm));
-    await settle(tester);
+    final held = await _askAndWait(tester, server);
     GoRouter.of(tester.element(find.byKey(_button))).go('/elsewhere');
     await settle(tester);
     expect(find.byKey(_button), findsNothing);

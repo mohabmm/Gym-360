@@ -28,6 +28,14 @@ function isOwnerOrAdmin(session: Session | null) {
 
 const errorText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 
+function MemberLoading() {
+  return (
+    <div className="flex items-center justify-center py-24">
+      <p className="text-muted-foreground text-sm">Loading member…</p>
+    </div>
+  );
+}
+
 function MemberNotFound() {
   return (
     <div className="space-y-6">
@@ -121,13 +129,7 @@ export default function MemberDetailPage() {
     );
   };
 
-  if (memberLoading) {
-    return (
-      <div className="flex items-center justify-center py-24">
-        <p className="text-muted-foreground text-sm">Loading member…</p>
-      </div>
-    );
-  }
+  if (memberLoading) return <MemberLoading />;
 
   if (!member) return <MemberNotFound />;
 

@@ -61,6 +61,24 @@ String _continueLabel(BuildContext context, String? coach) => coach == null
     ? _t(context, 'كمّل مع مدربك', 'Continue with your coach')
     : _t(context, 'كمّل مع كابتن $coach', 'Continue with Coach $coach');
 
+/// The gym shows no packages in the app: the desk offers them, and the member can still say they want to go on.
+class _NoPackages extends StatelessWidget {
+  final String? coach;
+  final String? trialPackageId;
+
+  const _NoPackages({required this.coach, required this.trialPackageId});
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(_t(context, 'الاستقبال هيعرض عليك الباقات.', 'The desk will walk you through the packages.'),
+            key: const Key('trial_no_packages')),
+        if (trialPackageId case final id?) ...[
+          const SizedBox(height: 12),
+          InterestButton(key: const Key('trial_continue'), packageId: id, label: _continueLabel(context, coach)),
+        ],
+      ]);
+}
+
 /// After the free trial: what it achieved, the coach's plan, the gym's packages (coach's pick
 /// marked) and one button that tells the desk which package the member wants.
 class TrialCompleteScreen extends ConsumerStatefulWidget {
@@ -122,18 +140,7 @@ class _TrialCompleteScreenState extends ConsumerState<TrialCompleteScreen> {
               final active = list.where((t) => t.isActive).toList()
                 ..sort((a, b) => a.sessionCount.compareTo(b.sessionCount));
               if (active.isEmpty) {
-                return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(_t(context, 'الاستقبال هيعرض عليك الباقات.', 'The desk will walk you through the packages.'),
-                      key: const Key('trial_no_packages')),
-                  if (source != null) ...[
-                    const SizedBox(height: 12),
-                    InterestButton(
-                      key: const Key('trial_continue'),
-                      packageId: source,
-                      label: _continueLabel(context, coach),
-                    ),
-                  ],
-                ]);
+                return _NoPackages(coach: coach, trialPackageId: source);
               }
               final pick = active.where((t) => t.sessionCount == recap?.recommendedSessions).firstOrNull;
               final asked = mine?.pending == true ? matchingTemplate(active, mine!) : null;

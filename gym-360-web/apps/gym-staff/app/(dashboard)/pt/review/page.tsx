@@ -51,20 +51,21 @@ export default function DisputedSessionsPage() {
           ))}
         </PtTable>
       )}
-      <ConfirmModal
-        open={!!target}
-        onClose={() => !answer.isPending && setTarget(null)}
-        onConfirm={confirm}
-        title={target?.happened ? t.keepConfirmTitle : t.reverseConfirmTitle}
-        description={target?.happened ? t.keepConfirmBody : t.reverseConfirmBody}
-        confirmLabel={target?.happened ? t.keep : t.reverse}
-        variant={target?.happened ? 'info' : 'danger'}
-      />
+      <AnswerModal happened={target?.happened ?? null} onClose={() => !answer.isPending && setTarget(null)} onConfirm={confirm} />
     </div>
   );
 }
 
 /** Loading, error or "nothing to review" line; nothing once there are rows. */
+/** Asks once more before the desk's answer to a dispute counts; null while no session is picked. */
+function AnswerModal({ happened, ...actions }: { happened: boolean | null; onClose: () => void; onConfirm: () => void }) {
+  const t = usePtText();
+  const words = happened
+    ? { title: t.keepConfirmTitle, description: t.keepConfirmBody, confirmLabel: t.keep, variant: 'info' as const }
+    : { title: t.reverseConfirmTitle, description: t.reverseConfirmBody, confirmLabel: t.reverse, variant: 'danger' as const };
+  return <ConfirmModal open={happened !== null} {...words} {...actions} />;
+}
+
 function ReviewState({ isLoading, isError, isEmpty }: { isLoading: boolean; isError: boolean; isEmpty: boolean }) {
   const t = usePtText();
   if (isLoading) return <PtState text="…" />;

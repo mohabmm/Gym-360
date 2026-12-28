@@ -37,7 +37,7 @@ final _aDiet = {
   ],
 };
 
-void _waterTests() {
+void _drinkingTests() {
   memberTest('a glass added from the tracker is on the home card when the member goes back', (tester, app) async {
     _drank(app, [500]);
     app.server.answers[ApiEndpoints.myMealsToday] = _aDiet;
@@ -78,7 +78,9 @@ void _waterTests() {
     const hours = ['5:00 م', '4:00 م', '3:00 م', '2:00 م', '1:00 م', '12:00 م', '11:00 ص', '10:00 ص'];
     expect(rows, [for (var i = 0; i < 8; i++) '${180 - i * 10} مل ${hours[i]}']);
   });
+}
 
+void _waterTroubleTests() {
   memberTest('a day with no goal set still opens', (tester, app) async {
     _drank(app, [500], target: 0);
     await app.open(tester);
@@ -116,6 +118,11 @@ void _waterTests() {
     await MemberApp.settle(tester);
     expect(find.text('1 لتر'), findsOneWidget);
   });
+}
+
+void _waterTests() {
+  _drinkingTests();
+  _waterTroubleTests();
 }
 
 void _foodTests() {
