@@ -93,7 +93,7 @@ internal sealed class StoryFactsReader
     public async Task<string?> ShortNameAsync(Guid userId, CancellationToken cancellationToken)
     {
         var names = await _users.GetDisplayNamesAsync(new[] { userId }, cancellationToken);
-        return names.TryGetValue(userId, out var user) ? StoryFacts.ShortName(user.FullName) : null;
+        return names.TryGetValue(userId, out var user) ? ShortName.Of(user.FullName) : null;
     }
 
     /// <summary>

@@ -121,6 +121,26 @@ public sealed class SuccessStoryCommandTests
         await IsSavedAndWaiting(story);
     }
 
+    // «محمود عبد الرحمن» was shown as «محمود ا.»: the first letter of "الرحمن", which says nothing.
+    [Theory]
+    [InlineData("محمود عبد الرحمن", "محمود ع.")]
+    [InlineData("محمود عبدالرحمن", "محمود ع.")]
+    [InlineData("سارة محمد أبو العلا", "سارة أ.")]
+    [InlineData("محمد السيد", "محمد س.")]
+    [InlineData("Ahmed Abdel Rahman", "Ahmed A.")]
+    [InlineData("Ahmed El-Sayed", "Ahmed S.")]
+    [InlineData("محمد ال", "محمد ا.")]
+    [InlineData("عبد الرحمن", "عبد الرحمن")]
+    [InlineData("عبد الرحمن حسن", "عبد الرحمن ح.")]
+    [InlineData("منى", "منى")]
+    public async Task The_short_name_starts_the_family_name_as_people_say_it(string fullName, string shown)
+    {
+        _users.GetDisplayNamesAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, UserDisplay> { [_member] = new(_member, fullName, null) });
+
+        (await Share()).Value.DisplayName.Should().Be(shown);
+    }
+
     [Fact]
     public async Task A_member_can_share_without_a_name()
     {
