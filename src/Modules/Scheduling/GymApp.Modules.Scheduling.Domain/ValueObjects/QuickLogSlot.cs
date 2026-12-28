@@ -1,5 +1,4 @@
-using System.Security.Cryptography;
-using System.Text;
+using GymApp.Common.Domain;
 
 namespace GymApp.Modules.Scheduling.Domain.ValueObjects;
 
@@ -14,10 +13,6 @@ namespace GymApp.Modules.Scheduling.Domain.ValueObjects;
 /// </param>
 public sealed record QuickLogSlot(SessionParticipants Participants, SessionSchedule Schedule, int TimesReversed)
 {
-    public Guid SessionId()
-    {
-        var slot = FormattableString.Invariant(
-            $"{Participants.GymId:N}|{Participants.TrainerId:N}|{Participants.MemberId:N}|{Schedule.Date:yyyyMMdd}|{Schedule.Time:HHmmss}|{TimesReversed}");
-        return new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(slot)).AsSpan(0, 16));
-    }
+    public Guid SessionId() => StableId.From(
+        $"{Participants.GymId:N}|{Participants.TrainerId:N}|{Participants.MemberId:N}|{Schedule.Date:yyyyMMdd}|{Schedule.Time:HHmmss}|{TimesReversed}");
 }

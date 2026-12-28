@@ -2,6 +2,7 @@ using System.Text.Json;
 using GymApp.Modules.Billing.Shared;
 using GymApp.Modules.Scheduling.Application.Contracts;
 using GymApp.Modules.Scheduling.Domain.Enums;
+using GymApp.Modules.Scheduling.Domain.ValueObjects;
 using GymApp.Modules.Scheduling.Infrastructure.Persistence;
 using GymApp.Modules.Scheduling.IntegrationEvents;
 using Microsoft.EntityFrameworkCore;
@@ -45,10 +46,10 @@ internal sealed class SessionPackageService : ISessionPackageService
     }
 
     public async Task<int> GetBookableSessionsAsync(
-        Guid memberId,
-        Guid gymId,
+        MemberInGym member,
         CancellationToken cancellationToken = default)
     {
+        var (gymId, memberId) = member;
         var totalRemaining = await _dbContext.SessionPackages
             .AsNoTracking()
             .Where(p => p.MemberId == memberId
@@ -68,11 +69,10 @@ internal sealed class SessionPackageService : ISessionPackageService
     }
 
     public async Task<int?> GetRemainingWithTrainerAsync(
-        Guid memberId,
-        Guid trainerId,
-        Guid gymId,
+        SessionParticipants pair,
         CancellationToken cancellationToken = default)
     {
+        var (gymId, trainerId, memberId) = pair;
         var remaining = await _dbContext.SessionPackages
             .AsNoTracking()
             .Where(p => p.MemberId == memberId
@@ -82,17 +82,16 @@ internal sealed class SessionPackageService : ISessionPackageService
             .Select(p => p.RemainingSessions)
             .ToListAsync(cancellationToken);
 
-        if (remaining.Count == 0 || !await IsStillInTheGymAsync(memberId, trainerId, gymId, cancellationToken))
+        if (remaining.Count == 0 || !await IsStillInTheGymAsync(pair, cancellationToken))
             return null;
 
-        var waiting = await CountRecordedNotYetTakenOffAsync(memberId, trainerId, cancellationToken);
+        var waiting = await CountRecordedNotYetTakenOffAsync(pair, cancellationToken);
         return Math.Max(0, remaining.Sum() - waiting);
     }
 
     // The gym may remove a member who still has sessions left.
-    private async Task<bool> IsStillInTheGymAsync(
-        Guid memberId, Guid trainerId, Guid gymId, CancellationToken cancellationToken) =>
-        (await _clients.GetClientsForTrainerAsync(trainerId, gymId, cancellationToken)).Contains(memberId);
+    private async Task<bool> IsStillInTheGymAsync(SessionParticipants pair, CancellationToken cancellationToken) =>
+        (await _clients.GetClientsForTrainerAsync(pair.TrainerId, pair.GymId, cancellationToken)).Contains(pair.MemberId);
 
     /// <summary>
     /// Billing takes a recorded session off the package a few seconds later, when the outbox delivers
@@ -100,9 +99,9 @@ internal sealed class SessionPackageService : ISessionPackageService
     /// one after the other read the same number each time and could go past the last one bought.
     /// </summary>
     private async Task<int> CountRecordedNotYetTakenOffAsync(
-        Guid memberId, Guid trainerId, CancellationToken cancellationToken)
+        SessionParticipants pair, CancellationToken cancellationToken)
     {
-        var (member, trainer) = (memberId.ToString(), trainerId.ToString());
+        var (member, trainer) = (pair.MemberId.ToString(), pair.TrainerId.ToString());
         var undelivered = await _dbContext.OutboxMessages
             .AsNoTracking()
             .Where(m => m.ProcessedOnUtc == null && m.Type == nameof(SessionCompletedIntegrationEvent))

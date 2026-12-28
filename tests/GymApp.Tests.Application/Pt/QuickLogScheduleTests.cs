@@ -35,7 +35,7 @@ public class QuickLogScheduleTests
     {
         _clock.UtcNow.Returns(new DateTime(2026, 11, 12, 16, 0, 0, DateTimeKind.Utc));
         _flags.IsEnabledAsync(Gym, FeatureKeys.PtDualSessionLogging, Arg.Any<CancellationToken>()).Returns(true);
-        _packages.GetRemainingWithTrainerAsync(Client, Coach, Gym, Arg.Any<CancellationToken>()).Returns(5);
+        _packages.GetRemainingWithTrainerAsync(new SessionParticipants(Gym, Coach, Client), Arg.Any<CancellationToken>()).Returns(5);
         _sut = new QuickLogSessionCommandHandler(new QuickLogStateLoader(_sessions, _packages, _clock), _sessions, _flags, _events, _uow);
     }
 

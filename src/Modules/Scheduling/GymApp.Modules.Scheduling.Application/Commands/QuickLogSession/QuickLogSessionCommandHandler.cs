@@ -36,12 +36,15 @@ internal sealed class QuickLogSessionCommandHandler : ICommandHandler<QuickLogSe
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<Result<QuickLogSessionResult>> Handle(QuickLogSessionCommand request, CancellationToken cancellationToken)
+    public Task<Result<QuickLogSessionResult>> Handle(QuickLogSessionCommand request, CancellationToken cancellationToken) =>
+        SameMoment.RunAsync(() => HandleOnceAsync(request, cancellationToken));
+
+    private async Task<Result<QuickLogSessionResult>> HandleOnceAsync(QuickLogSessionCommand request, CancellationToken cancellationToken)
     {
         if (!await _featureFlags.IsEnabledAsync(request.GymId, FeatureKeys.PtDualSessionLogging, cancellationToken))
             return Result.Failure<QuickLogSessionResult>(FeatureFlagErrors.FeatureDisabled(FeatureKeys.PtDualSessionLogging));
 
-        var (nowLocal, schedule, remaining, recent) = await _state.LoadAsync(request, DoubleTapWindow, cancellationToken);
+        var (nowLocal, schedule, remaining, recent, turn) = await _state.LoadAsync(request, DoubleTapWindow, cancellationToken);
         if (recent is not null)
             return AlreadyLogged(recent, remaining);
 
@@ -63,18 +66,11 @@ internal sealed class QuickLogSessionCommandHandler : ICommandHandler<QuickLogSe
         // Same event as a normal completion: Billing deducts the package session (and fires
         // 3/1-left and trial alerts), Communication asks the trainee to confirm, and Training
         // records the plan day when the coach picked one.
-        _integrationEvents.Enqueue(new SessionCompletedIntegrationEvent(
-            session.Id, session.TrainerId, session.MemberId, session.GymId, PlanDayOf(request, schedule.Date), schedule.Date));
-
-        try
-        {
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
-        }
-        catch (SessionAlreadySavedException)
-        {
-            // Another copy of this very tap was saved between our check and our save.
-            return AlreadyLogged(session, await _state.RemainingAsync(request, cancellationToken));
-        }
+        _integrationEvents.EnqueueOnce(
+            new SessionCompletedIntegrationEvent(
+                session.Id, session.TrainerId, session.MemberId, session.GymId, PlanDayOf(request, schedule.Date), schedule.Date),
+            turn.Id());
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success(new QuickLogSessionResult(
             session.Id, remaining.Value - 1, AlreadyLogged: false, schedule.Date, schedule.Time));

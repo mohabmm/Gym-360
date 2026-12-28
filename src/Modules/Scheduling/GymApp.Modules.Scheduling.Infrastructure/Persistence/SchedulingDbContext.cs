@@ -1,19 +1,16 @@
 using GymApp.Common.Application.Tenancy;
 using GymApp.Common.Domain;
 using GymApp.Common.Infrastructure.Outbox;
+using GymApp.Common.Infrastructure.Persistence;
 using GymApp.Modules.Scheduling.Application.Abstractions;
 using GymApp.Modules.Scheduling.Domain.Entities;
 using GymApp.Modules.Scheduling.Infrastructure.Persistence.ReadModels;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace GymApp.Modules.Scheduling.Infrastructure.Persistence;
 
 public sealed class SchedulingDbContext : DbContext, ISchedulingUnitOfWork
 {
-    /// <summary>SQL Server: "Violation of PRIMARY KEY constraint".</summary>
-    private const int DuplicatePrimaryKey = 2627;
-
     private readonly ITenantContext _tenantContext;
 
     public SchedulingDbContext(DbContextOptions<SchedulingDbContext> options, ITenantContext tenantContext)
@@ -46,22 +43,9 @@ public sealed class SchedulingDbContext : DbContext, ISchedulingUnitOfWork
 
     internal DbSet<PackageUsageReadModel> PackageUsages => Set<PackageUsageReadModel>();
 
-    public override async Task<int> SaveChangesAsync(
-        bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
-        }
-        catch (DbUpdateException ex) when (IsSessionSavedTwice(ex))
-        {
-            throw new SessionAlreadySavedException(ex);
-        }
-    }
-
-    private static bool IsSessionSavedTwice(DbUpdateException ex) =>
-        ex.InnerException is SqlException { Number: DuplicatePrimaryKey }
-        && ex.Entries.Any(e => e.Entity is Session && e.State == EntityState.Added);
+    public override Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default) =>
+        FirstCopyWins.SaveAsync(this, () => base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken));
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -49,14 +49,14 @@ public sealed class ConvertDomainEventsToOutboxMessagesInterceptor : SaveChanges
                 entity.ClearDomainEvents();
                 return domainEvents;
             })
-            .Select(ToOutboxMessage)
+            .Select(e => ToOutboxMessage(Guid.NewGuid(), e))
             .ToList();
 
         // (2) Integration events enqueued during this command — drained so they commit in the
         // same transaction as the state change (closes the publish-after-commit crash window).
         if (_integrationEvents.HasEvents)
         {
-            outboxMessages.AddRange(_integrationEvents.Drain().Select(ToOutboxMessage));
+            outboxMessages.AddRange(_integrationEvents.Drain().Select(e => ToOutboxMessage(e.MessageId, e.Event)));
         }
 
         // Add outbox messages to the outbox context
@@ -66,9 +66,9 @@ public sealed class ConvertDomainEventsToOutboxMessagesInterceptor : SaveChanges
         return base.SavingChangesAsync(eventData, result, cancellationToken);
     }
 
-    private static OutboxMessage ToOutboxMessage(object @event) => new()
+    private static OutboxMessage ToOutboxMessage(Guid id, object @event) => new()
     {
-        Id = Guid.NewGuid(),
+        Id = id,
         OccurredOnUtc = DateTime.UtcNow,
         Type = @event.GetType().Name,
         Content = JsonConvert.SerializeObject(@event, JsonSettings)

@@ -8,9 +8,9 @@ namespace GymApp.Modules.Scheduling.Application.Commands.QuickLogSession;
 
 /// <summary>
 /// What a quick-log decision needs: gym-local now, the requested slot, sessions left with the coach,
-/// and the same session if it was already recorded.
+/// the same session if it was already recorded, and the turn to record under if it was not.
 /// </summary>
-internal sealed record QuickLogState(DateTime NowLocal, SessionSchedule Schedule, int? Remaining, Session? Recent);
+internal sealed record QuickLogState(DateTime NowLocal, SessionSchedule Schedule, int? Remaining, Session? Recent, RecordingTurn Turn);
 
 /// <summary>Reads <see cref="QuickLogState"/> for a coach and trainee.</summary>
 internal sealed class QuickLogStateLoader
@@ -41,15 +41,18 @@ internal sealed class QuickLogStateLoader
         var nowUtc = _clock.UtcNow;
         var nowLocal = QuickLogSchedule.NowLocal(nowUtc);
         var schedule = QuickLogSchedule.Resolve(request, nowLocal);
+        // The turn is taken before anything is read: whoever records in between makes it stale, and saving fails.
+        var turn = new RecordingTurn(
+            ParticipantsOf(request), await _sessions.CountQuickLogsAsync(ParticipantsOf(request), cancellationToken));
         // Counted after looking for the session: another copy of this tap may be saved in between, and
         // its session must be off the number the coach reads.
         var recent = await FindAlreadyLoggedAsync(request, schedule, nowUtc - doubleTapWindow, cancellationToken);
         var remaining = await RemainingAsync(request, cancellationToken);
-        return new QuickLogState(nowLocal, schedule, remaining, recent);
+        return new QuickLogState(nowLocal, schedule, remaining, recent, turn);
     }
 
-    public Task<int?> RemainingAsync(QuickLogSessionCommand request, CancellationToken cancellationToken) =>
-        _packages.GetRemainingWithTrainerAsync(request.MemberId, request.TrainerId, request.GymId, cancellationToken);
+    private Task<int?> RemainingAsync(QuickLogSessionCommand request, CancellationToken cancellationToken) =>
+        _packages.GetRemainingWithTrainerAsync(ParticipantsOf(request), cancellationToken);
 
     /// <summary>
     /// The id the session is saved under: the slot's own when the coach picked the time, so copies of

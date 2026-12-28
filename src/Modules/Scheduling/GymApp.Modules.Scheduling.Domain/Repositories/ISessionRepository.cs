@@ -68,6 +68,9 @@ public interface ISessionRepository
         SessionSchedule schedule,
         CancellationToken cancellationToken = default);
 
+    /// <summary>How many sessions the coach ever recorded for this client, reversed ones included, so it never goes down.</summary>
+    Task<int> CountQuickLogsAsync(SessionParticipants participants, CancellationToken cancellationToken = default);
+
     /// <summary>The latest quick-logged, not reversed session for the same coach and client since <paramref name="sinceUtc"/> (double-tap guard).</summary>
     Task<Session?> FindRecentQuickLogAsync(
         Guid trainerId,

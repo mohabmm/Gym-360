@@ -146,6 +146,25 @@ public sealed class RecordPastSessionIntegrationTests : BaseIntegrationTest
         oneTooMany.IsSuccessStatusCode.Should().BeFalse("the client bought two sessions");
     }
 
+    // Two phones, or a phone catching up on a bad line, record two different sessions at the same
+    // moment: both read "one left" and the client was charged for a session they never bought.
+    [Fact]
+    public async Task Different_sessions_recorded_at_the_same_moment_also_stop_at_the_last_one_bought()
+    {
+        var coach = await ArrangeAsync(sessions: 2);
+        var yesterday = CairoToday().AddDays(-1);
+
+        var answers = await Task.WhenAll(new[] { "08:00:00", "11:00:00", "14:00:00", "17:00:00", "20:00:00" }
+            .Select(start => RecordAsync(coach, yesterday, start)));
+
+        var recorded = answers.Where(a => a.IsSuccessStatusCode).ToList();
+        recorded.Should().HaveCount(2, "the client bought two sessions");
+        var left = await Task.WhenAll(recorded.Select(DataAsync));
+        left.Select(a => a.GetProperty("remainingSessions").GetInt32()).Should().BeEquivalentTo(new[] { 1, 0 });
+        foreach (var refused in answers.Where(a => !a.IsSuccessStatusCode))
+            (await Task.FromResult(refused).ErrorCodeAsync()).Should().Be("Scheduling.NoSessionsRemaining");
+    }
+
     private async Task<HttpClient> ArrangeAsync(int sessions)
     {
         var gymId = await PtTestGym.RegisterAsync(Factory.Services, _traineeId);

@@ -133,14 +133,20 @@ internal sealed class SessionRepository : ISessionRepository
         QuickLogsAt(participants, schedule)
             .CountAsync(s => s.MemberConfirmation == MemberConfirmationStatus.Reversed, cancellationToken);
 
-    private IQueryable<Session> QuickLogsAt(SessionParticipants participants, SessionSchedule schedule) =>
+    public Task<int> CountQuickLogsAsync(SessionParticipants participants, CancellationToken cancellationToken = default) =>
+        QuickLogsOf(participants).CountAsync(cancellationToken);
+
+    private IQueryable<Session> QuickLogsOf(SessionParticipants participants) =>
         _dbContext.Sessions
             .AsNoTracking()
             .Where(s => s.GymId == participants.GymId
                         && s.TrainerId == participants.TrainerId
                         && s.MemberId == participants.MemberId
-                        && s.IsQuickLog
-                        && s.ScheduledDate == schedule.Date
+                        && s.IsQuickLog);
+
+    private IQueryable<Session> QuickLogsAt(SessionParticipants participants, SessionSchedule schedule) =>
+        QuickLogsOf(participants)
+            .Where(s => s.ScheduledDate == schedule.Date
                         && s.ScheduledTime == schedule.Time);
 
     public Task<Session?> FindRecentQuickLogAsync(
