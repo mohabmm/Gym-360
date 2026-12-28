@@ -5,7 +5,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/desk_ui.dart';
 import '../../../members/presentation/providers/members_provider.dart';
-import '../package_money.dart';
+import '../../../members/presentation/widgets/member_packages_card.dart';
 import '../providers/billing_provider.dart';
 
 /// Fewest sessions left first: the members the desk should talk to about renewing.
@@ -22,7 +22,7 @@ String _nameAndCoach(SessionPackageModel pkg, bool isArabic) {
   final coach = (pkg.trainerName ?? '').trim();
   return [
     if (name.isNotEmpty) packageDisplayName(name, isArabic),
-    if (coach.isNotEmpty) isArabic ? 'كابتن $coach' : 'Coach $coach',
+    if (coach.isNotEmpty) coachTitle(coach, isArabic: isArabic),
   ].join(' · ');
 }
 
@@ -139,7 +139,7 @@ class _PackageCard extends StatelessWidget {
               valueColor: AlwaysStoppedAnimation<Color>(left),
             ),
           ),
-          if (package.moneyState != null) ...[const SizedBox(height: 10), PackageMoneyLine(package)],
+          if (package.moneyState != null) ...[const SizedBox(height: 10), PackageMoneyRow(package)],
         ],
       ),
     );

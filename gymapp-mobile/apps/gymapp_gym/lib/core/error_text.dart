@@ -114,6 +114,18 @@ const Map<int, _Wording> _byStatus = {
 /// The server's error codes (src/Modules/*/Domain/*Errors.cs) the desk meets day to day,
 /// and the codes the app raises itself.
 const Map<String, _Wording> _byCode = {
+  'Billing.PaidMoreThanOwed': (
+    ar: 'المبلغ أكبر من الباقي على الباقة.',
+    en: 'This is more than what is still owed for the package.',
+  ),
+  'Billing.PackageMoney.Conflict': (
+    ar: 'اتسجلت فلوس على الباقة دي من شوية. راجع المكتوب تحت قبل ما تسجّل تاني.',
+    en: 'Money was written down for this package a moment ago. Look at it below before you add more.',
+  ),
+  'Billing.TemplateSold.Conflict': (
+    ar: 'الباقة دي اتباعت لأعضاء قبل كده. تقدر تخفيها بدل ما تمسحها.',
+    en: 'Members already bought this package. You can hide it instead of deleting it.',
+  ),
   'Billing.CoachNotInGym': (
     ar: 'المدرب ده مابقاش في الجيم. اختر مدرب تاني.',
     en: 'This coach left the gym. Pick another coach.',

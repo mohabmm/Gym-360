@@ -13,7 +13,7 @@ import '../../../../core/router.dart';
 import '../providers/members_provider.dart';
 import 'member_list_screen.dart' show memberStatusLabel;
 import '../widgets/current_coach.dart';
-import '../widgets/member_package_money.dart';
+import '../widgets/member_packages_card.dart';
 import '../widgets/assign_trainer_form.dart';
 import '../widgets/monthly_programs_card.dart';
 import '../../../../core/close_screen.dart';
@@ -180,7 +180,7 @@ class MemberDetailScreen extends ConsumerWidget {
                   CurrentCoachCard(package: coachPackage, isArabic: isArabic),
                   const SizedBox(height: 8),
                 ],
-                if (canAssignTrainer) MemberPackageMoney(memberId: memberId),
+                if (canAssignTrainer) MemberPackagesCard(memberId: memberId),
                 // pt.starter_plan: the desk opens the coach's monthly programs for this member.
                 if (flags.isEnabled(FeatureFlagKeys.ptStarterPlan)) ...[
                   MonthlyProgramsCard(memberId: memberId, isArabic: isArabic),

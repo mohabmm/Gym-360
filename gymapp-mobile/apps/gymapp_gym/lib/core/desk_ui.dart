@@ -19,6 +19,14 @@ String daysAr(int n) {
   return n >= 3 && n <= 10 ? '$n أيام' : '$n يوم';
 }
 
+String _amount(double amount) => NumberFormat(amount == amount.roundToDouble() ? '#,##0' : '#,##0.00', 'en').format(amount);
+
+/// «1,800.50 ج.م» / "EGP 1,800.50": to the piaster, never rounded to another sum.
+String moneyText(double amount, {required bool isArabic}) => isArabic ? '${_amount(amount)} ج.م' : 'EGP ${_amount(amount)}';
+
+/// The amount as it is typed in a box: "1800.50", "1800".
+String plainAmount(double amount) => _amount(amount).replaceAll(',', '');
+
 /// What is left on a package, remaining first: «باقي حصة واحدة من 3» / "1 of 3 sessions left".
 String sessionsLeftText(SessionPackageModel package, {required bool isArabic}) {
   final left = package.remainingSessions;
@@ -61,6 +69,12 @@ String packagesNote(SessionPackageModel package, {required bool isArabic}) {
 Color sessionsLeftColor(SessionPackageModel package) {
   if (package.remainingSessions <= 0) return AppColors.error;
   return package.isRunningLow ? AppColors.warning : AppColors.success;
+}
+
+/// «كابتن كريم» / "Coach Karim", also when the desk typed the title into the name.
+String coachTitle(String name, {required bool isArabic}) {
+  final bare = name.trim().replaceFirst(RegExp(r'^(ال)?كابتن\s+|^(captain|coach)\s+', caseSensitive: false), '');
+  return isArabic ? 'كابتن $bare' : 'Coach $bare';
 }
 
 /// The price of one session as a number, never rounded into one that does not multiply back

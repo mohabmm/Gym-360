@@ -87,6 +87,8 @@ class PackageInterestLead {
   final int? requestedSessions;
   final String? requestedPackageName;
 
+  final String? requestedTemplateId;
+
   /// pending | converted | dismissed.
   final String state;
   final DateTime createdAt;
@@ -102,6 +104,7 @@ class PackageInterestLead {
     this.recommendedSessions,
     this.requestedSessions,
     this.requestedPackageName,
+    this.requestedTemplateId,
     required this.state,
     required this.createdAt,
   });
@@ -119,6 +122,7 @@ class PackageInterestLead {
         recommendedSessions: (j['recommendedSessions'] as num?)?.toInt(),
         requestedSessions: (j['requestedSessions'] as num?)?.toInt(),
         requestedPackageName: j['requestedPackageName'] as String?,
+        requestedTemplateId: j['requestedTemplateId'] as String?,
         state: j['state'] as String? ?? 'pending',
         createdAt: DateTime.tryParse(j['createdAt'] as String? ?? '') ?? DateTime.now(),
       );

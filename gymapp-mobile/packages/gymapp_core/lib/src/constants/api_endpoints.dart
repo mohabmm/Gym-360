@@ -344,6 +344,15 @@ class ApiEndpoints {
       '$basePrefix/billing/package-templates';
   static String packageTemplateById(PackageTemplateId id) =>
       '$basePrefix/billing/package-templates/$id';
+  /// What was written down about one package's money (GET), and money received for it (POST).
+  static String packagePayments(SessionPackageId id) => '$sessionPackages/$id/payments';
+
+  /// POST: the payment was written down wrongly; it stays in the history with the reason.
+  static String packagePaymentCorrect(SessionPackageId id, PaymentId payment) =>
+      '${packagePayments(id)}/$payment/correct';
+
+  /// Members whose paid package is used up and who have not bought the next one.
+  static const String finishedPackages = '$sessionPackages/finished';
   // BE path is /billing/packages/assign.
   static const String assignPackage = '$basePrefix/billing/packages/assign';
   // Ad-hoc trainer assignment without a template (member detail quick flow).

@@ -84,6 +84,20 @@ Json packageJson(GymWords w) => {
       'memberName': w.memberName,
     };
 
+/// One line of a package's account, as GET /billing/packages/{id}/payments sends it.
+Json packagePaymentJson(GymWords w) => {
+      'id': 'pay-1',
+      'amount': 500,
+      'currency': 'EGP',
+      'paymentMethod': 'Cash',
+      'status': 'Completed',
+      'paidAt': '2026-12-20T10:00:00Z',
+      'recordedByName': w.coachName,
+      'voidReason': null,
+      'voidedAt': null,
+      'voidedByName': null,
+    };
+
 Json paymentJson(GymWords w) => {
       'id': 'pay-1',
       'gymId': kGymId,
@@ -144,6 +158,8 @@ void _people(DeskServer server, GymWords w) {
 void _money(DeskServer server, GymWords w) {
   server
     ..answersGet(ApiEndpoints.sessionPackages, [packageJson(w)])
+    ..answersGet(ApiEndpoints.packagePayments(const SessionPackageId('pkg-1')), <Object>[])
+    ..answersGet(ApiEndpoints.finishedPackages, <Object>[])
     ..answersGet(ApiEndpoints.packageTemplates, [templateJson(w), {...templateJson(w), 'id': 'tpl-2', 'isActive': false}])
     ..answersGet(ApiEndpoints.billingMemberPayments(const MemberId(kMemberId)), [paymentJson(w)])
     ..answersGet(ApiEndpoints.revenue, {'totalRevenue': 182500, 'currency': 'EGP'})

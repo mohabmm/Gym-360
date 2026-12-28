@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/gymapp_core.dart';
 
+import '../features/billing/data/package_payments.dart';
 import '../features/billing/presentation/providers/billing_provider.dart';
 import '../features/dashboard/presentation/providers/dashboard_provider.dart';
 import '../features/members/presentation/providers/members_provider.dart';
@@ -24,6 +26,12 @@ void refreshAfterPackageChange(WidgetRef ref, [String? memberId]) =>
 void refreshDeskNumbers(ProviderContainer container, [String? memberId]) =>
     _deskNumbers(memberId).forEach(container.invalidate);
 
+/// After money was written down or corrected for [package]: its own account and every list it is in.
+void refreshPackageMoney(ProviderContainer container, SessionPackageModel package) {
+  container.invalidate(packagePaymentsProvider(package.id));
+  refreshDeskNumbers(container, package.memberId);
+}
+
 List<ProviderOrFamily> _deskNumbers(String? memberId) => [
       ptDashboardProvider,
       dashboardProvider,
@@ -38,10 +46,10 @@ List<ProviderOrFamily> _deskNumbers(String? memberId) => [
 
 /// What a member's profile shows: packages, current coach, details and payments.
 List<ProviderOrFamily> _memberProviders(String? memberId) => memberId == null
-    ? [memberPackagesProvider, memberBoughtPackagesProvider, memberCurrentCoachProvider, memberDetailProvider, memberPaymentsProvider]
+    ? [memberPackagesProvider, memberAllPackagesProvider, memberCurrentCoachProvider, memberDetailProvider, memberPaymentsProvider]
     : [
         memberPackagesProvider(memberId),
-        memberBoughtPackagesProvider(memberId),
+        memberAllPackagesProvider(memberId),
         memberCurrentCoachProvider(memberId),
         memberDetailProvider(memberId),
         memberPaymentsProvider(memberId),

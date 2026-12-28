@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
-import 'package:intl/intl.dart' show NumberFormat;
 
 import '../../../core/desk_ui.dart';
 
-String _number(double amount) => NumberFormat('#,##0.##', 'en').format(amount);
+String _number(double amount) => moneyText(amount, isArabic: false).substring('EGP '.length);
 
 /// What was paid of a package's price, as the server says it. An older server says nothing, and a
 /// package nobody wrote anything about (`NotRecorded`) may well be paid, so it is not called a debt.
@@ -14,11 +13,14 @@ extension PackageMoney on SessionPackageModel {
 
   bool get isOwed => moneyState == 'PartPaid' || moneyState == 'NotPaid';
 
+  /// It has a price and the server says what became of it: there is an account to open.
+  bool get hasAccount => _price > 0 && moneyState != null;
+
   double get leftToPay => _paid >= _price ? 0 : _price - _paid;
 
   /// «مدفوع 1,000 من 3,000 ج.م»; null when the server does not say.
   String? moneyText({required bool isArabic}) => switch (moneyState) {
-        'Free' => isArabic ? 'مجانية' : 'Free',
+        'Free' => isTrial ? (isArabic ? 'تجربة مجانية' : 'Free trial') : (isArabic ? 'من غير سعر (هدية)' : 'No price (a gift)'),
         'Paid' => isArabic ? 'مدفوعة بالكامل' : 'Paid in full',
         'PartPaid' => isArabic
             ? 'مدفوع ${_number(_paid)} من ${_number(_price)} ج.م'

@@ -99,6 +99,8 @@ void _profileTests() {
     await app.open('/members/$kMemberId');
     expect(find.text('مدفوع 500 من 1,800 ج.م'), findsOneWidget);
     expect(find.text('مدفوعة بالكامل'), findsOneWidget);
+    expect(find.textContaining('باقي 3 حصص من 12'), findsWidgets);
+    expect(find.text('خلصت'), findsOneWidget, reason: 'each package says its own state beside its money');
     await app.close();
   });
 
