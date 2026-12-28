@@ -222,8 +222,9 @@ void _consentTests() {
     await _openSettings(tester, app, 'إعدادات الموافقة');
 
     expect(find.textContaining('مشاركة البيانات مع المدرب'), findsNothing);
-    expect(find.textContaining('المتصدرين'), findsNothing);
+    expect(find.descendant(of: find.byType(SwitchListTile), matching: find.textContaining('المتصدرين')), findsNothing);
     expect(find.textContaining('مدربك بيشوف حصصك وقياساتك'), findsOneWidget);
+    expect(find.textContaining('في صفحة «المتصدرين» أعضاء الجيم بيشوفوا اسمك'), findsOneWidget, reason: 'this gym has a leaderboard');
   });
 
   memberTest('can each be changed back and forth', (tester, app) async {
