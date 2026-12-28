@@ -26,9 +26,9 @@ public sealed class DietAndStoryNoticesTests : NoticesTest
 
         Received.Should().OnlyContain(n => n.UserId == Member && n.Data["route"] == "/more/nutrition/meal-plan");
         Received.Select(n => n.Body).Should().Equal(
-            "جهّز لك الكابتن Bassem خطة \"تنشيف\" (1800 سعرة في اليوم). افتح التطبيق وشوف أكل النهارده.",
-            "جهّز لك الكابتن Bassem خطة \"تنشيف\". افتح التطبيق وشوف أكل النهارده.",
-            "الكابتن Bassem عدّل خطة أكلك. افتح التطبيق وشوف أكل النهارده.");
+            "خطة \"تنشيف\" (1800 سعرة في اليوم) من كابتن Bassem. أكل النهارده في التطبيق.",
+            "خطة \"تنشيف\" من كابتن Bassem. أكل النهارده في التطبيق.",
+            "خطة أكلك اتعدلت من كابتن Bassem. أكل النهارده في التطبيق.");
     }
 
     [Fact]
@@ -43,6 +43,18 @@ public sealed class DietAndStoryNoticesTests : NoticesTest
         Received[0].Body.Should().StartWith("Ahmed Ali");
         Received[0].Data.Should().NotContainKey("route", "the desk's app has no page of the member's");
         Received[1].Data["route"].Should().Be("/progress/share-story");
+    }
+
+    // Refused in silence: they went on waiting for it to show.
+    [Fact]
+    public async Task A_story_the_gym_will_not_show_is_told_to_its_member_and_opens_it()
+    {
+        await new SuccessStoryApprovedIntegrationEventHandler(Flags, Notifier)
+            .Handle(new SuccessStoryRejectedIntegrationEvent(Item, Gym, Member), default);
+
+        var notice = Received.Should().ContainSingle().Which;
+        (notice.UserId, notice.Data["route"]).Should().Be((Member, "/progress/share-story"));
+        notice.Body.Should().Contain("صورك لسه ليك لوحدك");
     }
 
     [Fact]

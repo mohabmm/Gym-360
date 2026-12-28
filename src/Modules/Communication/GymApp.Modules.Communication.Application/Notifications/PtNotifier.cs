@@ -67,10 +67,13 @@ internal sealed class PtNotifier
     private static IEnumerable<Guid> RecipientsOf(PtNotification notification) =>
         notification.Recipients.Where(id => id != Guid.Empty).Distinct();
 
+    /// <summary>Somebody changed their password: no switch hides that from the list.</summary>
+    private static bool IsAlwaysTold(PtNotification notification) => notification.Type == NotificationType.Account;
+
     // No preference row means defaults: everything on, no quiet hours.
     private static bool GoesInTheList(PtNotification notification, NotificationPreference? preference) =>
         notification.Delivery != NotificationDelivery.PhoneOnly
-        && (preference is null || preference.IsInAppEnabled(notification.Type));
+        && (preference is null || IsAlwaysTold(notification) || preference.IsInAppEnabled(notification.Type));
 
     private static bool RingsThePhone(PtNotification notification, NotificationPreference? preference) =>
         notification.Delivery != NotificationDelivery.ListOnly

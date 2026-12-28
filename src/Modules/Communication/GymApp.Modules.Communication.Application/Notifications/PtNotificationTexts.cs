@@ -11,17 +11,26 @@ internal static class PtNotificationTexts
 {
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-    public static NotificationText RenewalReminderForMember(int remaining) => remaining == 1
-        ? new(
-            "تبقت حصة واحدة",
-            "تبقت لك حصة واحدة في باقتك. جدّد الآن حتى لا تتوقف عن التمرين.",
-            "1 session left",
-            "You have 1 session left in your package. Renew now to keep training.")
-        : new(
-            $"تبقت {remaining.ToString(Inv)} حصص",
-            $"تبقت لك {remaining.ToString(Inv)} حصص في باقتك. فكّر في التجديد قريبًا.",
-            $"{remaining.ToString(Inv)} sessions left",
-            $"You have {remaining.ToString(Inv)} sessions left in your package. Consider renewing soon.");
+    public static NotificationText RenewalReminderForMember(string coachName, int remaining) => new(
+        $"باقي {ArabicCount.Sessions(remaining)} في باقتك",
+        $"باقي {ArabicCount.Sessions(remaining)} مع كابتن {coachName}. التجديد من صفحة باقاتك أو عند الاستقبال.",
+        $"{English(remaining)} left in your package",
+        $"You have {English(remaining)} left with Coach {coachName}. Renew from your packages page or at the desk.");
+
+    /// <summary>The day they stop coming, unless the next package is there (then it is not sent).</summary>
+    public static NotificationText PackageFinishedForMember(string coachName) => new(
+        "باقتك خلصت",
+        $"خلصت حصص باقتك مع كابتن {coachName}. التجديد من صفحة باقاتك أو عند الاستقبال.",
+        "Your package is finished",
+        $"You have used all the sessions of your package with Coach {coachName}. Renew from your packages page or at the desk.");
+
+    public static NotificationText PackageFinishedForCoach(string memberName) => new(
+        $"باقة {memberName} خلصت",
+        "آخر حصة اتسجّلت ومفيش باقة جديدة لسه. ده وقت الكلام عن التجديد.",
+        $"{memberName}'s package is finished",
+        "The last session is recorded and there is no new package yet. A good time to talk about renewing.");
+
+    private static string English(int sessions) => sessions == 1 ? "1 session" : $"{sessions.ToString(Inv)} sessions";
 
     public static NotificationText RenewalReminderForStaff(string memberName, int remaining) => new(
         "تذكير بالتجديد",
@@ -37,32 +46,32 @@ internal static class PtNotificationTexts
 
     public static NotificationText TrialLastSession(string memberName) => new(
         "آخر حصة تجريبية",
-        $"الحصة القادمة هي آخر حصة مجانية لـ {memberName}. حان وقت عرض الباقات.",
+        $"الحصة الجاية آخر حصة مجانية لـ {memberName}. ده وقت عرض الباقات.",
         "Last free session",
         $"{memberName}'s next session is their last free one. Time to offer a package.");
 
     public static NotificationText TrialFinished(string memberName) => new(
-        "انتهت الحصص التجريبية",
-        $"أنهى {memberName} الحصص التجريبية ولم يشترك بعد.",
+        "خلصت الحصص التجريبية",
+        $"{memberName}: الحصص التجريبية خلصت، ولسه مفيش باقة.",
         "Trial finished",
         $"{memberName} finished the free trial and has not bought a package yet.");
 
     public static NotificationText SessionRecapReady(string coachName) => new(
         "ملخص حصتك جاهز 💪",
-        $"سجّل كابتن {coachName} حصتك. شوف رفعت كام وإيه اللي اتحسن.",
+        $"حصتك مع كابتن {coachName} اتسجّلت: رفعت كام، وإيه اللي اتحسن.",
         "Your session recap is ready 💪",
         $"Coach {coachName} logged your session. See what you lifted and what went up.");
 
-    public static NotificationText SessionConfirmRequest() => new(
+    public static NotificationText SessionConfirmRequest(string coachName) => new(
         "أكّد حصتك",
-        "سجّل مدربك حصة تدريبية لك. اضغط للتأكيد.",
+        $"حصة مع كابتن {coachName} اتسجّلت لك. محتاجة تأكيدك إنها حصلت.",
         "Confirm your session",
-        "Your coach logged a training session. Tap to confirm.");
+        $"Coach {coachName} logged a session for you. Tap to confirm it took place.");
 
     /// <summary>The coach has no review list and cannot settle it: the desk does.</summary>
     public static NotificationText SessionDisputedForCoach(string memberName) => new(
         "اعتراض على حصة",
-        $"أفاد {memberName} بأن حصة سجلتها لم تتم. سيراجعها الاستقبال.",
+        $"اعتراض من {memberName} على حصة اتسجّلت معاك. الاستقبال هيراجعها.",
         "Session disputed",
         $"{memberName} says a session you logged did not happen. The front desk will check it.");
 
@@ -76,7 +85,7 @@ internal static class PtNotificationTexts
     /// <summary>The desk asked and the session did happen. Said kindly: the member may simply have forgotten it.</summary>
     public static NotificationText SessionKeptForMember() => new(
         "راجعنا الحصة اللي سألت عنها",
-        "الاستقبال راجع الحصة واتأكد إنها تمت، فهي محسوبة من باقتك. دوس تشوف معادها وتفاصيلها، ولو لسه عندك سؤال كلّم الاستقبال.",
+        "الاستقبال راجع الحصة واتأكد إنها تمت، فهي محسوبة من باقتك. معادها وتفاصيلها هنا، ولو لسه عندك سؤال الاستقبال موجود.",
         "We checked the session you asked about",
         "Reception checked and the session did take place, so it stays counted in your package. Tap to see when it was. If something still looks wrong, please talk to reception.");
 
@@ -88,7 +97,7 @@ internal static class PtNotificationTexts
 
     public static NotificationText SessionDisputed(string memberName) => new(
         "اعتراض على حصة",
-        $"أفاد {memberName} بأن حصة مسجلة لم تتم. راجعها من قائمة المراجعة.",
+        $"اعتراض من {memberName} على حصة متسجّلة. مكانها قايمة المراجعة.",
         "Session disputed",
         $"{memberName} says a logged session did not happen. Review it in the review list.");
 }

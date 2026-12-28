@@ -48,13 +48,17 @@ class SessionPackageModel with _$SessionPackageModel {
       _$SessionPackageModelFromJson(json);
 }
 
-/// One rule for "running low" on the coach, member and desk screens, the same one the API
-/// uses for its low-balance notification: 3 sessions or fewer are left and at least one was
-/// used. A new 3-session package is full, not low.
+/// One rule for "running low" on the coach, member and desk screens, the same one the API uses for
+/// its renewal reminders: the last session, or 3 and fewer left of a package more than half used.
+/// Someone who bought 4 and took one has only just paid.
 extension SessionPackageBalance on SessionPackageModel {
   static const lowAt = 3;
 
-  bool get isRunningLow => remainingSessions > 0 && remainingSessions <= lowAt && remainingSessions < totalSessions;
+  bool get isRunningLow =>
+      remainingSessions > 0 &&
+      remainingSessions <= lowAt &&
+      remainingSessions < totalSessions &&
+      (remainingSessions == 1 || totalSessions > 2 * remainingSessions);
 }
 
 // Billing endpoints disagree on the money shape: /me/packages returns

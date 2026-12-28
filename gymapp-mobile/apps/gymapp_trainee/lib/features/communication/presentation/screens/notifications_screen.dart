@@ -138,7 +138,7 @@ class _NotificationTile extends StatelessWidget {
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(body, maxLines: 2, overflow: TextOverflow.ellipsis),
+          Text(body),
           const SizedBox(height: 2),
           Text(
             sentAtText(notification.createdAt, isArabic: isArabic),
@@ -256,6 +256,18 @@ class _NotificationTile extends StatelessWidget {
         return Icons.card_membership_outlined;
       case NotificationType.paymentRecorded:
         return Icons.receipt_long_outlined;
+      case 'PackageOpened':
+      case 'TrialFollowUp':
+        return Icons.card_membership_outlined;
+      case 'SessionRecap':
+        return Icons.event_available_outlined;
+      case 'TrainingPlan':
+      case 'TrialRecap':
+        return Icons.fitness_center_outlined;
+      case 'MealPlan':
+        return Icons.restaurant_outlined;
+      case 'Account':
+        return Icons.lock_outline;
       default:
         return Icons.notifications_outlined;
     }

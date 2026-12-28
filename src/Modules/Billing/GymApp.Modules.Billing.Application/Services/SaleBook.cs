@@ -61,8 +61,9 @@ internal sealed class SaleBook
     {
         await _handover.MoveSessionsLeftAsync(
             new PackageParticipants(package.GymId, package.MemberId, package.TrainerId), cancellationToken);
+        var before = await _packages.GetByMemberAsync(package.GymId, package.MemberId, cancellationToken);
         await _packages.AddAsync(package, cancellationToken);
-        PackageAssignedPublisher.Enqueue(_notices, package);
+        PackageAssignedPublisher.Enqueue(_notices, package, before.Any(p => p.TrainerId == package.TrainerId));
     }
 
     public async Task AddPaymentAsync(Payment payment, CancellationToken cancellationToken)

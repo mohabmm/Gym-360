@@ -87,13 +87,14 @@ public class MemberNoticesOpenAScreenTests
             .Handle(new SessionDisputeRejectedIntegrationEvent(session, Coach, Member, Gym), default);
 
         _received.Should().ContainSingle("the coach has nothing to do").Which.UserId.Should().Be(Member);
-        _received[0].Body.Should().Contain("اتأكد إنها تمت").And.Contain("كلّم الاستقبال");
+        _received[0].Body.Should().Contain("اتأكد إنها تمت").And.Contain("الاستقبال موجود");
         OpensFor(Member).Should().Be($"/schedule/sessions/{session}");
     }
 
     [Theory]
     [InlineData(Milestones.RenewalThreeLeft, "/more/membership")]
     [InlineData(Milestones.RenewalOneLeft, "/more/membership")]
+    [InlineData(Milestones.PackageFinished, "/more/membership")]
     [InlineData(Milestones.TrialFinished, "/progress/trial-complete")]
     [InlineData(Milestones.TrialFollowUpDay3, "/progress/trial-complete")]
     [InlineData(Milestones.TrialLastChanceDay12, "/progress/trial-complete")]

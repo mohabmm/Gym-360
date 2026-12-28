@@ -13,6 +13,7 @@ using GymApp.Modules.Communication.Domain.Enums;
 using GymApp.Modules.Communication.Domain.Events;
 using GymApp.Modules.Communication.Domain.Repositories;
 using GymApp.Modules.Gyms.Shared;
+using GymApp.Modules.Identity.IntegrationEvents;
 using GymApp.Modules.Identity.Shared;
 using GymApp.Modules.Scheduling.IntegrationEvents;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -68,7 +69,7 @@ public class NoticesReachTheRightPeopleTests
         _received.Should().OnlyContain(n => n.Body.Contains("Ahmed Ali") && n.Type == NotificationType.SessionDisputed);
         _received.Should().OnlyContain(n => n.Data["type"] == "session_disputed", "the tap opens the review list");
         _received.Single(n => n.UserId == Coach).Body.Should()
-            .NotContain("قائمة المراجعة", "the coach has none").And.Contain("سيراجعها الاستقبال");
+            .NotContain("المراجعة", "the coach has no such list").And.Contain("الاستقبال هيراجعها");
     }
 
     [Fact]
@@ -200,6 +201,21 @@ public class NoticesReachTheRightPeopleTests
         await NoticeAsync();
 
         await ShouldReachAsync(expected);
+    }
+
+    // With "offers" off, a member never read that somebody gave them a new password.
+    [Fact]
+    public async Task A_notice_about_the_persons_own_account_has_no_switch()
+    {
+        var preference = NotificationPreference.Create(Member, Gym);
+        foreach (var type in Enum.GetValues<NotificationType>())
+            preference.SetPreference(type, pushEnabled: false, inAppEnabled: false);
+        _preferences.GetByUserAsync(Member, Gym, Arg.Any<CancellationToken>()).Returns(preference);
+
+        await new FirstPasswordGivenIntegrationEventHandler(_notifier)
+            .Handle(new FirstPasswordGivenIntegrationEvent(Member, Gym, DateTime.UtcNow), CancellationToken.None);
+
+        _received.Should().ContainSingle(n => n.UserId == Member);
     }
 
     [Fact]

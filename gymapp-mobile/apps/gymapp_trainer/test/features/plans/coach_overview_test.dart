@@ -64,12 +64,18 @@ void _nameAndMessageTests() {
     }
   });
 
+  // A member trains with the coach, never alone from the app.
+  test('a client without a plan is about the next session together, not a workout to do today', () {
+    expect(_ar.noPlanCardSubtitle, contains('هتعملوا إيه سوا الحصة الجاية'));
+    expect(_en.noPlanCardSubtitle, contains('your next session together'));
+  });
+
   test('the WhatsApp message greets the client by name and says how long only when they went quiet', () {
     final quiet = _client({'daysSince': 6, 'isInactive': true, 'nextDayTitle': 'رجل'});
-    expect(_ar.whatsAppText(_mona, quiet), 'أهلاً منى 👋 بقالك 6 أيام من غير تمرين، تمرينك الجاي: رجل. نكمّل النهارده؟ 💪');
+    expect(_ar.whatsAppText(_mona, quiet), 'أهلاً منى 👋 بقالك 6 أيام من غير تمرين، تمرينك الجاي: رجل. نكمّل سوا الحصة الجاية؟ 💪');
 
     final active = _client({'daysSince': 1, 'lastWorkoutOn': '2026-12-26'});
-    expect(_ar.whatsAppText(_mona, active), 'أهلاً منى 👋 نكمّل النهارده؟ 💪');
+    expect(_ar.whatsAppText(_mona, active), 'أهلاً منى 👋 نكمّل سوا الحصة الجاية؟ 💪');
   });
 
   test('a client whose name is not loaded is called «عميل», never an empty line', () {

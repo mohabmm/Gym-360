@@ -140,19 +140,16 @@ public sealed class SessionPackageTests
     [Fact]
     public void UseSession_WhenLowSessions_ShouldRaiseLowEvent()
     {
-        var package = CreateDefaultPackage(4);
-        package.UseSession(Guid.NewGuid()); // 3 remaining
+        var package = CreateDefaultPackage(7);
+        for (var taken = 0; taken < 3; taken++)
+            package.UseSession(Guid.NewGuid());
         package.ClearDomainEvents();
 
-        // At exactly 3 remaining, the first usage should have raised the event
-        // Let's verify by checking remaining and creating a fresh scenario
-        var pkg = CreateDefaultPackage(4);
+        package.UseSession(Guid.NewGuid()); // 3 remaining
 
-        pkg.UseSession(Guid.NewGuid()); // 3 remaining
-
-        // The legacy low event plus the PT renewal milestone (exactly 3 left).
-        pkg.GetDomainEvents().Should().ContainSingle(e => e is SessionPackageLowDomainEvent);
-        pkg.GetDomainEvents().OfType<SessionPackageMilestoneReachedDomainEvent>()
+        // The legacy low event plus the PT renewal milestone (3 left of a package more than half used).
+        package.GetDomainEvents().Should().ContainSingle(e => e is SessionPackageLowDomainEvent);
+        package.GetDomainEvents().OfType<SessionPackageMilestoneReachedDomainEvent>()
             .Should().ContainSingle(e => e.Milestone == PackageMilestone.RenewalThreeLeft);
     }
 
