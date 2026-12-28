@@ -53,6 +53,24 @@ public sealed class ExerciseProgressCalculatorTests
         board.Summary.FirstSessionDate.Should().BeNull();
     }
 
+    /// <summary>
+    /// C-14: «سحب عالي» typed by hand in one session and «السحب العالي / Lat Pulldown» read from the
+    /// voice report in the next were two exercises, so the client's progress was cut in two.
+    /// </summary>
+    [Fact]
+    public void The_same_exercise_typed_by_hand_or_picked_from_the_library_is_one_line_of_progress()
+    {
+        var byHand = Logged(new On(1), Lift("سحب عالي") with { Weight = 40m });
+        var fromReport = Logged(new On(3), Lift("Lat Pulldown") with { ExerciseNameAr = "السحب العالي", Weight = 45m });
+        var inEnglish = Logged(new On(5), Lift("lat  pulldown") with { Weight = 50m }, Lift("سحب أرضي"));
+
+        var board = ExerciseProgressCalculator.Build([byHand, fromReport, inEnglish], TrialOf(byHand, fromReport, inEnglish));
+
+        board.Exercises.Should().HaveCount(2, "the seated row is another pull");
+        board.Exercises[0].Entries.Select(e => e.Weight).Should().Equal(40m, 45m, 50m);
+        board.Sessions.Should().OnlyContain(s => s.ExerciseKeys.Contains(board.Exercises[0].Key));
+    }
+
     [Fact]
     public void Muscle_groups_follow_the_library_id_and_the_latest_linked_log()
     {
@@ -63,8 +81,9 @@ public sealed class ExerciseProgressCalculatorTests
 
         var board = ExerciseProgressCalculator.Build(new[] { typed, linked }, TrialOf(typed, linked), muscles);
 
-        board.Exercises.Single(e => e.Key == squatId.ToString()).MuscleGroups.Should().Equal("Legs", "Glutes");
-        board.Exercises.Single(e => e.Key == "squat").MuscleGroups.Should().BeEmpty();
+        var squat = board.Exercises.Should().ContainSingle("a squat typed by hand and one from the library are the squat").Subject;
+        squat.MuscleGroups.Should().Equal("Legs", "Glutes");
+        squat.Entries.Should().HaveCount(2);
         ExerciseProgressCalculator.ExerciseIdsOf(new[] { typed, linked }).Should().Equal(squatId);
     }
 

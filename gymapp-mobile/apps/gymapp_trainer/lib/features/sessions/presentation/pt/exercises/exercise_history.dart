@@ -1,5 +1,6 @@
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../domain/voice_report/library_names.dart';
 import 'exercise_row_draft.dart';
 
 /// What the client did the last time in one exercise, and what the coach asked for next.
@@ -38,9 +39,9 @@ class ExerciseHistory {
 
   /// By name, in either language: a plan's exercise and the recorded one are the same to the coach.
   LastTime? of(ExerciseRowDraft row) {
-    final names = {_plain(row.name), _plain(row.source?.nameAr)}..remove('');
+    final names = {plainExerciseName(row.name), plainExerciseName(row.source?.nameAr)}..remove('');
     final exercise = _board?.exercises
-        .where((e) => names.contains(_plain(e.name)) || names.contains(_plain(e.nameAr)))
+        .where((e) => names.contains(plainExerciseName(e.name)) || names.contains(plainExerciseName(e.nameAr)))
         .firstOrNull;
     if (exercise == null) return null;
     final earlier = exercise.entries.where((e) => e.sessionId != _sessionId);
@@ -48,6 +49,4 @@ class ExerciseHistory {
     final last = earlier.lastOrNull;
     return LastTime(entry: last, target: isToday ? last?.target : exercise.nextTarget);
   }
-
-  static String _plain(String? name) => (name ?? '').trim().toLowerCase();
 }

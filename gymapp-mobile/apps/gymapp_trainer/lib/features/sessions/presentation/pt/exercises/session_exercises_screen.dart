@@ -4,10 +4,12 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../../core/unsaved_guard.dart';
 import '../../../../plans/data/session_plan_days.dart';
+import '../../../domain/voice_report/exercise_matcher.dart';
 import 'day_label_picker.dart';
 import 'exercise_progress_providers.dart';
 import 'exercise_history.dart';
 import 'exercise_row_editor.dart';
+import 'library_name_suggestions.dart';
 import 'session_exercises_draft.dart';
 import 'session_template_picker.dart';
 
@@ -300,6 +302,12 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
     return true;
   }
 
+  void _takeName(ExerciseRowDraft row, LibraryName exercise) => _changed(() {
+        row.take(exercise);
+        // The name field keeps its own text, so the editor is built again with the picked name.
+        _rowKeys[row] = GlobalKey();
+      });
+
   Future<void> _save() async {
     if (!_blockedByIncompleteRow()) await saveOnce(_send);
   }
@@ -450,6 +458,11 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
                 key: _rowKeys[row] ??= GlobalKey(),
                 draft: row,
                 lastTime: _history.of(row)?.text(isArabic: _isArabic),
+                suggestions: LibraryNameSuggestions(
+                  draft: row,
+                  isArabic: _isArabic,
+                  onPick: (exercise) => _takeName(row, exercise),
+                ),
                 isArabic: _isArabic,
                 showErrors: _showErrors,
                 onChanged: _changed,

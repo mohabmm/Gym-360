@@ -1,5 +1,7 @@
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../domain/voice_report/exercise_matcher.dart';
+
 /// What stops one exercise from being saved.
 enum ExerciseRowIssue { missingName, missingSets }
 
@@ -108,6 +110,15 @@ class ExerciseRowDraft {
 
   /// The name as the coach's app writes it: in Arabic when the exercise it came from has one.
   String shownName({required bool isArabic}) => isArabic ? _arabicName ?? name : name;
+
+  /// The name is still the one of the exercise it came from.
+  bool get isFromLibrary => source != null && source!.name == name.trim();
+
+  /// The coach says this row is [exercise] of the library.
+  void take(LibraryName exercise) {
+    name = exercise.name;
+    source = ExerciseNameSource(exercise.name, nameAr: exercise.nameAr);
+  }
 
   /// What the coach typed over the name. The Arabic name typed whole again is the same exercise, so
   /// it stays joined to its earlier sessions.

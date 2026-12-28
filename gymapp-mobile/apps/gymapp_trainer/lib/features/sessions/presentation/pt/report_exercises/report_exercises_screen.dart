@@ -6,6 +6,7 @@ import '../../../../../core/unsaved_guard.dart';
 import '../../../domain/voice_report/exercise_matcher.dart';
 import '../exercises/exercise_progress_providers.dart';
 import '../exercises/exercise_row_editor.dart';
+import '../exercises/library_name_suggestions.dart';
 import '../exercises/session_exercises_draft.dart';
 import 'report_exercises_providers.dart';
 import 'report_review_form.dart';
@@ -228,6 +229,9 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> with SavesOnce {
         key: _editorKeys[row.draft] ??= GlobalKey(),
         draft: row.draft,
         isArabic: _s.isArabic,
+        suggestions: row.reported != null || !_hasLibrary
+            ? null
+            : LibraryNameSuggestions(draft: row.draft, isArabic: _s.isArabic, onPick: (exercise) => _pick(row, exercise)),
         showErrors: _showErrors,
         onChanged: _changed,
         onRemove: remove,

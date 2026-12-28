@@ -17,6 +17,9 @@ class ExerciseRowEditor extends StatefulWidget {
   /// Last time's numbers and the coach's target, under the name.
   final String? lastTime;
 
+  /// The library's names for what is being typed.
+  final Widget? suggestions;
+
   const ExerciseRowEditor({
     super.key,
     required this.draft,
@@ -25,6 +28,7 @@ class ExerciseRowEditor extends StatefulWidget {
     required this.onRemove,
     this.showErrors = false,
     this.lastTime,
+    this.suggestions,
   });
 
   @override
@@ -85,6 +89,7 @@ class _ExerciseRowEditorState extends State<ExerciseRowEditor> {
               ),
               IconButton(icon: const Icon(Icons.close), tooltip: _t('حذف', 'Remove'), onPressed: widget.onRemove),
             ]),
+            if (widget.suggestions case final suggestions?) suggestions,
             if (widget.lastTime case final text?)
               Padding(
                 padding: const EdgeInsetsDirectional.only(top: 8, end: 8),
