@@ -51,6 +51,38 @@ test('only a rejected session signs the person out', async () => {
   expect(signOuts).toBe(1);
 });
 
+/** A server that takes only `good`; lists what each call carried. */
+function takesOnly(good: string) {
+  const carried: string[] = [];
+  apiClient.defaults.adapter = async (config) => {
+    const auth = String(config.headers.Authorization);
+    carried.push(`${config.method} ${config.data ?? ''} ${auth}`);
+    const response = { data: { data: 'done' }, status: auth === `Bearer ${good}` ? 200 : 401, statusText: '', headers: {}, config };
+    if (response.status === 200) return response;
+    throw new AxiosError('Unauthorized', 'ERR', config, null, response);
+  };
+  return carried;
+}
+
+test('a page left open past the hour: the save goes through with a new token, nobody is signed out', async () => {
+  let signOuts = 0;
+  configureApiClient({ getAccessToken: () => 'old', renewToken: async () => 'new', onUnauthorized: () => { signOuts += 1; } });
+  const carried = takesOnly('new');
+  expect((await apiPut('/x', { price: 5 })).data).toBe('done');
+  expect(carried).toEqual(['put {"price":5} Bearer old', 'put {"price":5} Bearer new']);
+  expect(signOuts).toBe(0);
+});
+
+test('a person who may no longer come in is signed out, after one more try at most', async () => {
+  for (const [renewed, tries] of [['old', 1], [null, 1], ['also refused', 2]] as const) {
+    let signOuts = 0;
+    configureApiClient({ getAccessToken: () => 'old', renewToken: async () => renewed, onUnauthorized: () => { signOuts += 1; } });
+    const carried = takesOnly('good');
+    await expect(apiGet('/x')).rejects.toThrow('Unauthorized');
+    expect([carried.length, signOuts], String(renewed)).toEqual([tries, 1]);
+  }
+});
+
 test("a refusal shows the server's reason and its code", async () => {
   const err = await failure(400, { errors: [{ code: 'GYM_SUSPENDED', message: 'This gym is suspended.' }] });
   expect([err.message, extractApiErrors(err)[0].code]).toEqual(['This gym is suspended.', 'GYM_SUSPENDED']);

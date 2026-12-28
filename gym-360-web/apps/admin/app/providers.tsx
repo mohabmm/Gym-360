@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, type MutableRefObject, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
-import { SessionProvider, useSession, signOut } from 'next-auth/react';
+import { SessionProvider, getSession, useSession, signOut } from 'next-auth/react';
 import { configureApiClient } from '@gym360/ui';
 
 type SessionStatus = ReturnType<typeof useSession>['status'];
@@ -25,6 +25,7 @@ function useApiClientRegistration(
   useEffect(() => {
     configureApiClient({
       getAccessToken: () => tokenRef.current,
+      renewToken: async () => (tokenRef.current = (await getSession())?.accessToken || tokenRef.current),
       onUnauthorized: () => {
         // Only bounce to /login if we actually had a session to begin with. If the
         // session is still loading (or never existed), the request races ahead of
@@ -40,11 +41,14 @@ function useApiClientRegistration(
 function ApiClientConfigurator({ children }: { children: ReactNode }) {
   const { data: session, status } = useSession();
   const tokenRef = useRef<string | null>(null);
+  const sessionTokenRef = useRef<string>();
   const sessionReadyRef = useRef(false);
   const queryClient = useQueryClient();
   const accessToken = session?.accessToken;
 
-  tokenRef.current = accessToken ?? null;
+  // A token renewed since is newer than the one the session still shows.
+  if (accessToken !== sessionTokenRef.current) tokenRef.current = accessToken ?? null;
+  sessionTokenRef.current = accessToken;
   if (status !== 'loading') sessionReadyRef.current = true;
 
   useApiClientRegistration(tokenRef, sessionReadyRef);

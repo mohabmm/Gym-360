@@ -2,6 +2,7 @@ import type { NextAuthOptions, User } from 'next-auth';
 import type { JWT } from 'next-auth/jwt';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import type { StaffSubRole } from '@gym360/ui';
+import { renewOnce } from '@gym360/ui/lib/renew-once';
 
 export interface OwnedGym {
   gymId: string;
@@ -191,7 +192,8 @@ async function refreshTokens(
 // success. For Owners /me reports gymId=null, so they re-pick at /select-gym
 // (single-gym owners auto-select).
 async function rotateAndRefreshContext(token: JWT): Promise<boolean> {
-  const rotated = await refreshTokens(token.refreshToken);
+  const { refreshToken } = token;
+  const rotated = await renewOnce(refreshToken, () => refreshTokens(refreshToken));
   if (!rotated) return false;
   token.accessToken = rotated.accessToken;
   token.refreshToken = rotated.refreshToken;
