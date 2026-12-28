@@ -66,9 +66,23 @@ public class NotificationTextsTests
         text.BodyAr.Should().StartWith("إعلان جديد");
     }
 
+    /// <summary>The apps say «حصة» everywhere; the notices called the same thing «جلسة».</summary>
+    [Fact]
+    public void A_session_is_called_by_the_same_word_as_in_the_apps()
+    {
+        var texts = new[]
+        {
+            NotificationTexts.SessionCompletedForTrainer("منى"),
+            NotificationTexts.SessionCompletedForMember(),
+            NotificationTexts.SessionBooked(new DateTime(2026, 12, 28, 18, 0, 0)),
+        };
+
+        texts.Should().OnlyContain(t => t.TitleAr.Contains("حص") && t.BodyAr.Contains("حص") && !t.BodyAr.Contains("جلس"));
+    }
+
     [Theory]
-    [InlineData("ar", "اكتملت الجلسة")]
-    [InlineData(null, "اكتملت الجلسة")]
+    [InlineData("ar", "اتسجّلت الحصة")]
+    [InlineData(null, "اتسجّلت الحصة")]
     [InlineData("en-US", "Session Completed")]
     public async Task GetNotifications_ReturnsTextInTheRequestedLanguage(string? language, string expectedTitle)
     {

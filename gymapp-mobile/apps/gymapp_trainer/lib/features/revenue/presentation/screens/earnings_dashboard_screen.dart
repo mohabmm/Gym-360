@@ -41,7 +41,7 @@ class EarningsDashboardScreen extends ConsumerWidget {
                       Expanded(
                         child: Text(
                           isArabic
-                              ? 'هذه البيانات للعرض فقط. يتم احتساب الأرباح من قِبل إدارة الصالة.'
+                              ? 'هذه البيانات للعرض فقط. يتم احتساب الأرباح من قِبل إدارة الجيم.'
                               : 'Read-only. Earnings are calculated by gym management.',
                           style: theme.textTheme.bodySmall,
                         ),
@@ -79,7 +79,7 @@ class EarningsDashboardScreen extends ConsumerWidget {
                 // Per-session breakdown
                 if (summary.records.isNotEmpty) ...[
                   Text(
-                    isArabic ? 'تفاصيل الجلسات' : 'Session Breakdown',
+                    isArabic ? 'تفاصيل الحصص' : 'Session Breakdown',
                     style: theme.textTheme.titleSmall
                         ?.copyWith(fontWeight: FontWeight.w600),
                   ),
@@ -90,7 +90,7 @@ class EarningsDashboardScreen extends ConsumerWidget {
                       child: ListTile(
                         dense: true,
                         title: Text(
-                          isArabic ? 'جلسة مكتملة' : 'Completed Session',
+                          isArabic ? 'حصة مكتملة' : 'Completed Session',
                           style: theme.textTheme.bodyMedium
                               ?.copyWith(fontWeight: FontWeight.w600),
                         ),

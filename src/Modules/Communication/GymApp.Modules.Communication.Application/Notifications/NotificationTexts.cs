@@ -13,20 +13,20 @@ internal static class NotificationTexts
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
     public static NotificationText SessionCompletedForTrainer(string memberName) => new(
-        "اكتملت الجلسة",
+        "اتسجّلت الحصة",
         $"سجّلت حصة لـ {memberName}.",
         "Session Completed",
         $"You recorded a session for {memberName}.");
 
     public static NotificationText SessionCompletedForMember() => new(
-        "اكتملت الجلسة",
-        "اكتملت جلستك التدريبية. عمل رائع!",
+        "خلصت حصتك",
+        "خلصت حصتك مع مدربك. عمل رائع!",
         "Session Completed",
         "Your training session has been completed. Great work!");
 
     public static NotificationText SessionBooked(DateTime scheduledAt) => new(
-        "حجز جلسة جديدة",
-        $"قام أحد الأعضاء بحجز جلسة معك يوم {scheduledAt.ToString("dd/MM/yyyy", Inv)} الساعة {scheduledAt.ToString("HH:mm", Inv)}.",
+        "حجز حصة جديدة",
+        $"قام أحد الأعضاء بحجز حصة معك يوم {scheduledAt.ToString("dd/MM/yyyy", Inv)} الساعة {scheduledAt.ToString("HH:mm", Inv)}.",
         "New Session Booked",
         $"A member has booked a session with you on {scheduledAt.ToString("MMM dd, yyyy 'at' HH:mm", Inv)}.");
 
