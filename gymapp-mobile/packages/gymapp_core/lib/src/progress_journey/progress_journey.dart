@@ -214,13 +214,8 @@ class ProgressJourney {
   /// The most recent weight (kg): the latest reading, or day one while it is the only one.
   double? get currentWeight => change(ProgressMetric.weight)?.latest ?? _startWeight;
 
-  /// Day-one weight (from the weight change, or the baseline entry while it is the only reading).
-  double? get _startWeight {
-    final fromChange = change(ProgressMetric.weight)?.first;
-    if (fromChange != null) return fromChange;
-    final start = baseline;
-    return start == null ? null : ProgressMetric.weight.valueOf(start);
-  }
+  /// The first weight from day one on; day one itself may have been the tape only.
+  double? get _startWeight => fromDayOne.map(ProgressMetric.weight.valueOf).nonNulls.firstOrNull;
 
   /// Check-ins newest first, each with what changed since the previous check-in.
   List<CheckIn> get timeline {

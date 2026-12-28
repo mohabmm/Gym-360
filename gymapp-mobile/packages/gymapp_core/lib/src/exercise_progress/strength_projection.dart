@@ -1,3 +1,4 @@
+import '../utils/extensions.dart';
 import 'exercise_progress_model.dart';
 
 /// "Where you're heading": a straight line through the member's working weight on their
@@ -25,12 +26,15 @@ class StrengthProjection {
 
   double get bestKg => actual.map((p) => p.kg).reduce((a, b) => a > b ? a : b);
 
-  /// Null when there's too little to go on or the line isn't rising.
-  static StrengthProjection? of(ExerciseProgressModel board) {
+  /// Null when there's too little to go on or the line isn't rising, and, given [now], when the
+  /// last session is so long ago that [targetDate] is behind us.
+  static StrengthProjection? of(ExerciseProgressModel board, {DateTime? now}) {
     final pick = _mostTrained(board);
     if (pick == null) return null;
 
     final points = _points(pick);
+    final targetDate = points.last.date.daysBefore(-horizonDays);
+    if (now != null && now.calendarDaysSince(targetDate) > 0) return null;
     final first = points.first.date;
     final xs = [for (final p in points) p.date.difference(first).inDays.toDouble()];
     final ys = [for (final p in points) p.kg];
@@ -47,7 +51,7 @@ class StrengthProjection {
     return StrengthProjection(
       exercise: pick,
       actual: points,
-      targetDate: points.last.date.add(const Duration(days: horizonDays)),
+      targetDate: targetDate,
       targetKg: rounded,
     );
   }
