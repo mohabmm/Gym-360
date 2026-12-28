@@ -23,7 +23,7 @@ extension PackageMoney on SessionPackageModel {
         'PartPaid' => isArabic
             ? 'مدفوع ${_number(_paid)} من ${_number(_price)} ج.م'
             : 'Paid ${_number(_paid)} of EGP ${_number(_price)}',
-        'NotPaid' => isArabic ? 'لسه ما اتدفعش' : 'Not paid yet',
+        'NotPaid' => isArabic ? 'لسه ما اتدفعش (${_number(_price)} ج.م)' : 'Not paid yet (EGP ${_number(_price)})',
         'NotRecorded' => isArabic ? 'مفيش دفعة مسجلة' : 'No payment recorded',
         _ => null,
       };

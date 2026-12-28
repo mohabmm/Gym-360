@@ -35,11 +35,17 @@ class MemberPackageMoney extends ConsumerWidget {
         for (final p in packages)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Row(children: [
-              Expanded(child: Text(packageDisplayName(p.name, isArabic), overflow: TextOverflow.ellipsis)),
-              const SizedBox(width: 8),
-              Flexible(child: PackageMoneyLine(p)),
-            ]),
+            // The money goes under the name where both don't fit: it is never cut off.
+            child: SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 4,
+                children: [Text(packageDisplayName(p.name, isArabic)), PackageMoneyLine(p)],
+              ),
+            ),
           ),
       ]),
     );

@@ -18,7 +18,7 @@ const plain = (text: string | null) => text?.replace(/[^\w ,.]/g, '').replace(/\
 test('a package says what was paid of its price', () => {
   expect(plain(moneyText(partPaid))).toMatch(/^Paid .*1,000.* of .*3,000/);
   expect(moneyText(paid)).toBe('Paid in full');
-  expect(moneyText(notPaid)).toBe('Not paid yet');
+  expect(plain(moneyText(notPaid)), 'the desk is about to ask for it').toMatch(/^Not paid yet .*3,000/);
   expect(moneyText(free)).toBe('Free');
 });
 

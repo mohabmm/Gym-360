@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_gym/core/router.dart';
@@ -25,9 +26,9 @@ void _wordsTests() {
     String? ar(SessionPackageModel p) => p.moneyText(isArabic: true);
     expect(ar(_package('PartPaid', paid: 1000)), 'مدفوع 1,000 من 3,000 ج.م');
     expect(ar(_package('Paid', paid: 3000)), 'مدفوعة بالكامل');
-    expect(ar(_package('NotPaid')), 'لسه ما اتدفعش');
+    expect(ar(_package('NotPaid')), 'لسه ما اتدفعش (3,000 ج.م)', reason: 'the desk is about to ask for it');
     expect(_package('PartPaid', paid: 1000).moneyText(isArabic: false), 'Paid 1,000 of EGP 3,000');
-    expect(_package('NotPaid').moneyText(isArabic: false), 'Not paid yet');
+    expect(_package('NotPaid').moneyText(isArabic: false), 'Not paid yet (EGP 3,000)');
   });
 
   // Sold before the app asked about money: it may well be paid, so it is not called a debt.
@@ -74,7 +75,7 @@ void _listTests() {
     await app.tapText('عليهم فلوس');
 
     expect(app.server.api.adapter.recorded.last.query['owes'], ['true']);
-    expect(find.text('لسه ما اتدفعش'), findsOneWidget);
+    expect(find.text('لسه ما اتدفعش (1,800 ج.م)'), findsOneWidget);
     await app.close();
   });
 
@@ -98,6 +99,20 @@ void _profileTests() {
     await app.open('/members/$kMemberId');
     expect(find.text('مدفوع 500 من 1,800 ج.م'), findsOneWidget);
     expect(find.text('مدفوعة بالكامل'), findsOneWidget);
+    await app.close();
+  });
+
+  // "Paid 1,000 of 2,4…": the desk could not read how much is left.
+  testWidgets('the amount still owed is never cut off, also with large letters on a small phone', (tester) async {
+    tester.view.physicalSize = const Size(360, 640) * tester.view.devicePixelRatio;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final app = DeskApp(tester);
+    app.server.answersGet(_packages, [{...packageJson(app.words), 'paidAmount': 500, 'moneyState': 'PartPaid'}]);
+    await app.open('/members/$kMemberId');
+    final owed = find.text('مدفوع 500 من 1,800 ج.م', skipOffstage: false);
+    await tester.ensureVisible(owed);
+    expect(tester.renderObject<RenderParagraph>(find.descendant(of: owed, matching: find.byType(RichText))).didExceedMaxLines, isFalse);
     await app.close();
   });
 

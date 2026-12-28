@@ -15,7 +15,7 @@ export function moneyText(p: PackagePrice): string | null {
     case 'Free': return 'Free';
     case 'Paid': return 'Paid in full';
     case 'PartPaid': return `Paid ${formatCurrency(p.paidAmount ?? 0)} of ${formatCurrency(p.totalPrice)}`;
-    case 'NotPaid': return 'Not paid yet';
+    case 'NotPaid': return `Not paid yet (${formatCurrency(p.totalPrice)})`;
     case 'NotRecorded': return 'No payment recorded';
     default: return null;
   }
