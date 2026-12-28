@@ -7,17 +7,32 @@ import '../providers/communication_providers.dart';
 import '../sent_at_text.dart';
 import '../../../../core/friendly_error.dart';
 import '../../../../core/last_data.dart';
+import '../../../../core/member_data.dart';
 import '../../../../core/reloads.dart';
 
 /// Notifications inbox. Reached from the bell in the home app bar. Lists the
 /// member's notifications (Ar/En), shows read state, lets them mark one or all
 /// read, and deep-links to the relevant screen on tap. Refreshes live on
 /// incoming FCM data messages.
-class NotificationsScreen extends ConsumerWidget {
+class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NotificationsScreen> createState() => _NotificationsScreenState();
+}
+
+class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Asked for again each time it is opened: on the web nothing tells the app of a new notice.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && ref.read(notificationsProvider).hasValue) _readAgain(appOf(context));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final notificationsAsync = ref.watch(notificationsProvider);
 
@@ -151,7 +166,10 @@ class _NotificationTile extends StatelessWidget {
   void _handleTap(BuildContext context) {
     if (!notification.isRead) _markRead(appOf(context));
     final route = _routeFor(notification);
-    if (route != null) context.push(route);
+    if (route == null) return;
+    // The notice is about something the app loaded before it came.
+    appOf(context).read(memberDataRefresherProvider).refresh();
+    context.push(route);
   }
 
   Future<void> _markRead(ProviderContainer app) async {

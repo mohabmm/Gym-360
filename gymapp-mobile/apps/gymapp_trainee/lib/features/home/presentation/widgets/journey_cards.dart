@@ -56,8 +56,9 @@ class JourneyHeroCard extends ConsumerWidget {
     // With nothing loaded a member looks new; they may be in the middle of a package. Someone the gym
     // removed is refused their packages: they are told that, on the same card as a new member.
     final left = ref.watch(authProvider).valueOrNull?.user?.hasLeftTheGym ?? false;
-    final looksNew = journey.stage == JourneyStage.fresh && !balanceKnown && !left;
-    final stage = looksNew ? JourneyStage.finished : journey.stage;
+    final looksNew = journey.stage == JourneyStage.fresh && !balanceKnown;
+    final known = looksNew ? JourneyStage.finished : journey.stage;
+    final stage = left ? JourneyStage.fresh : known;
     return _HeroShell(
       child: switch (stage) {
         JourneyStage.fresh => _FreshHero(strings: JourneyStrings(isArabic)),

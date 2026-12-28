@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../core/providers.dart';
+import '../presentation/providers/nutrition_providers.dart';
 
 DietPlanModel? _plan(dynamic data) => data is Map && data.containsKey('id') ? DietPlanModel.fromJson(Map<String, dynamic>.from(data)) : null;
 
@@ -49,7 +50,9 @@ class DietActions {
       await request();
       return true;
     } finally {
-      _ref.invalidate(todayMealsProvider);
+      _ref.container
+        ..invalidate(todayMealsProvider)
+        ..invalidate(foodLogProvider);
       busy.state = false;
     }
   }

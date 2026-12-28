@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../exercise_progress_fixtures.dart';
@@ -9,6 +10,14 @@ import '../integration/helpers/sample_payloads.dart';
 import '../phone/session_fixtures.dart';
 
 const _gym = GymId('gym-1');
+
+/// What an answer function gives to say no.
+class Refusal {
+  final int status;
+  final String code;
+
+  const Refusal(this.status, this.code);
+}
 
 /// The gym's server as the member app sees it: one member, Mona, in the middle of a paid package
 /// with Coach Omar. A test changes what is stored in [answers] (a null answers "not found") or
@@ -93,6 +102,9 @@ class GymServer {
   /// The server's own code for a failing address.
   final Map<String, String> codes = {};
 
+  /// Nothing reaches the server: the phone has no net.
+  bool offline = false;
+
   final Map<String, Completer<void>> _held = {};
 
   /// [method] on [path] gets no answer until the returned function is called.
@@ -107,6 +119,9 @@ class GymServer {
   GymServer() {
     http.delay = (request) => _held['${request.method} ${request.path}']?.future;
     http.onAny(respond: (request) {
+      if (offline) {
+        throw DioException.connectionError(requestOptions: RequestOptions(path: request.path), reason: 'no net');
+      }
       final failure = failing[request.path];
       if (failure != null) {
         return http.error(failure, code: codes[request.path] ?? 'ERROR', message: 'An unexpected error occurred.');
@@ -114,6 +129,7 @@ class GymServer {
       if (request.method != 'GET') return http.ok(replies['${request.method} ${request.path}'] ?? <String, dynamic>{});
       final stored = answers[request.path];
       final answer = stored is Function ? stored(request) : stored;
+      if (answer is Refusal) return http.error(answer.status, code: answer.code);
       return answer == null ? http.error(404, code: 'NOT_FOUND') : http.ok(answer);
     });
   }

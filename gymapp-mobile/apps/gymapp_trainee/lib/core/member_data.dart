@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -19,7 +21,9 @@ import '../features/scheduling/presentation/providers/scheduling_providers.dart'
 import '../features/scheduling/presentation/widgets/pt_conversion_widgets.dart';
 import '../features/workouts/presentation/providers/workouts_providers.dart';
 import 'last_data.dart';
+import 'net_watch.dart';
 import 'providers.dart';
+import 'router.dart';
 
 /// What the coach or the desk can change while the member is away from the app: sessions, the
 /// exercise board, the plan, packages, payments, visits, the journey numbers, chats and
@@ -45,6 +49,10 @@ final List<ProviderOrFamily> liveMemberProviders = [
   myDietPlanProvider,
   todaysWaterProvider,
   nutritionTodayProvider,
+  foodLogProvider,
+  waterLogProvider,
+  progressPhotosProvider,
+  successStoriesFeedProvider,
   unreadNotificationCountProvider,
   notificationsProvider,
   announcementsProvider,
@@ -61,10 +69,6 @@ final List<ProviderOrFamily> liveMemberProviders = [
 final List<ProviderOrFamily> memberScopedProviders = [
   ...liveMemberProviders,
   activeConversationIdProvider,
-  foodLogProvider,
-  waterLogProvider,
-  progressPhotosProvider,
-  successStoriesFeedProvider,
   workoutsProvider,
   workoutDetailProvider,
   leaderboardProvider,
@@ -99,12 +103,44 @@ final memberDataRefresherProvider =
 /// what the coach just logged is there. Kept alive by the app shell.
 final refreshOnReturnProvider = Provider<void>((ref) {
   final refresher = ref.watch(memberDataRefresherProvider);
-  final lifecycle = AppLifecycleListener(onResume: refresher.refresh);
+  final lifecycle = AppLifecycleListener(onResume: () {
+    refresher.refresh();
+    // Someone the gym removed may have been taken back meanwhile.
+    final auth = ref.read(authProvider.notifier);
+    if (ref.read(authProvider).valueOrNull?.user?.hasLeftTheGym ?? false) unawaited(auth.askWhichGym());
+  });
   final pushes = ref.watch(fcmServiceProvider).onMessage.listen((_) => refresher.refresh());
   ref.onDispose(() {
     lifecycle.dispose();
     pushes.cancel();
   });
+});
+
+/// While the server cannot be reached one small question goes out every few seconds; the first
+/// answer to anything reloads what the member is looking at. Kept alive by the app shell.
+final refreshWhenBackOnlineProvider = Provider<void>((ref) {
+  Timer? asking;
+  ref.listen<bool>(serverReachableProvider, (_, reachable) {
+    asking?.cancel();
+    if (reachable) return ref.read(memberDataRefresherProvider).refresh();
+    asking = Timer.periodic(const Duration(seconds: 10), (_) => unawaited(_knock(ref.read(apiClientProvider))));
+  });
+  ref.onDispose(() => asking?.cancel());
+});
+
+Future<void> _knock(ApiClient api) async {
+  try {
+    await api.get(ApiEndpoints.notificationsUnreadCount, parser: (data) => data);
+  } on ApiException {
+    // Still gone: asked again in a few seconds.
+  }
+}
+
+/// The gym removed the member, or another one took them in, while the app was open: asks again who
+/// they are instead of going on with the sessions of the old gym. Kept alive by the app shell.
+final gymStandingProvider = Provider<void>((ref) {
+  ref.listen<int>(notAMemberProvider, (_, __) => unawaited(ref.read(authProvider.notifier).askWhichGym()));
+  ref.listen<bool>(startingOverProvider, (_, starting) => starting ? ref.read(routerProvider).go(AppRoutes.home) : null);
 });
 
 /// Drops the previous member's data when the signed-in member changes (sign-out, the server
