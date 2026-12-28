@@ -3,12 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../core/providers.dart';
 import '../../../core/unsaved_guard.dart';
 import '../data/plan_api.dart';
 import '../data/plan_draft.dart';
+import '../data/plan_draft_box.dart';
 import 'plan_builder_header.dart';
 import 'plan_day_card.dart';
 import 'trainer_plan_strings.dart';
+import 'unfinished_plan.dart';
 
 enum PlanBuilderMode { assign, editPlan, newTemplate, editTemplate }
 
@@ -21,6 +24,15 @@ class PlanBuilderArgs {
   final String? templateId;
 
   const PlanBuilderArgs({required this.mode, required this.draft, this.clientId, this.plan, this.templateId});
+
+  /// What is being written, for keeping it on the phone. An edit names the version it started
+  /// from: once the plan changed, an old edit of it is no longer offered.
+  String get draftKey => switch (mode) {
+        PlanBuilderMode.assign => 'client:$clientId',
+        PlanBuilderMode.editPlan => 'plan:${plan?.id}:${plan?.version}',
+        PlanBuilderMode.newTemplate => 'template:new',
+        PlanBuilderMode.editTemplate => 'template:$templateId',
+      };
 }
 
 /// The plan builder: name and goal, weeks, then workout days and their exercises. The same screen
@@ -35,7 +47,12 @@ class PlanBuilderScreen extends ConsumerStatefulWidget {
 }
 
 class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
-  late final PlanDraft _draft = widget.args.draft;
+  late PlanDraft _draft = widget.args.draft;
+  late String? _templateId = widget.args.templateId;
+  late final UnfinishedPlanKeeper _keeper = UnfinishedPlanKeeper(
+    box: PlanDraftBox(coachId: ref.read(authProvider).user?.id ?? '', key: widget.args.draftKey),
+    current: () => UnfinishedPlan(draft: _draft, startDate: _startDate, templateId: _templateId),
+  );
   DateTime _startDate = DateUtils.dateOnly(DateTime.now());
   int _week = 0;
   bool _saving = false;
@@ -49,12 +66,46 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
 
   List<DayDraft> get _days => _draft.weeks[_draft.sameEveryWeek ? 0 : _week.clamp(0, _draft.weeks.length - 1)];
 
+  @override
+  void initState() {
+    super.initState();
+    final left = _keeper.box.read();
+    if (left != null) WidgetsBinding.instance.addPostFrameCallback((_) => _offer(left));
+  }
+
+  @override
+  void dispose() {
+    _keeper.dispose();
+    super.dispose();
+  }
+
+  /// The app was closed over a plan for this client (or this template): carry on with it?
+  Future<void> _offer(UnfinishedPlan left) async {
+    if (!mounted) return;
+    final carryOn = await askUnfinishedPlan(context, left, isArabic: _isArabic);
+    if (!mounted) return;
+    if (!carryOn) return _keeper.forget();
+    setState(() {
+      _draft = left.draft;
+      _templateId = left.templateId;
+      _startDate = _notPast(left.startDate);
+      _week = 0;
+      _touched = true;
+    });
+  }
+
+  /// A start day that has gone by since is today.
+  DateTime _notPast(DateTime? day) => day != null && day.isAfter(_startDate) ? day : _startDate;
+
   void _changed() => _change(() {});
 
-  void _change(VoidCallback apply) => setState(() {
-        apply();
-        _touched = true;
-      });
+  void _change(VoidCallback apply) {
+    setState(() {
+      apply();
+      _touched = true;
+    });
+    _keeper.changed();
+  }
 
   Future<void> _save(TrainerPlanStrings s) async {
     // A second tap before the button is redrawn as busy must not give the plan twice.
@@ -69,6 +120,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     setState(() => _saving = true);
     try {
       await _submit();
+      _keeper.forget();
       messenger.showSnackBar(SnackBar(content: Text(_mode == PlanBuilderMode.assign ? s.assigned : s.saved)));
       if (mounted) router.pop(true);
     } on ApiException catch (e) {
@@ -83,7 +135,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     final a = widget.args;
     return switch (_mode) {
       PlanBuilderMode.assign =>
-        api.assign(clientId: a.clientId!, draft: _draft, startDate: _startDate, templateId: a.templateId),
+        api.assign(clientId: a.clientId!, draft: _draft, startDate: _startDate, templateId: _templateId),
       PlanBuilderMode.editPlan => api.update(plan: a.plan!, draft: _draft),
       PlanBuilderMode.newTemplate || PlanBuilderMode.editTemplate => api.saveTemplate(templateId: a.templateId, draft: _draft),
     };
@@ -133,7 +185,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
       firstDate: today.subtract(const Duration(days: 7)),
       lastDate: today.add(const Duration(days: 60)),
     );
-    if (picked != null) setState(() => _startDate = picked);
+    if (picked != null) _change(() => _startDate = picked);
   }
 
   @override
@@ -143,6 +195,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
       hasUnsaved: _touched,
       isArabic: _isArabic,
       body: s.unsaved,
+      onLeave: _keeper.forget,
       child: _page(context, s),
     );
   }
@@ -156,7 +209,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
         padding: const EdgeInsets.all(16),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
-          PlanBuilderHeader(draft: _draft, strings: s, week: _week, onWeek: (w) => setState(() => _week = w), onChanged: _changed),
+          PlanBuilderHeader(key: ObjectKey(_draft), draft: _draft, strings: s, week: _week, onWeek: (w) => setState(() => _week = w), onChanged: _changed),
           const SizedBox(height: 12),
           for (var i = 0; i < days.length; i++)
             PlanDayCard(
