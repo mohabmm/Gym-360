@@ -60,7 +60,7 @@ jobs:
           for u in http://localhost:8200/health/ready http://localhost:4611/login http://localhost:4612/login; do for i in $(seq 90); do curl -sf -o /dev/null $u && echo up && break; sleep 2; done; done
           curl -sf -o /dev/null http://localhost:8200/health/ready || { grep -vi password /tmp/api.log | tail -30; exit 1; }
       - name: Walk
-        run: cd gym-360-web/scratch-walk && API_LOG=/tmp/api.log OUT=/tmp/out timeout 60m node walk.mjs
+        run: cd gym-360-web/scratch-walk && API_LOG=/tmp/api.log OUT=/tmp/out timeout 60m node walk3.mjs
       - name: Put the pictures and notes on the results branch
         if: always()
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
