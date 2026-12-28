@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
+import '../../utils/extensions.dart';
 import '../../widgets/app_card.dart';
 import '../exercise_progress_model.dart';
 import '../exercise_progress_strings.dart';
@@ -310,11 +311,7 @@ class _CoachRecapCard extends StatelessWidget {
 
   const _CoachRecapCard({required this.recap, required this.strings, this.coachName});
 
-  String get _initials {
-    final parts = (coachName ?? '').trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
-    if (parts.isEmpty) return '';
-    return parts.take(2).map((p) => p.characters.first.toUpperCase()).join();
-  }
+  String get _initials => (coachName ?? '').initials;
 
   @override
   Widget build(BuildContext context) {

@@ -38,7 +38,7 @@ class TrainerHomeScreen extends ConsumerWidget {
     final fullName = '$firstName $lastName'.trim();
     final pagePad = context.responsivePagePadding;
     final todayLabel = DateFormat(
-      isArabic ? 'EEEE, d MMMM' : 'EEEE, MMMM d',
+      isArabic ? 'EEEE، d MMMM' : 'EEEE, MMMM d',
       isArabic ? 'ar' : 'en',
     ).format(DateTime.now());
 

@@ -533,7 +533,7 @@ class _SessionsTab extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    DateFormat('EEEE, MMM dd yyyy', isArabic ? 'ar' : 'en')
+                    DateFormat(isArabic ? 'EEEE، d MMMM yyyy' : 'EEEE, MMM dd yyyy', isArabic ? 'ar' : 'en')
                         .format(session.scheduledAt),
                     style: theme.textTheme.titleMedium
                         ?.copyWith(fontWeight: FontWeight.w700),
