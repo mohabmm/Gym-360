@@ -604,7 +604,8 @@ class _NotificationPreferencesSheetState
 }
 
 /// PDPL consent categories presented to the trainee: the server keeps the choices, the app names
-/// the kinds the product supports.
+/// the kinds the product supports. Only what a "no" really changes is a switch: "share with my
+/// coach" and "show me on leaderboards" changed nothing, so [_WhoSees] says how it is instead.
 class _ConsentOption {
   final String type;
   final String labelEn;
@@ -636,21 +637,6 @@ const _consentOptions = <_ConsentOption>[
     labelAr: 'تحليلات الاستخدام',
     descriptionEn: 'Anonymous usage data that helps us improve the app.',
     descriptionAr: 'بيانات استخدام مجهولة تساعدنا في تحسين التطبيق.',
-  ),
-  _ConsentOption(
-    type: 'ThirdPartySharing',
-    labelEn: 'Share data with trainer',
-    labelAr: 'مشاركة البيانات مع المدرب',
-    descriptionEn:
-        'Allow your trainer to see progress, measurements, and logs.',
-    descriptionAr: 'السماح لمدربك برؤية التقدم والقياسات والسجلات.',
-  ),
-  _ConsentOption(
-    type: 'LeaderboardVisibility',
-    labelEn: 'Appear on leaderboards',
-    labelAr: 'الظهور في قوائم المتصدرين',
-    descriptionEn: 'Show my name on public leaderboards at my gym.',
-    descriptionAr: 'إظهار اسمي في قوائم المتصدرين داخل النادي.',
   ),
 ];
 
@@ -764,9 +750,10 @@ class _ConsentSettingsSheetState extends ConsumerState<_ConsentSettingsSheet> {
 
   Widget _choices(bool isArabic) => ListView.separated(
         shrinkWrap: true,
-        itemCount: _consentOptions.length,
+        itemCount: _consentOptions.length + 1,
         separatorBuilder: (_, __) => const Divider(height: 1),
         itemBuilder: (_, i) {
+          if (i == _consentOptions.length) return _WhoSees(isArabic: isArabic);
           final option = _consentOptions[i];
           return SwitchListTile(
             contentPadding: EdgeInsets.zero,
@@ -776,6 +763,23 @@ class _ConsentSettingsSheetState extends ConsumerState<_ConsentSettingsSheet> {
             onChanged: _saving.contains(option.type) ? null : (v) => _toggle(option, v),
           );
         },
+      );
+}
+
+/// Who at the gym sees the member's numbers. Not a choice: the coach works from them.
+class _WhoSees extends StatelessWidget {
+  final bool isArabic;
+
+  const _WhoSees({required this.isArabic});
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.lock_outline),
+        title: Text(isArabic ? 'مين بيشوف بياناتي؟' : 'Who sees my data?'),
+        subtitle: Text(isArabic
+            ? 'مدربك بيشوف حصصك وقياساتك وأكلك عشان يتابع تقدمك، وإدارة الجيم بتشوف حصصك وباقاتك. صورك محدش بيشوفها غيرك، إلا لو شاركت قصتك.'
+            : 'Your coach sees your sessions, measurements and food to follow your progress; the gym sees your sessions and packages. Nobody else sees your photos, unless you share your story.'),
       );
 }
 

@@ -186,7 +186,7 @@ void _consentTests() {
                 {
                   'id': 'c-1',
                   'userId': 'm1',
-                  'consentType': 'ThirdPartySharing',
+                  'consentType': 'Analytics',
                   'isGranted': true,
                   'consentedAt': '2026-12-01T10:00:00Z',
                   'consentText': 'v1',
@@ -200,15 +200,15 @@ void _consentTests() {
     final settings = withSaved(saves: true);
     await settings.open(tester);
     await settings.tapRow(tester, 'إعدادات الموافقة');
-    expect(_switch(tester, 'مشاركة البيانات مع المدرب').value, isTrue);
+    expect(_switch(tester, 'تحليلات الاستخدام').value, isTrue);
     expect(_switch(tester, 'الرسائل التسويقية').value, isFalse);
 
-    await tester.tap(find.text('مشاركة البيانات مع المدرب'));
+    await tester.tap(find.text('تحليلات الاستخدام'));
     await letNetworkAnswer(tester);
 
     final body = settings.sent('POST').single.bodyAsMap!;
-    expect((body['consentType'], body['isGranted']), ('ThirdPartySharing', false));
-    expect(body['consentText'], 'السماح لمدربك برؤية التقدم والقياسات والسجلات.');
+    expect((body['consentType'], body['isGranted']), ('Analytics', false));
+    expect(body['consentText'], 'بيانات استخدام مجهولة تساعدنا في تحسين التطبيق.');
   });
 
   testWidgets('a choice the server did not save goes back to what is saved', (tester) async {
@@ -216,10 +216,10 @@ void _consentTests() {
     await settings.open(tester);
     await settings.tapRow(tester, 'إعدادات الموافقة');
 
-    await tester.tap(find.text('مشاركة البيانات مع المدرب'));
+    await tester.tap(find.text('تحليلات الاستخدام'));
     await letNetworkAnswer(tester);
 
-    expect(_switch(tester, 'مشاركة البيانات مع المدرب').value, isTrue);
+    expect(_switch(tester, 'تحليلات الاستخدام').value, isTrue);
     expect(find.text('حصلت مشكلة. جرّب تاني بعد شوية.'), findsOneWidget);
   });
 }

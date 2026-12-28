@@ -209,18 +209,28 @@ void _notificationTests() {
 }
 
 void _consentTests() {
-  final share = find.widgetWithText(SwitchListTile, 'مشاركة البيانات مع المدرب');
+  final share = find.widgetWithText(SwitchListTile, 'تحليلات الاستخدام');
   final saved = [
-    {'id': 'c-1', 'userId': 'user-1', 'consentType': 'ThirdPartySharing', 'isGranted': true, 'consentedAt': '2026-12-01T10:00:00Z'},
+    {'id': 'c-1', 'userId': 'user-1', 'consentType': 'Analytics', 'isGranted': true, 'consentedAt': '2026-12-01T10:00:00Z'},
     // A kind this app does not know, from a later version.
     {'id': 'c-2', 'userId': 'user-1', 'consentType': 'SomethingNew', 'isGranted': true, 'consentedAt': '2026-12-01T10:00:00Z'},
   ];
+
+  // Both were switches that changed nothing: the coach sees the numbers either way.
+  memberTest('are only the ones that change something; who sees the numbers is said, not asked', (tester, app) async {
+    await app.open(tester);
+    await _openSettings(tester, app, 'إعدادات الموافقة');
+
+    expect(find.textContaining('مشاركة البيانات مع المدرب'), findsNothing);
+    expect(find.textContaining('المتصدرين'), findsNothing);
+    expect(find.textContaining('مدربك بيشوف حصصك وقياساتك'), findsOneWidget);
+  });
 
   memberTest('can each be changed back and forth', (tester, app) async {
     app.server.answers[ApiEndpoints.consent] = saved;
     await app.open(tester);
     await _openSettings(tester, app, 'إعدادات الموافقة');
-    expect(tester.widgetList<SwitchListTile>(find.byType(SwitchListTile)).map((s) => s.value), [false, false, true, false]);
+    expect(tester.widgetList<SwitchListTile>(find.byType(SwitchListTile)).map((s) => s.value), [false, true]);
 
     await app.tap(tester, share);
     expect(tester.widget<SwitchListTile>(share).value, isFalse);
@@ -230,7 +240,7 @@ void _consentTests() {
     expect([for (final sent in app.server.sent('POST', ApiEndpoints.consent)) sent['isGranted']], [false, true]);
   });
 
-  // They were all shown as "off": a member who shares with the coach read that they do not.
+  // They were all shown as "off": a member who said yes read that they had not.
   memberTestInBothLanguages('that cannot be read are not shown as "no" to everything, and can be asked for again',
       (tester, app, isArabic) async {
     app.server.answers[ApiEndpoints.consent] = saved;
@@ -242,6 +252,6 @@ void _consentTests() {
     app.server.recover(ApiEndpoints.consent);
     await app.tap(tester, find.descendant(of: find.byType(AppErrorWidget), matching: find.byType(TextButton)));
 
-    expect(tester.widgetList<SwitchListTile>(find.byType(SwitchListTile)).map((s) => s.value), [false, false, true, false]);
+    expect(tester.widgetList<SwitchListTile>(find.byType(SwitchListTile)).map((s) => s.value), [false, true]);
   });
 }
