@@ -57,7 +57,7 @@ String packageDisplayName(String? name, bool isArabic) {
   final sessions = sessionsAr(int.parse(match.group(2)!));
   return switch (match.group(1)) {
     'Free' => 'مجانية: $sessions',
-    'Trial' => 'تجريبية: $sessions مجانية',
+    'Trial' => 'تجربة مجانية: $sessions',
     _ => 'مخصصة: $sessions',
   };
 }
