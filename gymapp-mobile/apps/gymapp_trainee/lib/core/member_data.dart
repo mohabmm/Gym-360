@@ -22,7 +22,7 @@ import 'last_data.dart';
 import 'providers.dart';
 
 /// What the coach or the desk can change while the member is away from the app: sessions, the
-/// exercise board, the plan, packages and the journey numbers. Screens kept these from the first
+/// exercise board, the plan, packages, the journey numbers, chats and announcements. Screens kept these from the first
 /// time they loaded, so a push about a new session recap opened an empty or outdated screen.
 final List<ProviderOrFamily> liveMemberProviders = [
   mySessionsAllProvider,
@@ -46,6 +46,9 @@ final List<ProviderOrFamily> liveMemberProviders = [
   nutritionTodayProvider,
   unreadNotificationCountProvider,
   notificationsProvider,
+  announcementsProvider,
+  conversationsProvider,
+  messagesProvider,
 ];
 
 /// Everything loaded for the signed-in member. Dropped when another member (or nobody) is
@@ -54,8 +57,6 @@ final List<ProviderOrFamily> memberScopedProviders = [
   ...liveMemberProviders,
   paymentHistoryProvider,
   checkInHistoryProvider,
-  conversationsProvider,
-  messagesProvider,
   activeConversationIdProvider,
   foodLogProvider,
   waterLogProvider,
