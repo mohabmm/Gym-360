@@ -92,7 +92,7 @@ final _signedIn = <String, _Refused>{
     told: _failedAr,
   ),
   "calculating a client's calories": (
-    page: const DietBuilderScreen(clientId: kClientId, prefill: DietPrefill(age: 28, weightKg: 72)),
+    page: const DietBuilderScreen(clientId: kClientId, prefill: DietPrefill(sex: DietSex.male, age: 28, weightKg: 72)),
     act: (tester) async {
       await tester.enterText(find.byKey(const Key('diet-height')), '165');
       await tapAndSettle(tester, find.byKey(const Key('diet-calculate')));

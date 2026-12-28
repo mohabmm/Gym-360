@@ -39,7 +39,7 @@ class DietBuilderScreen extends ConsumerStatefulWidget {
 }
 
 class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
-  late DietSex _sex = widget.prefill.sex ?? DietSex.male;
+  late DietSex? _sex = widget.prefill.sex;
   late DietGoal _goal = widget.prefill.goal;
   DietActivity _activity = DietActivity.light;
   late final _age = TextEditingController(text: widget.prefill.age?.toString() ?? '');
@@ -63,11 +63,12 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
   }
 
   BodyInputModel? _body() {
+    final sex = _sex;
     final age = parseWholeNumber(_age.text);
     final height = parseDecimalNumber(_height.text);
     final weight = parseDecimalNumber(_weight.text);
-    if (age == null || height == null || weight == null) return null;
-    return BodyInputModel(sex: _sex, age: age, heightCm: height, weightKg: weight, activity: _activity, goal: _goal);
+    if (sex == null || age == null || height == null || weight == null) return null;
+    return BodyInputModel(sex: sex, age: age, heightCm: height, weightKg: weight, activity: _activity, goal: _goal);
   }
 
   Future<void> _calculate() async {
@@ -220,7 +221,7 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
 
 class _BodyForm extends StatelessWidget {
   final DietEditorStrings s;
-  final DietSex sex;
+  final DietSex? sex;
   final DietActivity activity;
   final DietGoal goal;
   final TextEditingController age;
@@ -257,7 +258,7 @@ class _BodyForm extends StatelessWidget {
         ),
       );
 
-  Widget _chips<T>(String label, List<T> values, T selected, String Function(T) text, ValueChanged<T> onPick) => Column(
+  Widget _chips<T>(String label, List<T> values, T? selected, String Function(T) text, ValueChanged<T> onPick) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: 10),
