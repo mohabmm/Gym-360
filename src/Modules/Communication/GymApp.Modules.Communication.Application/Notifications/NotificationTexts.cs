@@ -48,11 +48,15 @@ internal static class NotificationTexts
         "Membership Expiring Soon",
         $"Your membership expires on {expiresAt.ToString("MMM dd, yyyy", Inv)}. Renew now to keep your access.");
 
+    /// <summary>3,600, or 150.50 when there are piasters.</summary>
+    private static string Money(decimal amount) =>
+        amount.ToString(decimal.IsInteger(amount) ? "#,##0" : "#,##0.00", Inv);
+
     public static NotificationText PaymentReceived(decimal amount) => new(
         "تم استلام الدفعة",
-        $"تم استلام دفعتك بقيمة {amount.ToString("F2", Inv)} جنيه.",
+        $"تم استلام دفعتك بقيمة {Money(amount)} جنيه.",
         "Payment Received",
-        $"Your payment of {amount.ToString("F2", Inv)} EGP has been received.");
+        $"Your payment of {Money(amount)} EGP has been received.");
 
     public static NotificationText TrainerRated(int stars) => new(
         "تقييم جديد",

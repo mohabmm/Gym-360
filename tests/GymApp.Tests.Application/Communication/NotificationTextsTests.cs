@@ -40,6 +40,18 @@ public class NotificationTextsTests
         Latin.IsMatch(text.BodyEn).Should().BeTrue();
     }
 
+    // "3600.00": the member read a number written unlike everywhere else in the app.
+    [Theory]
+    [InlineData(3600, "3,600 جنيه", "3,600 EGP")]
+    [InlineData(150.5, "150.50 جنيه", "150.50 EGP")]
+    public void Money_in_the_payment_notice_reads_like_a_price(double paid, string arabic, string english)
+    {
+        var notice = NotificationTexts.PaymentReceived((decimal)paid);
+
+        notice.BodyAr.Should().Contain($" {arabic}");
+        notice.BodyEn.Should().Contain($" {english}");
+    }
+
     [Fact]
     public void DynamicValues_AppearInBothLanguages()
     {

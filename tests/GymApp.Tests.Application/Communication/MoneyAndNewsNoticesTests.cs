@@ -100,7 +100,7 @@ public sealed class MoneyAndNewsNoticesTests
         await PayAsync(750m);
 
         await ShouldBePushedToAsync(Member);
-        _received.Should().OnlyContain(n => n.Type == NotificationType.PaymentReceived && n.Body.Contains("750.00"));
+        _received.Should().OnlyContain(n => n.Type == NotificationType.PaymentReceived && n.Body.Contains(" 750 "));
     }
 
     [Fact]
