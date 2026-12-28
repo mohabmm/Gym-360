@@ -63,7 +63,21 @@ void _shortNames() {
   });
 }
 
+/// What coaches call them in the gym; each used to be another exercise, or none.
+void _gymNames() {
+  const names = {
+    'سحب امامي': 'Lat Pulldown',
+    'كتف جانبي': 'Dumbbell Lateral Raise',
+    'فرنش بريس': 'Skull Crusher (EZ-Bar)',
+    'تراي اوفرهيد': 'Dumbbell Overhead Tricep Extension',
+    'ماونتن كلايمر': 'Mountain Climbers',
+    'جود مورنينج': 'Good Morning',
+  };
+  names.forEach((said, name) => test(said, () => expect(_match(said).exercise?.name, name)));
+}
+
 void main() {
+  _gymNames();
   _shortNames();
 
   test("every exercise of the gym's library is found by its own English and Arabic name", () {
