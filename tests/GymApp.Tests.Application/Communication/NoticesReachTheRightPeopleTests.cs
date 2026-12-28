@@ -1,6 +1,7 @@
 using GymApp.Common.Application.Abstractions;
 using GymApp.Common.Application.FeatureFlags;
 using GymApp.Modules.Billing.IntegrationEvents;
+using GymApp.Modules.Billing.Shared;
 using GymApp.Modules.Communication.Application.Abstractions;
 using GymApp.Modules.Communication.Application.Commands.MarkMessagesRead;
 using GymApp.Modules.Communication.Application.Commands.MarkNotificationRead;
@@ -12,6 +13,7 @@ using GymApp.Modules.Communication.Domain.Entities;
 using GymApp.Modules.Communication.Domain.Enums;
 using GymApp.Modules.Communication.Domain.Events;
 using GymApp.Modules.Communication.Domain.Repositories;
+using GymApp.Modules.Gyms.IntegrationEvents;
 using GymApp.Modules.Gyms.Shared;
 using GymApp.Modules.Identity.IntegrationEvents;
 using GymApp.Modules.Identity.Shared;
@@ -275,5 +277,21 @@ public class NoticesReachTheRightPeopleTests
         chat.Messages.Select(m => (m.SenderId, m.IsRead)).Should().Equal((Coach, true), (Member, false));
         await live.Received(1).NotifyMessagesReadAsync(chat.Id, Member, Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // 1,050 pounds of sessions went with the account, and neither the desk nor the coach heard of it.
+    [Fact]
+    public async Task An_account_deleted_with_sessions_left_is_told_to_the_desk_with_the_number_and_to_the_coach()
+    {
+        var left = Substitute.For<ISessionsLeftLookup>();
+        left.GetAsync(Gym, Member, Arg.Any<CancellationToken>()).Returns(new[] { new SessionsLeft(Coach, 3, IsTrial: false) });
+
+        await new MemberDeletedAccountIntegrationEventHandler(left, _desk, _notifier)
+            .Handle(new MemberDeletedAccountIntegrationEvent(Gym, Member), default);
+
+        ToldInOrder.Should().Equal(Desk, Coach);
+        _received.Should().OnlyContain(n => n.Title.Contains("Ahmed Ali"));
+        _received[0].Body.Should().Contain("3 حصص مع كابتن Bassem");
+        _received[1].Data.Should().NotContainKey("memberId", "the client is no longer on the coach's list");
     }
 }

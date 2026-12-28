@@ -99,11 +99,27 @@ void _deleteTests() {
     await settings.open(tester);
 
     await settings.tapRow(tester, 'حذف الحساب');
-    expect(find.textContaining('مش هينفع ترجعه، وحصصك الجاية هتتلغي'), findsOneWidget);
+    expect(find.textContaining('مش هيرجع تاني، والحصص الجاية هتتلغي'), findsOneWidget);
     await _answer(tester, 'إلغاء');
 
     expect(settings.sent('DELETE'), isEmpty);
     expect(settings.member.signedOut, isFalse);
+  });
+
+  testWidgets('says how many sessions go with the account, before anything is deleted', (tester) async {
+    final settings = _Settings();
+    settings.server.onGet(ApiEndpoints.myPackages,
+        respond: (_) => settings.server.ok([
+              {'id': 'p-1', 'totalSessions': 8, 'remainingSessions': 2, 'status': 'Active'},
+              {'id': 'p-2', 'totalSessions': 4, 'remainingSessions': 1, 'status': 'Active'},
+            ]));
+    await settings.open(tester);
+
+    await settings.tapRow(tester, 'حذف الحساب');
+
+    expect(find.textContaining('باقي 3 حصص في باقتك وهتضيع مع الحساب'), findsOneWidget);
+    expect(find.textContaining('مكالمة للاستقبال الأول'), findsOneWidget);
+    expect(settings.sent('DELETE'), isEmpty);
   });
 
   testWidgets('a yes deletes it on the server, then signs the member out', (tester) async {

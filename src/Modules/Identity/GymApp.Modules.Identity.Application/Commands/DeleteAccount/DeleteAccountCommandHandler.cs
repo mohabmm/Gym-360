@@ -1,5 +1,7 @@
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
+using GymApp.Modules.Identity.Domain.Entities;
+using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Modules.Identity.Domain.Errors;
 using GymApp.Modules.Identity.Domain.Repositories;
 using GymApp.Modules.Identity.Application.Abstractions;
@@ -43,9 +45,16 @@ internal sealed class DeleteAccountCommandHandler : ICommandHandler<DeleteAccoun
 
         // Publish integration event so other modules can anonymize/delete user data
         await _publisher.Publish(
-            new AccountDeletionRequestedIntegrationEvent(request.UserId, DateTime.UtcNow.AddDays(30)),
+            new AccountDeletionRequestedIntegrationEvent(request.UserId, DateTime.UtcNow.AddDays(30), GymsOf(user)),
             cancellationToken);
 
         return Result.Success();
     }
+
+    private static IReadOnlyList<Guid> GymsOf(User user) =>
+        user.GymMemberships
+            .Where(m => m.IsActive && m.Role == UserRole.Trainee)
+            .Select(m => m.GymId)
+            .Distinct()
+            .ToList();
 }

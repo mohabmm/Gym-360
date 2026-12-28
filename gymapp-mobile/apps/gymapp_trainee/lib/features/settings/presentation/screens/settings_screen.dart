@@ -7,6 +7,7 @@ import '../../../../core/providers.dart';
 import '../../../../core/reloads.dart';
 import '../providers/settings_providers.dart';
 import '../../../../core/friendly_error.dart';
+import '../widgets/delete_account.dart';
 import '../widgets/notice_switches.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -99,15 +100,7 @@ class SettingsScreen extends ConsumerWidget {
             title: Text(isArabic ? 'تنزيل بياناتي' : 'Download My Data'),
             onTap: () => _downloadMyData(context, ref, isArabic),
           ),
-          ListTile(
-            leading:
-                const Icon(Icons.delete_forever_outlined, color: Colors.red),
-            title: Text(
-              isArabic ? 'حذف الحساب' : 'Delete Account',
-              style: const TextStyle(color: Colors.red),
-            ),
-            onTap: () => _confirmDeleteAccount(context, ref, isArabic),
-          ),
+          const DeleteAccountRow(),
 
           const Divider(),
 
@@ -239,42 +232,6 @@ class SettingsScreen extends ConsumerWidget {
             ? 'ماقدرناش نجهّز بياناتك دلوقتي. جرّب تاني بعد شوية.'
             : "We couldn't prepare your data right now. Please try again in a bit."),
       ));
-    }
-  }
-
-  Future<void> _confirmDeleteAccount(
-      BuildContext context, WidgetRef ref, bool isArabic) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(isArabic ? 'حذف الحساب' : 'Delete Account',
-            style: const TextStyle(color: Colors.red)),
-        content: Text(isArabic
-            ? 'حسابك هيتقفل دلوقتي ومش هينفع ترجعه، وحصصك الجاية هتتلغي. لو عايز بياناتك القديمة تتمسح كمان، اطلب ده من الجيم. متأكد؟'
-            : 'Your account closes now and cannot be opened again, and your coming sessions are cancelled. To have your old data erased as well, ask the gym. Are you sure?'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(isArabic ? 'إلغاء' : 'Cancel')),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: Text(isArabic ? 'حذف نهائياً' : 'Delete Forever'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirm != true || !context.mounted) return;
-
-    final app = appOf(context);
-    try {
-      await app.read(settingsRepositoryProvider).deleteAccount();
-      await app.read(authProvider.notifier).logout();
-    } catch (e) {
-      if (context.mounted) {
-        showFriendlyError(context, e);
-      }
     }
   }
 

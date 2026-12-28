@@ -25,6 +25,8 @@ public sealed class NoticesAreForMenAndWomenTests
 
     public static IEnumerable<object[]> Notices() => new NotificationText[]
     {
+        MemberLeftTexts.ForDesk(Member, ("3 حصص", "3 sessions")),
+        MemberLeftTexts.ForCoach(Member),
         PtNotificationTexts.RenewalReminderForMember(Coach, 3),
         PtNotificationTexts.RenewalReminderForStaff(Member, 1),
         PtNotificationTexts.PackageFinishedForMember(Coach),
