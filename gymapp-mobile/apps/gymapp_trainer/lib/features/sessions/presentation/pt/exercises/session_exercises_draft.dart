@@ -104,6 +104,21 @@ class ExerciseRowDraft {
     this.source,
   }) : sets = sets ?? List.generate(defaultSets, (_) => SetDraft());
 
+  /// The name as the coach's app writes it: in Arabic when the exercise it came from has one.
+  String shownName({required bool isArabic}) => isArabic ? _arabicName ?? name : name;
+
+  /// What the coach typed over the name. The Arabic name typed whole again is the same exercise, so
+  /// it stays joined to its earlier sessions.
+  void rename(String typed) {
+    final from = source;
+    name = from != null && from.nameAr != null && typed.trim() == from.nameAr!.trim() ? from.name : typed;
+  }
+
+  String? get _arabicName {
+    final from = source;
+    return from != null && from.name == name.trim() && (from.nameAr ?? '').trim().isNotEmpty ? from.nameAr : null;
+  }
+
   /// Legacy text form: "10,8,8" over [count] sets at one [weight].
   factory ExerciseRowDraft.fromReps({String name = '', int count = defaultSets, String reps = '', double? weight}) =>
       ExerciseRowDraft(
