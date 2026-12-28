@@ -6,8 +6,9 @@ import { ALI, GYM } from '../support/staff-data';
 test('a long list of members is read page by page, and a search starts from its first page', async ({ page, room, enter }) => {
   const list = `GET ${GYM}/members` as const;
   await room.answers({ [list]: listPage(Array.from({ length: 45 }, (_, i) => ({ ...ALI, memberId: `n${i}`, firstName: `Member${i + 1}` }))) });
+  const member = (n: number) => row(page, new RegExp(`Member${n} Hassan`));
   await enter('receptionist', '/members');
-  await expect(row(page, 'Member1 ')).toBeVisible();
+  await expect(member(1)).toBeVisible();
   const shownPage = page.locator('main').getByText(/^Page \d+ of \d+$/);
   const next = page.locator('main button:has(svg.lucide-chevron-right)');
   const asked = async () => (await room.calls(list)).at(-1)?.query;
@@ -15,8 +16,8 @@ test('a long list of members is read page by page, and a search starts from its 
   await expect(shownPage).toHaveText(`Page 1 of ${Math.ceil(45 / Number(first?.pageSize))}`);
   await next.click();
   await expect(shownPage).toHaveText(/^Page 2 of/);
-  await expect(row(page, `Member${Number(first?.pageSize) + 1} `)).toBeVisible();
-  await expect(row(page, 'Member1 ')).toHaveCount(0);
+  await expect(member(Number(first?.pageSize) + 1)).toBeVisible();
+  await expect(member(1)).toHaveCount(0);
   await page.getByPlaceholder(/Search by name, phone/).fill('Member');
   await expect.poll(asked).toMatchObject({ page: '1', search: 'Member' });
   await expect(shownPage).toHaveText(/^Page 1 of/);
