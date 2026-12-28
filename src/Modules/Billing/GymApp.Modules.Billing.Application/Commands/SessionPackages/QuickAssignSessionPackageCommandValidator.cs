@@ -39,5 +39,6 @@ internal sealed class QuickAssignSessionPackageCommandValidator : AbstractValida
             .WithMessage("TotalPrice must be non-negative.");
 
         RuleFor(x => x.TotalPrice).LessThanOrEqualTo(MoneyLimits.MaxPrice);
+        RuleFor(x => x.PaidAmount).GreaterThan(0);
     }
 }

@@ -108,7 +108,5 @@ internal sealed class GetMyPaymentsQueryHandler
             p.PaidAt,
             RecordedByStaffName: null,
             p.VoidReason,
-            // Payment aggregate does not track VoidedAt separately.
-            // When the domain gains a VoidedAt timestamp this can be wired.
-            VoidedAt: null);
+            p.VoidedAt);
 }

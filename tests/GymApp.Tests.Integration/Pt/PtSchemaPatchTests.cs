@@ -29,10 +29,12 @@ EXEC('CREATE SCHEMA [{prefix}_billing]');
 EXEC('CREATE SCHEMA [{prefix}_scheduling]');
 CREATE TABLE [{prefix}_billing].[session_packages] (Id uniqueidentifier NOT NULL PRIMARY KEY, Name nvarchar(50) NOT NULL);
 CREATE TABLE [{prefix}_billing].[session_package_templates] (Id uniqueidentifier NOT NULL PRIMARY KEY, Name nvarchar(50) NOT NULL);
+CREATE TABLE [{prefix}_billing].[payments] (Id uniqueidentifier NOT NULL PRIMARY KEY, VoidReason nvarchar(500) NULL);
 CREATE TABLE [{prefix}_scheduling].[sessions] (Id uniqueidentifier NOT NULL PRIMARY KEY, Focus nvarchar(50) NULL);
 CREATE TABLE [{prefix}_scheduling].[session_exercise_logs] (Id uniqueidentifier NOT NULL PRIMARY KEY, Reps nvarchar(50) NOT NULL);
 INSERT INTO [{prefix}_billing].[session_packages] VALUES (NEWID(), N'old package');
 INSERT INTO [{prefix}_billing].[session_package_templates] VALUES (NEWID(), N'old offer');
+INSERT INTO [{prefix}_billing].[payments] VALUES (NEWID(), N'old mistake');
 INSERT INTO [{prefix}_scheduling].[sessions] VALUES (NEWID(), N'old session');
 INSERT INTO [{prefix}_scheduling].[session_exercise_logs] VALUES (NEWID(), N'10,8,8');");
 
@@ -42,6 +44,7 @@ INSERT INTO [{prefix}_scheduling].[session_exercise_logs] VALUES (NEWID(), N'10,
         var packageColumns = await ColumnsAsync(db, $"{prefix}_billing", "session_packages");
         packageColumns.Should().Contain(new[] { "IsTrial", "ExhaustedAt", "MilestonesSent", "RecapNote", "RecommendedSessions", "RecapSentAt", "Name" });
         (await ColumnsAsync(db, $"{prefix}_billing", "session_package_templates")).Should().Contain(new[] { "ValidityDays", "Name" });
+        (await ColumnsAsync(db, $"{prefix}_billing", "payments")).Should().Contain(new[] { "VoidedAt", "VoidedBy", "VoidReason" });
         (await ColumnsAsync(db, $"{prefix}_billing", "package_interests"))
             .Should().Contain(new[] { "Id", "GymId", "MemberId", "TrainerId", "SourcePackageId", "Source", "Status", "CreatedAt",
                 "RequestedTemplateId", "RequestedSessions", "RequestedPackageName" });

@@ -82,7 +82,7 @@ internal sealed class AssignSessionPackageCommandHandler : ICommandHandler<Assig
             NotPaidYet = request.NotPaidYet
         });
 
-        var paid = await _book.SellAsync(package, new SaleMoney(request.PaymentMethod), cancellationToken);
+        var paid = await _book.SellAsync(package, MoneyOf(request), cancellationToken);
         if (paid.IsFailure)
             return Result.Failure<Guid>(paid.Error);
 
@@ -94,7 +94,7 @@ internal sealed class AssignSessionPackageCommandHandler : ICommandHandler<Assig
     private async Task<Result<Guid>> AnswerRepeatAsync(
         SessionPackage sold, AssignSessionPackageCommand request, CancellationToken cancellationToken)
     {
-        var paid = await _book.TakeMoneyForAsync(sold, new SaleMoney(request.PaymentMethod), cancellationToken);
+        var paid = await _book.TakeMoneyForAsync(sold, MoneyOf(request), cancellationToken);
         if (paid.IsFailure)
             return Result.Failure<Guid>(paid.Error);
 
@@ -114,6 +114,9 @@ internal sealed class AssignSessionPackageCommandHandler : ICommandHandler<Assig
             return null;
         return request.ExpiresAt ?? (template.ValidityDays is { } days ? DateTime.UtcNow.AddDays(days) : null);
     }
+
+    private static SaleMoney MoneyOf(AssignSessionPackageCommand request) =>
+        new(request.PaymentMethod) { Received = request.PaidAmount };
 
     private static PackageParticipants ParticipantsOf(AssignSessionPackageCommand request) =>
         new(request.GymId, request.MemberId, request.TrainerId);

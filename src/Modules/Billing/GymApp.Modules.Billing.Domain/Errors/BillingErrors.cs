@@ -22,6 +22,13 @@ public static class BillingErrors
     public static readonly Error PaymentAlreadyVoided = new(
         "Billing.PaymentAlreadyVoided", "The payment has already been voided.");
 
+    public static readonly Error PaidMoreThanOwed = new(
+        "Billing.PaidMoreThanOwed", "This is more than what is still owed for this package.");
+
+    /// <summary>The page showed another sum as paid: someone wrote money down since, or its own first try got through.</summary>
+    public static readonly Error PackageMoneyChanged = new(
+        "Billing.PackageMoney.Conflict", "The money of this package changed since you opened it. Look at it again first.");
+
     public static readonly Error CoachAlreadyAssigned = new(
         "Billing.Coach.AlreadyExists",
         "This member already has a coach with sessions left. Assign a new coach after those sessions are used.");

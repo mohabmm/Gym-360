@@ -19,6 +19,13 @@ public sealed class Payment : Entity
     public string ReceiptNumber { get; private set; } = default!;
     public Guid RecordedBy { get; private set; }
     public string? VoidReason { get; private set; }
+
+    /// <summary>When it was cancelled; null for the ones cancelled before this was written down.</summary>
+    public DateTime? VoidedAt { get; private set; }
+
+    /// <summary>Who cancelled it; null for the ones cancelled before this was written down.</summary>
+    public Guid? VoidedBy { get; private set; }
+
     public DateTime? PaidAt { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
@@ -48,13 +55,16 @@ public sealed class Payment : Entity
         return payment;
     }
 
-    public Result Void(string reason)
+    /// <summary>Written down wrongly, or never received: it stays in the history with the reason, and counts for nothing.</summary>
+    public Result Void(string reason, Guid? voidedBy = null)
     {
         if (Status == PaymentStatus.Voided)
             return Result.Failure(Errors.BillingErrors.PaymentAlreadyVoided);
 
         Status = PaymentStatus.Voided;
         VoidReason = reason;
+        VoidedAt = DateTime.UtcNow;
+        VoidedBy = voidedBy;
 
         RaiseDomainEvent(new PaymentVoidedDomainEvent(Id, GymId, reason));
 
