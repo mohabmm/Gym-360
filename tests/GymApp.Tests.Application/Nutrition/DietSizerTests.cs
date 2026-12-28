@@ -56,6 +56,16 @@ public sealed class DietSizerTests
         (smallest.DailyCalorieTarget, smallest.MacroTargets).Should().Be((1200, new MacroTargets(60, 120, 30)));
     }
 
+    /// <summary>C-22: the coach's card said 387 kcal and the client was told 1800 for the same plan.</summary>
+    [Fact]
+    public void Given_as_written_the_client_is_told_what_the_meals_add_up_to()
+    {
+        var given = DietSizer.CopyOf(Template(Of(Rice with { Calories = 400 }) with { Target = Of2000 }), null);
+
+        (given.DailyCalorieTarget, given.MacroTargets).Should().Be((400, new MacroTargets(20, 40, 10)));
+        DietSizer.CopyOf(Template(Of() with { Target = Of2000 }), null).DailyCalorieTarget.Should().Be(2000, "a target the meals reach is the target");
+    }
+
     [Fact]
     public void A_target_the_meals_nearly_reach_is_what_the_template_is_for() =>
         DietSizer.CaloriesOf(Template(Of(Rice with { Calories = 1930 }) with { Target = Of2000 })).Should().Be(2000);

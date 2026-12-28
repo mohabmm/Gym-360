@@ -1,5 +1,7 @@
 import 'package:gymapp_core/gymapp_core.dart';
 
+import 'body_limits.dart';
+
 /// Arabic / English copy for the coach's diet screens.
 class TrainerDietStrings extends DietStrings {
   const TrainerDietStrings(super.isArabic);
@@ -26,6 +28,11 @@ class TrainerDietStrings extends DietStrings {
   String get prefilled => t('من بروفايل العميل وآخر قياس – راجعها', "From the client's profile and last measurement – check them");
   String get calculate => t('احسب', 'Calculate');
   String get fillAll => t('اختار ذكر أو أنثى، واكمل السن والطول والوزن', 'Pick male or female, and fill in age, height and weight');
+  String outside(BodyLimit limit) => switch (limit) {
+        BodyLimit.age => t('السن من ${limit.min} لـ ${limit.max}', 'Age: ${limit.min} to ${limit.max}'),
+        BodyLimit.height => t('الطول من ${limit.min} لـ ${limit.max} سم', 'Height: ${limit.min} to ${limit.max} cm'),
+        BodyLimit.weight => t('الوزن من ${limit.min} لـ ${limit.max} كجم', 'Weight: ${limit.min} to ${limit.max} kg'),
+      };
   String howCalculated(DailyTargetModel target) => t(
       'الحرق وقت الراحة ${target.bmr} · مع نشاطه ${target.maintenance} · للهدف ${target.calories} سعرة',
       'At rest ${target.bmr} · with activity ${target.maintenance} · for the goal ${target.calories} kcal');
