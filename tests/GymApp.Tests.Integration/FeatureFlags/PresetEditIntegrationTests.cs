@@ -56,6 +56,49 @@ public sealed class PresetEditIntegrationTests : BaseIntegrationTest
         (await IsOnAsync(onPreset)).Should().BeFalse();
     }
 
+    // The admin's page of plans: every switch must show what the plan really has.
+    [Fact]
+    public async Task Each_preset_is_shown_with_its_own_switches_and_the_gyms_on_it()
+    {
+        async Task<(bool Pt, bool Nutrition, int Gyms)> ShownAsync(string preset)
+        {
+            var row = (await ReadAsync("presets")).EnumerateArray().Single(p => p.GetProperty("code").GetString() == preset);
+            var values = row.GetProperty("values");
+            return (values.GetProperty(FeatureKeys.PtPackages).GetBoolean(), values.GetProperty(FeatureKeys.Nutrition).GetBoolean(),
+                row.GetProperty("gymCount").GetInt32());
+        }
+
+        var (small, full) = (await ShownAsync(Preset), await ShownAsync(FeatureRegistry.BusinessPreset));
+        await PtTestGym.RegisterAsync(Factory.Services, Guid.NewGuid(), Preset);
+
+        (await ShownAsync(Preset)).Should().Be((true, false, small.Gyms + 1));
+        (await ShownAsync(FeatureRegistry.BusinessPreset)).Should().Be((true, true, full.Gyms));
+    }
+
+    [Fact]
+    public async Task Taking_a_gyms_exception_back_leaves_its_others_and_other_gyms_alone_and_is_written_down()
+    {
+        var (gym, other) = (await PtTestGym.RegisterAsync(Factory.Services, Guid.NewGuid(), Preset), await PtTestGym.RegisterAsync(Factory.Services, Guid.NewGuid(), Preset));
+        async Task OverrideAsync(Guid at, string key) => (await CreateAdminClient().PutAsJsonAsync(
+            $"{Flags}/gyms/{at}/overrides/{key}", new { enabled = true, reason = "Trial" })).EnsureSuccessStatusCode();
+        await OverrideAsync(other, FeatureKeys.Nutrition);
+        await OverrideAsync(gym, FeatureKeys.Classes);
+        await OverrideAsync(gym, FeatureKeys.Nutrition);
+
+        (await CreateAdminClient().DeleteAsync($"{Flags}/gyms/{gym}/overrides/{FeatureKeys.Nutrition}")).EnsureSuccessStatusCode();
+
+        var flags = GetService<IFeatureFlagService>();
+        (await flags.IsEnabledAsync(gym, FeatureKeys.Nutrition)).Should().BeFalse();
+        (await flags.IsEnabledAsync(gym, FeatureKeys.Classes)).Should().BeTrue();
+        (await flags.IsEnabledAsync(other, FeatureKeys.Nutrition)).Should().BeTrue();
+        var log = (await ReadAsync($"audit?gymId={gym}")).GetProperty("items").EnumerateArray()
+            .Where(e => e.GetProperty("changeType").GetString()!.StartsWith("override"))
+            .Select(e => (e.GetProperty("changeType").GetString(), e.GetProperty("featureKey").GetString())).ToList();
+        log.Should().Equal(("override_cleared", FeatureKeys.Nutrition), ("override_set", FeatureKeys.Nutrition), ("override_set", FeatureKeys.Classes));
+        var nextPage = (await ReadAsync($"audit?gymId={gym}&page=2&pageSize=1")).GetProperty("items");
+        nextPage[0].GetProperty("changeType").GetString().Should().Be("override_set");
+    }
+
     [Fact]
     public async Task The_gym_list_is_searched_by_name_filtered_by_preset_and_cut_in_pages()
     {
