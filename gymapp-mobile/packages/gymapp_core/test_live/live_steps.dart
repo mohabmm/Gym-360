@@ -1,10 +1,10 @@
+// ignore_for_file: invalid_use_of_visible_for_testing_member, invalid_use_of_protected_member
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 
 typedef _Step = Future<Object?> Function(String argument);
 
@@ -24,9 +24,7 @@ class LiveSteps {
     'type': _type,
     'drag': (n) => _drag(_numbers(n)),
     'back': (_) => tester.binding.handlePopRoute(),
-    'go': (path) async => GoRouter.of(tester.element(find.byType(Navigator).last)).go(path),
-    'where': (_) async =>
-        GoRouter.of(tester.element(find.byType(Navigator).last)).routerDelegate.currentConfiguration.uri,
+    'go': (path) => tester.binding.handlePushRoute(path),
     'phone': (n) async => phone(Size(_numbers(n)[0], _numbers(n)[1]), _numbers(n)[2]),
     'keyboard': (height) async => _keyboard(double.parse(height)),
     'wait': (ms) => tester.pump(Duration(milliseconds: int.parse(ms))),
@@ -130,7 +128,6 @@ class LiveSteps {
   }
 
   Future<String> _shot(String name) async {
-    // ignore: invalid_use_of_protected_member
     final layer = tester.binding.renderViews.first.layer! as OffsetLayer;
     final image = await layer.toImage(Offset.zero & tester.view.physicalSize, pixelRatio: 1.5);
     final png = await image.toByteData(format: ui.ImageByteFormat.png);
