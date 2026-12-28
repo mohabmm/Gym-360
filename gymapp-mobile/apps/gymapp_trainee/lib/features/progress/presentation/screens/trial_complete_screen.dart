@@ -57,6 +57,10 @@ final trialCoachNameProvider = Provider.autoDispose<String?>((ref) =>
 
 String _t(BuildContext c, String ar, String en) => Localizations.localeOf(c).languageCode == 'ar' ? ar : en;
 
+String _continueLabel(BuildContext context, String? coach) => coach == null
+    ? _t(context, 'كمّل مع مدربك', 'Continue with your coach')
+    : _t(context, 'كمّل مع كابتن $coach', 'Continue with Coach $coach');
+
 /// After the free trial: what it achieved, the coach's plan, the gym's packages (coach's pick
 /// marked) and one button that tells the desk which package the member wants.
 class TrialCompleteScreen extends ConsumerStatefulWidget {
@@ -118,9 +122,18 @@ class _TrialCompleteScreenState extends ConsumerState<TrialCompleteScreen> {
               final active = list.where((t) => t.isActive).toList()
                 ..sort((a, b) => a.sessionCount.compareTo(b.sessionCount));
               if (active.isEmpty) {
-                return Text(
-                    _t(context, 'الاستقبال هيعرض عليك الباقات.', 'The desk will walk you through the packages.'),
-                    key: const Key('trial_no_packages'));
+                return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(_t(context, 'الاستقبال هيعرض عليك الباقات.', 'The desk will walk you through the packages.'),
+                      key: const Key('trial_no_packages')),
+                  if (source != null) ...[
+                    const SizedBox(height: 12),
+                    InterestButton(
+                      key: const Key('trial_continue'),
+                      packageId: source,
+                      label: _continueLabel(context, coach),
+                    ),
+                  ],
+                ]);
               }
               final pick = active.where((t) => t.sessionCount == recap?.recommendedSessions).firstOrNull;
               final asked = mine?.pending == true ? matchingTemplate(active, mine!) : null;
@@ -141,9 +154,7 @@ class _TrialCompleteScreenState extends ConsumerState<TrialCompleteScreen> {
                     packageId: source,
                     templateId: selected,
                     label: () {
-                      final base = coach == null
-                          ? _t(context, 'كمّل مع مدربك', 'Continue with your coach')
-                          : _t(context, 'كمّل مع كابتن $coach', 'Continue with Coach $coach');
+                      final base = _continueLabel(context, coach);
                       final chosen = active.where((t) => t.id == selected).firstOrNull;
                       return chosen == null ? base : '$base · ${packageDisplayName(chosen.name, isArabic)}';
                     }(),

@@ -78,6 +78,8 @@ class HomeScreen extends ConsumerWidget {
             // The journey comes first: sessions left with the coach, the numbers that only go up,
             // this week, and the renew step when the package is low or finished.
             ...section(pagePad, FeatureFlagKeys.ptPackages, const JourneyHeroCard(), top: 8),
+            // A finished trial: the offer to go on comes right after it, not under the diet and the challenge.
+            ...section(pagePad, FeatureFlagKeys.ptTrialSessions, const TrialConversionCard(), top: 4),
             ...section(pagePad, FeatureFlagKeys.ptDualSessionLogging, const ConfirmSessionsCard()),
             // The coach's plan: what the next session with the coach holds.
             // pt.plan_assignment off: coaches keep plans as their own library, members get none.
@@ -89,7 +91,6 @@ class HomeScreen extends ConsumerWidget {
             ...section(pagePad, FeatureFlagKeys.nutrition, const TodayMealsCard(), top: 4),
             ...section(pagePad, FeatureFlagKeys.ptExerciseProgress, const LatestSessionCard(), top: 4),
             ...section(pagePad, FeatureFlagKeys.ptExerciseProgress, const NextMilestoneCard()),
-            ...section(pagePad, FeatureFlagKeys.ptTrialSessions, const TrialConversionCard(), top: 4),
             ...section(pagePad, FeatureFlagKeys.ptProgressMeasurements, const _SinceDayOneSection()),
             ...section(pagePad, FeatureFlagKeys.schedulingBooking, const NextSessionCard()),
             SliverToBoxAdapter(
