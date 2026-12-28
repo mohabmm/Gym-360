@@ -1,0 +1,16 @@
+# Scratch only: copies one run's test results to a branch, to read which flow failed.
+name: art
+on: {push: {branches: [scratch/art]}}
+permissions: {contents: write, actions: read}
+jobs:
+  g:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "RUN=$(cut -d' ' -f1 want)" >> $GITHUB_ENV; echo "ART=$(cut -d' ' -f2 want)" >> $GITHUB_ENV
+      - uses: actions/download-artifact@v4
+        with: {name: "${{env.ART}}", path: res, run-id: "${{env.RUN}}", github-token: "${{github.token}}"}
+      - run: |
+          cd res; find . -size +3M -delete; git init -q -b tmp .; git config user.name mut; git config user.email mut@users.noreply.github.com; git add -A; git commit -qm "Scratch: results"
+          git push -qf https://x-access-token:${{github.token}}@github.com/${{github.repository}} HEAD:refs/heads/scratch/art-results
