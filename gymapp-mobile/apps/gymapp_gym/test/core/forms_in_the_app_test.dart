@@ -41,7 +41,7 @@ final _forms = <String, _Form>{
     '/members/$kMemberId',
     ApiEndpoints.gymMemberById(kGym, const MemberId(kMemberId)),
     (tester, _) => _type(tester, [' منى ', 'سالم', '٠١٠ ١١١ ٢٢٢٣٣']),
-    const {'name': 'منى سالم', 'phone': '01011122233'},
+    const {'firstName': 'منى', 'lastName': 'سالم', 'name': 'منى سالم', 'phone': '01011122233'},
     method: 'PUT',
   ),
   'a new coach': _Form(

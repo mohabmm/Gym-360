@@ -108,6 +108,8 @@ CREATE TABLE [billing].[payments] (
     [ReceiptNumber] nvarchar(50) NOT NULL,
     [RecordedBy] uniqueidentifier NOT NULL,
     [VoidReason] nvarchar(500) NULL,
+    [VoidedAt] datetime2 NULL,
+    [VoidedBy] uniqueidentifier NULL,
     [PaidAt] datetime2 NULL,
     [CreatedAt] datetime2 NOT NULL,
     CONSTRAINT [PK_payments] PRIMARY KEY ([Id])

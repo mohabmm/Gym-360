@@ -135,7 +135,7 @@ void _editMemberTests() {
   testWidgets("editing starts from the member's own details and sends the new name with the same phone", (tester) async {
     final desk = await rename(tester, 'منة');
 
-    expect(desk.api.requestWhere(method: 'PUT').bodyAsMap, {'name': 'منة علي', 'phone': '+201001234567'});
+    expect(desk.api.requestWhere(method: 'PUT').bodyAsMap, {'firstName': 'منة', 'lastName': 'علي', 'name': 'منة علي', 'phone': '+201001234567'});
   });
 
   // Only spaces passed as a name: the server then took the last name as the first.

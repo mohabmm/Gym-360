@@ -33,8 +33,8 @@ void main() {
       expect(ptPeriodStart(ptThisMonth, now), DateTime(2026, 12));
     });
 
-    test('a number of days goes that many days back', () {
-      expect(ptPeriodStart(30, now), DateTime(2026, 11, 25, 9, 30));
+    test('a number of days ends with today and starts at midnight', () {
+      expect(ptPeriodStart(30, now), DateTime(2026, 11, 26));
     });
   });
 
