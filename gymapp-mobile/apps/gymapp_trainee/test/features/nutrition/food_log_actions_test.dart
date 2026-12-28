@@ -25,6 +25,9 @@ class _FoodLog {
     {...Samples.foodItem(id: 'rice'), 'name': 'Rice', 'nameArabic': 'رز', 'caloriesPerServing': 130.0},
   ];
 
+  /// The next foods are not saved.
+  bool refuses = false;
+
   _FoodLog() {
     final server = api.adapter;
     server
@@ -40,7 +43,7 @@ class _FoodLog {
                 ],
               }))
       ..onGet(ApiEndpoints.foodDatabase, respond: (_) => found == null ? server.error(500) : server.ok(found))
-      ..onPost(ApiEndpoints.foodLog, respond: (_) => server.created('log-1'));
+      ..onPost(ApiEndpoints.foodLog, respond: (_) => refuses ? server.error(500) : server.created('log-1'));
     for (final i in [0, 1]) {
       server.onDelete('${ApiEndpoints.foodLog}/meals/meal-1/items/$i', respond: (_) => server.noContent());
     }
@@ -66,6 +69,10 @@ class _FoodLog {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, grams);
     await tester.pumpAndSettle();
+    await pressAdd(tester);
+  }
+
+  Future<void> pressAdd(WidgetTester tester) async {
     await tester.ensureVisible(find.widgetWithText(FilledButton, 'إضافة'));
     await tester.tap(find.widgetWithText(FilledButton, 'إضافة'));
     await letNetworkAnswer(tester);
@@ -78,6 +85,9 @@ void main() {
   group('the day', _dayTests);
   group('removing food', _removeTests);
 }
+
+/// What the "add food" sheet itself says. A bar at the foot of the page sat on its button.
+Finder _inSheet(String text) => find.descendant(of: find.byType(BottomSheet), matching: find.text(text));
 
 void _addTests() {
   testWidgets('saves the grams typed with the calories and macros of that amount', (tester) async {
@@ -130,7 +140,40 @@ void _addTests() {
       await log.addRice(tester, grams);
 
       expect(log.sent('POST'), isEmpty);
-      expect(find.text('الكمية لازم تكون أكبر من صفر'), findsOneWidget);
+      expect(_inSheet('الكمية لازم تكون أكبر من صفر'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField).last, '100');
+      await log.pressAdd(tester);
+      expect(log.sent('POST'), hasLength(1), reason: 'what it says does not sit on the button');
+    });
+  }
+
+  testWidgets('when it could not be saved, the button under the message works at once', (tester) async {
+    final log = _FoodLog()..refuses = true;
+    await log.open(tester);
+    await log.addRice(tester, '200');
+    expect(_inSheet('حصلت مشكلة. جرّب تاني بعد شوية.'), findsOneWidget);
+
+    log.refuses = false;
+    await log.pressAdd(tester);
+
+    expect(log.sent('POST'), hasLength(2));
+    expect(find.text('إضافة طعام'), findsNothing);
+  });
+
+  for (final (answer, saved) in [('أيوه، ضيفها', 1), ('لأ، أعدّلها', 0)]) {
+    testWidgets('five kilos of rice is asked about, and «$answer» ${saved == 1 ? 'saves it' : 'does not'}', (tester) async {
+      final log = _FoodLog();
+      await log.open(tester);
+
+      await log.addRice(tester, '5000');
+      expect(log.sent('POST'), isEmpty);
+      expect(find.text('5 كيلو من رز؟'), findsOneWidget);
+      await tester.tap(find.text(answer));
+      await letNetworkAnswer(tester);
+
+      expect(log.sent('POST'), hasLength(saved));
+      expect(find.text('5000'), saved == 1 ? findsNothing : findsOneWidget);
     });
   }
 }

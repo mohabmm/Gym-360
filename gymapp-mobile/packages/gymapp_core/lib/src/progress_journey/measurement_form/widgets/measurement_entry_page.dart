@@ -64,6 +64,7 @@ class _MeasurementEntryPageState extends State<MeasurementEntryPage> {
   final _form = MeasurementFormController();
   late DateTime _date = _today;
   bool _saving = false;
+  String? _problem;
 
   DateTime get _now => widget.now ?? DateTime.now();
   DateTime get _today => DateTime(_now.year, _now.month, _now.day);
@@ -103,14 +104,17 @@ class _MeasurementEntryPageState extends State<MeasurementEntryPage> {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final changes = _form.changes;
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _problem = null;
+    });
     final error = await widget.onSubmit(MeasurementSubmission(date: _date, reading: _form.reading()));
     if (!mounted) return;
-    setState(() => _saving = false);
-    if (error != null) {
-      messenger.showSnackBar(SnackBar(content: Text(error)));
-      return;
-    }
+    setState(() {
+      _saving = false;
+      _problem = error;
+    });
+    if (error != null) return;
     if (widget.celebrate) {
       await showCheckInSavedSheet(context, strings: _strings, changes: changes);
     } else {
@@ -160,6 +164,7 @@ class _MeasurementEntryPageState extends State<MeasurementEntryPage> {
             filled: _form.filledCount,
             blockedReason: _blockedReason,
             saving: _saving,
+            problem: _problem,
             onSave: _save,
           )),
         ),

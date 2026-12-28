@@ -31,29 +31,47 @@ class DietActions {
 
   ApiClient get _api => _ref.read(apiClientProvider);
 
-  Future<bool> ate(String planId, int index, {bool alternative = false}) => _send(() => _api.postVoid(
-        ApiEndpoints.myMealDone(index),
-        data: {'alternative': alternative, 'planId': planId},
-      ));
+  Future<bool> ate(String planId, int index, {bool alternative = false}) => _send(
+        () => _api.postVoid(ApiEndpoints.myMealDone(index), data: {'alternative': alternative, 'planId': planId}),
+        arrived: (today) => today.planId == planId && today.isDone(index),
+      );
 
   /// Takes back a tick made by mistake, with what it logged.
-  Future<bool> undo(String planId, int index) =>
-      _send(() => _api.delete(ApiEndpoints.myMealDone(index), queryParameters: {'planId': planId}));
+  Future<bool> undo(String planId, int index) => _send(
+        () => _api.delete(ApiEndpoints.myMealDone(index), queryParameters: {'planId': planId}),
+        arrived: (today) => today.planId == planId && !today.isDone(index),
+      );
 
   /// False when another tick is still on its way, and nothing was sent. Today is loaded again also
-  /// after a failure: the plan may have changed or the tick arrived.
-  Future<bool> _send(Future<void> Function() request) async {
+  /// after a failure: the plan may have changed. When it shows that the tick [arrived], only the
+  /// answer was lost, and the member is not told that it failed over a meal that is ticked.
+  Future<bool> _send(Future<void> Function() request, {required bool Function(TodayMealsModel today) arrived}) async {
     final busy = _ref.read(mealTickBusyProvider.notifier);
     if (busy.state) return false;
     busy.state = true;
     try {
       await request();
+      _loadAgain();
+      return true;
+    } on ApiException catch (e) {
+      _loadAgain();
+      if (e.statusCode == 409 || !await _shows(arrived)) rethrow;
       return true;
     } finally {
-      _ref.container
-        ..invalidate(todayMealsProvider)
-        ..invalidate(foodLogProvider);
       busy.state = false;
+    }
+  }
+
+  void _loadAgain() => _ref.container
+    ..invalidate(todayMealsProvider)
+    ..invalidate(foodLogProvider);
+
+  Future<bool> _shows(bool Function(TodayMealsModel today) arrived) async {
+    try {
+      final today = await _ref.container.read(todayMealsProvider.future);
+      return today != null && arrived(today);
+    } on ApiException {
+      return false;
     }
   }
 }

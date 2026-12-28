@@ -3,12 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
-import '../../../../core/number_input.dart';
 import '../../../../core/reloads.dart';
-import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../../domain/meal_groups.dart';
 import '../providers/nutrition_providers.dart';
+import '../widgets/add_food_sheet.dart';
 import '../../../../core/friendly_error.dart';
 
 class NutritionLogScreen extends ConsumerWidget {
@@ -111,7 +110,7 @@ class NutritionLogScreen extends ConsumerWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      builder: (_) => _AddFoodSheet(isArabic: isArabic),
+      builder: (_) => AddFoodSheet(isArabic: isArabic),
     );
   }
 }
@@ -240,228 +239,5 @@ class _FoodEntryTile extends ConsumerWidget {
         onPressed: ref.watch(_removingFoodProvider) ? null : () => _remove(context, ref),
       ),
     );
-  }
-}
-
-class _AddFoodSheet extends ConsumerStatefulWidget {
-  final bool isArabic;
-
-  const _AddFoodSheet({required this.isArabic});
-
-  @override
-  ConsumerState<_AddFoodSheet> createState() => _AddFoodSheetState();
-}
-
-class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
-  FoodItemModel? _selectedFood;
-  String _mealType = 'breakfast';
-  final _quantityController = TextEditingController(text: '100');
-  bool _isAdding = false;
-
-  @override
-  void dispose() {
-    _quantityController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isArabic = widget.isArabic;
-    final searchQuery = ref.watch(foodSearchQueryProvider);
-    final searchResults = ref.watch(foodSearchResultsProvider);
-
-    // Scrollable so the Add button stays reachable above the keyboard on
-    // small phones once a food is picked.
-    return SingleChildScrollView(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
-        left: 16,
-        right: 16,
-        top: 16,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            isArabic ? 'إضافة طعام' : 'Add Food',
-            style: Theme.of(context)
-                .textTheme
-                .titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 12),
-
-          // Meal type
-          _mealTypeField(),
-          const SizedBox(height: 12),
-
-          // Food search
-          TextField(
-            decoration: InputDecoration(
-              hintText: isArabic ? 'ابحث عن الطعام...' : 'Search food...',
-              prefixIcon: const Icon(Icons.search),
-              border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12)),
-            ),
-            onChanged: _search,
-          ),
-
-          if (searchQuery.trim().isNotEmpty)
-            SizedBox(
-              height: 160,
-              child: searchResults.when(
-                data: _foundFoods,
-                loading: () =>
-                    const Center(child: CircularProgressIndicator()),
-                error: (_, __) => _searchNote(isArabic ? 'البحث ماتمّش، جرّب تاني' : 'The search failed. Try again.'),
-              ),
-            ),
-
-          if (_selectedFood != null) ...[
-            const SizedBox(height: 8),
-            AppTextField(
-              label: isArabic ? 'الكمية (جرام)' : 'Quantity (g)',
-              hint: isArabic ? 'الكمية (جرام)' : 'Quantity (g)',
-              controller: _quantityController,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: [decimalInput],
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: _isAdding ? null : _addFood,
-                child: _isAdding
-                    ? const SizedBox(
-                        height: 18,
-                        width: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2))
-                    : Text(isArabic ? 'إضافة' : 'Add'),
-              ),
-            ),
-          ],
-
-          const SizedBox(height: 16),
-        ],
-      ),
-    );
-  }
-
-  /// The food picked from the last search goes with it: it is on the list no more, and Add would
-  /// have logged it in place of what the member is looking for now.
-  void _search(String text) {
-    ref.read(foodSearchQueryProvider.notifier).state = text;
-    setState(() => _selectedFood = null);
-  }
-
-  Widget _mealTypeField() {
-    final isArabic = widget.isArabic;
-    return DropdownButtonFormField<String>(
-      value: _mealType,
-      decoration: InputDecoration(
-        labelText: isArabic ? 'نوع الوجبة' : 'Meal Type',
-        border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12)),
-      ),
-      items: [
-        DropdownMenuItem(
-            value: 'breakfast',
-            child: Text(isArabic ? 'الإفطار' : 'Breakfast')),
-        DropdownMenuItem(
-            value: 'lunch',
-            child: Text(isArabic ? 'الغداء' : 'Lunch')),
-        DropdownMenuItem(
-            value: 'dinner',
-            child: Text(isArabic ? 'العشاء' : 'Dinner')),
-        DropdownMenuItem(
-            value: 'snack',
-            child:
-                Text(isArabic ? 'وجبة خفيفة' : 'Snack')),
-      ],
-      onChanged: (v) => setState(() => _mealType = v!),
-    );
-  }
-
-  Widget _foundFoods(List<FoodItemModel> items) {
-    final isArabic = widget.isArabic;
-    if (items.isEmpty) return _searchNote(isArabic ? 'مفيش أكل بالاسم ده' : 'No food by that name');
-    return ListView.builder(
-      itemCount: items.length,
-      itemBuilder: (_, i) => ListTile(
-        title: Text(isArabic ? items[i].nameAr ?? items[i].name : items[i].name),
-        subtitle: Text('${DietStrings(isArabic).kcal(items[i].caloriesPer100g)} / ${DietStrings(isArabic).grams(100)}'),
-        onTap: () => setState(() => _selectedFood = items[i]),
-        selected: _selectedFood?.id == items[i].id,
-      ),
-    );
-  }
-
-  Widget _searchNote(String text) => Center(child: Text(text));
-
-  /// "رز (Rice)", the way the diet's foods are named, so the day reads in the app's language.
-  static String _nameInLog(FoodItemModel food) {
-    final arabic = (food.nameAr ?? '').split(' (').first;
-    return arabic.isEmpty ? food.name : '$arabic (${food.name})';
-  }
-
-  Future<void> _addFood() async {
-    final food = _selectedFood;
-    if (food == null) return;
-
-    final quantity = double.tryParse(_quantityController.text) ?? 0;
-    if (quantity <= 0) {
-      final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(isArabic
-            ? 'الكمية لازم تكون أكبر من صفر'
-            : 'Enter a quantity greater than zero'),
-      ));
-      return;
-    }
-    final ratio = quantity / 100;
-
-    setState(() => _isAdding = true);
-    final app = appOf(context);
-    try {
-      final authState = ref.read(authProvider).valueOrNull;
-      final userId = authState?.user?.id;
-      final gymId = authState?.currentGymId;
-      if (userId == null || gymId == null) {
-        throw Exception('No authenticated user or active gym');
-      }
-      final today = DateTime.now();
-      final dateStr = '${today.year.toString().padLeft(4, '0')}-'
-          '${today.month.toString().padLeft(2, '0')}-'
-          '${today.day.toString().padLeft(2, '0')}';
-
-      final repo = ref.read(nutritionRepositoryProvider);
-      await repo.addFoodEntry({
-        'userId': userId,
-        'gymId': gymId,
-        'date': dateStr,
-        'mealType': _mealType,
-        'foodItems': [
-          {
-            'name': _nameInLog(food),
-            'quantity': quantity,
-            'unit': 'g',
-            'calories': food.caloriesPer100g * ratio,
-            'protein': food.proteinPer100g * ratio,
-            'carbs': food.carbsPer100g * ratio,
-            'fat': food.fatPer100g * ratio,
-          },
-        ],
-      });
-      app.invalidate(foodLogProvider);
-      if (mounted) Navigator.pop(context);
-    } catch (e) {
-      if (mounted) {
-        showFriendlyError(context, e);
-      }
-    } finally {
-      if (mounted) setState(() => _isAdding = false);
-    }
   }
 }

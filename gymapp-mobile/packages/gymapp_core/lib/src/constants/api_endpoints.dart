@@ -271,6 +271,7 @@ class ApiEndpoints {
   // Nutrition
   static const String foodLog = '$basePrefix/nutrition/food-log';
   static const String waterLog = '$basePrefix/nutrition/water-log';
+  static String waterEntry(String entryId) => '$waterLog/entries/$entryId';
   static const String waterLogTarget = '$basePrefix/nutrition/water-log/target';
   static const String foodLogSummary = '$basePrefix/nutrition/food-log/summary';
   static const String mealPlans = '$basePrefix/nutrition/meal-plans';

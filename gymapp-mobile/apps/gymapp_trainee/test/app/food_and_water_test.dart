@@ -155,6 +155,26 @@ void _drinkingTests() {
 }
 
 void _waterTroubleTests() {
+  memberTest('a glass pressed by mistake is taken back, on home too', (tester, app) async {
+    _drank(app, [500, 250]);
+    app.server.answers[ApiEndpoints.myMealsToday] = _aDiet;
+    await app.open(tester);
+    await app.tap(tester, find.text('0.75 لتر'));
+    final takeBack = find.byTooltip('امسح الكوباية');
+    app.server.refuse(ApiEndpoints.waterEntry('w1'), 500);
+    await app.tap(tester, takeBack.first);
+    expect(find.text('حصلت مشكلة. جرّب تاني بعد شوية.'), findsOneWidget);
+
+    app.server.recover(ApiEndpoints.waterEntry('w1'));
+    _drank(app, [500]);
+    await app.tap(tester, takeBack.first);
+    expect(app.server.sent('DELETE', ApiEndpoints.waterEntry('w1')), hasLength(2), reason: 'the newest glass is on top');
+    expect(find.text('0.5 لتر'), findsOneWidget);
+
+    await app.tap(tester, find.byType(BackButton));
+    expect(find.text('0.5 لتر'), findsOneWidget);
+  });
+
   memberTest('a day with no goal set still opens', (tester, app) async {
     _drank(app, [500], target: 0);
     await app.open(tester);
@@ -241,13 +261,10 @@ void _foodTests() {
     app.server.refuse(ApiEndpoints.foodLog, 500);
     final add = find.widgetWithText(FilledButton, 'Add');
     await app.tap(tester, add);
-    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.text('Something went wrong. Please try again in a bit.'), findsOneWidget);
     expect(add, findsOneWidget);
 
     app.server.recover(ApiEndpoints.foodLog);
-    // The message lies over the button for a few seconds.
-    await tester.pump(const Duration(seconds: 5));
-    await MemberApp.settle(tester);
     await app.tap(tester, add);
     expect(app.server.sent('POST', ApiEndpoints.foodLog), hasLength(2));
     expect(add, findsNothing, reason: 'saved: the sheet closes');

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:gymapp_core/gymapp_core.dart';
 
 import 'test_api_client.dart';
@@ -30,6 +32,9 @@ class DietDay {
   /// The server answers nothing: ticks, undos and loads fail.
   bool isDown = false;
 
+  /// The server keeps the tick, and the connection drops before its answer arrives.
+  bool losesAnswers = false;
+
   DietDay(List<(Map<String, dynamic>, Map<String, dynamic>?)> plates, {this.target = 1800, Set<int> eaten = const {}})
       : meals = [
           for (final (i, (meal, swap)) in plates.indexed)
@@ -42,6 +47,7 @@ class DietDay {
         meals[i]
           ..['done'] = true
           ..['ateAlternative'] = r.bodyAsMap?['alternative'];
+        if (losesAnswers) throw const SocketException('connection lost');
         return api.adapter.ok(today());
       });
       api.adapter.onDelete(ApiEndpoints.myMealDone(i), respond: (_) {
