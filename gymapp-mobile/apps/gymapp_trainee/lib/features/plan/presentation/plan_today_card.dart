@@ -13,17 +13,26 @@ import '../../../core/last_data.dart';
 /// week's count. Read-only: the coach logs the session, so there is no way to start it here.
 /// Renders nothing when the coach has not given a plan (or plans are off).
 class PlanTodayCard extends ConsumerWidget {
-  const PlanTodayCard({super.key});
+  /// On the plan page itself: a press opens the day's exercises, as the page is open already.
+  final bool onPlanPage;
+
+  const PlanTodayCard({super.key, this.onPlanPage = false});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = TraineePlanStrings(Localizations.localeOf(context).languageCode == 'ar');
     return ref.watch(myPlanProvider).maybeWhen(
           skipError: ref.watch(keepLastDataProvider),
-          data: (view) => view == null ? const SizedBox.shrink() : _Card(view: view, s: s),
+          data: (view) => view == null ? const SizedBox.shrink() : _Card(view: view, s: s, opens: _opens(view)),
           loading: () => const ShimmerStatCard(),
           orElse: () => const SizedBox.shrink(),
         );
+  }
+
+  String? _opens(MyPlanView view) {
+    if (!onPlanPage) return PlanRoutes.plan;
+    final next = view.next;
+    return next == null ? null : PlanRoutes.day(next.day.key);
   }
 }
 
@@ -31,7 +40,10 @@ class _Card extends StatelessWidget {
   final MyPlanView view;
   final TraineePlanStrings s;
 
-  const _Card({required this.view, required this.s});
+  /// The page a press on the card opens; null when there is none.
+  final String? opens;
+
+  const _Card({required this.view, required this.s, required this.opens});
 
   @override
   Widget build(BuildContext context) {
@@ -39,11 +51,11 @@ class _Card extends StatelessWidget {
     final next = view.next;
     return AppCard(
       key: const Key('plan-today-card'),
-      onTap: () => context.push(PlanRoutes.plan),
+      onTap: opens == null ? null : () => context.push(opens!),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _Header(view: view, s: s),
+          _Header(view: view, s: s, arrow: opens != null),
           const SizedBox(height: 10),
           if (view.cursor.finished)
             Text(s.planFinished, style: theme.textTheme.bodyMedium)
@@ -76,8 +88,9 @@ class _Card extends StatelessWidget {
 class _Header extends StatelessWidget {
   final MyPlanView view;
   final TraineePlanStrings s;
+  final bool arrow;
 
-  const _Header({required this.view, required this.s});
+  const _Header({required this.view, required this.s, required this.arrow});
 
   @override
   Widget build(BuildContext context) {
@@ -96,7 +109,7 @@ class _Header extends StatelessWidget {
             ],
           ),
         ),
-        const Icon(Icons.chevron_right),
+        if (arrow) const Icon(Icons.chevron_right),
       ],
     );
   }

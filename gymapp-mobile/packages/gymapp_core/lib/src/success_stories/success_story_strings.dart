@@ -29,7 +29,7 @@ class SuccessStoryStrings {
   /// How many of the two photos are still missing.
   String photosToGo(int count) => count == 1
       ? _t('فاضل صورة واحدة', 'One photo to go')
-      : _t('محتاج صورتين: «قبل» و«بعد»', 'You need two photos: before and after');
+      : _t('فاضل صورتين: «قبل» و«بعد»', 'You need two photos: before and after');
   String get addBefore => _t('ضيف صورة «قبل»', 'Add the before photo');
   String get addAfter => _t('ضيف صورة «بعد»', 'Add the after photo');
   String get addHint => _t('ينفع صورة قديمة من موبايلك.', 'An old photo from your phone is fine.');

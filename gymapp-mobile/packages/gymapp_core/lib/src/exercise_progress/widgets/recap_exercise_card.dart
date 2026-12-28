@@ -88,7 +88,7 @@ class _RecapExerciseCardState extends State<RecapExerciseCard> {
   bool _comparable(ExerciseEntryModel? previous, ExerciseEntryModel entry) =>
       previous != null && !entry.isTimed && (entry.weight ?? 0) > 0 && (previous.weight ?? 0) > 0;
 
-  /// "80 × 6" (heaviest set), "45s" (longest hold), or the legacy summary line.
+  /// "6×80" (heaviest set), "45s" (longest hold), or the legacy summary line.
   String _topLine(ExerciseEntryModel e) {
     final strings = widget.strings;
     if (e.isTimed) return strings.duration(e.bestSeconds ?? e.totalSeconds ?? 0);
@@ -171,7 +171,7 @@ class _SetsTable extends StatelessWidget {
 
   const _SetsTable({required this.entry, required this.previous, required this.strings});
 
-  /// Each set as "80 × 6", "12", or "45s"; legacy logs (no per-set rows) as one summary line.
+  /// Each set as "6×80", "12", or "45s"; legacy logs (no per-set rows) as one summary line.
   List<String> _sets(ExerciseEntryModel e) {
     if (e.setEntries.isEmpty) return [strings.entryLine(e)];
     return [

@@ -81,7 +81,7 @@ void _monthTests() {
     expect(find.text('Oct 31 – Nov 6'), findsOneWidget);
     expect(find.text('Sun, Nov 8 · Session 3 · Trial'), findsOneWidget);
     expect(find.text('▲ 20% vs last Push Day'), findsOneWidget);
-    expect(find.text('62.5 × 10'), findsOneWidget);
+    expect(find.text('10×62.5'), findsOneWidget);
     expect(find.text('NEW PR'), findsOneWidget);
     expect(tester.widget<EffortDots>(find.byType(EffortDots)).rating, 4);
 

@@ -32,14 +32,17 @@ extension ProgressAmounts on ExerciseProgressStrings {
     return isArabic ? 'متوسط $average دقيقة للحصة' : 'Avg $average min / session';
   }
 
-  /// "80 × 6": weight first, then reps. On an Arabic screen two bare numbers around a "×" swap
-  /// places ("6 × 80"), so the pair is kept together left to right there.
-  String topSetValue(double weight, int? reps) {
-    if (reps == null) return kg(weight);
-    final pair = '${number(weight)} × $reps';
+  /// One set everywhere: "10×60", its reps and then its kilos. On an Arabic screen two bare numbers
+  /// around a "×" swap places, so the pair is kept together left to right there.
+  String repsByKilos(int reps, double weight) {
+    final pair = '$reps×${number(weight)}';
     return isArabic ? '\u2066$pair\u2069' : pair;
   }
 
-  /// "80 kg × 6" / "80 كجم × 6": the same with its unit, for a line that stands on its own.
-  String topSetWithUnit(double weight, int? reps) => reps == null ? kg(weight) : '${kg(weight)} × $reps';
+  /// The heaviest set, "6×80", or its kilos alone when nobody wrote the reps.
+  String topSetValue(double weight, int? reps) => reps == null ? kg(weight) : repsByKilos(reps, weight);
+
+  /// "6×80 kg": the same with its unit, for a line that stands on its own.
+  String topSetWithUnit(double weight, int? reps) =>
+      reps == null ? kg(weight) : '${repsByKilos(reps, weight)} ${isArabic ? 'كجم' : 'kg'}';
 }

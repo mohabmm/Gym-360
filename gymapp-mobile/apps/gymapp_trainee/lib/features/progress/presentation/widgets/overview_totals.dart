@@ -173,8 +173,8 @@ class OverviewGoalBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = ExerciseProgressStrings(Localizations.localeOf(context).languageCode == 'ar');
     final target = journey.goal?.targetWeight;
-    final progress = journey.targetProgress;
-    if (target == null || progress == null || !TargetWeightInput.isRealistic(target)) return const SizedBox.shrink();
+    final way = journey.wayToTarget;
+    if (target == null || way == null || !TargetWeightInput.isRealistic(target)) return const SizedBox.shrink();
     final text = Theme.of(context).textTheme;
     final label = TextStyle(color: Colors.white70, fontSize: text.labelSmall?.fontSize);
     final targetText = strings.kg(target);
@@ -190,12 +190,12 @@ class OverviewGoalBadge extends StatelessWidget {
         height: 64,
         child: Stack(alignment: Alignment.center, children: [
           CircularProgressIndicator(
-            value: progress,
+            value: way.share,
             strokeWidth: 7,
             backgroundColor: Colors.white12,
             valueColor: const AlwaysStoppedAnimation(AppColors.accentGold),
           ),
-          Text('${(progress * 100).round()}%',
+          Text('${way.percent}%',
               style: text.labelLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
         ]),
       ),

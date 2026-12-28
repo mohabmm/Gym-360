@@ -168,6 +168,15 @@ void _bodyTests() {
     expect(tester.widget<Text>(find.byKey(const Key('overview_change_weight'))).data, '+2.5');
   });
 
+  for (final (who, source, says) in [('the coach', 'TrainerMeasured', 1), ('the member', 'SelfReported', 0)]) {
+    testWidgets('when $who took the last number, the numbers are ${says == 1 ? '' : 'not '}called the coach\'s', (tester) async {
+      final last = BodyMetricEntryModel.fromJson({...weighIn('2026-11-20', 92.5).toJson(), 'source': source});
+      await _show(tester, _member(_board(const {}), weighIns: [weighIn('2026-11-01', 90), last]));
+
+      expect(_in('overview_body', find.text('Measured by your coach')), findsExactly(says));
+    });
+  }
+
   testWidgets('says nothing when nothing changed', (tester) async {
     await _show(tester, _member(_board(const {}), weighIns: [weighIn('2026-11-01', 90), weighIn('2026-11-20', 90)]));
 

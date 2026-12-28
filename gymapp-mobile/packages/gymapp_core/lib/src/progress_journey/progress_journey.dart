@@ -37,8 +37,9 @@ class WayToTarget {
 
   bool get isDone => share >= 1;
 
-  /// Whole percents, never 100 before the end.
-  int get percent => (share * 100).floor();
+  /// Whole percents, never 100 before the end. 3.6 of 12 kilos is 29.999…% to a computer and 30 to
+  /// everybody else.
+  int get percent => (share * 100 + 1e-6).floor();
 }
 
 /// One point on a metric's chart.

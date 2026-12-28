@@ -131,6 +131,13 @@ void main() {
       expect(j.targetProgress, closeTo(0.5, 1e-9));
     });
 
+    // 3.6 of 12 kilos is 29.999…% to a computer: home said 29%, the progress page 30%.
+    test('3.6 kilos of 12 is 30% on every page', () {
+      final j = journeyOf([weighIn('2026-09-01', 92), weighIn('2026-11-01', 88.4)], goal: ProgressGoalType.loseFat, target: 80);
+
+      expect(j.wayToTarget!.percent, 30);
+    });
+
     test('a target nobody can weigh, like an old "2", is no target', () {
       final j = journeyOf([weighIn('2026-09-01', 83.6)], goal: ProgressGoalType.loseFat, target: 2);
 

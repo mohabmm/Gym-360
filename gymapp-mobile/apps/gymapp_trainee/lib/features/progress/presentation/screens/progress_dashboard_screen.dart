@@ -42,9 +42,9 @@ class ProgressDashboardScreen extends ConsumerWidget {
           title: title,
           actions: actions,
           bottom: TabBar(tabs: [
-            Tab(key: const Key('progress_tab_overview'), text: isArabic ? 'نظرة عامة' : 'Overview'),
-            Tab(key: const Key('progress_tab_strength'), text: isArabic ? 'القوة' : 'Strength'),
-            Tab(key: const Key('progress_tab_body'), text: isArabic ? 'الجسم' : 'Body'),
+            _tab('overview', isArabic ? 'نظرة عامة' : 'Overview'),
+            _tab('strength', isArabic ? 'القوة' : 'Strength'),
+            _tab('body', isArabic ? 'الجسم' : 'Body'),
           ]),
         ),
         body: TabletBody(child: const TabBarView(children: [
@@ -55,6 +55,10 @@ class ProgressDashboardScreen extends ConsumerWidget {
       ),
     );
   }
+
+  /// With big letters the name gets as large as its third of the page lets it, and is never cut.
+  static Widget _tab(String name, String text) =>
+      Tab(key: Key('progress_tab_$name'), child: FittedBox(fit: BoxFit.scaleDown, child: Text(text)));
 }
 
 /// Measurements since day one, plus the streak / check-in / photo sections when those are on.
