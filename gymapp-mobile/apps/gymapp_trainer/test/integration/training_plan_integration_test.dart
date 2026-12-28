@@ -120,7 +120,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Start blank'), findsOneWidget, reason: 'building from scratch is one tap away too');
     expect(find.text('Gym templates'), findsOneWidget);
-    await tester.tap(find.text('Beginner full body – 3 days').first);
+    await tester.tap(find.text('Beginner full body – 3 days').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Give plan · 12 workouts'));
     await tester.pumpAndSettle();
@@ -207,7 +207,7 @@ void main() {
 
     await tester.tap(find.text('Give a plan'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Beginner full body – 3 days').first);
+    await tester.tap(find.text('Beginner full body – 3 days').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Give plan · 12 workouts'));
     await tester.pumpAndSettle();
@@ -225,7 +225,7 @@ void main() {
 
     await tester.tap(find.text('Give a plan'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Beginner full body – 3 days').first);
+    await tester.tap(find.text('Beginner full body – 3 days').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Give plan · 12 workouts'));
     await tester.pumpAndSettle();
@@ -298,7 +298,7 @@ void main() {
       await tester.tap(find.text('One-week program'));
       await tester.pumpAndSettle();
       expect(find.text('Gym templates'), findsOneWidget, reason: 'templates are open for the week');
-      await tester.tap(find.text('Beginner full body – 3 days').first);
+      await tester.tap(find.text('Beginner full body – 3 days').last);
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('plan-limits')), findsOneWidget);
       await tester.tap(find.textContaining('Give plan ·'));
@@ -319,7 +319,7 @@ void main() {
 
       await tester.tap(find.text('Give a plan'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Beginner full body – 3 days').first);
+      await tester.tap(find.text('Beginner full body – 3 days').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Give plan · 12 workouts'));
       await tester.pumpAndSettle();
@@ -334,7 +334,7 @@ void main() {
       await tester.tap(find.text('30-day program'));
       await tester.pumpAndSettle();
       expect(find.text('Gym templates'), findsOneWidget);
-      await tester.tap(find.text('Beginner full body – 3 days').first);
+      await tester.tap(find.text('Beginner full body – 3 days').last);
       await tester.pumpAndSettle();
       expect(find.text('30-day program: up to 4 weeks, ends after 30 days.'), findsOneWidget);
       expect(find.text('Duration'), findsOneWidget, reason: 'weeks can be chosen, up to 4');
