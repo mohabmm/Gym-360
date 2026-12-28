@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart' hide ChatScreen;
+import 'package:gymapp_trainee/core/member_data.dart';
 import 'package:gymapp_trainee/core/router.dart';
 import 'package:gymapp_trainee/features/communication/presentation/widgets/notification_bell.dart';
 
+import '../integration/helpers/sample_payloads.dart';
 import 'member_app.dart';
 
 /// The gym or the coach wrote something while the member was elsewhere: it is on the screen when
@@ -14,6 +16,64 @@ void main() {
   group('a chat the member had open before', _chatTests);
   group('announcements', _announcementTests);
   group('a notice', _noticeTests);
+  group('a list the member looked at before', _otherListTests);
+}
+
+/// The desk took a payment, the door read the code, the coach gave a workout: each used to stay
+/// off the screen the member had opened earlier until the app was closed.
+void _otherListTests() {
+  final visits = ApiEndpoints.myCheckInHistory(const GymId('gym-1'));
+
+  for (final (what, screen, path, added, shows) in <(String, String, String, dynamic, String)>[
+    (
+      'payments',
+      AppRoutes.membership,
+      ApiEndpoints.myPayments,
+      {
+        'items': [paymentJson(), {...paymentJson(id: 'pay-2'), 'purpose': 'Membership'}],
+      },
+      'اشتراك العضوية',
+    ),
+    (
+      'visits',
+      AppRoutes.checkin,
+      visits,
+      [
+        {...Samples.checkIn(), 'checkedInAt': '2026-12-27T10:00:00Z'},
+      ],
+      '27/12/2026',
+    ),
+    (
+      'workouts from the coach',
+      AppRoutes.workouts,
+      ApiEndpoints.workoutAssignments,
+      {
+        'items': [
+          {'id': 'a-2', 'trainerId': 'trainer-1', 'clientId': 'user-1', 'workoutId': 'w-2', 'status': 'Active', 'workout': {'id': 'w-2', 'name': 'يوم الضهر'}},
+        ],
+      },
+      'يوم الضهر',
+    ),
+  ]) {
+    memberTest('$what: what is new is there when they come back to the app, and stays when there is no signal',
+        (tester, app) async {
+      app.overrides.add(memberDataRefresherProvider
+          .overrideWith((ref) => MemberDataRefresher(ref.container.invalidate, minGap: Duration.zero)));
+      await app.open(tester);
+      await app.go(tester, screen);
+      expect(find.text(shows), findsNothing);
+      app.server.answers[path] = added;
+
+      await app.leaveAndComeBack(tester);
+      expect(find.text(shows), findsOneWidget);
+
+      app.server.refuse(path, 503);
+      final before = app.server.reads(path);
+      await app.leaveAndComeBack(tester);
+      expect(app.server.reads(path), greaterThan(before));
+      expect(find.text(shows), findsOneWidget);
+    });
+  }
 }
 
 final _messages = ApiEndpoints.messages(const ConversationId('conv-1'));
