@@ -1,0 +1,434 @@
+
+=== J0 everybody signs in  (15s)
+
+=== J1 interested member while the desk screen is open, then the menu after more than a minute  (27s)
+   card before 0
+   noor 200
+   laila 200
+   by the menu at once, rows 0
+   same page left open 75 s, rows 0
+[shot 001-open-75s] rana 4611/pt/interests
+   | جيم الواحة
+   | AR
+   | EN
+   | Interested in a package
+   | Trainees who tapped “I’m interested”. Call them, then sell the package from their profile — the lead closes by itself.
+   | No new requests. When a trainee taps “I’m interested”, they show up here.
+   left and came back after 75 s, rows 2
+
+=== J2 closes a request with one press  (106s)
+   a question before closing: false
+   toast: Lead closed.
+[shot 002-lead-closed] rana 4611/pt/interests
+   | <<over: Lead closed.>>
+   | جيم الواحة
+   | AR
+   | EN
+   | Interested in a package
+   | Trainees who tapped “I’m interested”. Call them, then sell the package from their profile — the lead closes by itself.
+   | Trainee	Coach	Request	Requested	
+   | نور حسن
+   | +201550928331
+   | 	كريم سالم	After trial · Wants 10 sessions (باقة ١٠ حصص)	Dec 28, 2026, 11:39 PM	CallWhatsAppOpen profileClose lead
+   net: POST billing/package-interest/156ccfae-f205-4a7c-849b-e4d3472f90a3/dismiss 200
+
+=== K3 opens a ready template and saves it as it is  (109s)
+[shot 003-ready-list] owner 4611/pt/plan-templates
+   | جيم الواحة
+   | AR
+   | EN
+   | Plan templates
+   | Gym templates every coach can give a member in a few taps. Changing a template never changes plans already given.
+   | New template
+   | Follow-up
+   | A member needs a nudge after
+   | days without a workout
+   | Save
+   | Coaches see these members first in "My clients' plans", with a reminder and a WhatsApp button.
+   | Template name	Goal	Weeks	
+   | Upper / lower – 4 daysSample	Muscle gain	4 days a week · 4 weeks	EditDuplicateArchive
+   | Fat loss – 3 daysSample	Fat loss	3 days a week · 4 weeks	EditDuplicateArchive
+   | Beginner full body – 3 daysSample	General fitness	3 days a week · 4 weeks	EditDuplicateArchive
+[shot 004-ready-template] owner 4611/pt/plan-templates/20c3798e-a305-4bb2-8408-a3d1e0bde2b6
+   | جيم الواحة
+   | AR
+   | EN
+   | Edit
+   | Back to templates
+   | Arabic name
+   | Template name
+   | Goal
+   | General fitness
+   | Fat loss
+   | Muscle gain
+   | Other
+   | Weeks
+   | Same days every week
+   | Day 1
+   | Duplicate dayRemove day
+   | ▲
+   | ▼
+   | Remove
+   | Sets
+   | Timed
+   | Reps
+   | Rest (s)
+   | Target kg
+   | RPE
+   | ▲
+   | ▼
+   | Remove
+   | Sets
+   | Timed
+   | Reps
+   | Rest (s)
+   | Target kg
+   | RPE
+   | ▲
+   | ▼
+   | Remove
+   | Sets
+   | Timed
+   | Reps
+   | Rest (s)
+   | Target kg
+   | RPE
+   | ▲
+   | ▼
+   | Remove
+   | Sets
+   | Timed
+   | Reps
+   | Rest (s)
+   | Target kg
+   | RPE
+   | ▲
+   | ▼
+   | Remove
+   | Sets
+   | Timed
+   | Reps
+   | Rest (s)
+   | Target kg
+   | RPE
+   | ▲
+   | ▼
+   | Remove
+   | Sets
+   | Timed
+   | Reps
+   | Rest (s)
+   | Target kg
+   | RPE
+   | + Add exercise
+   | Day 2
+   | Duplicate dayRemove day
+   | ▲
+   | ▼
+   | Remove
+   | Sets
+   | Timed
+   | Reps
+   | Rest (s)
+   | Target kg
+   | RPE
+   | ▲
+   | ▼
+   | Remove
+   | Sets
+   | Timed
+   | Reps
+   | Rest (s)
+   | Target kg
+   | RPE
+   | ▲
+   | ▼
+   | Remove
+   | Sets
+   | Timed
+   | Reps
+   | Rest (s)
+   | Target kg
+   | RPE
+   | ▲
+   | ▼
+   | Remove
+   | Sets
+   | Timed
+   | Reps
+   | Rest (s)
+   | Target kg
+   | RPE
+   | ▲
+   | ▼
+   | Remove
+   | Sets
+   | Timed
+   | Reps
+   | Rest (s)
+   | Target kg
+   | RPE
+   | ▲
+   | ▼
+   | Remove
+   | Sets
+   | Timed
+   | Seconds
+   | Rest (s)
+   | Target kg
+   | RPE
+   | + Add exercise
+   | Day 3
+   | Duplicate dayRemove day
+   | ▲
+   | ▼
+   | Remove
+   | Sets
+   | Timed
+   | Reps
+   | Rest (s)
+   | Target kg
+   | RPE
+   | ▲
+   | ▼
+   | Remove
+   | Sets
+   | Timed
+   | Reps
+   | Rest (s)
+   | Target kg
+   | RPE
+   | ▲
+   | ▼
+   | Remove
+   | Sets
+   | Timed
+   | Reps
+   | Rest (s)
+   | Target kg
+   | RPE
+   | ▲
+   | ▼
+   | Remove
+   | Sets
+   | Timed
+   | Reps
+   | Rest (s)
+   | Target kg
+   | RPE
+   | ▲
+   | ▼
+   | Remove
+   | Sets
+   | Timed
+   | Reps
+   | Rest (s)
+   | Target kg
+   | RPE
+   | ▲
+   | ▼
+   | Remove
+   | Sets
+   | Timed
+   | Reps
+   | Rest (s)
+   | Target kg
+   | RPE
+   | + Add exercise
+   | Day 4
+   | Duplicate dayRemove day
+   | ▲
+   | ▼
+   | Remove
+   | Sets
+   | Timed
+   | Reps
+   | Rest (s)
+   | Target kg
+   | RPE
+   | ▲
+   | ▼
+   | Remove
+   | Sets
+   | Timed
+   | Reps
+   | Rest (s)
+   | Target kg
+   | RPE
+   | ▲
+   | ▼
+   | Remove
+   | Sets
+   | Timed
+   | Reps
+   | Rest (s)
+   | Target kg
+   | RPE
+   | ▲
+   | ▼
+   | Remove
+   | Sets
+   | Timed
+   | Reps
+   | Rest (s)
+   | Target kg
+   | RPE
+   | ▲
+   | ▼
+   | Remove
+   | Sets
+   | Timed
+   | Reps
+   | Rest (s)
+   | Target kg
+   | RPE
+   | ▲
+   | ▼
+   | Remove
+   | Sets
+   | Timed
+   | Reps
+   | Rest (s)
+   | Target kg
+   | RPE
+   | + Add exercise
+   | + Add a workout day
+   | 16 workouts
+   | Save template
+   video boxes: ["","","","","",""]
+   toast: Template saved
+   at http://localhost:4611/pt/plan-templates
+[shot 005-copy-of-ready] owner 4611/pt/plan-templates
+   | جيم الواحة
+   | AR
+   | EN
+   | Plan templates
+   | Gym templates every coach can give a member in a few taps. Changing a template never changes plans already given.
+   | New template
+   | Follow-up
+   | A member needs a nudge after
+   | days without a workout
+   | Save
+   | Coaches see these members first in "My clients' plans", with a reminder and a WhatsApp button.
+   | Template name	Goal	Weeks	
+   | Upper / lower – 4 days (copy)	Muscle gain	4 days a week · 4 weeks	EditDuplicateArchive
+   | Upper / lower – 4 daysSample	Muscle gain	4 days a week · 4 weeks	EditDuplicateArchive
+   | Fat loss – 3 daysSample	Fat loss	3 days a week · 4 weeks	EditDuplicateArchive
+   | Beginner full body – 3 daysSample	General fitness	3 days a week · 4 weeks	EditDuplicateArchive
+   net: POST select-gym 200
+        PUT training/plan-templates/20c3798e-a305-4bb2-8408-a3d1e0bde2b6 200
+        POST training/plan-templates/20c3798e-a305-4bb2-8408-a3d1e0bde2b6/duplicate 200
+
+=== K4 the coach gives a one-week template made on the site; the owner sees it counted  (114s)
+   made 200
+   plan 200 
+[shot 006-dash-with-plan] owner 4611/pt/dashboard
+   | جيم الواحة
+   | AR
+   | EN
+   | PT dashboard
+   | Packages sold per coach, trial-to-paid conversion, renewals and sessions logged.
+   | Last 7 days
+   | Last 30 days
+   | Last 90 days
+   | 1
+   | Packages sold (Renewals: 0)
+   | 0%
+   | Trial conversion
+   | 0 / 2
+   | Converted / Trials finished
+   | 2
+   | Sessions logged
+   | Per coach
+   | Coach	Packages sold	New paid packages	Renewals	Trials finished	Converted	Trial conversion	Sessions logged
+   | كريم سالم	1	1	0	2	0	0%	2
+   | Packages sold = paid packages under the coach, new + renewals. Free sessions and imported packages are not counted.
+   | Converted = a paid package within 14 days after the trial ended, credited to the trial coach.
+   | Training plans
+   | 1
+   | Members with an active plan
+   | 0
+   | Plan workouts this month
+   | 0
+   | Members training this month
+
+=== K5 the list of gyms stays open while a new gym is made  (118s)
+   after 15 s without reload, new gym in the list: 0
+   after 30 s without reload, new gym in the list: 0
+   after 45 s without reload, new gym in the list: 0
+   after 60 s without reload, new gym in the list: 0
+   after 75 s without reload, new gym in the list: 0
+   after 90 s without reload, new gym in the list: 0
+   after 105 s without reload, new gym in the list: 0
+   after reload: 1
+   net: POST admin/owners 201
+
+=== K6 a coach with an Arabic-digit phone: is WhatsApp offered; disputed session while «all caught up»  (228s)
+[shot 007-arabic-digits] owner 4611/trainers
+   | <<over: Trainer added
+   | مي
+   | They sign in to the coach app with:
+   | Email: may3928331@qa.test
+   | Password: •••
+   | Copy it or send it now. If it is lost, make a new one from their page.
+   | Copy
+   | Done || مي added.>>
+   | جيم الواحة
+   | AR
+   | EN
+   | Trainers
+   | 2 trainers at جيم الواحة
+   | Add Trainer
+   | س
+   | كريم سالم
+   | 0
+   | Rating
+   | 1
+   | Members
+   | 0
+   | Score
+   | م
+   | مي مي
+   | 0
+   | Rating
+   | 0
+   | Members
+   | 0
+   | Score
+   | Trainer added
+   | مي
+   | They sign in to the coach app with:
+   | Email: may3928331@qa.test
+   | Password: •••
+   | Copy it or send it now. If it is lost, make a new one from their page.
+   | Copy
+   | Done
+   WhatsApp offered: 0
+[shot 008-needs-attention] owner 4611/
+   | جيم الواحة
+   | AR
+   | EN
+   | Good evening, هدى سمير!
+   | Here is what is happening at جيم الواحة today.
+   | 3
+   | Active Members
+   | 2
+   | Active Trainers
+   | Today at the desk
+   | 1
+   | Interested in a package
+   | Trainees who tapped “I’m interested”. Call them, then sell the package from their profile — the lead closes by itself.
+   | 2
+   | Trials not converted
+   | Trainees who used all their free trial sessions and have not bought a package yet.
+   | 1
+   | Disputed sessions
+   | 0%
+   | Trial conversion · Last 30 days
+   | Renewals: 0 · Sessions logged: 2
+   | Needs Attention
+   | All caught up — nothing needs your attention.
+   net: POST identity/users/staff-create-trainer 201
+        POST gyms/d20f03e2-7764-47c2-8551-02dfeff0aee6/trainers 200
+
+finished, 0 steps not done, 232s
