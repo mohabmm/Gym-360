@@ -42,7 +42,7 @@ public static class IdentityDemoSupport
         if (user is null || user.GymMemberships.Any(link.IsSatisfiedBy))
             return false;
 
-        var result = user.LinkToGym(link.GymId, link.Role, link.Section, link.MemberNumber);
+        var result = user.LinkToGym(new() { GymId = link.GymId, Role = link.Role, Section = link.Section, MemberNumber = link.MemberNumber });
         if (!result.IsSuccess) return false;
 
         await ctx.SaveChangesAsync(ct);

@@ -7,6 +7,35 @@ import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 
+class _ForgotPasswordButton extends StatelessWidget {
+  final bool isArabic;
+
+  const _ForgotPasswordButton({required this.isArabic});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: TextButton(
+          onPressed: () => _showForgotPasswordHelp(context, isArabic),
+          child: Text(isArabic ? 'نسيت كلمة المرور؟' : 'Forgot your password?'),
+        ),
+      );
+}
+
+/// The desk makes a coach's new password from the coach's page in the staff app or site.
+Future<void> _showForgotPasswordHelp(BuildContext context, bool isArabic) => showDialog<void>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(isArabic ? 'نسيت كلمة المرور؟' : 'Forgot your password?'),
+        content: Text(isArabic
+            ? 'اطلب من استقبال الجيم كلمة مرور جديدة، بيعملوها من صفحتك عندهم.'
+            : 'Ask reception at your gym for a new password: they make one from your page.'),
+        actions: [
+          FilledButton(onPressed: () => Navigator.pop(dialog), child: Text(isArabic ? 'تمام' : 'OK')),
+        ],
+      ),
+    );
+
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -40,10 +69,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
 
     try {
-      await ref.read(authProvider.notifier).login(
-            _emailController.text.trim(),
-            _passwordController.text,
-          );
+      final password = _passwordController.text;
+      final auth = ref.read(authProvider.notifier);
+      await signInKeepingPassword(ref, password, () => auth.login(_emailController.text.trim(), password));
     } on ApiException catch (e) {
       if (mounted) setState(() => _errorMessage = _localizeApiError(e, isArabic));
     } catch (e) {
@@ -205,7 +233,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   onPressed: _isLoading ? null : _login,
                   isLoading: _isLoading,
                 ),
-                const SizedBox(height: 16),
+                _ForgotPasswordButton(isArabic: isArabic),
 
                 // Register link
                 // Wrap: with large text on a narrow phone the question and the link do not fit

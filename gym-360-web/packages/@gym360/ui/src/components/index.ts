@@ -15,3 +15,5 @@ export { LocaleToggle } from './locale-toggle';
 export { ThemeToggle } from './theme-toggle';
 export { WeekHours } from './week-hours';
 export { GymSwitcher, type GymOption } from './gym-switcher';
+export { NewPasswordCard } from './new-password-card';
+export { NewPasswordLink } from './new-password-link';

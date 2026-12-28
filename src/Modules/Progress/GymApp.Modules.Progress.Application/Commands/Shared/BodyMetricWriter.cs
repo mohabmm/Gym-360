@@ -1,6 +1,7 @@
 using GymApp.Common.Domain;
 using GymApp.Modules.Progress.Application.Abstractions;
 using GymApp.Modules.Progress.Domain.Entities;
+using GymApp.Modules.Progress.Domain.Enums;
 using GymApp.Modules.Progress.Domain.Repositories;
 using GymApp.Modules.Progress.Domain.ValueObjects;
 
@@ -44,12 +45,12 @@ internal sealed class BodyMetricWriter
     }
 
     /// <summary>
-    /// The coach may record while the member has no entry before <paramref name="date"/>: the first
-    /// check-in, and correcting it the same day.
+    /// The coach may record while no coach measured the member before <paramref name="date"/>: the first
+    /// check-in, and correcting it the same day. What the member logged alone before does not count.
     /// </summary>
     public async Task<bool> IsFirstCheckInAsync(Guid userId, Guid gymId, DateOnly date, CancellationToken cancellationToken)
     {
         var earlier = await _repository.GetByUserAsync(userId, gymId, new DateRange(DateOnly.MinValue, date.AddDays(-1)), cancellationToken);
-        return earlier.Count == 0;
+        return earlier.All(e => e.Source != MetricSource.TrainerMeasured);
     }
 }

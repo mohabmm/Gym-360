@@ -20,10 +20,8 @@ internal sealed record ImportField(ImportRow Row, int Column, string Name)
     }
 
     /// <summary>The row must have this number; the gym reads which cell it is, not "cast is not valid".</summary>
-    public double RequiredNumber() =>
-        Cell.DecimalOrNull() is { } number
-            ? (double)number
-            : throw new FormatException($"{Name} '{Cell.OptionalString()}' is not a number");
+    public decimal RequiredNumber() =>
+        Cell.MoneyOrNull() ?? throw new FormatException($"{Name} '{Cell.OptionalString()}' is not a number");
 
     /// <summary>An unreadable date is reported and the rest of the row is still imported.</summary>
     public DateTime? DateOrReported(string whatHappensInstead)

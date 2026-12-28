@@ -68,7 +68,7 @@ void _clientPageTests() {
     await pumpOnPhone(tester, const ClientDetailScreen(clientId: 'm2'), phone: Phone.android, overrides: _coach());
 
     final card = find.byKey(const ValueKey('active-package-card'));
-    expect(find.descendant(of: card, matching: find.text('مخصصة: 12 حصة')), findsOneWidget);
+    expect(find.descendant(of: card, matching: find.text('باقة 12 حصة')), findsOneWidget);
     expect(find.descendant(of: card, matching: find.text('متبقي 2 من 12')), findsOneWidget);
     expect(find.descendant(of: card, matching: find.byType(LinearProgressIndicator)), findsOneWidget);
   });

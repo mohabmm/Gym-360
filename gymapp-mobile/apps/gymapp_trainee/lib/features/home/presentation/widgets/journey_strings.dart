@@ -18,8 +18,8 @@ class ArabicCount {
   static bool isWord(int n) => n == 1 || n == 2;
   static const records = ArabicCount(one: 'رقم قياسي جديد', two: 'رقمين قياسيين', few: 'أرقام قياسية', many: 'رقم قياسي');
 
-  /// The noun alone for [n], as it reads after a number (3–10 take the plural).
-  String noun(int n) => n >= 3 && n <= 10 ? few : many;
+  /// The noun alone for [n], as it reads under a big number (2–10 take the plural: "2 حصص").
+  String noun(int n) => n >= 2 && n <= 10 ? few : many;
 
   /// One and two have their own words; from three on it is the number and the noun.
   String of(int n) => switch (n) { 1 => one, 2 => two, _ => '$n ${noun(n)}' };
@@ -103,6 +103,11 @@ class JourneyStrings {
         'Once the desk sets your coach and package, your sessions, numbers and progress show up here.',
       );
 
+  // A member the gym removed, who can still sign in.
+  String get leftTitle => _t('عضويتك في الجيم مش شغالة دلوقتي', 'Your gym membership is not active');
+  String get leftBody => _t('لو ده غلط، أو عايز ترجع تتمرّن، كلّم الاستقبال.',
+      'If this is a mistake, or you want to come back, ask reception.');
+
   // Lifetime numbers.
   String get streakLabel => _t('سلسلة الأسابيع', 'week streak');
   String get bestStreakLabel => _t('أفضل سلسلة', 'best streak');
@@ -124,7 +129,14 @@ class JourneyStrings {
       j.sessionsThisWeek == 0 ? _t('لسه مفيش حصص', 'No sessions yet') : sessions(j.sessionsThisWeek);
 
   // The latest session.
-  String latestSession(JourneySnapshot j) => '${_t('آخر حصة', 'Latest session')} · ${_ago(j.daysSince.latest)}';
+  /// The card shows the last session the coach wrote numbers for: a newer one may have none yet.
+  String latestSession(JourneySnapshot j) {
+    final days = j.daysSince;
+    final what = days.latest == days.trained
+        ? _t('آخر حصة', 'Latest session')
+        : _t('آخر أرقام سجّلها الكابتن', 'Latest numbers from your coach');
+    return '$what · ${_ago(days.latest)}';
+  }
 
   String sessionTitle(SessionSummaryModel session) {
     final label = _t('الحصة ${session.sessionNumber}', 'Session ${session.sessionNumber}');
@@ -143,14 +155,14 @@ class JourneyStrings {
       },
       recap.improved == 1 ? '1 exercise improved' : '${recap.improved} improved');
 
-  /// "أقوى جولة: 62.5 كجم × 10 · ضغط صدر"; null when nothing was weighted.
+  /// "أقوى مجموعة: 62.5 كجم × 10 · ضغط صدر"; null when nothing was weighted.
   String? topSet(SessionHighlights h) {
     final row = h.topRow;
     final weight = h.topWeight;
     if (row == null || weight == null) return null;
     final value = ExerciseProgressStrings(isArabic).topSetWithUnit(weight, h.topReps);
     final exercise = row.exercise.displayName(isArabic);
-    return _t('أقوى جولة: $value · $exercise', 'Top set: $value · $exercise');
+    return _t('أقوى مجموعة: $value · $exercise', 'Top set: $value · $exercise');
   }
 
   String coachSaid(JourneySnapshot j) =>

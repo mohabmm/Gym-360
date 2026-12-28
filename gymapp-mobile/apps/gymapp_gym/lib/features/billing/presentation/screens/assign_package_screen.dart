@@ -21,7 +21,8 @@ import 'package_templates_screen.dart';
 import 'scan_packages_screen.dart';
 
 /// Sell a session package at the desk: 1) find the member, 2) the coach (locked to the member's
-/// current coach while they have sessions left), 3) the package; then confirm.
+/// current coach while they have sessions left), 3) the package, 4) how it was
+/// paid (the money goes into the gym's income with the sale); then confirm.
 /// Opened from More (search the member) or from a member's profile ([initialMemberId]).
 class AssignPackageScreen extends ConsumerStatefulWidget {
   final String? initialMemberId;
@@ -37,6 +38,9 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
   bool _initialCleared = false;
   String? _pickedTrainerId;
   String? _templateId;
+
+  /// How the member paid, a key of [kAssignPaymentMethods]; null when they have not paid yet.
+  String? _paidBy = 'Cash';
   bool _loading = false;
 
   /// One guard per member for as long as the screen is open, so a second try after a
@@ -52,10 +56,11 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
     return ref.watch(memberDetailProvider(initial)).valueOrNull;
   }
 
-  /// The member's current coach package (sessions left), or null.
+  /// The member's current coach package (sessions left), or null: also when that coach left the gym.
   SessionPackageModel? get _currentCoach {
     final m = _member;
-    return m == null ? null : ref.watch(memberCurrentCoachProvider(m.id)).valueOrNull;
+    final package = m == null ? null : ref.watch(memberCurrentCoachProvider(m.id)).valueOrNull;
+    return package == null || package.coachLeft ? null : package;
   }
 
   String? get _trainerId => _currentCoach?.trainerId ?? _pickedTrainerId;
@@ -92,7 +97,11 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(_ar ? 'تأكيد تعيين الباقة' : 'Confirm package'),
-        content: Text(summary),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [Text(summary), const SizedBox(height: 8), Text(paidByText(_paidBy, isArabic: _ar))],
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(_ar ? 'رجوع' : 'Back')),
           FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(_ar ? 'تأكيد' : 'Confirm')),
@@ -134,6 +143,7 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
       'memberId': memberId,
       'trainerId': _trainerId,
       'templateId': _templateId,
+      if (_paidBy case final method?) 'paymentMethod': method else 'notPaidYet': true,
     };
     return () => api.post<void>(ApiEndpoints.assignPackage, data: sale, parser: (_) {});
   }
@@ -144,6 +154,11 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
   /// Back stays shut while a sale is on its way: leaving then hid whether it was saved.
   @override
   Widget build(BuildContext context) => PopScope(canPop: !_loading, child: _screen());
+
+  List<Widget> _paymentStep() => [
+        StepTitle(number: 4, title: _ar ? 'الدفع' : 'Payment'),
+        PaidByField(value: _paidBy, isArabic: _ar, onChanged: (v) => setState(() => _paidBy = v)),
+      ];
 
   Widget _screen() {
     final canSubmit = _allPicked && !_loading;
@@ -161,6 +176,7 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
           _coachStep(),
           StepTitle(number: 3, title: _ar ? 'الباقة' : 'Package'),
           _templatesStep(),
+          ..._paymentStep(),
         ],
       )),
       bottomNavigationBar: TabletBar(child: SafeArea(
@@ -189,7 +205,7 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
     if (member == null) return StepHint(_ar ? 'اختر العضو أولاً' : 'Pick the member first');
     final current = ref.watch(memberCurrentCoachProvider(member.id));
     if (current.isLoading) return const LinearProgressIndicator();
-    final coach = current.valueOrNull;
+    final coach = _currentCoach;
     if (coach != null) {
       // The current package often comes without the coach's name: watch the coach list so
       // the tile can show it as soon as the list is there.
@@ -199,7 +215,14 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
     return ref.watch(trainersProvider).when(
           data: (trainers) {
             final coaches = assignableTrainers(trainers);
-            return coaches.isEmpty ? _noCoaches() : _coachDropdown(coaches);
+            if (coaches.isEmpty) return _noCoaches();
+            return current.valueOrNull == null
+                ? _coachDropdown(coaches)
+                : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    StepHint(coachLeftText(isArabic: _ar)),
+                    const SizedBox(height: 8),
+                    _coachDropdown(coaches),
+                  ]);
           },
           loading: () => const LinearProgressIndicator(),
           error: (_, __) => StepHint(_ar ? 'تعذر تحميل المدربين' : "Couldn't load coaches"),

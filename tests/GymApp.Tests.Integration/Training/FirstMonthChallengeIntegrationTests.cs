@@ -32,6 +32,18 @@ public sealed class FirstMonthChallengeIntegrationTests : BaseIntegrationTest
     public FirstMonthChallengeIntegrationTests(IntegrationTestWebAppFactory factory) : base(factory) { }
 
     [Fact]
+    public async Task A_member_whose_coach_gave_no_plan_yet_is_not_shown_a_count_that_cannot_move()
+    {
+        var (coach, trainee, _) = await StartAsync(joinedDaysAgo: 3);
+
+        // Only sessions on a day of the plan count, so "0 of 12" would stay 0 however often they come.
+        (await PtTestGym.DataAsync(trainee, MyChallenge)).GetProperty("status").GetString().Should().Be("not_started");
+        await AssignAsync(coach);
+
+        (await PtTestGym.DataAsync(trainee, MyChallenge)).GetProperty("status").GetString().Should().Be("active");
+    }
+
+    [Fact]
     public async Task Reaching_the_target_awards_once_tells_trainee_coach_and_desk_once_and_the_desk_ticks_it_off()
     {
         var (coach, trainee, owner) = await StartAsync();

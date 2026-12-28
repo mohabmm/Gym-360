@@ -67,7 +67,8 @@ function ApiClientConfigurator({ children }: { children: ReactNode }) {
     }
   }, [status, session]);
 
-  if (status === 'loading') {
+  // Only before the first answer: a session being written again is 'loading' too, and the page on screen must stay.
+  if (!sessionReadyRef.current) {
     return (
       <div className="min-h-screen flex items-center justify-center text-sm text-muted-foreground">
         Loading…

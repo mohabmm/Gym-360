@@ -13,7 +13,7 @@ import '../../phone/phone_harness.dart';
 import '../../phone/session_fixtures.dart';
 
 /// One time an exercise was done: a weight in kilos, or a hold in seconds.
-Map<String, dynamic> _kg(int day, num weight) => {'date': '2026-11-0$day', 'sessionNumber': day, 'sets': 3, 'reps': '10', 'weight': weight};
+Map<String, dynamic> _kg(int day, num? weight) => {'date': '2026-11-0$day', 'sessionNumber': day, 'sets': 3, 'reps': '10', 'weight': weight};
 Map<String, dynamic> _hold(int day, int seconds) => {
       'date': '2026-11-0$day',
       'sessionNumber': day,
@@ -88,6 +88,8 @@ void _liftTests() {
     'lighter than the first time': ([_kg(1, 60), _kg(3, 50)], ['50 kg', '▼ 10 kg']),
     'the same as the first time': ([_kg(1, 60), _kg(3, 60)], ['60 kg', 'Same']),
     'done once': ([_kg(1, 60)], ['60 kg', 'First time']),
+    // The coach wrote no weight the last time: that is no number, not a loss of all of it.
+    'the last time with no weight written': ([_kg(1, 60), _kg(2, 65), _kg(3, null)], ['65 kg', '▲ 5 kg']),
     'held for longer': ([_hold(1, 30), _hold(3, 45)], ['45 s', '▲ 15 s']),
   };
   for (final MapEntry(key: what, value: (entries, texts)) in cases.entries) {

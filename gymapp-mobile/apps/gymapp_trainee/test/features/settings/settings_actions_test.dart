@@ -26,7 +26,13 @@ class _Settings {
 
   List<RecordedRequest> sent(String method) => server.recorded.where((r) => r.method == method).toList();
 
+  /// What the gym has switched on.
+  final Set<String> features;
+
+  _Settings({this.features = const {}});
+
   Future<void> open(WidgetTester tester) => PhoneScene(const SettingsScreen(), overrides: [
+        isFeatureEnabledProvider.overrideWith((_, key) => features.contains(key)),
         authProvider.overrideWith(() => member),
         apiClientProvider.overrideWithValue(api.apiClient),
         themeModeProvider.overrideWith((ref) => ThemeMode.light),
@@ -50,6 +56,7 @@ SwitchListTile _switch(WidgetTester tester, String title) =>
 
 void main() {
   group('signing out', _signOutTests);
+  group('changing the password', _passwordTests);
   group('deleting the account', _deleteTests);
   group('notification choices', _notificationTests);
   group('privacy choices', _consentTests);
@@ -67,6 +74,23 @@ void _signOutTests() {
       expect(settings.member.signedOut, signedOut);
     });
   }
+}
+
+void _passwordTests() {
+  testWidgets('is in the settings, and the server gets what the member typed', (tester) async {
+    final settings = _Settings();
+    settings.server.onPost(ApiEndpoints.changePassword, respond: (_) => settings.server.ok(null));
+    await settings.open(tester);
+
+    await settings.tapRow(tester, 'تغيير كلمة المرور');
+    await tester.enterText(find.byType(TextFormField).first, 'first-pass1');
+    await tester.enterText(find.byType(TextFormField).last, 'mine-now-9');
+    await _answer(tester, 'حفظ');
+
+    final sent = settings.sent('POST').single.bodyAsMap;
+    expect((sent?['currentPassword'], sent?['newPassword']), ('first-pass1', 'mine-now-9'));
+    expect(find.textContaining('كلمة المرور اتغيّرت'), findsOneWidget);
+  });
 }
 
 void _deleteTests() {
@@ -168,7 +192,7 @@ void _consentTests() {
                 {
                   'id': 'c-1',
                   'userId': 'm1',
-                  'consentType': 'ThirdPartySharing',
+                  'consentType': 'Analytics',
                   'isGranted': true,
                   'consentedAt': '2026-12-01T10:00:00Z',
                   'consentText': 'v1',
@@ -182,15 +206,15 @@ void _consentTests() {
     final settings = withSaved(saves: true);
     await settings.open(tester);
     await settings.tapRow(tester, 'إعدادات الموافقة');
-    expect(_switch(tester, 'مشاركة البيانات مع المدرب').value, isTrue);
+    expect(_switch(tester, 'تحليلات الاستخدام').value, isTrue);
     expect(_switch(tester, 'الرسائل التسويقية').value, isFalse);
 
-    await tester.tap(find.text('مشاركة البيانات مع المدرب'));
+    await tester.tap(find.text('تحليلات الاستخدام'));
     await letNetworkAnswer(tester);
 
     final body = settings.sent('POST').single.bodyAsMap!;
-    expect((body['consentType'], body['isGranted']), ('ThirdPartySharing', false));
-    expect(body['consentText'], 'السماح لمدربك برؤية التقدم والقياسات والسجلات.');
+    expect((body['consentType'], body['isGranted']), ('Analytics', false));
+    expect(body['consentText'], 'بيانات استخدام مجهولة تساعدنا في تحسين التطبيق.');
   });
 
   testWidgets('a choice the server did not save goes back to what is saved', (tester) async {
@@ -198,10 +222,23 @@ void _consentTests() {
     await settings.open(tester);
     await settings.tapRow(tester, 'إعدادات الموافقة');
 
-    await tester.tap(find.text('مشاركة البيانات مع المدرب'));
+    await tester.tap(find.text('تحليلات الاستخدام'));
     await letNetworkAnswer(tester);
 
-    expect(_switch(tester, 'مشاركة البيانات مع المدرب').value, isTrue);
+    expect(_switch(tester, 'تحليلات الاستخدام').value, isTrue);
     expect(find.text('حصلت مشكلة. جرّب تاني بعد شوية.'), findsOneWidget);
   });
+
+  for (final (features, told) in const [(<String>{}, false), ({FeatureFlagKeys.gamificationMemberLeaderboard}, true)]) {
+    testWidgets('who sees my data ${told ? 'names the leaderboard where the gym has one' : 'says nothing of a leaderboard the gym does not have'}',
+        (tester) async {
+      final settings = _Settings(features: features);
+      settings.server.onGet(ApiEndpoints.consent, respond: (_) => settings.server.ok(const []));
+      await settings.open(tester);
+      await settings.tapRow(tester, 'إعدادات الموافقة');
+
+      expect(find.textContaining('مدربك بيشوف حصصك وقياساتك'), findsOneWidget);
+      expect(find.textContaining('«المتصدرين»'), told ? findsOneWidget : findsNothing);
+    });
+  }
 }

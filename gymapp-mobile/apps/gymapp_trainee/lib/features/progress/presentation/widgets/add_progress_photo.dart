@@ -161,7 +161,7 @@ class _PhotoDialogState extends State<_PhotoDialog> {
   late DateTime _day = widget.takenOn ?? DateTime.now();
 
   String get _dayText {
-    if (DateFormatter.isToday(_day)) return widget.isArabic ? 'متصورة النهاردة' : 'Taken today';
+    if (DateFormatter.isToday(_day)) return widget.isArabic ? 'متصورة النهارده' : 'Taken today';
     final day = DateFormatter.formatLong(_day, locale: widget.isArabic ? 'ar' : 'en');
     return widget.isArabic ? 'متصورة يوم $day' : 'Taken on $day';
   }

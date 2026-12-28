@@ -103,12 +103,7 @@ internal sealed class RegisterUserCommandHandler : ICommandHandler<RegisterUserC
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        var userResponse = new UserResponse(
-            user.Id,
-            user.Email.Value,
-            user.FirstName,
-            user.LastName,
-            user.Role.ToRoleClaim());
+        var userResponse = UserResponse.Of(user);
 
         return Result.Success(new TokenResponse(
             accessToken,

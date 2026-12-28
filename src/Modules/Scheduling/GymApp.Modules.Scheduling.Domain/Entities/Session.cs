@@ -87,11 +87,15 @@ public sealed class Session : Entity
     /// session is created completed, counts against the package like any completed session,
     /// and waits for the trainee to confirm.
     /// </summary>
-    public static Session LogCompleted(SessionParticipants participants, SessionSchedule schedule, string? notes)
+    public static Session LogCompleted(SessionParticipants participants, SessionSchedule schedule, string? notes) =>
+        LogCompleted(new QuickLog(participants, schedule, notes));
+
+    public static Session LogCompleted(QuickLog log)
     {
-        var session = new Session(participants, schedule, SessionType.PersonalTraining)
+        var session = new Session(log.Participants, log.Schedule, SessionType.PersonalTraining)
         {
-            Focus = notes,
+            Id = log.Id,
+            Focus = log.Notes,
             IsQuickLog = true,
         };
         session.MarkCompleted();
@@ -101,7 +105,7 @@ public sealed class Session : Entity
     /// <summary>Trainee confirms the coach's log.</summary>
     public Result ConfirmByMember(MemberResponse response)
     {
-        var check = EnsureAwaitingMember(response.MemberId);
+        var check = EnsureAwaiting(response);
         if (check.IsFailure)
             return check;
 
@@ -113,7 +117,7 @@ public sealed class Session : Entity
     /// <summary>Trainee says the session did not happen; the desk reviews it.</summary>
     public Result DisputeByMember(MemberResponse response)
     {
-        var check = EnsureAwaitingMember(response.MemberId);
+        var check = EnsureAwaiting(response);
         if (check.IsFailure)
             return check;
 
@@ -147,9 +151,9 @@ public sealed class Session : Entity
         return Result.Success();
     }
 
-    private Result EnsureAwaitingMember(Guid memberId)
+    private Result EnsureAwaiting(MemberResponse response)
     {
-        if (memberId != MemberId)
+        if (response.MemberId != MemberId)
             return Result.Failure(SchedulingErrors.NotSessionParticipant);
 
         return MemberConfirmation is MemberConfirmationStatus.Pending

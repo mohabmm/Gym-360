@@ -196,6 +196,7 @@ void _earningsTests() {
 
     broken = false;
     await tapAndSettle(tester, find.text('Retry'));
-    expect(find.text('No completed sessions this month.'), findsOneWidget);
+    // He may have trained clients all month: without a rate set by the gym none of it is counted.
+    expect(find.text('No sessions counted this month. A session is counted once the gym has set your pay per session.'), findsOneWidget);
   });
 }

@@ -1,6 +1,7 @@
 using GymApp.Modules.Billing.Shared;
 using GymApp.Modules.Scheduling.Application.DTOs;
 using GymApp.Modules.Scheduling.Domain.Entities;
+using GymApp.Modules.Scheduling.Domain.ValueObjects;
 
 namespace GymApp.Modules.Scheduling.Application.Queries.GetExerciseProgress;
 
@@ -16,21 +17,24 @@ internal static class ExerciseProgressCalculator
     public static ExerciseProgressDto Build(
         IReadOnlyList<Session> sessions,
         PtProgressScope scope,
-        IReadOnlyDictionary<Guid, IReadOnlyList<string>>? muscleGroups = null)
+        IReadOnlyDictionary<Guid, IReadOnlyList<string>>? muscleGroups = null,
+        IReadOnlyList<AttendedSession>? attended = null)
     {
         muscleGroups ??= NoMuscleGroups;
+        attended ??= sessions.Select(s => new AttendedSession(s.Id, s.ScheduledDate)).ToList();
+        var numbers = attended.Select((s, i) => (s.Id, Number: i + 1)).ToDictionary(s => s.Id, s => s.Number);
         var numbered = sessions
-            .Select((s, i) => new ProgressSession(s, i + 1, scope.TrialSessionIds.Contains(s.Id)))
+            .Select((s, i) => new ProgressSession(s, numbers.GetValueOrDefault(s.Id, i + 1), scope.TrialSessionIds.Contains(s.Id)))
             .ToList();
 
         var exercises = numbered
-            .SelectMany(ps => ps.Session.ExerciseLogs.Select(log => (Key: KeyOf(log), Log: log, Session: ps)))
+            .SelectMany(ps => ps.Session.ExerciseLogs.OrderBy(l => l.OrderIndex).Select(log => (Key: KeyOf(log), Log: log, Session: ps)))
             .GroupBy(x => x.Key)
             .Select(g => ToHistory(g.Key, g.Select(x => (x.Log, x.Session)).ToList(), muscleGroups))
             .OrderBy(h => h.Entries[0].SessionNumber)
             .ToList();
 
-        return new ExerciseProgressDto(Summarize(numbered, scope), Days(numbered), exercises, numbered.Select(ToSummary).ToList());
+        return new ExerciseProgressDto(Summarize(numbered, scope, attended), Days(numbered), exercises, numbered.Select(ToSummary).ToList());
     }
 
     /// <summary>Same exercise across sessions: the library id, else the name ignoring case and spacing.</summary>
@@ -60,9 +64,14 @@ internal static class ExerciseProgressCalculator
             latest.ExerciseNameAr,
             entries,
             ExerciseTrendCalculator.Calculate(entries),
-            entries[^1].Target,
+            NextTarget(entries),
             MusclesOf(rows, muscleGroups));
     }
+
+    // Set on any of the exercise's rows in the last session: the warm-up's has none.
+    private static ExerciseTarget? NextTarget(IReadOnlyList<ExerciseEntryDto> entries) =>
+        entries.Where(e => e.SessionId == entries[^1].SessionId).Select(e => e.Target).LastOrDefault(t => t is { IsEmpty: false })
+        ?? entries[^1].Target;
 
     // The latest log that points at the library decides; free-text exercises have none.
     private static IReadOnlyList<string> MusclesOf(
@@ -108,13 +117,16 @@ internal static class ExerciseProgressCalculator
             .Distinct()
             .ToList();
 
-    private static ExerciseProgressSummaryDto Summarize(IReadOnlyList<ProgressSession> sessions, PtProgressScope scope) =>
+    private static ExerciseProgressSummaryDto Summarize(
+        IReadOnlyList<ProgressSession> sessions,
+        PtProgressScope scope,
+        IReadOnlyList<AttendedSession> attended) =>
         new(
             sessions.Count,
             scope.TrialSessionIds.Count,
             scope.TrialSessionsTotal,
             scope.HasPaidPackage,
             !scope.HasPaidPackage,
-            sessions.Count == 0 ? null : sessions[0].Session.ScheduledDate,
-            sessions.Count == 0 ? null : sessions[^1].Session.ScheduledDate);
+            attended.Count == 0 ? null : attended[0].Date,
+            attended.Count == 0 ? null : attended[^1].Date);
 }

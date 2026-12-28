@@ -12,21 +12,21 @@ internal static class NotificationTexts
 {
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-    public static NotificationText SessionCompletedForTrainer() => new(
-        "اكتملت الجلسة",
-        "تم تسجيل جلسة تدريبية كمكتملة.",
+    public static NotificationText SessionCompletedForTrainer(string memberName) => new(
+        "اتسجّلت الحصة",
+        $"سجّلت حصة لـ {memberName}.",
         "Session Completed",
-        "A training session has been marked as completed.");
+        $"You recorded a session for {memberName}.");
 
     public static NotificationText SessionCompletedForMember() => new(
-        "اكتملت الجلسة",
-        "اكتملت جلستك التدريبية. عمل رائع!",
+        "خلصت حصتك",
+        "خلصت حصتك مع مدربك. عمل رائع!",
         "Session Completed",
         "Your training session has been completed. Great work!");
 
     public static NotificationText SessionBooked(DateTime scheduledAt) => new(
-        "حجز جلسة جديدة",
-        $"قام أحد الأعضاء بحجز جلسة معك يوم {scheduledAt.ToString("dd/MM/yyyy", Inv)} الساعة {scheduledAt.ToString("HH:mm", Inv)}.",
+        "حجز حصة جديدة",
+        $"قام أحد الأعضاء بحجز حصة معك يوم {scheduledAt.ToString("dd/MM/yyyy", Inv)} الساعة {scheduledAt.ToString("HH:mm", Inv)}.",
         "New Session Booked",
         $"A member has booked a session with you on {scheduledAt.ToString("MMM dd, yyyy 'at' HH:mm", Inv)}.");
 
@@ -36,11 +36,11 @@ internal static class NotificationTexts
         "New Workout Assigned",
         $"Your trainer assigned a new workout: {workoutName}");
 
-    public static NotificationText StreakMilestone(int milestoneDay, string streakType) => new(
+    public static NotificationText StreakMilestone(ReachedStreak streak) => new(
         "إنجاز جديد!",
-        $"مبروك! بقالك {ArabicCount.Days(milestoneDay)} ورا بعض {(streakType == "DailyCheckIn" ? "بتيجي الجيم" : "بتتمرن")}.",
+        $"مبروك! بقالك {ArabicCount.Days(streak.Days)} ورا بعض {(streak.IsOfCheckIns ? "بتيجي الجيم" : "بتتمرن")}.",
         "Streak Milestone!",
-        $"Congratulations! You've reached a {milestoneDay.ToString(Inv)}-day {(streakType == "DailyCheckIn" ? "check-in" : "workout")} streak!");
+        $"Congratulations! You've reached a {streak.Days.ToString(Inv)}-day {(streak.IsOfCheckIns ? "check-in" : "workout")} streak!");
 
     public static NotificationText MembershipExpiring(DateTime expiresAt) => new(
         "اشتراكك على وشك الانتهاء",
@@ -48,11 +48,15 @@ internal static class NotificationTexts
         "Membership Expiring Soon",
         $"Your membership expires on {expiresAt.ToString("MMM dd, yyyy", Inv)}. Renew now to keep your access.");
 
+    /// <summary>3,600, or 150.50 when there are piasters.</summary>
+    private static string Money(decimal amount) =>
+        amount.ToString(decimal.IsInteger(amount) ? "#,##0" : "#,##0.00", Inv);
+
     public static NotificationText PaymentReceived(decimal amount) => new(
         "تم استلام الدفعة",
-        $"تم استلام دفعتك بقيمة {amount.ToString("F2", Inv)} جنيه.",
+        $"تم استلام دفعتك بقيمة {Money(amount)} جنيه.",
         "Payment Received",
-        $"Your payment of {amount.ToString("F2", Inv)} EGP has been received.");
+        $"Your payment of {Money(amount)} EGP has been received.");
 
     public static NotificationText TrainerRated(int stars) => new(
         "تقييم جديد",

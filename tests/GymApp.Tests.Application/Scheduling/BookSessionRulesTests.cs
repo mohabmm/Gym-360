@@ -32,7 +32,7 @@ public sealed class BookSessionRulesTests
     {
         _availability.AddSlot(DayOfWeek.Monday, new TimeOnly(10, 0), new TimeOnly(23, 59));
         _availabilities.GetByTrainerAndGymAsync(Coach, Gym, Arg.Any<CancellationToken>()).Returns(_availability);
-        _packages.GetBookableSessionsAsync(Member, Gym, Arg.Any<CancellationToken>()).Returns(1);
+        _packages.GetBookableSessionsAsync(new MemberInGym(Gym, Member), Arg.Any<CancellationToken>()).Returns(1);
         _sessions.GetByDateAndTrainerAsync(Coach, Monday, Arg.Any<CancellationToken>()).Returns([]);
         _sessions.AddAsync(Arg.Do<Session>(s => _saved = s), Arg.Any<CancellationToken>());
     }
@@ -80,7 +80,7 @@ public sealed class BookSessionRulesTests
     [InlineData(-1)]
     public async Task A_member_with_no_sessions_left_to_book_is_refused(int bookable)
     {
-        _packages.GetBookableSessionsAsync(Member, Gym, Arg.Any<CancellationToken>()).Returns(bookable);
+        _packages.GetBookableSessionsAsync(new MemberInGym(Gym, Member), Arg.Any<CancellationToken>()).Returns(bookable);
 
         await ShouldBeRefused(Book(AtSix), "SESSION_PACKAGE.NO_CAPACITY");
     }

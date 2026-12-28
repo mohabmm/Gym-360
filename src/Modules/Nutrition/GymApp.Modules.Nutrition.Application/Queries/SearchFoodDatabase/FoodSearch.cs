@@ -1,5 +1,5 @@
 using GymApp.Common.Application.Text;
-using GymApp.Modules.Nutrition.Domain.Entities;
+using GymApp.Modules.Nutrition.Application.DTOs;
 
 namespace GymApp.Modules.Nutrition.Application.Queries.SearchFoodDatabase;
 
@@ -23,7 +23,7 @@ internal sealed class FoodSearch(string query)
     private static string[] NamesOf(string word) =>
         SameFood.FirstOrDefault(names => names.Contains(word)) ?? [word.Length > 3 ? word.TrimEnd('ه') : word];
 
-    public bool Finds(FoodDatabase food)
+    public bool Finds(FoodDatabaseItemDto food)
     {
         var names = $"{SearchText.Fold(food.Name)} {SearchText.Fold(food.NameArabic)}";
         return _words.All(word => word.Any(name => names.Contains(name, StringComparison.Ordinal)));

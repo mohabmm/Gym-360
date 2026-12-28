@@ -12,7 +12,11 @@ public static class GymCalendar
 
     /// <summary>The gym's calendar date at the given UTC instant.</summary>
     public static DateOnly LocalDate(DateTime utc) =>
-        DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Egypt));
+        DateOnly.FromDateTime(LocalTime(utc));
+
+    /// <summary>What the clock on the gym's wall shows at the given UTC instant.</summary>
+    public static DateTime LocalTime(DateTime utc) =>
+        TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Egypt);
 
     /// <summary>True when both UTC instants fall on the same gym-local calendar day.</summary>
     public static bool IsSameLocalDay(DateTime utcA, DateTime utcB) => LocalDate(utcA) == LocalDate(utcB);

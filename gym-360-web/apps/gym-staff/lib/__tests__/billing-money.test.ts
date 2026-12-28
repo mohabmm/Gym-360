@@ -7,7 +7,7 @@ import {
 import { useConversations } from '../hooks/useChat';
 import { useMemberPackages, useQuickAssignTrainer } from '../hooks/useMembers';
 import { useRevenue } from '../hooks/useRevenue';
-import { ApiFailure, DESK, GYM, atTime, fakeNetwork, runMutation, runQuery } from './support';
+import { ApiFailure, DESK, GYM, atTime, fakeNetwork, renderHook, runMutation, runQuery } from './support';
 
 const PAYMENT = {
   id: 'p1', memberId: 'm1', memberName: 'Ali Hassan', amount: 1500, status: 'Completed', purpose: 'SessionPackage',
@@ -45,25 +45,32 @@ test('recording a payment sends the gym, the member, the money and who took it, 
   const { refreshed } = await runMutation(useCreatePayment, { memberId: 'm1', amount: 500, method: 'Cash', type: 'Membership' });
   expect(sent).toEqual([{
     method: 'POST', url: '/billing/payments',
-    body: { gymId: GYM, memberId: 'm1', amount: 500, paymentMethod: 'Cash', purpose: 'Membership', recordedBy: DESK.id },
+    body: { paymentId: expect.any(String), gymId: GYM, memberId: 'm1', amount: 500, paymentMethod: 'Cash', purpose: 'Membership', recordedBy: DESK.id },
   }]);
-  expect(refreshed).toEqual([['payments'], ['revenue']]);
+  expect(refreshed).toEqual([['payments'], ['revenue'], ['packages']]);
+});
+
+// The site offered "Session Package" and the server refused it every time: nobody said which package.
+test('money for a package names the package', async () => {
+  const sent = fakeNetwork(apiClient);
+  await runMutation(useCreatePayment, { memberId: 'm1', amount: 900, method: 'Cash', type: 'SessionPackage', packageId: 'k1' });
+  expect(sent[0].body).toMatchObject({ purpose: 'SessionPackage', referenceId: 'k1' });
 });
 
 test('voiding a payment sends the reason and takes the money out of the revenue screens too', async () => {
   const sent = fakeNetwork(apiClient);
   const { refreshed } = await runMutation(useVoidPayment, { id: 'p1', reason: 'paid twice' });
   expect(sent).toEqual([{ method: 'POST', url: '/billing/payments/p1/void', body: { reason: 'paid twice' } }]);
-  expect(refreshed).toEqual([['payments'], ['revenue']]);
+  expect(refreshed).toEqual([['payments'], ['revenue'], ['packages']]);
 });
 
 test('selling a package sends the gym, the coach, the member and the package', async () => {
   const sent = fakeNetwork(apiClient);
-  const { refreshed } = await runMutation(useAssignPackage, { memberId: 'm1', trainerId: 't1', templateId: 'tpl1' });
+  const { refreshed } = await runMutation(useAssignPackage, { memberId: 'm1', trainerId: 't1', templateId: 'tpl1', paymentMethod: 'Card' });
   expect(sent).toEqual([{
-    method: 'POST', url: '/billing/packages/assign', body: { gymId: GYM, trainerId: 't1', memberId: 'm1', templateId: 'tpl1' },
+    method: 'POST', url: '/billing/packages/assign', body: { gymId: GYM, trainerId: 't1', memberId: 'm1', templateId: 'tpl1', paymentMethod: 'Card' },
   }]);
-  expect(refreshed).toEqual([['packages']]);
+  expect(refreshed).toEqual([['payments'], ['revenue'], ['packages']]);
 });
 
 test('a package sold on one page shows on the other: the gym list and the member list are refreshed together', async () => {
@@ -103,6 +110,21 @@ test("the gym's income is asked for by the owner and the manager only, never for
   const asked = async (staffSubRole?: string, on = true) => (await runQuery(() => useRevenue(on), { user: { ...DESK, staffSubRole } })).enabled;
   expect([await asked('owner'), await asked('manager'), await asked('receptionist'), await asked(undefined)]).toEqual([true, true, false, false]);
   expect(await asked('owner', false)).toBe(false);
+});
+
+test('Save pressed again after a lost answer sends the same payment, not a second one', async () => {
+  let down = true;
+  const sent = fakeNetwork(apiClient, { 'POST /billing/payments': () => (down ? new ApiFailure(504) : 'p1') });
+  const { result } = renderHook(useCreatePayment);
+  const pay = (amount: number) => result.mutateAsync({ memberId: 'm1', amount, method: 'Cash', type: 'Membership' });
+  await expect(pay(500)).rejects.toThrow();
+  down = false;
+  await pay(500);
+  await pay(500);
+  await pay(700);
+  const [lost, again, second, other] = sent.map((r) => (r.body as { paymentId: string }).paymentId);
+  expect(again).toBe(lost);
+  expect(new Set([again, second, other]).size).toBe(3);
 });
 
 test('six months counted back from February reach into the year before', async () => {

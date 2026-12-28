@@ -10,6 +10,9 @@ import { Plus, Star, Users, Trophy } from 'lucide-react';
 import { useTrainers, useApproveTrainer, useRejectTrainer, useCreateTrainer } from '@/lib/hooks/useTrainers';
 import { useGymName } from '@/lib/hooks/query-helpers';
 import { apiErrorMessage } from '@/lib/api-error';
+import { FIRST_PASSWORD_HINT, type LoginDetails } from '@/lib/login-details';
+import { GiveFirstPassword } from '@/components/login/GiveFirstPassword';
+import { LoginDetailsModal } from '@/components/login/LoginDetailsModal';
 
 const CARD_CLASS = 'rounded-xl border bg-card p-6 shadow-sm block';
 
@@ -68,6 +71,46 @@ function PendingTrainers({ trainers, onReject, onApprove }: { trainers: TrainerL
 
 const EMPTY_TRAINER = { name: '', email: '', phone: '' };
 
+function Figure({ icon, value, label }: { icon: ReactNode; value: number; label: string }) {
+  return (
+    <div className="text-center">
+      <div className="flex items-center justify-center gap-1">
+        {icon}
+        <span className="text-sm font-bold">{value}</span>
+      </div>
+      <p className="text-[10px] text-muted-foreground">{label}</p>
+    </div>
+  );
+}
+
+function TrainerCard({ trainer, canManage }: { trainer: TrainerListItem; canManage: boolean }) {
+  return (
+    <TrainerCardShell trainerId={trainer.id} linked={canManage}>
+      <div className="flex items-start gap-4">
+        <div className="h-14 w-14 rounded-full bg-primary/10 flex items-center justify-center text-lg font-bold text-primary shrink-0">
+          {trainer.name?.split(' ').slice(-1)[0]?.[0]}
+        </div>
+        <div className="flex-1 min-w-0">
+          <h3 className="font-semibold truncate">{trainer.name}</h3>
+          <p className="text-xs text-muted-foreground truncate">{trainer.nameAr}</p>
+          <div className="flex flex-wrap gap-1 mt-2">
+            {trainer.specializations.map((spec) => (
+              <span key={spec} className="text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full">{spec}</span>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t">
+        <Figure icon={<Star className="h-3.5 w-3.5 text-[#D4AF37]" fill="#D4AF37" />} value={trainer.rating} label="Rating" />
+        <Figure icon={<Users className="h-3.5 w-3.5 text-primary" />} value={trainer.activeMemberCount} label="Members" />
+        <Figure icon={<Trophy className="h-3.5 w-3.5 text-emerald-500" />} value={trainer.monthlyScore} label="Score" />
+      </div>
+      {/* The desk has no coach page to give it from. */}
+      {!canManage && <div className="mt-4"><GiveFirstPassword person={trainer} app="coach" /></div>}
+    </TrainerCardShell>
+  );
+}
+
 export default function TrainersPage() {
   const gymName = useGymName();
   const { data: session } = useSession();
@@ -82,6 +125,7 @@ export default function TrainersPage() {
   const [showAddTrainer, setShowAddTrainer] = useState(false);
   const [newTrainer, setNewTrainer] = useState(EMPTY_TRAINER);
   const [formError, setFormError] = useState<string | null>(null);
+  const [login, setLogin] = useState<LoginDetails | null>(null);
   const [rejectTarget, setRejectTarget] = useState<{ id: string; name: string } | null>(null);
 
   const activeTrainers = useMemo(
@@ -127,13 +171,10 @@ export default function TrainersPage() {
     createTrainer.mutate(
       { name, email: newTrainer.email.trim(), phone: newTrainer.phone },
       {
-        onSuccess: ({ initialPassword }) => {
-          toast.success(`${name} added.`, {
-            description: initialPassword
-              ? `Login: ${newTrainer.email.trim()} / password ${initialPassword}`
-              : 'Already has an account — signs in with their current password.',
-            duration: 15000,
-          });
+        onSuccess: ({ initialPassword, listError }) => {
+          toast.success(`${name} added.`);
+          if (listError) toast.error(listError);
+          setLogin({ name, email: newTrainer.email.trim(), phone: newTrainer.phone, password: initialPassword, app: 'coach' });
           setNewTrainer(EMPTY_TRAINER);
           setShowAddTrainer(false);
         },
@@ -173,45 +214,7 @@ export default function TrainersPage() {
       {/* Active Trainers Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {activeTrainers.map((trainer) => (
-          <TrainerCardShell key={trainer.id} trainerId={trainer.id} linked={canManage}>
-            <div className="flex items-start gap-4">
-              <div className="h-14 w-14 rounded-full bg-primary/10 flex items-center justify-center text-lg font-bold text-primary shrink-0">
-                {trainer.name?.split(' ').slice(-1)[0]?.[0]}
-              </div>
-              <div className="flex-1 min-w-0">
-                <h3 className="font-semibold truncate">{trainer.name}</h3>
-                <p className="text-xs text-muted-foreground truncate">{trainer.nameAr}</p>
-                <div className="flex flex-wrap gap-1 mt-2">
-                  {trainer.specializations.map((spec) => (
-                    <span key={spec} className="text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full">{spec}</span>
-                  ))}
-                </div>
-              </div>
-            </div>
-            <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t">
-              <div className="text-center">
-                <div className="flex items-center justify-center gap-1">
-                  <Star className="h-3.5 w-3.5 text-[#D4AF37]" fill="#D4AF37" />
-                  <span className="text-sm font-bold">{trainer.rating}</span>
-                </div>
-                <p className="text-[10px] text-muted-foreground">Rating</p>
-              </div>
-              <div className="text-center">
-                <div className="flex items-center justify-center gap-1">
-                  <Users className="h-3.5 w-3.5 text-primary" />
-                  <span className="text-sm font-bold">{trainer.activeMemberCount}</span>
-                </div>
-                <p className="text-[10px] text-muted-foreground">Members</p>
-              </div>
-              <div className="text-center">
-                <div className="flex items-center justify-center gap-1">
-                  <Trophy className="h-3.5 w-3.5 text-emerald-500" />
-                  <span className="text-sm font-bold">{trainer.monthlyScore}</span>
-                </div>
-                <p className="text-[10px] text-muted-foreground">Score</p>
-              </div>
-            </div>
-          </TrainerCardShell>
+          <TrainerCard key={trainer.id} trainer={trainer} canManage={canManage} />
         ))}
       </div>
 
@@ -242,11 +245,12 @@ export default function TrainersPage() {
             <input type="tel" value={newTrainer.phone} onChange={(e) => setNewTrainer({ ...newTrainer, phone: e.target.value })} className="mt-1 w-full h-9 rounded-lg border border-input bg-background px-3 text-sm" />
           </label>
           <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-            <p className="font-semibold">New trainer login password: <span className="font-mono">12345678</span></p>
-            <p className="mt-1">Share with the trainer privately. They should change it on first login. A trainer who already has an account keeps their own password.</p>
+            <p>{FIRST_PASSWORD_HINT} A trainer who already has an account keeps their own password.</p>
           </div>
         </div>
       </Modal>
+
+      <LoginDetailsModal title="Trainer added" details={login} onClose={() => setLogin(null)} />
 
       <ConfirmModal
         open={!!rejectTarget}

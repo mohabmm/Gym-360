@@ -7,6 +7,8 @@ namespace GymApp.Modules.Identity.Domain.Entities;
 
 public sealed class User : Entity
 {
+    private const string WomensSection = "Womens";
+
     private readonly List<GymMembership> _gymMemberships = new();
     private readonly List<RefreshToken> _refreshTokens = new();
 
@@ -15,6 +17,12 @@ public sealed class User : Entity
     public Email Email { get; private set; } = default!;
     public PhoneNumber PhoneNumber { get; private set; } = default!;
     public string PasswordHash { get; private set; } = default!;
+
+    /// <summary>
+    /// They still sign in with a password somebody else chose or that others know: the apps ask
+    /// for a new one. False for people added before this was kept, until they type the shared one.
+    /// </summary>
+    public bool OnFirstPassword { get; private set; }
     public string FirstName { get; private set; } = default!;
     public string LastName { get; private set; } = default!;
     public string? ProfilePhotoUrl { get; private set; }
@@ -50,11 +58,12 @@ public sealed class User : Entity
             Email = details.Email,
             PhoneNumber = details.PhoneNumber,
             PasswordHash = details.PasswordHash,
+            OnFirstPassword = details.PasswordGivenByOthers,
             FirstName = details.FirstName,
             LastName = details.LastName,
             Gender = details.Gender,
             DateOfBirth = details.DateOfBirth,
-            NationalId = NormalizeNationalId(details.NationalId),
+            NationalId = NationalIdNumber.Read(details.NationalId),
             Role = role,
             Status = UserStatus.PendingVerification,
             Language = details.Language,
@@ -80,25 +89,16 @@ public sealed class User : Entity
     }
 
     /// <summary>
-    /// Sets the National ID. By default only fills it when currently empty so a
-    /// re-run import never clobbers a value already on file; pass overwrite:true
-    /// to force-replace (e.g. staff correcting a typo).
+    /// Fills the National ID only when none is on file, so an import run again never replaces one
+    /// that is already there.
     /// </summary>
-    public void SetNationalId(string? nationalId, bool overwrite = false)
+    public void SetNationalId(string? nationalId)
     {
-        var normalized = NormalizeNationalId(nationalId);
-        if (normalized is null) return;
-        if (!overwrite && !string.IsNullOrWhiteSpace(NationalId)) return;
+        var typed = NationalIdNumber.Read(nationalId);
+        if (typed is null || !string.IsNullOrWhiteSpace(NationalId)) return;
 
-        NationalId = normalized;
+        NationalId = typed;
         UpdatedAt = DateTime.UtcNow;
-    }
-
-    private static string? NormalizeNationalId(string? nationalId)
-    {
-        if (string.IsNullOrWhiteSpace(nationalId)) return null;
-        var trimmed = nationalId.Trim();
-        return trimmed.Length == 0 ? null : trimmed;
     }
 
     public void ChangePhoneNumber(PhoneNumber phoneNumber)
@@ -107,6 +107,13 @@ public sealed class User : Entity
         UpdatedAt = DateTime.UtcNow;
         RaiseDomainEvent(new UserProfileUpdatedDomainEvent(Id));
     }
+
+    /// <summary>
+    /// What their profile says. Reception is never asked: everyone it adds is saved as a man, so
+    /// the women's section of the gym, which it does pick, decides first.
+    /// </summary>
+    public Gender ProfileGender =>
+        _gymMemberships.Any(m => m.Section == WomensSection) ? Gender.Female : Gender;
 
     public void ChangeGender(Gender gender)
     {
@@ -140,38 +147,63 @@ public sealed class User : Entity
         UpdatedAt = DateTime.UtcNow;
     }
 
-    public Result LinkToGym(Guid gymId, UserRole role, string? section, string? memberNumber)
+    /// <summary>They chose it themselves: at the first sign-in, in settings, or with an emailed code.</summary>
+    public void ChooseOwnPassword(string passwordHash)
     {
-        var allowed = MayJoin(gymId, role);
+        UpdatePasswordHash(passwordHash);
+        OnFirstPassword = false;
+    }
+
+    public void AskForNewPassword() => OnFirstPassword = true;
+
+    /// <summary>
+    /// Somebody gave the person a new first password: the old one, and every phone signed in with
+    /// it, stop working.
+    /// </summary>
+    public void GiveFirstPassword(GivenPassword given)
+    {
+        UpdatePasswordHash(given.Hash);
+        AskForNewPassword();
+        RevokeAllRefreshTokens();
+        RaiseDomainEvent(new FirstPasswordGivenDomainEvent(Id, given.GymId, given.GivenBy));
+    }
+
+    /// <summary>For an account whose email was made up: the real one its person signs in with.</summary>
+    public void SetSignInEmail(Email email)
+    {
+        Email = email;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    public Result LinkToGym(GymMembershipDetails joining)
+    {
+        var allowed = MayJoin(joining);
         if (allowed.IsFailure)
             return allowed;
 
         // Trainees must always have a MemberNumber so the trainee app's QR check-in
         // works. Non-trainee roles (Owner/Staff/Trainer) don't need one.
-        if (role == UserRole.Trainee && string.IsNullOrWhiteSpace(memberNumber))
+        if (joining.Role == UserRole.Trainee && string.IsNullOrWhiteSpace(joining.MemberNumber))
             return Result.Failure(Errors.UserErrors.TraineeMembershipMissingMemberNumber);
 
-        var membership = GymMembership.Create(
-            new GymMembershipDetails { GymId = gymId, Role = role, Section = section, MemberNumber = memberNumber },
-            DateTime.UtcNow);
-        _gymMemberships.Add(membership);
+        _gymMemberships.Add(GymMembership.Create(joining, DateTime.UtcNow));
         UpdatedAt = DateTime.UtcNow;
 
-        RaiseDomainEvent(new UserLinkedToGymDomainEvent(Id, gymId, role.ToString()));
+        RaiseDomainEvent(new UserLinkedToGymDomainEvent(Id, joining.GymId, joining.Role.ToString()));
 
         return Result.Success();
     }
 
-    private Result MayJoin(Guid gymId, UserRole role)
+    private Result MayJoin(GymMembershipDetails joining)
     {
-        if (_gymMemberships.Any(m => m.IsActiveAs(gymId, role)))
+        if (_gymMemberships.Any(m => m.IsActiveAs(joining.GymId, joining.Role)))
             return Result.Failure(Errors.UserErrors.AlreadyLinkedToGym);
 
-        var current = IsSingleGymRole(role) ? _gymMemberships.Find(m => m.IsActive) : null;
+        var current = IsSingleGymRole(joining.Role) ? _gymMemberships.Find(m => m.IsActive) : null;
         if (current is null)
             return Result.Success();
 
-        return Result.Failure(current.GymId == gymId
+        return Result.Failure(current.GymId == joining.GymId
             ? Errors.UserErrors.AlreadyInGymInAnotherRole
             : Errors.UserErrors.AlreadyActiveInAnotherGym);
     }

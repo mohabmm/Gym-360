@@ -103,7 +103,7 @@ public sealed class Gym : Entity
 
     public Result Reactivate()
     {
-        if (Status != GymStatus.Suspended && Status != GymStatus.GracePeriod)
+        if (Status is not (GymStatus.Suspended or GymStatus.GracePeriod or GymStatus.Terminated))
             return Result.Failure(Errors.GymErrors.AlreadyActive);
 
         Status = GymStatus.Active;
@@ -132,6 +132,17 @@ public sealed class Gym : Entity
             return Result.Failure(Errors.GymErrors.NotApproved);
 
         PaymentStatus = PaymentStatus.Overdue;
+        Touch();
+        return Result.Success();
+    }
+
+    /// <summary>The date the gym was called late over turned out not to be one it had to pay by.</summary>
+    public Result ClearOverdue()
+    {
+        if (PaymentStatus != PaymentStatus.Overdue)
+            return Result.Failure(Errors.GymErrors.AlreadyActive);
+
+        PaymentStatus = PaymentStatus.Paid;
         Touch();
         return Result.Success();
     }

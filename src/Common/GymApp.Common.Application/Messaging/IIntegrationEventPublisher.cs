@@ -11,4 +11,10 @@ namespace GymApp.Common.Application.Messaging;
 public interface IIntegrationEventPublisher
 {
     void Enqueue(IIntegrationEvent integrationEvent);
+
+    /// <summary>
+    /// Enqueues an event under an id of its own. A second one with the same id is refused when it is
+    /// saved, with everything saved together with it (see <see cref="SameMoment"/>).
+    /// </summary>
+    void EnqueueOnce(IIntegrationEvent integrationEvent, Guid messageId);
 }

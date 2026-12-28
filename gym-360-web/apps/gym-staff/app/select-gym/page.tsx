@@ -4,27 +4,13 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { changeSession } from '@gym360/ui/lib/session-now';
 import { signOut, useSession } from 'next-auth/react';
+import { openGym } from '@/lib/select-gym';
 
 type OwnedGym = { gymId: string; name: string; schemaPrefix: string };
 
 // Owner with exactly one gym and no active gym gets auto-selected (once).
 function shouldAutoSelect(status: string, activeGymId: string | undefined, gymCount: number, submitting: string | null) {
   return status === 'authenticated' && !activeGymId && gymCount === 1 && submitting === null;
-}
-
-async function requestGymToken(gymId: string) {
-  const res = await fetch('/api/select-gym', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ gymId }),
-  });
-
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    throw new Error(data.error ?? 'This gym could not be opened. Try again in a moment.');
-  }
-
-  return res.json();
 }
 
 function NoOwnedGyms() {
@@ -86,7 +72,7 @@ function useGymSelection() {
     setSubmitting(gymId);
     setError(null);
     try {
-      const { accessToken, refreshToken, gymId: newGymId, gymName, schemaPrefix } = await requestGymToken(gymId);
+      const { accessToken, refreshToken, gymId: newGymId, gymName, schemaPrefix } = await openGym(gymId);
       await changeSession(() => update({ accessToken, refreshToken, gymId: newGymId, gymName, schemaPrefix }));
       router.replace('/');
     } catch (e: any) {

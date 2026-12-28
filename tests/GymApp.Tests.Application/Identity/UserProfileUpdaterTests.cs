@@ -8,7 +8,7 @@ using GymApp.Modules.Identity.Shared;
 namespace GymApp.Tests.Application.Identity;
 
 /// <summary>
-/// Editing a member's phone used to skip the normaliser: "01001596189" answered 200 and the old
+/// Editing a member's phone used to skip the normaliser: "01000000123" answered 200 and the old
 /// number stayed, and nothing stopped a number that already belonged to someone else.
 /// </summary>
 public class UserProfileUpdaterTests
@@ -31,15 +31,15 @@ public class UserProfileUpdaterTests
         _sut.UpdateAsync(_user.Id, new UserProfileChanges(firstName, null, phone), CancellationToken.None);
 
     [Theory]
-    [InlineData("01001596189")]
-    [InlineData("٠١٠٠١٥٩٦١٨٩")]
-    [InlineData("+201001596189")]
+    [InlineData("01000000123")]
+    [InlineData("٠١٠٠٠٠٠٠١٢٣")]
+    [InlineData("+201000000123")]
     public async Task UpdateAsync_NewPhoneInAnySpelling_IsStoredNormalised(string typed)
     {
         var outcome = await Update(typed);
 
         outcome.Should().Be(UserProfileUpdateOutcome.Updated);
-        _user.PhoneNumber.Value.Should().Be("+201001596189");
+        _user.PhoneNumber.Value.Should().Be("+201000000123");
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -61,10 +61,10 @@ public class UserProfileUpdaterTests
     public async Task UpdateAsync_PhoneOfAnotherAccount_IsRefusedAndNothingIsSaved()
     {
         var other = AdminUserManagementTestData.NewUser();
-        _users.GetByPhoneAsync(PhoneNumber.Create("+201001596189").Value, Arg.Any<CancellationToken>())
+        _users.GetByPhoneAsync(PhoneNumber.Create("+201000000123").Value, Arg.Any<CancellationToken>())
             .Returns(other);
 
-        var outcome = await Update("01001596189", firstName: "Changed");
+        var outcome = await Update("01000000123", firstName: "Changed");
 
         outcome.Should().Be(UserProfileUpdateOutcome.PhoneTaken);
         _user.PhoneNumber.Value.Should().Be(StoredPhone);

@@ -82,7 +82,7 @@ public sealed class DataImportIntegrationTests : BaseIntegrationTest
     public async Task The_whole_sheet_arrives_members_money_packages_and_InBody()
     {
         var coach = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainer,
-            c => c.LinkToGym(_gymId, UserRole.Trainer, null, null));
+            c => c.LinkToGym(new() { GymId = _gymId, Role = UserRole.Trainer }));
         var saraPhone = AccountSeed.NewPhone();
         var sheet = new ImportSheet()
             .Member(new("7824", "Sara", "0" + saraPhone[3..], "sara@example.com") { JoinedAt = new DateTime(2024, 3, 1) })
@@ -97,7 +97,7 @@ public sealed class DataImportIntegrationTests : BaseIntegrationTest
         var roster = await RosterOfAsync(2);
         var sara = roster["7824"];
         (sara.GetProperty("firstName").GetString(), sara.GetProperty("phoneNumber").GetString(), sara.GetProperty("section").GetString())
-            .Should().Be(("Sara", saraPhone, "Ladies"));
+            .Should().Be(("Sara", saraPhone, "Womens"));
         sara.GetProperty("joinedAt").GetDateTime().Should().Be(new DateTime(2024, 3, 1), "a member since 2024 is not a new member");
         var saraId = sara.GetProperty("memberId").GetGuid();
 
@@ -118,9 +118,9 @@ public sealed class DataImportIntegrationTests : BaseIntegrationTest
     public async Task Rows_that_would_be_lost_or_land_on_the_wrong_person_are_in_the_error_file()
     {
         var taken = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainee,
-            m => m.LinkToGym(_gymId, UserRole.Trainee, null, "0001"));
+            m => m.LinkToGym(new() { GymId = _gymId, Role = UserRole.Trainee, MemberNumber = "0001" }));
         var elsewhere = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainee,
-            m => m.LinkToGym(Guid.NewGuid(), UserRole.Trainee, null, "77"));
+            m => m.LinkToGym(new() { GymId = Guid.NewGuid(), Role = UserRole.Trainee, MemberNumber = "77" }));
         var phone = AccountSeed.NewPhone();
         var sheet = new ImportSheet()
             .Member(new("10", "Good", phone))
@@ -177,7 +177,7 @@ public sealed class DataImportIntegrationTests : BaseIntegrationTest
     [Fact]
     public async Task Money_and_session_rows_with_a_hole_in_them_are_in_the_error_file_not_guessed()
     {
-        var coach = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainer, c => c.LinkToGym(_gymId, UserRole.Trainer, null, null));
+        var coach = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainer, c => c.LinkToGym(new() { GymId = _gymId, Role = UserRole.Trainer }));
         ImportSheet.SessionsRow Sold(string number, int? total, int? left) => new(number, "0" + coach.PhoneNumber.Value[3..], total, left);
         var sheet = new ImportSheet()
             .Member(new("10", "Good", AccountSeed.NewPhone()))
@@ -209,7 +209,7 @@ public sealed class DataImportIntegrationTests : BaseIntegrationTest
     public async Task A_sheet_uploaded_twice_adds_its_money_and_packages_once()
     {
         var coach = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainer,
-            c => c.LinkToGym(_gymId, UserRole.Trainer, null, null));
+            c => c.LinkToGym(new() { GymId = _gymId, Role = UserRole.Trainer }));
         var coachPhone = "0" + coach.PhoneNumber.Value[3..];
         var saraPhone = AccountSeed.NewPhone();
         ImportSheet Sheet() => new ImportSheet()

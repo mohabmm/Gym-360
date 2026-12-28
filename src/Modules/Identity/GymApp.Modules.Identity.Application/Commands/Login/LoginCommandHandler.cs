@@ -1,6 +1,7 @@
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Identity.Application.Abstractions;
+using GymApp.Modules.Identity.Application.Common;
 using GymApp.Modules.Identity.Application.Contracts;
 using GymApp.Modules.Identity.Application.DTOs;
 using DomainEntities = GymApp.Modules.Identity.Domain.Entities;
@@ -34,6 +35,9 @@ internal sealed class LoginCommandHandler : ICommandHandler<LoginCommand, TokenR
 
         var user = userResult.Value;
         user.RecordLogin();
+        // The only moment the typed text is seen: accounts from before the mark was kept.
+        if (StaffCreatedAccount.IsShared(request.Password))
+            user.AskForNewPassword();
 
         var accessToken = await _jwtTokenService.GenerateAccessTokenAsync(user, cancellationToken);
         var refreshTokenValue = await _jwtTokenService.GenerateRefreshTokenAsync(cancellationToken);

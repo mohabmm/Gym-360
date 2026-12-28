@@ -29,6 +29,20 @@ internal static class GymSeed
         return gym;
     }
 
+    /// <summary>An approved gym under an id the test already uses, with these members in it.</summary>
+    public static async Task WithMembersAsync(IServiceProvider services, Guid gymId, params Guid[] members)
+    {
+        var gym = Gym.Create(Guid.NewGuid(), Details());
+        gym.Approve();
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<GymsDbContext>();
+        db.Entry(gym).Property(g => g.Id).CurrentValue = gymId;
+        foreach (var member in members)
+            gym.AddMember(new MemberId(member));
+        db.Add(gym);
+        await db.SaveChangesAsync();
+    }
+
     /// <summary>A row in the registry of all gyms, which sign-in and the admin panel read.</summary>
     public static async Task<GymRegistration> RegisterAsync(
         IServiceProvider services, Guid ownerId, Guid? gymId = null, string? code = null)
@@ -40,7 +54,7 @@ internal static class GymSeed
             OwnerId = ownerId,
             Name = $"Gym {id:N}",
             Slug = id.ToString("N"),
-            SchemaPrefix = $"g{Random.Shared.Next(100000, 999999)}",
+            SchemaPrefix = $"g{Random.Shared.Next(100_000_000, 999_999_999)}",
             Status = "Active",
             CreatedAt = DateTime.UtcNow,
             GymCode = code

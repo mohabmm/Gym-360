@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useSession } from 'next-auth/react';
 import type { Session } from 'next-auth';
-import { PageHeader, StatusBadge } from '@gym360/ui';
+import { PageHeader, StatusBadge, type MemberListItem } from '@gym360/ui';
 import { Edit, Trash2, UserCheck } from 'lucide-react';
 import { useMember, useUpdateMember, useDeleteMember, useMemberPackages } from '@/lib/hooks/useMembers';
 import { useTrainers } from '@/lib/hooks/useTrainers';
@@ -14,6 +14,7 @@ import { MemberTabBar, MemberTabContent, visibleMemberTabs, type MemberTab } fro
 import { useStaffFlags } from '@/lib/feature-flags';
 import { FEATURE_FLAG_KEYS as K } from '@gym360/ui';
 import { AssignTrainerModal } from '@/components/members/AssignTrainerModal';
+import { GiveFirstPassword } from '@/components/login/GiveFirstPassword';
 import { MonthlyProgramsCard } from '@/components/members/MonthlyProgramsCard';
 import { EditMemberModal, RemoveMemberModal, type EditMemberForm } from '@/components/members/MemberModals';
 
@@ -27,6 +28,14 @@ function isOwnerOrAdmin(session: Session | null) {
 
 const errorText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 
+function MemberLoading() {
+  return (
+    <div className="flex items-center justify-center py-24">
+      <p className="text-muted-foreground text-sm">Loading member…</p>
+    </div>
+  );
+}
+
 function MemberNotFound() {
   return (
     <div className="space-y-6">
@@ -39,13 +48,14 @@ function MemberNotFound() {
 }
 
 interface HeaderActionsProps {
+  member: MemberListItem;
   canRemove: boolean;
   onAssign: () => void;
   onEdit: () => void;
   onRemove: () => void;
 }
 
-function MemberHeaderActions({ canRemove, onAssign, onEdit, onRemove }: HeaderActionsProps) {
+function MemberHeaderActions({ member, canRemove, onAssign, onEdit, onRemove }: HeaderActionsProps) {
   return (
     <div className="flex items-center gap-2">
       <button
@@ -60,6 +70,7 @@ function MemberHeaderActions({ canRemove, onAssign, onEdit, onRemove }: HeaderAc
       >
         <Edit className="h-4 w-4" /> Edit
       </button>
+      <GiveFirstPassword person={member} app="member" />
       {canRemove && (
         <button
           onClick={onRemove}
@@ -118,13 +129,7 @@ export default function MemberDetailPage() {
     );
   };
 
-  if (memberLoading) {
-    return (
-      <div className="flex items-center justify-center py-24">
-        <p className="text-muted-foreground text-sm">Loading member…</p>
-      </div>
-    );
-  }
+  if (memberLoading) return <MemberLoading />;
 
   if (!member) return <MemberNotFound />;
 
@@ -143,6 +148,7 @@ export default function MemberDetailPage() {
         breadcrumbs={[{ label: 'Members', href: '/members' }, { label: member.name }]}
         actions={
           <MemberHeaderActions
+            member={member}
             canRemove={canRemove}
             onAssign={() => setShowAssignModal(true)}
             onEdit={openEdit}

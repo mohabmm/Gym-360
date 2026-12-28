@@ -4,13 +4,13 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainee/features/membership/presentation/providers/membership_providers.dart';
 import 'package:gymapp_trainee/features/progress/presentation/widgets/my_progress_widgets.dart';
 
-SessionPackageModel _package(String id, {required int bought, int total = 12, int left = 2, bool trial = false}) => SessionPackageModel(
+/// Twelve sessions with [left] to go, bought in month [bought] of the year.
+SessionPackageModel _package(String id, {required int bought, int left = 2}) => SessionPackageModel(
       id: id,
       status: 'Active',
       trainerId: 'coach-of-$id',
-      totalSessions: total,
+      totalSessions: 12,
       remainingSessions: left,
-      isTrial: trial,
       startDate: DateTime(2026, bought),
     );
 
@@ -37,10 +37,10 @@ void main() {
   test('it starts at the same number as on Home and at the desk, once something was used', () async {
     expect(await _renews([_package('p', bought: 12, left: 4)]), isNull);
     expect(await _renews([_package('p', bought: 12, left: SessionPackageBalance.lowAt)]), 'p');
-    expect(await _renews([_package('new', bought: 12, total: 2)]), isNull);
+    expect(await _renews([_package('new', bought: 12).copyWith(totalSessions: 2)]), isNull);
   });
 
   test('a free trial is never renewed', () async {
-    expect(await _renews([_package('trial', bought: 12, trial: true)]), isNull);
+    expect(await _renews([_package('trial', bought: 12).copyWith(isTrial: true)]), isNull);
   });
 }

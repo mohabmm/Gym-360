@@ -63,13 +63,13 @@ class GoalRoadmapDraft extends ChangeNotifier {
   final min = TextEditingController();
   final max = TextEditingController();
 
-  /// An event whose day has come starts empty: the server takes only a day still ahead, so
-  /// sending it again would refuse the whole goal.
-  GoalRoadmapDraft(ProgressGoalModel? current) {
+  /// An event whose day has come starts empty, with what was expected by it: the server takes only a
+  /// day still ahead, so sending it again would refuse the whole goal.
+  GoalRoadmapDraft(ProgressGoalModel? current, {DateTime? today}) {
     final day = current?.eventDate;
-    if (day != null && day.calendarDaysSince(DateTime.now()) <= 0) return;
+    if (day != null && day.calendarDaysSince(today ?? DateTime.now()) <= 0) return;
     eventType = current?.eventType;
-    eventDate = current?.eventDate;
+    eventDate = day;
     label.text = current?.eventLabel ?? '';
     min.text = _kg(current?.expectedMinKg);
     max.text = _kg(current?.expectedMaxKg);

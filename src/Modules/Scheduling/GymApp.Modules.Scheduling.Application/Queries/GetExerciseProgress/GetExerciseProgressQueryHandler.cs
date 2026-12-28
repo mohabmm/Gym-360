@@ -40,12 +40,13 @@ internal sealed class GetExerciseProgressQueryHandler : IQueryHandler<GetExercis
         if (!await CanReadAsync(request, cancellationToken))
             return Result.Failure<ExerciseProgressDto>(SchedulingErrors.ExerciseProgressForbidden);
 
-        var sessions = await _sessions.GetCompletedWithExerciseLogsByMemberAsync(
-            new MemberInGym(request.GymId, request.MemberId), cancellationToken);
+        var member = new MemberInGym(request.GymId, request.MemberId);
+        var sessions = await _sessions.GetCompletedWithExerciseLogsByMemberAsync(member, cancellationToken);
+        var attended = await _sessions.GetAttendedByMemberAsync(member, cancellationToken);
         var scope = await _scopeLookup.GetScopeAsync(request.MemberId, request.GymId, cancellationToken);
 
         var muscles = await _muscleGroups.GetAsync(ExerciseProgressCalculator.ExerciseIdsOf(sessions), cancellationToken);
-        return Result.Success(ExerciseProgressCalculator.Build(sessions, scope, muscles));
+        return Result.Success(ExerciseProgressCalculator.Build(sessions, scope, muscles, attended));
     }
 
     // The member, a coach who trained them here, or the coach of their active package.

@@ -18,7 +18,7 @@ test('users are found by name and by role', async ({ page, enter }) => {
 
 test('the admin cannot suspend or delete themselves', async ({ page, enter }) => {
   await enter('/users');
-  await expect(row(page, 'samy@x.com').getByRole('button')).toHaveCount(2);
+  await expect(row(page, 'samy@x.com').getByRole('button')).toHaveText(['New password', 'Suspend', 'Delete']);
   await expect(row(page, 'head@x.com').getByRole('button')).toHaveCount(0);
 });
 
@@ -44,6 +44,20 @@ test('suspending a person asks first; a refusal is said in the window', async ({
   await button(window, 'Suspend').click();
   await expect(window).toHaveCount(0);
   expect(await room.bodySent('PATCH /admin/users/u1/status')).toEqual({ status: 'suspended' });
+});
+
+test('an owner who forgot their password gets a new one from the super admin, said once', async ({ page, room, enter }) => {
+  await room.answers({ 'POST /admin/users/u1/first-password': { userId: 'u1', email: 'samy@x.com', initialPassword: 'only-his' } });
+  await enter('/users');
+  await button(page, 'New password for Samy Adel').click();
+  await button(dialog(page, 'New password for Samy Adel?'), 'Make a password').click();
+  const login = dialog(page, 'New password for Samy Adel');
+  for (const text of ['samy@x.com', 'only-his', 'Send it to them now.']) await expect(login).toContainText(text);
+  await button(login, 'Done').click();
+  await expect(page.getByText('only-his')).toHaveCount(0);
+  await enter('/users', 'admin');
+  await expect(row(page, 'samy@x.com')).toBeVisible();
+  await expect(button(page, 'New password for Samy Adel')).toHaveCount(0);
 });
 
 test('deleting a person for good needs their email typed', async ({ page, room, enter }) => {
@@ -101,6 +115,28 @@ test('no switch promises a protection that is not there', async ({ page, enter }
   await button(page, 'Security').click();
   await expect(page.locator('main')).toContainText('Two-factor sign-in and a list of allowed addresses are not built yet');
   await expect(page.locator('main').getByRole('button', { name: /Toggle/ })).toHaveCount(0);
+});
+
+const SECURITY = '/admin/security-settings';
+
+test('for production, each new person gets a password of their own and choosing one can no longer be skipped', async ({ page, room, enter }) => {
+  const saved = { twoFactorRequired: true, ipWhitelistEnabled: false, ownFirstPassword: false, canSkipNewPassword: true };
+  await room.answers({ [`PATCH ${SECURITY}`]: {} });
+  await enter('/settings');
+  await button(page, 'Security').click();
+  const [own, skip] = [button(page, 'New people start with a password of their own'), button(page, 'The new-password screen can be skipped')];
+  await expect(own).toHaveAttribute('aria-pressed', 'false');
+  await expect(skip).toHaveAttribute('aria-pressed', 'true');
+
+  await room.answers({ [`GET ${SECURITY}`]: { ...saved, ownFirstPassword: true } });
+  await own.click();
+  await expect(own).toHaveAttribute('aria-pressed', 'true');
+  expect(await room.bodySent(`PATCH ${SECURITY}`)).toEqual({ ownFirstPassword: true });
+
+  await room.refuses(`PATCH ${SECURITY}`, 'Down');
+  await skip.click();
+  await expect(page.getByText('Down')).toBeVisible();
+  await expect(skip).toHaveAttribute('aria-pressed', 'true');
 });
 
 const CONFIG = 'GET /admin/platform-config';

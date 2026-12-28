@@ -15,4 +15,6 @@ public sealed class IntegrationEventPublisher : IIntegrationEventPublisher
     public IntegrationEventPublisher(IntegrationEventQueue queue) => _queue = queue;
 
     public void Enqueue(IIntegrationEvent integrationEvent) => _queue.Add(integrationEvent);
+
+    public void EnqueueOnce(IIntegrationEvent integrationEvent, Guid messageId) => _queue.Add(integrationEvent, messageId);
 }

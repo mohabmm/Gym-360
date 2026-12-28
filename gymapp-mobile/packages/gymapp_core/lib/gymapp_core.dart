@@ -16,6 +16,14 @@ export 'src/types/auth_tokens.dart';
 export 'src/types/entity_ids.dart';
 export 'src/types/measurements.dart';
 
+// The person's own account
+export 'src/account/change_password_dialog.dart';
+export 'src/account/new_password_gate.dart';
+export 'src/account/new_password_skips.dart';
+export 'src/account/password_change.dart';
+export 'src/account/password_helper.dart';
+export 'src/account/typed_password.dart';
+
 // Models
 export 'src/models/user_model.dart';
 export 'src/models/gym_model.dart';
@@ -100,7 +108,7 @@ export 'src/exercise_progress/progress_stats.dart';
 export 'src/exercise_progress/strength_projection.dart';
 export 'src/exercise_progress/progress_amounts.dart';
 export 'src/exercise_progress/progress_strings.dart';
-export 'src/exercise_progress/progress_counts.dart';
+export 'src/exercise_progress/progress_counts.dart' show ProgressCounts;
 export 'src/exercise_progress/progress_milestone_strings.dart';
 export 'src/exercise_progress/session_detail_strings.dart';
 export 'src/exercise_progress/widgets/progress_hero.dart';

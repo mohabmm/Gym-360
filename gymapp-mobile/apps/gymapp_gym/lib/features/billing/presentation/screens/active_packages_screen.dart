@@ -5,99 +5,143 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/desk_ui.dart';
 import '../../../members/presentation/providers/members_provider.dart';
+import '../package_money.dart';
 import '../providers/billing_provider.dart';
 
 /// Fewest sessions left first: the members the desk should talk to about renewing.
 List<SessionPackageModel> packagesByFewestLeft(List<SessionPackageModel> packages) =>
     [...packages]..sort((a, b) => a.remainingSessions.compareTo(b.remainingSessions));
 
-/// Sessions used so far. The gym-wide list sends the total and what is left, not the used count.
-int usedSessionsOf(SessionPackageModel pkg) =>
-    pkg.usedSessions > 0 ? pkg.usedSessions : (pkg.totalSessions - pkg.remainingSessions).clamp(0, pkg.totalSessions);
+/// How much of the package is left, from 0 to 1.
+double _shareLeft(SessionPackageModel pkg) =>
+    pkg.totalSessions > 0 ? (pkg.remainingSessions / pkg.totalSessions).clamp(0.0, 1.0) : 0.0;
 
-class ActivePackagesScreen extends ConsumerWidget {
+/// "12 sessions · Coach Omar"; empty when neither is known.
+String _nameAndCoach(SessionPackageModel pkg, bool isArabic) {
+  final name = (pkg.packageName ?? pkg.name ?? '').trim();
+  final coach = (pkg.trainerName ?? '').trim();
+  return [
+    if (name.isNotEmpty) packageDisplayName(name, isArabic),
+    if (coach.isNotEmpty) isArabic ? 'كابتن $coach' : 'Coach $coach',
+  ].join(' · ');
+}
+
+/// The running packages, or everybody with money still to pay (also after the last session).
+class ActivePackagesScreen extends ConsumerStatefulWidget {
   const ActivePackagesScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final packages = ref.watch(activePackagesProvider);
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final theme = Theme.of(context);
+  ConsumerState<ActivePackagesScreen> createState() => _ActivePackagesScreenState();
+}
 
+class _ActivePackagesScreenState extends ConsumerState<ActivePackagesScreen> {
+  bool _onlyOwed = false;
+
+  AutoDisposeFutureProvider<List<SessionPackageModel>> get _shown => _onlyOwed ? owedPackagesProvider : activePackagesProvider;
+
+  bool get _isArabic => Localizations.localeOf(context).languageCode == 'ar';
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'الباقات النشطة' : 'Active Packages'),
+        title: Text(_isArabic ? 'الباقات النشطة' : 'Active Packages'),
       ),
-      body: TabletBody(child: packages.when(
-        data: (unsorted) {
-          final items = packagesByFewestLeft(unsorted);
-          if (items.isEmpty) {
-            return EmptyState(
-              icon: Icons.card_giftcard_outlined,
-              title: isArabic ? 'لا توجد باقات نشطة' : 'No active packages',
-            );
-          }
-          return RefreshIndicator(
-            onRefresh: () => ref.refresh(activePackagesProvider.future),
-            child: ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: items.length,
-              itemBuilder: (context, index) {
-                final pkg = items[index];
-                final used = usedSessionsOf(pkg);
-                final progress = pkg.totalSessions > 0
-                    ? used / pkg.totalSessions
-                    : 0.0;
-                final left = sessionsLeftColor(pkg);
-                final rawName = (pkg.packageName ?? pkg.name ?? '').trim();
-                final packageName = rawName.isEmpty ? '' : packageDisplayName(rawName, isArabic);
-                return AppCard(
-                  key: ValueKey('active-package-${pkg.id}'),
-                  margin: const EdgeInsets.only(bottom: 10),
-                  // Straight to the member: renew, call or check their sessions.
-                  onTap: pkg.memberId.isEmpty ? null : () => context.push('/members/${pkg.memberId}'),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _MemberName(package: pkg, isArabic: isArabic),
-                      if (packageName.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          packageName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(color: AppColors.grey500),
-                        ),
-                      ],
-                      const SizedBox(height: 10),
-                      // What the desk acts on first: how many sessions are left.
-                      Text(
-                        sessionsLeftText(pkg, isArabic: isArabic),
-                        style: theme.textTheme.bodyMedium?.copyWith(color: left, fontWeight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 8),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(999),
-                        child: LinearProgressIndicator(
-                          minHeight: 6,
-                          value: progress.clamp(0.0, 1.0),
-                          backgroundColor: AppColors.grey200,
-                          valueColor: AlwaysStoppedAnimation<Color>(left),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => AppErrorWidget(
-          message: isArabic ? 'خطأ في التحميل' : 'Error loading packages',
-          onRetry: () => ref.invalidate(activePackagesProvider),
+      body: TabletBody(child: Column(children: [
+        _filter(),
+        Expanded(
+          child: ref.watch(_shown).when(
+                data: (packages) => packages.isEmpty ? _nobody() : _list(packagesByFewestLeft(packages)),
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (e, _) => AppErrorWidget(
+                  message: _isArabic ? 'خطأ في التحميل' : 'Error loading packages',
+                  onRetry: () => ref.invalidate(_shown),
+                ),
+              ),
         ),
-      )),
+      ])),
+    );
+  }
+
+  Widget _filter() {
+    ChoiceChip choice(String text, {required bool owed}) => ChoiceChip(
+          label: Text(text),
+          selected: _onlyOwed == owed,
+          onSelected: (_) => setState(() => _onlyOwed = owed),
+        );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Wrap(spacing: 8, children: [
+          choice(_isArabic ? 'النشطة' : 'Active', owed: false),
+          choice(_isArabic ? 'عليهم فلوس' : 'Still owe', owed: true),
+        ]),
+      ),
+    );
+  }
+
+  Widget _nobody() => _onlyOwed
+      ? EmptyState(icon: Icons.payments_outlined, title: _isArabic ? 'مفيش حد عليه فلوس باقات' : 'Nobody owes anything on a package')
+      : EmptyState(icon: Icons.card_giftcard_outlined, title: _isArabic ? 'لا توجد باقات نشطة' : 'No active packages');
+
+  Widget _list(List<SessionPackageModel> packages) => RefreshIndicator(
+        onRefresh: () => ref.refresh(_shown.future),
+        child: ListView.builder(
+          padding: const EdgeInsets.all(16),
+          itemCount: packages.length,
+          itemBuilder: (context, index) => _PackageCard(package: packages[index], isArabic: _isArabic),
+        ),
+      );
+}
+
+class _PackageCard extends StatelessWidget {
+  final SessionPackageModel package;
+  final bool isArabic;
+
+  _PackageCard({required this.package, required this.isArabic}) : super(key: ValueKey('active-package-${package.id}'));
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final left = sessionsLeftColor(package);
+    final details = _nameAndCoach(package, isArabic);
+    return AppCard(
+      margin: const EdgeInsets.only(bottom: 10),
+      // Straight to the member: renew, call or check their sessions.
+      onTap: package.memberId.isEmpty ? null : () => context.push('/members/${package.memberId}'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _MemberName(package: package, isArabic: isArabic),
+          if (details.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(
+              details,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(color: AppColors.grey500),
+            ),
+          ],
+          const SizedBox(height: 10),
+          // What the desk acts on first: how many sessions are left.
+          Text(
+            sessionsLeftText(package, isArabic: isArabic),
+            style: theme.textTheme.bodyMedium?.copyWith(color: left, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: LinearProgressIndicator(
+              minHeight: 6,
+              value: _shareLeft(package),
+              backgroundColor: AppColors.grey200,
+              valueColor: AlwaysStoppedAnimation<Color>(left),
+            ),
+          ),
+          if (package.moneyState != null) ...[const SizedBox(height: 10), PackageMoneyLine(package)],
+        ],
+      ),
     );
   }
 }

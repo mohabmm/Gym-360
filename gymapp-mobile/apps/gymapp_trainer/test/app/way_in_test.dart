@@ -74,7 +74,7 @@ void main() {
   _gymChangesTests();
 }
 
-void _doorTests() {
+void _signedOutTests() {
   testWidgets('nobody signed in: the login, with registering one tap away and back', (tester) async {
     await t.storage.clearAll();
     final app = await openCoachApp(tester, t);
@@ -89,6 +89,20 @@ void _doorTests() {
     expect(app.at, AppRoutes.login);
   });
 
+  // The coach app had no word about a lost password: the desk makes a new one from the coach's page.
+  testWidgets('a coach who forgot the password is told to ask reception for a new one', (tester) async {
+    await t.storage.clearAll();
+    await openCoachApp(tester, t);
+    await tester.ensureVisible(find.text('Forgot your password?'));
+    await tapAndSettle(tester, find.text('Forgot your password?'));
+    expect(find.text('Ask reception at your gym for a new password: they make one from your page.'), findsOneWidget);
+    await tapAndSettle(tester, find.text('OK'));
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+  });
+}
+
+void _signingInTests() {
   testWidgets('a coach who signs in lands on Home and cannot go back to the login', (tester) async {
     await t.storage.clearAll();
     t.adapter.onPost(ApiEndpoints.login, respond: (_) => t.adapter.ok(Samples.authResponse()));
@@ -101,6 +115,22 @@ void _doorTests() {
     expect(find.byType(TrainerHomeScreen), findsOneWidget);
     await app.go(AppRoutes.login);
     expect(app.at, AppRoutes.home);
+  });
+
+  // The answer to a sign-in carries no phone, so the profile opened with an empty number.
+  testWidgets('a coach who has just signed in finds their phone number in the profile', (tester) async {
+    await t.storage.clearAll();
+    final auth = Samples.authResponse();
+    (auth['user'] as Map<String, dynamic>).remove('phone');
+    t.adapter.onPost(ApiEndpoints.login, respond: (_) => t.adapter.ok(auth));
+    t.adapter.onGet(ApiEndpoints.profile, respond: (_) => t.adapter.ok(Samples.trainerUser()));
+    final app = await openCoachApp(tester, t);
+    await fillFields(tester, {'Email': 'coach@test.local', 'Password': 'p@ss1234'});
+    await tapAndSettle(tester, find.text('Sign In'));
+
+    await app.go(AppRoutes.profile);
+
+    expect(find.widgetWithText(TextField, '+201000000001'), findsOneWidget);
   });
 
   testWidgets('a coach no gym has taken in yet waits, whatever they try to open', (tester) async {
@@ -124,6 +154,11 @@ void _doorTests() {
     expect(find.byType(LoginScreen), findsOneWidget);
     expect(app.at, AppRoutes.login);
   });
+}
+
+void _doorTests() {
+  _signedOutTests();
+  _signingInTests();
 }
 
 void _menuTests() {

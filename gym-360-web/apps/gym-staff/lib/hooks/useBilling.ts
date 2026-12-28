@@ -1,9 +1,12 @@
+import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 import apiClient from '@/lib/api-client';
 import type { PaymentListItem } from '@gym360/ui';
 import { listData, postData, putData, useGymId, useGymMutation } from './query-helpers';
 import { assignPackageBody, type PackageSale } from '@/lib/assign-package';
+import { paymentNumbers } from '@/lib/send-once';
+import type { PackagePrice } from '@/lib/package-money';
 
 export interface MembershipPlan {
   id: string; name: string; durationDays: number;
@@ -15,7 +18,7 @@ export interface SessionPackageTemplate {
   totalPrice: number; validityDays: number | null; isActive: boolean;
 }
 
-export interface ActivePackage {
+export interface ActivePackage extends PackagePrice {
   id: string; memberName: string; templateName: string;
   remaining: number; total: number; expiresAt: string;
 }
@@ -33,29 +36,37 @@ export const useMembershipPlans = () => useGymList<MembershipPlan>('billing-plan
 export const useSessionPackageTemplates = () =>
   useGymList<SessionPackageTemplate>('package-templates', '/billing/package-templates', { ...FIRST_50, includeInactive: true });
 
-interface RawPackage {
+interface RawPackage extends PackagePrice {
   id: string; memberName?: string | null; name: string;
   remainingSessions: number; totalSessions: number; expiresAt: string | null;
 }
 
-export function useActivePackages() {
+const toActivePackage = (p: RawPackage): ActivePackage => ({
+  id: p.id,
+  memberName: p.memberName ?? '—',
+  templateName: p.name,
+  remaining: p.remainingSessions,
+  total: p.totalSessions,
+  expiresAt: p.expiresAt ?? '',
+  totalPrice: p.totalPrice,
+  paidAmount: p.paidAmount,
+  moneyState: p.moneyState,
+});
+
+function useGymPackages(which: string, params: object, enabled = true) {
   const gymId = useGymId();
   return useQuery<ActivePackage[]>({
     // Under 'packages' like a member's own list: a sale or a reversed session refreshes both.
-    queryKey: ['packages', gymId, 'active'],
-    queryFn: async () => {
-      const res = await apiClient.get('/billing/packages', { params: { status: 'Active' } });
-      return listData<RawPackage>(res).map((p) => ({
-        id: p.id,
-        memberName: p.memberName ?? '—',
-        templateName: p.name,
-        remaining: p.remainingSessions,
-        total: p.totalSessions,
-        expiresAt: p.expiresAt ?? '',
-      }));
-    },
+    queryKey: ['packages', gymId, which],
+    enabled,
+    queryFn: async () => listData<RawPackage>(await apiClient.get('/billing/packages', { params })).map(toActivePackage),
   });
 }
+
+export const useActivePackages = () => useGymPackages('active', { status: 'Active' });
+
+/** Packages with money still to come, also the ones whose sessions are all used. */
+export const useOwedPackages = (enabled: boolean) => useGymPackages('owed', { owes: true }, enabled);
 
 // BE returns enum names in PascalCase (e.g. "Completed", "SessionPackage", "BankTransfer")
 // and uses purpose/paymentMethod field names. The UI compares lowercase tokens and renders
@@ -118,6 +129,8 @@ function useRefreshMoney() {
   return () => {
     qc.invalidateQueries({ queryKey: ['payments'] });
     qc.invalidateQueries({ queryKey: ['revenue'] });
+    // A package shows what was paid of it.
+    qc.invalidateQueries({ queryKey: ['packages'] });
   };
 }
 
@@ -126,21 +139,29 @@ export function useCreatePayment() {
   const gymId = session?.user?.gymId;
   const userId = session?.user?.id;
   const refreshMoney = useRefreshMoney();
+  const [numbers] = useState(() => paymentNumbers());
   return useMutation({
     mutationFn: async (data: {
       memberId: string; amount: number; method: string; type: string; description?: string;
+      /** The package the money is for, when type is SessionPackage. */
+      packageId?: string;
     }) => {
       const res = await apiClient.post('/billing/payments', {
+        paymentId: numbers.numberFor(data),
         gymId,
         memberId: data.memberId,
         amount: data.amount,
         paymentMethod: data.method,
         purpose: data.type,
+        referenceId: data.packageId,
         recordedBy: userId,
       });
       return res.data;
     },
-    onSuccess: refreshMoney,
+    onSuccess: () => {
+      numbers.recorded();
+      refreshMoney();
+    },
   });
 }
 
@@ -199,11 +220,14 @@ export function useUpdatePackageTemplate() {
   );
 }
 
+/** A sale changes the packages of the gym and of the member, and, when it was paid, the money. */
 export function useAssignPackage() {
-  return useGymMutation(
-    (sale: PackageSale, { gymId }) => postData('/billing/packages/assign', assignPackageBody(gymId, sale)),
-    () => ['packages'],
-  );
+  const gymId = useGymId();
+  const refreshMoney = useRefreshMoney();
+  return useMutation({
+    mutationFn: (sale: PackageSale) => postData('/billing/packages/assign', assignPackageBody(gymId, sale)),
+    onSuccess: refreshMoney,
+  });
 }
 
 export interface MySubscription {

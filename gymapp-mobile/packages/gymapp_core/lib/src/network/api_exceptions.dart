@@ -10,6 +10,13 @@ class ApiException implements Exception {
   /// is: `AppErrorWidget` and the apps' error-text helpers swap it for a localised line.
   static const String genericMessage = 'Something went wrong.';
 
+  /// The server's code for a wrong email or password, and for a wrong current password.
+  static const String wrongPasswordCode = 'User.InvalidCredentials';
+
+  /// The new password is the one they have now, or the shared first one.
+  static const String samePasswordCode = 'User.PasswordNotChanged';
+  static const String sharedPasswordCode = 'User.PasswordIsTheSharedOne';
+
   const ApiException({
     required this.message,
     this.statusCode,
@@ -23,6 +30,7 @@ class ApiException implements Exception {
 
 /// A 401. [code] keeps the server's reason, as in [ForbiddenException].
 class UnauthorizedException extends ApiException {
+  /// [code] keeps the server's reason, e.g. `User.InvalidCredentials` for a wrong password.
   const UnauthorizedException({
     String message = 'Authentication required',
     String? code,
@@ -114,4 +122,12 @@ class GymSuspendedException extends ApiException {
           statusCode: 403,
           errorCode: 'GYM_SUSPENDED',
         );
+
+  /// What members and coaches read when [error] is their gym being suspended; null otherwise.
+  static String? textOf(Object error, {required bool isArabic}) {
+    if (error is! GymSuspendedException) return null;
+    return isArabic
+        ? 'التطبيق مش شغال في الجيم بتاعك دلوقتي. كلّم إدارة الجيم.'
+        : "The app is not running at your gym right now. Please ask the gym.";
+  }
 }

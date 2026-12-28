@@ -7,6 +7,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
+import '../../../../core/session_status.dart';
 import '../../../../core/session_type_l10n.dart';
 import '../../../communication/presentation/providers/communication_providers.dart';
 import '../providers/client_providers.dart';
@@ -32,6 +33,13 @@ class ClientDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
+  TabBar _tabBar(List<String> names) => TabBar(
+        isScrollable: true,
+        // From the screen edge: the last tab shows enough of itself to be noticed.
+        tabAlignment: TabAlignment.start,
+        tabs: [for (final name in names) Tab(text: name)],
+      );
+
   @override
   Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
@@ -163,10 +171,7 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
                 ],
               ),
           ],
-          bottom: TabBar(
-            isScrollable: true,
-            tabs: [for (final t in tabs) Tab(text: isArabic ? t.$1 : t.$2)],
-          ),
+          bottom: _tabBar([for (final t in tabs) isArabic ? t.$1 : t.$2]),
         ),
         body: TabletBody(child: clientAsync.when(
           data: (data) => TabBarView(
@@ -378,7 +383,7 @@ class _ActivePackageCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(color: lowColor.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(999)),
-                  child: Text(isArabic ? 'منخفض' : 'Low',
+                  child: Text(isArabic ? 'قرّبت تخلص' : 'Running low',
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: lowColor)),
                 ),
             ],
@@ -436,6 +441,11 @@ class _ProgressTab extends ConsumerWidget {
     );
   }
 
+  /// Between two packages the coach still reads the client's progress, but changes nothing.
+  String _goalNotSaved(ApiException e) => e.statusCode == 403
+      ? (isArabic ? 'هذا العميل ليس لديه باقة معك' : 'This client has no package with you')
+      : (isArabic ? 'تعذر حفظ الهدف، حاول مرة أخرى' : "Couldn't save the goal. Try again.");
+
   Future<void> _editGoal(BuildContext context, WidgetRef ref, ProgressJourney journey) async {
     final messenger = ScaffoldMessenger.of(context);
     final selection = await showGoalPicker(
@@ -449,10 +459,8 @@ class _ProgressTab extends ConsumerWidget {
     if (selection == null) return;
     try {
       await setClientGoal(ref, clientId, selection);
-    } on ApiException catch (_) {
-      messenger.showSnackBar(SnackBar(
-        content: Text(isArabic ? 'تعذر حفظ الهدف، حاول مرة أخرى' : "Couldn't save the goal. Try again."),
-      ));
+    } on ApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(_goalNotSaved(e))));
     }
   }
 }
@@ -507,6 +515,13 @@ class _SessionsTab extends StatelessWidget {
     );
   }
 
+  bool _isReady(String status) => status == 'confirmed' || status == 'inprogress';
+
+  /// From ten minutes before its time; while the gym is testing, at any time and before it is confirmed too.
+  bool _canStart(String status, DateTime scheduledAt, {required bool testMode}) => testMode
+      ? _isReady(status) || status == 'pending'
+      : _isReady(status) && !DateTime.now().isBefore(scheduledAt.subtract(const Duration(minutes: 10)));
+
   void showDetailSheet(BuildContext context, SessionModel session) {
     showModalBottomSheet(
       context: context,
@@ -515,14 +530,8 @@ class _SessionsTab extends StatelessWidget {
         final theme = Theme.of(ctx);
         return Consumer(builder: (ctx, ref, _) {
           final testMode = ref.watch(testModeProvider);
-          final lead = const Duration(minutes: 10);
-          final canStartByTime =
-              !DateTime.now().isBefore(session.scheduledAt.subtract(lead));
-          final s = session.status.toLowerCase();
-          final canStart = (testMode || canStartByTime) &&
-              (s == 'confirmed' ||
-                  s == 'inprogress' ||
-                  (testMode && s == 'pending'));
+          final s = shownStatusOf(session);
+          final canStart = _canStart(s, session.scheduledAt, testMode: testMode);
           return SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -531,21 +540,21 @@ class _SessionsTab extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    DateFormat('EEEE, MMM dd yyyy', isArabic ? 'ar' : 'en')
+                    DateFormat(isArabic ? 'EEEE، d MMMM yyyy' : 'EEEE, MMM dd yyyy', isArabic ? 'ar' : 'en')
                         .format(session.scheduledAt),
                     style: theme.textTheme.titleMedium
                         ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${DateFormat('HH:mm').format(session.scheduledAt)} • '
+                    '${DateFormat('h:mm a', isArabic ? 'ar' : 'en').format(session.scheduledAt)} • '
                     '${session.durationMinutes} ${isArabic ? 'دقيقة' : 'min'} • '
                     '${sessionTypeLabel(session.sessionType, isArabic)}',
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '${isArabic ? 'الحالة:' : 'Status:'} ${_statusLabel(session.status, isArabic)}',
-                    style: TextStyle(color: _statusColor(session.status)),
+                    '${isArabic ? 'الحالة:' : 'Status:'} ${_statusLabel(s, isArabic)}',
+                    style: TextStyle(color: _statusColor(s)),
                   ),
                   if ((session.focus ?? '').isNotEmpty) ...[
                     const SizedBox(height: 12),
@@ -575,8 +584,7 @@ class _SessionsTab extends StatelessWidget {
                         context.push('/sessions/${session.id}/live');
                       },
                     )
-                  else if (session.status.toLowerCase() == 'confirmed' ||
-                      session.status.toLowerCase() == 'inprogress')
+                  else if (_isReady(s))
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
@@ -599,71 +607,34 @@ class _SessionsTab extends StatelessWidget {
     );
   }
 
-  // BE SessionStatus enum (PascalCase): Pending, Confirmed, InProgress,
-  // Completed, CancelledByTrainer, CancelledByMember, LateCancelled, NoShow.
-  // Normalize to lowercase for switch matching so callers don't have to.
-  String _normalizeStatus(String s) => s.toLowerCase();
+  // The spelling differs by server version ("LateCancelled", "late_cancelled"): both read the same.
+  _StatusLook _look(String status) => _statusLooks[status.toLowerCase().replaceAll('_', '')] ?? _planned;
 
-  Color _statusColor(String status) {
-    switch (_normalizeStatus(status)) {
-      case 'completed':
-        return AppColors.success;
-      case 'cancelled':
-      case 'cancelledbytrainer':
-      case 'cancelledbymember':
-      case 'latecancelled':
-      case 'late_cancelled':
-        return AppColors.error;
-      case 'noshow':
-      case 'no_show':
-        return AppColors.grey500;
-      default:
-        return AppColors.info;
-    }
-  }
+  Color _statusColor(String status) => _look(status).color;
 
-  IconData _statusIcon(String status) {
-    switch (_normalizeStatus(status)) {
-      case 'completed':
-        return Icons.check_circle;
-      case 'cancelled':
-      case 'cancelledbytrainer':
-      case 'cancelledbymember':
-      case 'latecancelled':
-      case 'late_cancelled':
-        return Icons.cancel;
-      case 'noshow':
-      case 'no_show':
-        return Icons.person_off;
-      default:
-        return Icons.schedule;
-    }
-  }
+  IconData _statusIcon(String status) => _look(status).icon;
 
-  String _statusLabel(String status, bool isArabic) {
-    switch (_normalizeStatus(status)) {
-      case 'completed':
-        return isArabic ? 'مكتمل' : 'Completed';
-      case 'cancelled':
-      case 'cancelledbytrainer':
-        return isArabic ? 'ملغي' : 'Cancelled';
-      case 'cancelledbymember':
-        return isArabic ? 'ألغاه المتدرب' : 'Cancelled by trainee';
-      case 'latecancelled':
-      case 'late_cancelled':
-        return isArabic ? 'إلغاء متأخر' : 'Late Cancel';
-      case 'noshow':
-      case 'no_show':
-        return isArabic ? 'لم يحضر' : 'No Show';
-      case 'pending':
-        return isArabic ? 'في انتظار الرد' : 'Waiting for an answer';
-      case 'inprogress':
-        return isArabic ? 'جارية' : 'In progress';
-      default:
-        return isArabic ? 'مجدول' : 'Scheduled';
-    }
-  }
+  String _statusLabel(String status, bool isArabic) => isArabic ? _look(status).ar : _look(status).en;
 }
+
+typedef _StatusLook = ({Color color, IconData icon, String ar, String en});
+
+const _StatusLook _planned = (color: AppColors.info, icon: Icons.schedule, ar: 'مجدولة', en: 'Scheduled');
+const _StatusLook _cancelled = (color: AppColors.error, icon: Icons.cancel, ar: 'ملغية', en: 'Cancelled');
+
+/// How a session's state reads to the coach, by its name in small letters. Any other state is still planned.
+const Map<String, _StatusLook> _statusLooks = {
+  'completed': (color: AppColors.success, icon: Icons.check_circle, ar: 'مكتملة', en: 'Completed'),
+  kSessionUnderReview: (color: AppColors.warning, icon: Icons.help_outline, ar: 'قيد المراجعة', en: 'Under review'),
+  kSessionTakenBack: (color: AppColors.error, icon: Icons.cancel, ar: 'لم تُحتسب', en: 'Taken back'),
+  'pending': (color: AppColors.info, icon: Icons.schedule, ar: 'في انتظار الرد', en: 'Waiting for an answer'),
+  'inprogress': (color: AppColors.info, icon: Icons.schedule, ar: 'جارية', en: 'In progress'),
+  'cancelled': _cancelled,
+  'cancelledbytrainer': _cancelled,
+  'cancelledbymember': (color: AppColors.error, icon: Icons.cancel, ar: 'ألغاها المتدرب', en: 'Cancelled by trainee'),
+  'latecancelled': (color: AppColors.error, icon: Icons.cancel, ar: 'إلغاء متأخر', en: 'Late Cancel'),
+  'noshow': (color: AppColors.grey500, icon: Icons.person_off, ar: 'لم يحضر', en: 'No Show'),
+};
 
 class _SessionRow extends StatelessWidget {
   final SessionModel session;
@@ -679,15 +650,16 @@ class _SessionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final status = shownStatusOf(session);
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         onTap: () => parent.showDetailSheet(context, session),
         leading: CircleAvatar(
-          backgroundColor: parent._statusColor(session.status).withOpacity(0.1),
+          backgroundColor: parent._statusColor(status).withOpacity(0.1),
           child: Icon(
-            parent._statusIcon(session.status),
-            color: parent._statusColor(session.status),
+            parent._statusIcon(status),
+            color: parent._statusColor(status),
           ),
         ),
         title: Text(
@@ -698,9 +670,9 @@ class _SessionRow extends StatelessWidget {
         subtitle: Text(
             '${session.durationMinutes} ${isArabic ? "دقيقة" : "min"} • ${sessionTypeLabel(session.sessionType, isArabic)}'),
         trailing: Text(
-          parent._statusLabel(session.status, isArabic),
+          parent._statusLabel(status, isArabic),
           style: TextStyle(
-            color: parent._statusColor(session.status),
+            color: parent._statusColor(status),
             fontWeight: FontWeight.w600,
             fontSize: 12,
           ),

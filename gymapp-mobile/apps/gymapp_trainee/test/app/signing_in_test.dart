@@ -186,6 +186,15 @@ void _forgottenPasswordTests() {
     expect(find.text('كلمة المرور اتغيّرت. سجّل دخولك بيها.'), findsOneWidget);
   });
 
+  memberTest('the password everybody starts with is refused, and the member reads why', (tester, app) async {
+    app.server.refuse(ApiEndpoints.resetPassword, 400, ApiException.sharedPasswordCode);
+    await ask(tester, app);
+    await choose(tester, app);
+
+    expect(find.textContaining('بيبدأ بيها'), findsOneWidget);
+    expect(find.byKey(const Key('reset_code')), findsOneWidget);
+  });
+
   memberTest('a code cut short or a password under 8 letters is not sent', (tester, app) async {
     await ask(tester, app);
 
@@ -312,7 +321,7 @@ void _nextMemberTests() {
     await app.go(tester, AppRoutes.nutrition);
     expect(find.text('Ful medames'), findsOneWidget);
     await app.go(tester, AppRoutes.waterTracker);
-    expect(find.text('1.5L'), findsOneWidget);
+    expect(find.text('1.5 لتر'), findsOneWidget);
     await _signOut(tester, app);
 
     expect([foodLogProvider, waterLogProvider, todaysWaterProvider].where(app.container.exists), isEmpty,
@@ -326,7 +335,7 @@ void _nextMemberTests() {
     await app.go(tester, AppRoutes.nutrition);
     expect(find.text('Ful medames'), findsNothing);
     await app.go(tester, AppRoutes.waterTracker);
-    expect(find.text('1.5L'), findsNothing);
+    expect(find.text('1.5 لتر'), findsNothing);
   });
 }
 

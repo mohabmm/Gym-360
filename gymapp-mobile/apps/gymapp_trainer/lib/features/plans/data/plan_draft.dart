@@ -52,7 +52,30 @@ class ExerciseDraft {
 
   bool get isTimed => seconds != null;
 
-  bool get isValid => name.trim().isNotEmpty && sets >= 1 && (isTimed ? seconds! >= 1 : reps.trim().isNotEmpty);
+  /// The most the server takes in one exercise; one over them and it refuses the whole plan.
+  static const int maxSeconds = 3600;
+  static const double maxWeightKg = 500;
+  static const int maxNotesLength = 500;
+
+  bool get isValid =>
+      name.trim().isNotEmpty && sets >= 1 && isMeasureValid && isWeightValid && isVideoValid;
+
+  bool get isMeasureValid => isTimed ? seconds! >= 1 && seconds! <= maxSeconds : reps.trim().isNotEmpty;
+
+  bool get isWeightValid => (targetWeightKg ?? 0) <= maxWeightKg;
+
+  /// Empty, or something a link can be read from.
+  bool get isVideoValid => _blank(videoUrl) == null || videoLink != null;
+
+  static final _link = RegExp(r'https?://\S+', caseSensitive: false);
+  static final _bareLink = RegExp(r'^[\w-]+(\.[\w-]+)+(/\S*)?$');
+
+  /// The video's address as the server takes it. A share from YouTube may bring words around the
+  /// link, and a copied address may come without "https://".
+  String? get videoLink {
+    final text = videoUrl.trim();
+    return _link.firstMatch(text)?.group(0) ?? (_bareLink.hasMatch(text) ? 'https://$text' : null);
+  }
 
   /// A copy for another week: same content, a fresh key from the server.
   ExerciseDraft copy() => ExerciseDraft.from(toModel())..key = '';
@@ -69,7 +92,7 @@ class ExerciseDraft {
         targetWeightKg: targetWeightKg,
         rpe: rpe,
         notes: _blank(notes),
-        videoUrl: _blank(videoUrl),
+        videoUrl: videoLink,
       );
 }
 
@@ -222,21 +245,19 @@ class PlanDraft {
     }
   }
 
-  /// Days the coach left unnamed get "Day 1", "Day 2", … (Arabic: «اليوم ١») so a plan built
+  /// Days the coach left unnamed get "Day 1", "Day 2", … (Arabic: «اليوم 1») so a plan built
   /// from scratch saves without naming every day; the hint the field shows is never saved.
   void nameUnnamedDays({required bool isArabic}) {
     for (final week in weeks) {
       for (var i = 0; i < week.length; i++) {
         final day = week[i];
         if (day.title.trim().isNotEmpty) continue;
-        final arabic = 'اليوم ${_arabicDigits(i + 1)}';
+        final arabic = 'اليوم ${i + 1}';
         day.title = isArabic && (day.titleAr?.trim().isNotEmpty ?? false) ? day.titleAr!.trim() : 'Day ${i + 1}';
         if (isArabic && (day.titleAr?.trim().isEmpty ?? true)) day.titleAr = arabic;
       }
     }
   }
-
-  static String _arabicDigits(int n) => n.toString().split('').map((d) => '٠١٢٣٤٥٦٧٨٩'[int.parse(d)]).join();
 
   /// Edit every week on its own, starting from copies of week 1.
   void splitWeeks() {

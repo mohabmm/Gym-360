@@ -20,8 +20,9 @@ void main() {
 }
 
 void _addStaffTests() {
-  testWidgets('the owner adds a manager: the role picked is sent and the same login is shown to pass on', (tester) async {
-    final server = DeskServer()..accepts(_createStaff);
+  testWidgets('the owner adds a manager: the role picked is sent, and the password the server made is shown to pass on', (tester) async {
+    final server = DeskServer();
+    server.api.adapter.onPost(_createStaff, respond: (_) => server.api.adapter.ok({'userId': 'u-9', 'initialPassword': 'from-server'}));
     await server.open(tester, const AddStaffScreen(), role: 'owner');
     await fillForm(tester, ['هبة', 'سمير', ' heba@gym.eg ', '01001234567']);
     await tester.tap(find.text('مدير'));
@@ -31,7 +32,20 @@ void _addStaffTests() {
     final sent = server.api.requestWhere(path: _createStaff).bodyAsMap!;
     expect((sent['firstName'], sent['lastName'], sent['email'], sent['phone']), ('هبة', 'سمير', 'heba@gym.eg', '01001234567'));
     expect(sent['staffSubRole'], AppConstants.roleManager);
-    expect(find.textContaining('heba@gym.eg\n${sent['password']}'), findsOneWidget);
+    expect(sent.containsKey('password'), isFalse, reason: 'nobody makes one up at the desk');
+    for (final text in ['تمت إضافة الموظف', 'heba@gym.eg', 'كلمة المرور: from-server', 'انسخها أو ابعتها دلوقتي. لو ضاعت، المالك يقدر يعمل واحدة جديدة من صفحة الموظفين.']) {
+      expect(find.text(text), findsWidgets, reason: text);
+    }
+  });
+
+  testWidgets('somebody who was staff at another gym keeps their password, and none is shown', (tester) async {
+    final server = DeskServer();
+    server.api.adapter.onPost(_createStaff, respond: (_) => server.api.adapter.ok({'userId': 'u-9', 'initialPassword': null}));
+    await server.open(tester, const AddStaffScreen(), role: 'owner');
+    await fillForm(tester, ['هبة', 'سمير', 'heba@gym.eg', '01001234567']);
+    await tapAndSettle(tester, find.text('إضافة الموظف'));
+
+    expect(find.text('عنده حساب من قبل، هيدخل بكلمة المرور القديمة بتاعته. لو ناسيها، المالك يقدر يعمل واحدة جديدة من صفحة الموظفين.'), findsOneWidget);
   });
 
   testWidgets('without a pick the new account is reception, the role that can do least', (tester) async {
@@ -62,12 +76,6 @@ void _addStaffTests() {
 
     expect(find.text('مطلوب'), findsNWidgets(2));
     expect(server.writes, isEmpty);
-  });
-
-  test('a temporary password is 10 characters none of which can be read as another', () {
-    final passwords = {for (var i = 0; i < 50; i++) generateTemporaryPassword()};
-    expect(passwords, hasLength(50));
-    expect(passwords.every((p) => RegExp(r'^[^0OoIl1i]{10}$').hasMatch(p)), isTrue);
   });
 }
 

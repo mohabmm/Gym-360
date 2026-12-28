@@ -16,10 +16,19 @@ public interface ITrainerAssignmentLookup
     /// <summary>
     /// Reverse of <see cref="GetAssignedTrainersAsync"/>: returns the distinct
     /// MemberIds with an Active session package booked against this trainer
-    /// in the given gym. Empty when the trainer has no live clients.
+    /// in the given gym. Someone the gym removed is no client, whatever sessions they had left.
+    /// Empty when the trainer has no live clients.
     /// </summary>
     Task<IReadOnlyList<Guid>> GetClientsForTrainerAsync(
         Guid trainerId,
+        Guid gymId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// How many clients each of the gym's coaches has (<see cref="GetClientsForTrainerAsync"/>), asked
+    /// once for the whole list. A coach without clients is not in the answer.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, int>> CountClientsByTrainerAsync(
         Guid gymId,
         CancellationToken cancellationToken = default);
 

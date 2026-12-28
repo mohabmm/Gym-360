@@ -1,6 +1,7 @@
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Identity.Application.Abstractions;
+using GymApp.Modules.Identity.Application.Common;
 using GymApp.Modules.Identity.Application.Contracts;
 using GymApp.Modules.Identity.Domain.Errors;
 using GymApp.Modules.Identity.Domain.Repositories;
@@ -32,10 +33,13 @@ internal sealed class ChangePasswordCommandHandler : ICommandHandler<ChangePassw
         if (!_passwordHasher.Verify(request.CurrentPassword, user.PasswordHash))
             return Result.Failure(UserErrors.InvalidCredentials);
 
+        if (NewPasswordCheck.Refusal(request.NewPassword, user, _passwordHasher) is { } refusal)
+            return Result.Failure(refusal);
+
         // As after a forgotten password: whoever knew the old one is signed out.
         var kept = user.RefreshTokens.FirstOrDefault(token => token.Token == request.KeepSession);
         user.RevokeRefreshTokensExcept(kept);
-        user.UpdatePasswordHash(_passwordHasher.Hash(request.NewPassword));
+        user.ChooseOwnPassword(_passwordHasher.Hash(request.NewPassword));
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success();

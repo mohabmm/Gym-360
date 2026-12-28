@@ -15,11 +15,11 @@ public sealed class GymsKeptApartTests : HardTenancyTest
 
     private static string PaymentsOf(GymRegistration gym) => $"api/v1/billing/payments?gymId={gym.GymId}&{AnyDates}";
 
-    private static async Task TakePaymentAsync(HttpClient desk, GymRegistration gym, decimal amount) =>
+    private async Task TakePaymentAsync(HttpClient desk, GymRegistration gym, decimal amount) =>
         await DataAsync(await desk.PostAsJsonAsync("api/v1/billing/payments", new
         {
             gymId = gym.GymId,
-            memberId = Guid.NewGuid(),
+            memberId = (await AddMembersAsync(gym, 1)).Single(),
             amount,
             paymentMethod = "Cash",
             purpose = "Membership",
@@ -47,6 +47,23 @@ public sealed class GymsKeptApartTests : HardTenancyTest
         Amounts(await GetDataAsync(otherDesk, PaymentsOf(other))).Should().Equal(900m);
         // Asking for the other gym by its id from my gym's desk shows nothing of it.
         Amounts(await GetDataAsync(myDesk, PaymentsOf(other))).Should().BeEmpty();
+    }
+
+    // The next gym got the deleted one's tables' name, and a phone still signed in to the deleted gym
+    // read the new gym's payments for up to an hour.
+    [Fact]
+    public async Task Staff_of_a_deleted_gym_do_not_end_up_inside_the_gym_opened_after_it()
+    {
+        var gone = await OpenGymAsync("Closed Gym");
+        var stillSignedIn = StaffClient(gone);
+        (await AdminClient().DeleteAsync($"api/v1/admin/gyms/{gone.GymId}")).EnsureSuccessStatusCode();
+        var next = await OpenGymAsync("Next Gym");
+        await TakePaymentAsync(StaffClient(next), next, 900m);
+
+        var answer = await stillSignedIn.GetAsync(PaymentsOf(next));
+
+        (await answer.Content.ReadAsStringAsync()).Should().NotContain("900");
+        next.SchemaPrefix.Should().NotBe(gone.SchemaPrefix);
     }
 
     [Fact]

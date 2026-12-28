@@ -1,5 +1,6 @@
 using GymApp.Modules.Billing.Domain.Entities;
 using GymApp.Modules.Billing.Domain.Enums;
+using GymApp.Modules.Billing.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -38,33 +39,8 @@ internal sealed class SessionPackageConfiguration : IEntityTypeConfiguration<Ses
         builder.Property(sp => sp.RemainingSessions)
             .IsRequired();
 
-        builder.OwnsOne(sp => sp.PricePerSession, priceBuilder =>
-        {
-            priceBuilder.Property(m => m.Amount)
-                .HasColumnName("price_per_session_amount")
-                .HasColumnType("decimal(10,2)")
-                .IsRequired();
-
-            priceBuilder.Property(m => m.Currency)
-                .HasColumnName("price_per_session_currency")
-                .HasMaxLength(3)
-                .HasDefaultValue("EGP")
-                .IsRequired();
-        });
-
-        builder.OwnsOne(sp => sp.TotalPrice, priceBuilder =>
-        {
-            priceBuilder.Property(m => m.Amount)
-                .HasColumnName("total_price_amount")
-                .HasColumnType("decimal(10,2)")
-                .IsRequired();
-
-            priceBuilder.Property(m => m.Currency)
-                .HasColumnName("total_price_currency")
-                .HasMaxLength(3)
-                .HasDefaultValue("EGP")
-                .IsRequired();
-        });
+        builder.OwnsOne(sp => sp.PricePerSession, price => PriceColumns(price, "price_per_session"));
+        builder.OwnsOne(sp => sp.TotalPrice, price => PriceColumns(price, "total_price"));
 
         builder.Property(sp => sp.Status)
             .HasConversion<string>()
@@ -90,6 +66,12 @@ internal sealed class SessionPackageConfiguration : IEntityTypeConfiguration<Ses
 
         builder.Property(sp => sp.RecapSentAt);
 
+        builder.Property(sp => sp.NotPaidYet)
+            .HasDefaultValue(false)
+            .IsRequired();
+
+        builder.Property(sp => sp.SoldByTrainerId);
+
         builder.Property(sp => sp.AssignedBy)
             .IsRequired();
 
@@ -104,5 +86,19 @@ internal sealed class SessionPackageConfiguration : IEntityTypeConfiguration<Ses
         builder.HasIndex(sp => sp.GymId);
         builder.HasIndex(sp => sp.MemberId);
         builder.HasIndex(sp => sp.TrainerId);
+    }
+
+    private static void PriceColumns(OwnedNavigationBuilder<SessionPackage, Money> price, string column)
+    {
+        price.Property(m => m.Amount)
+            .HasColumnName($"{column}_amount")
+            .HasColumnType("decimal(10,2)")
+            .IsRequired();
+
+        price.Property(m => m.Currency)
+            .HasColumnName($"{column}_currency")
+            .HasMaxLength(3)
+            .HasDefaultValue("EGP")
+            .IsRequired();
     }
 }

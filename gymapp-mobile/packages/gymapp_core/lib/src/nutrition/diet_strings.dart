@@ -57,9 +57,9 @@ class DietStrings {
 
   String activity(DietActivity a) => switch (a) {
         DietActivity.low => _t('قليل الحركة', 'Mostly sitting'),
-        DietActivity.light => _t('تمرين ١–٣ أيام', 'Trains 1–3 days'),
-        DietActivity.moderate => _t('تمرين ٣–٥ أيام', 'Trains 3–5 days'),
-        DietActivity.high => _t('تمرين ٦–٧ أيام / شغل مجهد', 'Trains 6–7 days / physical job'),
+        DietActivity.light => _t('تمرين 1–3 أيام', 'Trains 1–3 days'),
+        DietActivity.moderate => _t('تمرين 3–5 أيام', 'Trains 3–5 days'),
+        DietActivity.high => _t('تمرين 6–7 أيام / شغل مجهد', 'Trains 6–7 days / physical job'),
       };
 
   String sex(DietSex s) => s == DietSex.male ? _t('ذكر', 'Male') : _t('أنثى', 'Female');

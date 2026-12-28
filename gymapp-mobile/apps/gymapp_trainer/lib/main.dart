@@ -8,6 +8,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
+import 'core/first_password.dart';
 import 'core/providers.dart';
 import 'core/feature_flags.dart';
 import 'core/push_routes.dart';
@@ -125,7 +126,7 @@ class GymAppTrainer extends ConsumerWidget {
         }
         return Directionality(
           textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
-          child: child ?? const SizedBox.shrink(),
+          child: FirstPasswordGate(child: child ?? const SizedBox.shrink()),
         );
       },
     );

@@ -1,5 +1,7 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_gym/core/providers.dart';
 import 'package:gymapp_gym/core/router.dart';
@@ -27,6 +29,9 @@ class _Flags implements FeatureFlagService {
 }
 
 class _Auth extends AuthNotifier {
+  void signInAs(String role) =>
+      state = AsyncData(AuthState(status: AuthStatus.authenticated, currentGymId: 'g-1', staffRole: role));
+
   @override
   Future<AuthState> build() async =>
       const AuthState(status: AuthStatus.authenticated, currentGymId: 'g-1', staffRole: 'receptionist');
@@ -72,5 +77,21 @@ void main() {
 
     expect(identical(container.read(routerProvider), router), isTrue);
     expect(container.read(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptPackageInterest), isFalse);
+  });
+
+  testWidgets('the login screen opens the home right after the sign-in without an error', (tester) async {
+    await tester.pumpWidget(const SizedBox());
+    final context = tester.element(find.byType(SizedBox));
+    final router = container.read(routerProvider);
+
+    // As the login screen does: the sign-in is stored and, in the same breath, the home is opened.
+    (container.read(authProvider.notifier) as _Auth).signInAs('owner');
+    final opened = await router.routeInformationParser.parseRouteInformationWithDependencies(
+      RouteInformation(uri: Uri.parse(RoutePaths.dashboard), state: RouteInformationState<void>(type: NavigatingType.go)),
+      context,
+    );
+
+    expect(opened.uri.toString(), RoutePaths.dashboard);
+    await tester.pumpAndSettle();
   });
 }

@@ -2,7 +2,7 @@ using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Identity.Application.Abstractions;
 using GymApp.Modules.Identity.Application.Common;
-using GymApp.Modules.Identity.Application.Contracts;
+using GymApp.Modules.Identity.Application.Services;
 using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Modules.Identity.Domain.Errors;
 using GymApp.Modules.Identity.Domain.Repositories;
@@ -11,27 +11,27 @@ using DomainEntities = GymApp.Modules.Identity.Domain.Entities;
 
 namespace GymApp.Modules.Identity.Application.Commands.CreateMemberByStaff;
 
-internal sealed class CreateMemberByStaffCommandHandler : ICommandHandler<CreateMemberByStaffCommand, Guid>
+internal sealed class CreateMemberByStaffCommandHandler : ICommandHandler<CreateMemberByStaffCommand, CreateMemberByStaffResult>
 {
     private readonly IUserRepository _userRepository;
     private readonly IIdentityUnitOfWork _unitOfWork;
-    private readonly IPasswordHasher _passwordHasher;
+    private readonly FirstPasswordIssuer _firstPasswords;
 
     public CreateMemberByStaffCommandHandler(
         IUserRepository userRepository,
         IIdentityUnitOfWork unitOfWork,
-        IPasswordHasher passwordHasher)
+        FirstPasswordIssuer firstPasswords)
     {
         _userRepository = userRepository;
         _unitOfWork = unitOfWork;
-        _passwordHasher = passwordHasher;
+        _firstPasswords = firstPasswords;
     }
 
-    public async Task<Result<Guid>> Handle(CreateMemberByStaffCommand request, CancellationToken cancellationToken)
+    public async Task<Result<CreateMemberByStaffResult>> Handle(CreateMemberByStaffCommand request, CancellationToken cancellationToken)
     {
         var phoneResult = PhoneNumber.Create(MemberPhoneNormalizer.Normalize(request.Phone));
         if (phoneResult.IsFailure)
-            return Result.Failure<Guid>(phoneResult.Error);
+            return Result.Failure<CreateMemberByStaffResult>(phoneResult.Error);
 
         // staff-create is strictly for NEW people. If the phone/email already maps to
         // an account we must NOT reuse it: silently returning the existing user made
@@ -42,7 +42,7 @@ internal sealed class CreateMemberByStaffCommandHandler : ICommandHandler<Create
         var existingByPhone = await _userRepository.GetByPhoneAsync(phoneResult.Value, cancellationToken);
         if (existingByPhone is not null)
         {
-            return Result.Failure<Guid>(existingByPhone.Role == UserRole.Trainee
+            return Result.Failure<CreateMemberByStaffResult>(existingByPhone.Role == UserRole.Trainee
                 ? UserErrors.MemberPhoneAlreadyExists
                 : UserErrors.PhoneReservedForOtherRole);
         }
@@ -50,26 +50,25 @@ internal sealed class CreateMemberByStaffCommandHandler : ICommandHandler<Create
         // Required by the validator: the member signs in with it.
         var emailResult = Email.Create(request.Email!.Trim());
         if (emailResult.IsFailure)
-            return Result.Failure<Guid>(emailResult.Error);
+            return Result.Failure<CreateMemberByStaffResult>(emailResult.Error);
 
         var existingByEmail = await _userRepository.GetByEmailAsync(emailResult.Value, cancellationToken);
         if (existingByEmail is not null)
         {
-            return Result.Failure<Guid>(existingByEmail.Role == UserRole.Trainee
+            return Result.Failure<CreateMemberByStaffResult>(existingByEmail.Role == UserRole.Trainee
                 ? UserErrors.MemberEmailAlreadyExists
                 : UserErrors.EmailReservedForOtherRole);
         }
 
-        // Staff-created members get the shared default password so they can log in
-        // immediately, then change it.
-        var passwordHash = _passwordHasher.Hash(StaffCreatedAccount.DefaultPassword);
+        var firstPassword = await _firstPasswords.ForNewAccountAsync(cancellationToken);
 
         var user = DomainEntities.User.Create(
             new NewUserDetails
             {
                 Email = emailResult.Value,
                 PhoneNumber = phoneResult.Value,
-                PasswordHash = passwordHash,
+                PasswordHash = firstPassword.Hash,
+                PasswordGivenByOthers = true,
                 FirstName = request.FirstName.Trim(),
                 LastName = request.LastName.Trim(),
                 Gender = Gender.Male,
@@ -82,6 +81,6 @@ internal sealed class CreateMemberByStaffCommandHandler : ICommandHandler<Create
         await _userRepository.AddAsync(user, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return Result.Success(user.Id);
+        return Result.Success(new CreateMemberByStaffResult(user.Id, firstPassword.Text));
     }
 }

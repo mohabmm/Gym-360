@@ -89,6 +89,7 @@ CREATE TABLE [identity].[users] (
     [email] nvarchar(256) NOT NULL,
     [phone_number] nvarchar(20) NOT NULL,
     [password_hash] nvarchar(512) NOT NULL,
+    [on_first_password] bit NOT NULL DEFAULT CAST(0 AS bit),
     [first_name] nvarchar(100) NOT NULL,
     [last_name] nvarchar(100) NOT NULL,
     [profile_photo_url] nvarchar(500) NULL,

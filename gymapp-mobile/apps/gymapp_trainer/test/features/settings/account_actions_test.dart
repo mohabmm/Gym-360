@@ -59,6 +59,7 @@ void main() {
   });
   _profileTests();
   _choicesTests();
+  _passwordTests();
   _leavingTests();
 }
 
@@ -75,6 +76,22 @@ void _choicesTests() {
     addTearDown(reopened.dispose);
     expect((reopened.read(localeProvider).languageCode, reopened.read(themeModeProvider)), ('en', ThemeMode.dark),
         reason: 'the app opens on them the next time');
+  });
+}
+
+void _passwordTests() {
+  testWidgets('the coach changes the password reception gave them', (tester) async {
+    t.adapter.onPost(ApiEndpoints.changePassword, respond: (_) => t.adapter.ok(null));
+    await _open(tester, const SettingsScreen());
+
+    await tapAndSettle(tester, find.text('تغيير كلمة المرور'));
+    await tester.enterText(find.byType(TextFormField).first, 'first-pass1');
+    await tester.enterText(find.byType(TextFormField).last, 'mine-now-9');
+    await _tapForReal(tester, find.text('حفظ'));
+
+    final sent = t.adapter.recorded.singleWhere((r) => r.path == ApiEndpoints.changePassword).bodyAsMap;
+    expect((sent?['currentPassword'], sent?['newPassword']), ('first-pass1', 'mine-now-9'));
+    expect(find.textContaining('كلمة المرور اتغيّرت'), findsOneWidget);
   });
 }
 

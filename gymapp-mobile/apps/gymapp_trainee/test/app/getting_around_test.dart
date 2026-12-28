@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainee/core/router.dart';
+import 'package:gymapp_trainee/features/communication/presentation/widgets/notification_bell.dart';
 import 'package:gymapp_trainee/features/plan/presentation/plan_routes.dart';
 import 'package:gymapp_trainee/features/scheduling/presentation/screens/pt_sessions_screen.dart';
 import 'package:gymapp_trainee/features/scheduling/presentation/screens/upcoming_sessions_screen.dart';
@@ -11,6 +12,7 @@ import 'member_app.dart';
 void main() {
   MemberApp.setUpPhone();
   group('the bar at the bottom', _bottomBarTests);
+  group('the way back', _wayBackTests);
   group('a feature the gym has switched off', _featureTests);
   group('a gym whose own subscription is stopped', _suspendedTests);
   group('the finished free trial', _trialTests);
@@ -66,6 +68,33 @@ void _bottomBarTests() {
   }
 }
 
+void _wayBackTests() {
+  Future<void> goBack(WidgetTester tester, MemberApp app) => app.tap(tester, find.byType(BackButton));
+
+  for (final (name, address) in const [('خطتي', PlanRoutes.plan), ('الإعدادات', AppRoutes.settings)]) {
+    memberTest('"$name" opened from "More" has an arrow back to "More", which stays lit', (tester, app) async {
+      app.server.answers[ApiEndpoints.featureFlagsMe] = ptGymFlags();
+      await app.open(tester);
+      await app.go(tester, AppRoutes.more);
+
+      await app.tap(tester, find.text(name));
+      expect((app.at, _lit(tester)), (address, 'المزيد'));
+
+      await goBack(tester, app);
+      expect(app.at, AppRoutes.more);
+    });
+  }
+
+  memberTest('the notices opened from the bell on home go back to home', (tester, app) async {
+    await app.open(tester);
+    await app.tap(tester, find.byType(NotificationBell));
+
+    await goBack(tester, app);
+
+    expect(app.at, AppRoutes.home);
+  });
+}
+
 void _featureTests() {
   memberTest('cannot be reached by a link: the member lands on home', (tester, app) async {
     app.server.answers[ApiEndpoints.featureFlagsMe] = ptGymFlags();
@@ -117,7 +146,7 @@ void _featureTests() {
 }
 
 void _suspendedTests() {
-  final notice = find.text('تم تعليق اشتراك الصالة الرياضية. يرجى التواصل مع إدارة الصالة.');
+  final notice = find.textContaining('التطبيق مش شغال في الجيم بتاعك دلوقتي');
 
   memberTest('says so once, in place of an error on every screen, until the gym is back', (tester, app) async {
     app.server.refuse(ApiEndpoints.myPackages, 403, 'GYM_SUSPENDED');
@@ -130,6 +159,18 @@ void _suspendedTests() {
 
     expect(notice, findsNothing);
     expect(find.text('باقي 7 من 10 حصص'), findsOneWidget);
+  });
+
+  memberTest('"try again" opens the app once the gym is back', (tester, app) async {
+    app.server.refuse(ApiEndpoints.myPackages, 403, 'GYM_SUSPENDED');
+    await app.open(tester);
+    await app.tap(tester, find.text('جرّب تاني'));
+    expect(notice, findsOneWidget);
+
+    app.server.recover(ApiEndpoints.myPackages);
+    await app.tap(tester, find.text('جرّب تاني'));
+
+    expect(notice, findsNothing);
   });
 
   memberTest('any other refusal is not a stopped gym', (tester, app) async {

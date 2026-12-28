@@ -114,7 +114,9 @@ public sealed class DeskMoneyDecisionsIntegrationTests : BaseIntegrationTest
     [Fact]
     public async Task A_session_comes_off_the_free_ones_first_then_off_the_package_bought_first()
     {
-        var (someoneElses, bought, renewed) = (await SellAsync(day: 1, to: Guid.NewGuid()), await SellAsync(day: 5), await SellAsync(day: 9));
+        var other = Guid.NewGuid();
+        await PtTestGym.AddMemberAsync(Factory.Services, _gym, other);
+        var (someoneElses, bought, renewed) = (await SellAsync(day: 1, to: other), await SellAsync(day: 5), await SellAsync(day: 9));
         var free = await SellAsync(day: 12, sessions: 1, free: true);
 
         await TrainAsync(_coach);

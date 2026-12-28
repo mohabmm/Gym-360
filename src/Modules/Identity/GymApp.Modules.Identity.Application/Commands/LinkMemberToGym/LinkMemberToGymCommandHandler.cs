@@ -28,7 +28,7 @@ internal sealed class LinkMemberToGymCommandHandler : ICommandHandler<LinkMember
         if (user.GymMemberships.Any(m => m.IsActiveAs(request.GymId, request.Role)))
             return Result.Success();
 
-        var link = user.LinkToGym(request.GymId, request.Role, request.Section, request.MemberNumber);
+        var link = user.LinkToGym(new() { GymId = request.GymId, Role = request.Role, Section = request.Section, MemberNumber = request.MemberNumber });
         if (link.IsFailure)
             return Result.Failure(link.Error);
 

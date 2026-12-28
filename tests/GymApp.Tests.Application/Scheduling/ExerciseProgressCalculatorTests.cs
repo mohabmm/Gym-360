@@ -175,6 +175,40 @@ public sealed class ExerciseProgressCalculatorTests
         board.Days.Should().ContainSingle(d => d.Label == null);
     }
 
+    // Working sets read before the warm-up made the warm-up the exercise's last weight and next target.
+    [Fact]
+    public void An_exercise_done_twice_in_a_session_is_read_in_the_order_it_was_done()
+    {
+        var workingSets = Lift("Bench press") with { OrderIndex = 2, Weight = 80m };
+        var warmUp = Lift("Bench press") with { OrderIndex = 0, Weight = 40m };
+
+        var bench = Board(Logged(new On(1), workingSets, warmUp)).Dto.Exercises.Single();
+
+        bench.Entries.Select(e => e.Weight).Should().Equal(40m, 80m);
+        bench.Trend.LatestWeight.Should().Be(80m);
+    }
+
+    // One session of 40 kg warm-up and 80 kg sets read as "the client got 100% stronger".
+    [Fact]
+    public void A_warm_up_is_not_progress_and_is_not_what_the_target_is_checked_against()
+    {
+        var target = new ExerciseTarget(3, "10", 80m);
+        var warmUp = Lift("Bench press") with { OrderIndex = 0, Weight = 40m };
+        var working = Lift("Bench press") with { OrderIndex = 1, Weight = 80m, Target = target };
+        var lastWarmUp = Lift("Bench press") with { OrderIndex = 2, Weight = 30m };
+
+        var once = Board(Logged(new On(1), warmUp, working, lastWarmUp)).Dto.Exercises.Single();
+        var twice = Board(Logged(new On(1), warmUp, working), Logged(new On(3), warmUp, working)).Dto.Exercises.Single();
+
+        once.Trend.WeightChangePercent.Should().Be(0);
+        once.Trend.LatestWeight.Should().Be(80m);
+        once.NextTarget.Should().Be(target);
+        once.Entries.Should().OnlyContain(e => !e.IsPersonalBest && e.HitPreviousTarget == null);
+        twice.Trend.WeightChangePercent.Should().Be(0);
+        twice.Trend.HitPreviousTarget.Should().BeTrue();
+        twice.Entries.Select(e => e.HitPreviousTarget).Should().Equal(null, null, null, true);
+    }
+
     [Fact]
     public void Library_exercise_id_wins_over_the_name()
     {

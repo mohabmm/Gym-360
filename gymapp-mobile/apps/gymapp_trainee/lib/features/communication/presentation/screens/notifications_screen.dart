@@ -151,7 +151,7 @@ class _NotificationTile extends StatelessWidget {
   void _handleTap(BuildContext context) {
     if (!notification.isRead) _markRead(appOf(context));
     final route = _routeFor(notification);
-    if (route != null) context.go(route);
+    if (route != null) context.push(route);
   }
 
   Future<void> _markRead(ProviderContainer app) async {

@@ -39,7 +39,9 @@ void main() {
   group('chat and notes', _chatAndNotesTests);
   group('workouts', _workoutTests);
   group('a session of the client', _sessionTests);
+  group('a session the client answered about', _answeredSessionTests);
   group('progress', _progressTests);
+  group('the progress page', _progressPageTests);
   group('overview', _overviewTests);
   group('the first check-in', _checkInTests);
   group('the clients list', _rosterTests);
@@ -231,7 +233,7 @@ void _sessionTests() {
     final app = await openSession(tester, DateTime(2026, 12, 3, 18, 30), 'Completed',
         features: {FeatureFlagKeys.ptVoiceSessionLog});
     expect(find.text('Thursday, Dec 03 2026'), findsOneWidget);
-    expect(find.text('18:30 • 60 min • Personal Training'), findsOneWidget);
+    expect(find.text('6:30 PM • 60 min • Personal Training'), findsOneWidget);
     expect(find.text('Status: Completed'), findsOneWidget);
     expect(find.text('Shoulders'), findsOneWidget);
     expect(find.text('Start session'), findsNothing);
@@ -274,6 +276,25 @@ void _sessionTests() {
     expect(find.text('Start session'), findsNothing);
     expect(find.text('Session cannot start before its scheduled time'), findsNothing);
   });
+}
+
+void _answeredSessionTests() {
+  // The desk took it off the coach's count and the client's package; the list still said "Completed".
+  for (final (answer, label) in [('Reversed', 'Taken back'), ('Disputed', 'Under review')]) {
+    testWidgets('one the client said never happened reads "$label"', (tester) async {
+      t.adapter.onGet(ApiEndpoints.sessions,
+          respond: (_) => t.adapter.ok({
+                'items': [
+                  {..._session(DateTime(2026, 12, 3, 18, 30), 'Completed'), 'memberConfirmation': answer},
+                ],
+              }));
+      await _open(tester);
+      await _openTab(tester, 'Sessions');
+
+      expect(find.text(label), findsOneWidget);
+      expect(find.text('Completed'), findsNothing);
+    });
+  }
 }
 
 void _progressTests() {
@@ -324,6 +345,16 @@ void _progressTests() {
     await setGoal(tester, '');
     expect(find.text("Couldn't save the goal. Try again."), findsOneWidget);
   });
+
+  testWidgets('a goal for a client whose package is finished says there is no package', (tester) async {
+    t.adapter.onPut(goalPath, respond: (_) => t.adapter.error(403));
+    await setGoal(tester, '');
+    expect(find.text('This client has no package with you'), findsOneWidget);
+  });
+}
+
+void _progressPageTests() {
+  final journey = ApiEndpoints.clientProgressJourney(kClient);
 
   testWidgets('progress that cannot load can be tried again', (tester) async {
     t = buildTestApiClient();

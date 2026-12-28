@@ -42,6 +42,17 @@ internal sealed class DietAccess
         return clients.Contains(clientId) ? Result.Success() : Result.Failure(DietErrors.NotYourClient);
     }
 
+    /// <summary>The feature is on and the coach may look at the member's diet (<see cref="CoachReading"/>).</summary>
+    public async Task<Result> EnsureCoachReadsAsync(DietCoach coach, Guid clientId, CancellationToken cancellationToken)
+    {
+        var enabled = await EnsureMealPlansAsync(coach.GymId, cancellationToken);
+        if (enabled.IsFailure)
+            return enabled;
+        return await _assignments.MayReadAsync(new CoachedMember(coach.TrainerId, coach.GymId, clientId), cancellationToken)
+            ? Result.Success()
+            : Result.Failure(DietErrors.NotYourClient);
+    }
+
     /// <summary>The members with an active package with the coach.</summary>
     public Task<IReadOnlyList<Guid>> ClientsOfAsync(DietCoach coach, CancellationToken cancellationToken) =>
         _assignments.GetClientsForTrainerAsync(coach.TrainerId, coach.GymId, cancellationToken);

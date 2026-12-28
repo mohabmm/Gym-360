@@ -1,0 +1,107 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gymapp_core/gymapp_core.dart';
+
+/// The login kept on this phone.
+class _Phone extends SecureStorageService {
+  String access = 'old-access';
+  String refresh = 'old-refresh';
+
+  @override
+  Future<String?> getAccessToken() async => access;
+
+  @override
+  Future<String?> getRefreshToken() async => refresh;
+
+  @override
+  Future<String?> getCurrentGymId() async => null;
+
+  @override
+  Future<void> saveTokens({required AccessToken accessToken, required RefreshToken refreshToken}) async {
+    access = accessToken;
+    refresh = refreshToken;
+  }
+}
+
+/// The server: "old-access" has run out when [hourPassed]; the password now is "first-pass1".
+class _Server implements HttpClientAdapter {
+  final bool hourPassed;
+  final List<(String, Object?)> asked = [];
+
+  _Server({this.hourPassed = false});
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? _, Future<void>? __) async {
+    asked.add((options.path, options.data));
+    if (options.path == ApiEndpoints.refreshToken) {
+      return _answer(200, {'data': {'accessToken': 'new-access', 'refreshToken': 'new-refresh'}});
+    }
+    if (hourPassed && options.headers['Authorization'] == 'Bearer old-access') return _refusal('AUTH.TOKEN_EXPIRED');
+    final body = options.data as Map;
+    return body['currentPassword'] == 'first-pass1' ? _answer(200, {'data': null}) : _refusal('User.InvalidCredentials');
+  }
+
+  ResponseBody _refusal(String code) => _answer(401, {'data': null, 'errors': [{'code': code, 'message': code}]});
+
+  ResponseBody _answer(int status, Object body) => ResponseBody.fromString(jsonEncode(body), status, headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      });
+
+  @override
+  void close({bool force = false}) {}
+}
+
+void main() {
+  late _Phone phone;
+  late int signedOut;
+
+  setUp(() {
+    phone = _Phone();
+    signedOut = 0;
+  });
+
+  Future<void> change(_Server server, {String current = 'first-pass1'}) {
+    final api = ApiClient(
+      baseUrl: 'https://api.test',
+      storage: phone,
+      enableLogging: false,
+      onAuthInvalidated: () async => signedOut++,
+    );
+    api.dio.httpClientAdapter = server;
+    return api.changePassword(PasswordChange(current: current, next: 'mine-now-9'));
+  }
+
+  test('says which login is this phone\'s, so only the other phones are signed out', () async {
+    final server = _Server();
+
+    await change(server);
+
+    final (path, body) = server.asked.single;
+    expect(path, ApiEndpoints.changePassword);
+    expect(body, {'currentPassword': 'first-pass1', 'newPassword': 'mine-now-9', 'refreshToken': 'old-refresh'});
+  });
+
+  test('after an hour with the app open the renewed login is the one kept, not the used-up one', () async {
+    final server = _Server(hourPassed: true);
+
+    await change(server);
+
+    expect((server.asked.last.$2! as Map)['refreshToken'], 'new-refresh');
+    expect(phone.refresh, 'new-refresh');
+  });
+
+  test('a wrong current password is told at once and signs nobody out', () async {
+    final server = _Server();
+
+    await expectLater(
+      change(server, current: 'not-mine1'),
+      throwsA(isA<ApiException>().having((e) => e.errorCode, 'code', 'User.InvalidCredentials')),
+    );
+
+    expect(server.asked, hasLength(1), reason: 'the login is fine: nothing to renew');
+    expect(signedOut, 0);
+  });
+}

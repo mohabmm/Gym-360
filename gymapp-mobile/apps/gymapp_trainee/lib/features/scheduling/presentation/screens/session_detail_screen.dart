@@ -13,7 +13,19 @@ import '../../../progress/presentation/widgets/member_voice_note_section.dart';
 import '../cancel_booking.dart';
 import '../providers/scheduling_providers.dart';
 import '../session_status_l10n.dart';
+import '../widgets/pt_session_widgets.dart';
 import '../../../../core/last_data.dart';
+
+const _disputed = 'Disputed';
+const _reversed = 'Reversed';
+
+extension on SessionDetailModel {
+  /// The member said they did not attend it: reception is looking into it, or took it back.
+  bool get isObjected => memberConfirmation == _disputed || memberConfirmation == _reversed;
+
+  /// Done, and the member was there as far as anyone says.
+  bool get wasTrained => status.toLowerCase() == 'completed' && !isObjected;
+}
 
 class SessionDetailScreen extends ConsumerWidget {
   final String sessionId;
@@ -54,7 +66,7 @@ class _RecapOrDetail extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final detail = _Body(session: session, isArabic: isArabic);
     final recapOn = ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptExerciseProgress);
-    if (!recapOn || session.status.toLowerCase() != 'completed') return detail;
+    if (!recapOn || !session.wasTrained) return detail;
     return ref.watch(myExerciseProgressProvider).when(
           skipError: ref.watch(keepLastDataProvider),
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -64,7 +76,7 @@ class _RecapOrDetail extends ConsumerWidget {
             if (summary == null) return detail;
             final strings = ExerciseProgressStrings(isArabic);
             final meta = [
-              DateFormat(isArabic ? 'EEEE d MMMM · HH:mm' : 'EEE, MMM d · HH:mm', isArabic ? 'ar' : 'en')
+              DateFormat(isArabic ? 'EEEE d MMMM · h:mm a' : 'EEE, MMM d · h:mm a', isArabic ? 'ar' : 'en')
                   .format(session.scheduledAt),
               '${session.durationMinutes} ${isArabic ? 'دقيقة' : 'min'}',
               sessionTypeLabel(session.sessionType, isArabic),
@@ -78,7 +90,7 @@ class _RecapOrDetail extends ConsumerWidget {
                   board: board,
                   session: summary,
                   strings: strings,
-                  feedbackSent: session.memberLog != null,
+                  feedback: session.memberLog,
                 ),
                 if (_hasExtraNotes(session.trainerLog)) ...[
                   const SizedBox(height: 12),
@@ -154,7 +166,7 @@ class _Body extends ConsumerWidget {
               ),
             ),
         ],
-        if (session.status.toLowerCase() == 'completed') ...[
+        if (session.wasTrained) ...[
           const SizedBox(height: 16),
           MemberVoiceNoteSection(sessionId: session.id),
         ],
@@ -189,7 +201,7 @@ class _Body extends ConsumerWidget {
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
-        if (session.status.toLowerCase() == 'completed') ...[
+        if (session.wasTrained) ...[
           FilledButton.icon(
             onPressed: session.memberLog?.rating != null
                 ? null
@@ -456,7 +468,34 @@ class _SummaryCard extends StatelessWidget {
   const _SummaryCard({required this.session, required this.coach, required this.isArabic});
 
   /// Done, but the coach recorded no exercises: say where the numbers will come from.
-  bool get _awaitsNumbers => session.status.toLowerCase() == 'completed' && session.exerciseLogs.isEmpty;
+  bool get _awaitsNumbers => session.wasTrained && session.exerciseLogs.isEmpty;
+
+  /// What there is to know about this session besides its facts; null when nothing.
+  (Key, String)? get _note {
+    if (_awaitsNumbers) {
+      return (
+        const Key('session_no_numbers_note'),
+        isArabic
+            ? 'أرقام الحصة (التمارين والأوزان) بتظهر هنا لما مدربك يسجّلها.'
+            : 'The numbers of this session (exercises and weights) show here once your coach records them.',
+      );
+    }
+    final text = switch (session.memberConfirmation) {
+      _disputed => isArabic
+          ? 'قلت إنك ماحضرتش الحصة دي. الاستقبال بيراجعها.'
+          : 'You said you did not attend this session. Reception is looking into it.',
+      _reversed => isArabic
+          ? 'الحصة دي اتلغت ورجعت لباقتك.'
+          : 'This session was taken back and returned to your package.',
+      _ => null,
+    };
+    return text == null ? null : (const Key('session_objection_note'), text);
+  }
+
+  String get _status {
+    if (session.isObjected) return confirmationLabel(session.memberConfirmation, isArabic);
+    return sessionStatusLabel(session.status, isArabic);
+  }
 
   String get _locale => isArabic ? 'ar' : 'en';
 
@@ -465,6 +504,7 @@ class _SummaryCard extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final at = session.scheduledAt;
     final focus = session.focus?.trim() ?? '';
+    final note = _note;
     return AppCard(
       key: const Key('session_summary_card'),
       padding: const EdgeInsets.all(16),
@@ -488,19 +528,17 @@ class _SummaryCard extends StatelessWidget {
           _Fact(
             icon: Icons.task_alt_rounded,
             label: isArabic ? 'الحالة' : 'Status',
-            value: sessionStatusLabel(session.status, isArabic),
+            value: _status,
           ),
           if (focus.isNotEmpty) _Fact(icon: Icons.flag_outlined, label: isArabic ? 'التركيز' : 'Focus', value: focus),
-          if (_awaitsNumbers) ...[
+          if (note != null) ...[
             const SizedBox(height: 8),
             Container(
-              key: const Key('session_no_numbers_note'),
+              key: note.$1,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(color: context.softFill, borderRadius: BorderRadius.circular(14)),
               child: Text(
-                isArabic
-                    ? 'أرقام الحصة (التمارين والأوزان) بتظهر هنا لما مدربك يسجّلها.'
-                    : 'The numbers of this session (exercises and weights) show here once your coach records them.',
+                note.$2,
                 style: text.bodySmall?.copyWith(color: context.mutedText),
               ),
             ),

@@ -29,13 +29,13 @@ internal static class PtConversionTexts
         if (!string.IsNullOrWhiteSpace(packageName))
             return new(
                 "عميل اختار باقة",
-                $"{memberName} اختار باقة «{packageName}» ({n.ToString(Inv)} حصة). تواصل معه لإتمام الاشتراك.",
+                $"{memberName} اختار باقة «{packageName}» ({ArabicCount.Sessions(n)}). تواصل معه لإتمام الاشتراك.",
                 "Package picked",
                 $"{memberName} picked \"{packageName}\" ({n.ToString(Inv)} sessions). Contact them to close it.");
 
         return new(
             "عميل مهتم بباقة",
-            $"{memberName} مهتم بباقة {n.ToString(Inv)} حصة. تواصل معه لإتمام الاشتراك.",
+            $"{memberName} مهتم بباقة {ArabicCount.Sessions(n)}. تواصل معه لإتمام الاشتراك.",
             "Interested in a package",
             $"{memberName} is interested in a {n.ToString(Inv)}-session package. Contact them to close it.");
     }
@@ -48,7 +48,7 @@ internal static class PtConversionTexts
 
     public static NotificationText FollowUpDay3ForMember(string coachName) => new(
         "لا تفقد حماسك",
-        $"مرت ٣ أيام على آخر حصة مع {coachName}. استمر الآن قبل أن تفقد ما حققته.",
+        $"مرت 3 أيام على آخر حصة مع {coachName}. استمر الآن قبل أن تفقد ما حققته.",
         "Keep your momentum",
         $"It's been 3 days since your last session with {coachName}. Continue now before you lose your progress.");
 

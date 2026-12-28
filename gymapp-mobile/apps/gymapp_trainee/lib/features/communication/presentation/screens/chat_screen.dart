@@ -5,6 +5,8 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/last_data.dart';
 import '../../../../core/reloads.dart';
+import '../../../progress/presentation/screens/trial_complete_screen.dart' show trialCoachIdProvider;
+import '../open_conversation.dart';
 import '../providers/communication_providers.dart';
 import '../sent_at_text.dart';
 
@@ -44,12 +46,15 @@ class ChatScreen extends ConsumerWidget {
           skipError: ref.watch(keepLastDataProvider),
           data: (conversations) {
             if (conversations.isEmpty) {
+              final coachId = ref.watch(trialCoachIdProvider);
               return EmptyState(
                 icon: Icons.chat_outlined,
                 title: isArabic ? 'لا توجد محادثات' : 'No conversations',
                 subtitle: isArabic
                     ? 'محادثاتك مع المدرب ستظهر هنا'
                     : 'Your trainer conversations will appear here',
+                actionLabel: coachId == null ? null : (isArabic ? 'ابعت رسالة لمدربك' : 'Message your coach'),
+                onAction: coachId == null ? null : () => openChatWith(context, ref, coachId),
               );
             }
             return ListView.builder(
@@ -423,7 +428,7 @@ class _ConversationScreenState extends ConsumerState<_ConversationScreen> {
                   color: Theme.of(context).colorScheme.surface,
                   border: Border(
                     top: BorderSide(
-                        color: Theme.of(context).colorScheme.outline),
+                        color: Theme.of(context).colorScheme.outlineVariant),
                   ),
                 ),
                 child: Row(

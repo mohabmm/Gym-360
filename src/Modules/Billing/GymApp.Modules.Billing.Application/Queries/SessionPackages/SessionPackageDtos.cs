@@ -4,40 +4,43 @@ using GymApp.Modules.Identity.Shared;
 
 namespace GymApp.Modules.Billing.Application.Queries.SessionPackages;
 
-/// <summary>Packages as the desk's and the coach's lists show them, each with its member's name.</summary>
+/// <summary>Packages as the desk's and the coach's lists show them, each with its member's and its coach's name.</summary>
 internal static class SessionPackageDtos
 {
-    public static async Task<List<SessionPackageDto>> WithMemberNamesAsync(
+    public static async Task<List<SessionPackageDto>> WithNamesAsync(
         this IUserDisplayLookup users, IReadOnlyCollection<SessionPackage> packages, CancellationToken cancellationToken)
     {
-        // A package's member is the trainee's Identity user id. Someone unknown has no name.
+        // Members and coaches are Identity user ids. Someone unknown has no name.
         var names = await users.GetDisplayNamesAsync(
-            packages.Select(p => p.MemberId).Distinct(), cancellationToken);
+            packages.SelectMany(p => new[] { p.MemberId, p.TrainerId }).Distinct(), cancellationToken);
 
-        return packages.Select(p => ToDto(p, names.GetValueOrDefault(p.MemberId)?.FullName)).ToList();
+        return packages.Select(p => ToDto(p, id => names.GetValueOrDefault(id)?.FullName)).ToList();
     }
 
-    private static SessionPackageDto ToDto(SessionPackage p, string? memberName) => new(
-        p.Id,
-        p.GymId,
-        p.TrainerId,
-        p.MemberId,
-        p.TemplateId,
-        p.Name,
-        p.TotalSessions,
-        p.RemainingSessions,
-        p.PricePerSession.Amount,
-        p.TotalPrice.Amount,
-        p.PricePerSession.Currency,
-        p.Status.ToString(),
-        p.ExpiresAt,
-        p.UsageHistory.Select(u => new PackageUsageDto(
+    private static SessionPackageDto ToDto(SessionPackage p, Func<Guid, string?> nameOf) => new()
+    {
+        Id = p.Id,
+        GymId = p.GymId,
+        TrainerId = p.TrainerId,
+        MemberId = p.MemberId,
+        TemplateId = p.TemplateId,
+        Name = p.Name,
+        TotalSessions = p.TotalSessions,
+        RemainingSessions = p.RemainingSessions,
+        PricePerSession = p.PricePerSession.Amount,
+        TotalPrice = p.TotalPrice.Amount,
+        Currency = p.PricePerSession.Currency,
+        Status = p.Status.ToString(),
+        ExpiresAt = p.ExpiresAt,
+        UsageHistory = p.UsageHistory.Select(u => new PackageUsageDto(
             u.Id,
             u.SessionId,
             u.UsedAt,
             u.UsageType.ToString())).ToList(),
-        p.AssignedBy,
-        p.CreatedAt,
-        p.IsTrial,
-        memberName);
+        AssignedBy = p.AssignedBy,
+        CreatedAt = p.CreatedAt,
+        IsTrial = p.IsTrial,
+        MemberName = nameOf(p.MemberId),
+        TrainerName = nameOf(p.TrainerId),
+    };
 }

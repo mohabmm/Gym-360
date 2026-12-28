@@ -30,44 +30,78 @@ void main() {
     expect(typed(f, '1', '12'), '12');
   });
 
-  /// Opens the sheet on [exercise], types [text] in the field labelled [label] and saves.
-  Future<ExerciseDraft?> saveTyped(WidgetTester tester, ExerciseDraft exercise, (String label, String text) typed) async {
-    tester.view.physicalSize = const Size(1080, 2400);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    ExerciseDraft? saved;
-    await tester.pumpWidget(MaterialApp(
-      locale: const Locale('en'),
-      supportedLocales: const [Locale('ar'), Locale('en')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: Scaffold(
-        body: Builder(
-          builder: (context) => TextButton(
-            onPressed: () async => saved = await showPlanExerciseSheet(context, initial: exercise),
-            child: const Text('open'),
-          ),
-        ),
-      ),
-    ));
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
-
-    await tester.enterText(find.widgetWithText(TextFormField, typed.$1), typed.$2);
-    await tester.pump();
-    await tester.tap(find.text('Done'));
-    await tester.pumpAndSettle();
-    return saved;
-  }
-
   testWidgets('the plan exercise sheet saves a typed range', (tester) async {
-    final saved = await saveTyped(tester, ExerciseDraft(name: 'Squat', reps: '12'), ('Reps (e.g. 8-10)', '8-10'));
+    final saved = await _saveTyped(tester, ExerciseDraft(name: 'Squat', reps: '12'), ('Reps (e.g. 8-10)', '8-10'));
 
     expect(saved?.reps, '8-10');
   });
 
   testWidgets('seconds typed on an Arabic keyboard (٠-٩) are saved, not dropped', (tester) async {
-    final saved = await saveTyped(tester, ExerciseDraft(name: 'Plank', seconds: 30), ('Time (seconds)', '٤٥'));
+    final saved = await _saveTyped(tester, ExerciseDraft(name: 'Plank', seconds: 30), ('Time (seconds)', '٤٥'));
 
     expect(saved?.seconds, 45);
   });
+
+  group('what the server would refuse is stopped in the sheet:', _limitTests);
+}
+
+/// Opens the sheet on [exercise], types [text] in the field labelled [label] and saves.
+Future<ExerciseDraft?> _saveTyped(WidgetTester tester, ExerciseDraft exercise, (String label, String text) typed) async {
+  tester.view.physicalSize = const Size(1080, 2400);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  ExerciseDraft? saved;
+  await tester.pumpWidget(MaterialApp(
+    locale: const Locale('en'),
+    supportedLocales: const [Locale('ar'), Locale('en')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    home: Scaffold(
+      body: Builder(
+        builder: (context) => TextButton(
+          onPressed: () async => saved = await showPlanExerciseSheet(context, initial: exercise),
+          child: const Text('open'),
+        ),
+      ),
+    ),
+  ));
+  await tester.tap(find.text('open'));
+  await tester.pumpAndSettle();
+
+  await tester.enterText(find.widgetWithText(TextFormField, typed.$1), typed.$2);
+  await tester.pump();
+  await tester.tap(find.text('Done'));
+  await tester.pumpAndSettle();
+  return saved;
+}
+
+void _limitTests() {
+  // One link without "https://", or a note too long, made the server refuse the whole plan with
+  // "Couldn't save. Try again." and nothing to say which exercise.
+  for (final (pasted, kept) in [
+    ('youtube.com/watch?v=abc', 'https://youtube.com/watch?v=abc'),
+    ('شوف دي https://youtu.be/abc?si=1 حلوة', 'https://youtu.be/abc?si=1'),
+    ('  ', null),
+  ]) {
+    testWidgets('a video pasted as "$pasted" is kept as a link the plan can save', (tester) async {
+      final saved = await _saveTyped(tester, ExerciseDraft(name: 'Squat'), ('How-to video link (optional)', pasted));
+      expect(saved!.toModel().videoUrl, kept);
+    });
+  }
+
+  testWidgets('words in place of the video link are pointed out on the field', (tester) async {
+    final saved = await _saveTyped(tester, ExerciseDraft(name: 'Squat'), ('How-to video link (optional)', 'later'));
+    expect(saved, isNull, reason: 'the sheet stays open');
+    expect(find.text('Paste a link, or leave it empty'), findsOneWidget);
+  });
+
+  testWidgets('a note stops at the length the server keeps', (tester) async {
+    final saved = await _saveTyped(tester, ExerciseDraft(name: 'Squat'), ('Notes for the trainee', 'ن' * 600));
+    expect(saved!.notes, hasLength(500));
+  });
+
+  for (final time in ['0', '9999']) {
+    testWidgets('a time of $time seconds is not taken', (tester) async {
+      expect(await _saveTyped(tester, ExerciseDraft(name: 'Plank', seconds: 30), ('Time (seconds)', time)), isNull);
+    });
+  }
 }

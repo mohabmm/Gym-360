@@ -30,6 +30,14 @@ public interface ISessionRepository
         MemberInGym member,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Every session the member had in a gym, oldest first, with or without its exercises written
+    /// down: "session 7" is the seventh the member came to. Reversed ones did not happen.
+    /// </summary>
+    Task<IReadOnlyList<AttendedSession>> GetAttendedByMemberAsync(
+        MemberInGym member,
+        CancellationToken cancellationToken = default);
+
     /// <summary>True when the trainer has at least one session with the member in this gym.</summary>
     Task<bool> HasSessionWithMemberAsync(
         SessionParticipants participants,
@@ -53,6 +61,15 @@ public interface ISessionRepository
         SessionParticipants participants,
         SessionSchedule schedule,
         CancellationToken cancellationToken = default);
+
+    /// <summary>How many quick-logged sessions of this coach and trainee in this very slot the desk reversed.</summary>
+    Task<int> CountReversedQuickLogsAtAsync(
+        SessionParticipants participants,
+        SessionSchedule schedule,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>How many sessions the coach ever recorded for this client, reversed ones included, so it never goes down.</summary>
+    Task<int> CountQuickLogsAsync(SessionParticipants participants, CancellationToken cancellationToken = default);
 
     /// <summary>The latest quick-logged, not reversed session for the same coach and client since <paramref name="sinceUtc"/> (double-tap guard).</summary>
     Task<Session?> FindRecentQuickLogAsync(

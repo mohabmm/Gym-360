@@ -76,7 +76,7 @@ class _LeadTile extends ConsumerWidget {
   }
 
   String _details() {
-    final when = DateFormat('d MMM · HH:mm', isArabic ? 'ar' : 'en').format(lead.createdAt.toLocal());
+    final when = DateFormat('d MMM · h:mm a', isArabic ? 'ar' : 'en').format(lead.createdAt.toLocal());
     final wanted = _wanted == null ? '' : ' · $_wanted';
     return isArabic
         ? '$_reason$wanted · المدرب: ${asName(lead.trainerName)} · $when'

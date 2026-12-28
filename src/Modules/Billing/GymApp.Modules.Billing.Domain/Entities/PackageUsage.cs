@@ -12,18 +12,30 @@ public sealed class PackageUsage : Entity
     public DateTime UsedAt { get; private set; }
     public PackageUsageType UsageType { get; private set; }
 
+    /// <summary>The coach it was with. Null on old rows: the coach the package was sold with.</summary>
+    public Guid? TrainerId { get; private set; }
+
     internal static PackageUsage Create(
-        Guid sessionPackageId,
+        SessionPackage package,
         Guid sessionId,
         PackageUsageType usageType)
     {
         return new PackageUsage
         {
             Id = Guid.NewGuid(),
-            SessionPackageId = sessionPackageId,
+            SessionPackageId = package.Id,
             SessionId = sessionId,
             UsedAt = DateTime.UtcNow,
-            UsageType = usageType
+            UsageType = usageType,
+            TrainerId = package.TrainerId
         };
+    }
+
+    /// <summary>The session is given back to the member, and taken off the coach it was counted for.</summary>
+    internal static PackageUsage Reversing(SessionPackage package, PackageUsage counted)
+    {
+        var reversal = Create(package, counted.SessionId, PackageUsageType.Reversed);
+        reversal.TrainerId = package.CoachOf(counted);
+        return reversal;
     }
 }

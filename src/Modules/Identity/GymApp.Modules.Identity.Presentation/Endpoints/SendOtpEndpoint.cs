@@ -13,8 +13,12 @@ internal sealed class SendOtpEndpoint : IEndpoint
 
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPost("api/v1/identity/send-otp", async (Request request, ISender sender) =>
+        app.MapPost("api/v1/identity/send-otp", async (Request request, HttpContext httpContext, ISender sender) =>
         {
+            // Codes go to the caller's own inbox: anybody else's could be flooded, and their five an hour used up.
+            if (!CallerContext.TryGetUserId(httpContext, out var callerId) || callerId != request.UserId)
+                return Results.Forbid();
+
             var command = new SendOtpCommand(request.UserId, request.Purpose);
 
             var result = await sender.Send(command);
@@ -25,10 +29,11 @@ internal sealed class SendOtpEndpoint : IEndpoint
         })
         .WithTags("Identity")
         .WithSummary("Send OTP to the user")
-        .WithDescription("Generates and sends a one-time password (OTP) for the specified user and purpose (e.g., phone verification, email verification).")
+        .WithDescription("Generates and sends a one-time password (OTP) for the signed-in user and a purpose (e.g., phone verification, email verification).")
         .Produces<ApiResponse<object>>(StatusCodes.Status200OK)
         .Produces<ApiResponse<object>>(StatusCodes.Status400BadRequest)
         .Produces<ApiResponse<object>>(StatusCodes.Status401Unauthorized)
+        .Produces(StatusCodes.Status403Forbidden)
         .RequireAuthorization();
     }
 }

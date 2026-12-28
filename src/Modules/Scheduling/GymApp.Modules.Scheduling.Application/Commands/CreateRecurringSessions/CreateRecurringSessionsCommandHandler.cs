@@ -121,5 +121,5 @@ internal sealed class CreateRecurringSessionsCommandHandler
 
     private async Task<bool> IsCoachOfMemberAsync(CreateRecurringSessionsCommand request, CancellationToken cancellationToken) =>
         await _sessionPackageService.GetRemainingWithTrainerAsync(
-            request.MemberId, request.TrainerId, request.GymId, cancellationToken) is not null;
+            new SessionParticipants(request.GymId, request.TrainerId, request.MemberId), cancellationToken) is not null;
 }

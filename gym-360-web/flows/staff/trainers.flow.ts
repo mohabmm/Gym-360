@@ -79,9 +79,23 @@ test('a coach is added in two steps: an account, then a place in this gym', asyn
   for (const [label, value] of [['Name', 'Hany Salah'], ['Email', 'hany@x.com'], ['Phone', '01000000001']]) await field(window, label).fill(value);
   await button(window, 'Add Trainer').click();
   await expect(page.getByText('Hany Salah added.')).toBeVisible();
-  await expect(page.getByText('Login: hany@x.com / password first-pass')).toBeVisible();
+  const login = dialog(page, 'Trainer added');
+  for (const text of ['hany@x.com', 'first-pass', 'If it is lost, make a new one from their page']) await expect(login).toContainText(text);
+  await expect(login.getByRole('link', { name: /Send on WhatsApp/ })).toHaveAttribute('href', /^https:\/\/wa\.me\/201000000001\?text=/);
   expect(await room.bodySent(CREATE)).toMatchObject({ firstName: 'Hany', lastName: 'Salah', email: 'hany@x.com', phone: '01000000001' });
   expect(await room.bodySent(`POST ${GYM}/trainers`)).toEqual({ trainerId: 'u5' });
+});
+
+test("the gym's list refuses a new coach: the desk still gets their password, and the reason", async ({ page, room, enter }) => {
+  await room.answers({ [CREATE]: { userId: 'u5', initialPassword: 'first-pass' } });
+  await room.refuses(`POST ${GYM}/trainers`, 'Please try again.', 409, 'Gyms.ChangedMeanwhile.Conflict');
+  await enter('receptionist', '/trainers');
+  await button(page, /Add Trainer/).click();
+  const window = dialog(page, 'Add Trainer');
+  for (const [label, value] of [['Name', 'Hany Salah'], ['Email', 'hany@x.com'], ['Phone', '01000000001']]) await field(window, label).fill(value);
+  await button(window, 'Add Trainer').click();
+  await expect(dialog(page, 'Trainer added')).toContainText('first-pass');
+  await expect(page.getByText('Please try again.')).toBeVisible();
 });
 
 test('the desk sees coaches but cannot approve them or open their pages', async ({ page, enter }) => {
@@ -89,6 +103,14 @@ test('the desk sees coaches but cannot approve them or open their pages', async 
   await expect(page.getByRole('heading', { name: 'Omar Fathy' })).toBeVisible();
   await expect(page.locator('a[href="/trainers/t1"]')).toHaveCount(0);
   await expect(button(page, 'Approve')).toHaveCount(0);
+});
+
+test('the desk, with no coach page to open, gives a coach who lost it a new password from their card', async ({ page, room, enter }) => {
+  await room.answers({ 'POST /identity/users/t1/first-password': { userId: 't1', email: 'omar@x.com', initialPassword: 'new-pass' } });
+  await enter('receptionist', '/trainers');
+  await button(page, 'New password').click();
+  await button(dialog(page, 'New password for Omar Fathy'), 'Make a password').click();
+  await expect(page.getByText('new-pass', { exact: true })).toBeVisible();
 });
 
 test.describe('the page of one coach', () => {

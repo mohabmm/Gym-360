@@ -31,28 +31,28 @@ public class DataImportMemberIntegrationEventHandlerTests
         return added;
     }
 
-    // Egyptian sheets hold local numbers. "01001596189" was refused as invalid, so the member was
+    // Egyptian sheets hold local numbers. "01000000123" was refused as invalid, so the member was
     // silently left out; Excel also drops the leading 0, and that spelling was stored as typed, so
     // reception could never find the member by phone.
     [Theory]
-    [InlineData("01001596189")]
-    [InlineData("1001596189")]
-    [InlineData("0100 159 6189")]
-    [InlineData("٠١٠٠١٥٩٦١٨٩")]
-    [InlineData("+201001596189")]
+    [InlineData("01000000123")]
+    [InlineData("1000000123")]
+    [InlineData("0100 000 0123")]
+    [InlineData("٠١٠٠٠٠٠٠١٢٣")]
+    [InlineData("+201000000123")]
     public async Task A_member_is_imported_whatever_way_the_sheet_writes_their_phone(string inSheet)
     {
         var member = await ImportAsync(Row(inSheet));
 
         member.Should().NotBeNull();
-        member!.PhoneNumber.Value.Should().Be("+201001596189");
+        member!.PhoneNumber.Value.Should().Be("+201000000123");
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
     public async Task The_new_member_belongs_to_the_gym_with_their_number_and_details()
     {
-        var member = await ImportAsync(Row("+201001596189"));
+        var member = await ImportAsync(Row("+201000000123"));
 
         (member!.Role, member.Gender, member.NationalId).Should().Be((UserRole.Trainee, Gender.Female, "29805200101234"));
         member.Email.Value.Should().Be("sara@example.com");
@@ -81,12 +81,12 @@ public class DataImportMemberIntegrationEventHandlerTests
     [InlineData("", Gender.Male)]
     [InlineData("7", Gender.Male)]
     public async Task The_sheet_may_say_woman_or_man_in_arabic_or_with_one_letter(string inSheet, Gender expected) =>
-        (await ImportAsync(Row("+201001596189") with { Gender = inSheet }))!.Gender.Should().Be(expected);
+        (await ImportAsync(Row("+201000000123") with { Gender = inSheet }))!.Gender.Should().Be(expected);
 
     // The birth day was read from the sheet and then dropped.
     [Fact]
     public async Task The_birth_day_in_the_sheet_is_kept() =>
-        (await ImportAsync(Row("+201001596189") with { DateOfBirth = new DateTime(1998, 5, 20) }))!
+        (await ImportAsync(Row("+201000000123") with { DateOfBirth = new DateTime(1998, 5, 20) }))!
             .DateOfBirth.Should().Be(new DateTime(1998, 5, 20));
 
     [Theory]
@@ -94,7 +94,7 @@ public class DataImportMemberIntegrationEventHandlerTests
     [InlineData("not an email")]
     public async Task A_member_without_a_real_email_is_still_imported(string? email)
     {
-        var member = await ImportAsync(Row("+201001596189", email));
+        var member = await ImportAsync(Row("+201000000123", email));
 
         member!.Email.Value.Should().StartWith("imported-").And.EndWith("@gymapp.local");
     }
@@ -103,9 +103,9 @@ public class DataImportMemberIntegrationEventHandlerTests
     public async Task Someone_who_already_has_an_account_is_joined_to_the_gym_not_created_again()
     {
         var existing = AdminUserManagementTestData.NewUser();
-        _users.GetByPhoneAsync(PhoneNumber.Create("+201001596189").Value, Arg.Any<CancellationToken>()).Returns(existing);
+        _users.GetByPhoneAsync(PhoneNumber.Create("+201000000123").Value, Arg.Any<CancellationToken>()).Returns(existing);
 
-        (await ImportAsync(Row("01001596189"))).Should().BeNull();
+        (await ImportAsync(Row("01000000123"))).Should().BeNull();
 
         existing.GymMemberships.Should().ContainSingle(m => m.IsActiveAt(Gym) && m.MemberNumber == "M-7");
         existing.NationalId.Should().Be("29805200101234", "it was missing, so the sheet fills it in");

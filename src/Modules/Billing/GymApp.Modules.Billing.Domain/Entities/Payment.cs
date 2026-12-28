@@ -26,7 +26,7 @@ public sealed class Payment : Entity
     {
         var payment = new Payment
         {
-            Id = Guid.NewGuid(),
+            Id = details.Id ?? Guid.NewGuid(),
             GymId = details.GymId,
             MemberId = details.MemberId,
             Amount = details.Amount,

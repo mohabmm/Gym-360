@@ -98,6 +98,16 @@ public sealed class PasswordCodeIntegrationTests : BaseIntegrationTest
         (await CodesAsync()).Should().HaveCount(5, "each code is five more guesses, and one more mail in the inbox");
     }
 
+    // Anybody signed in could fill another person's inbox with codes, and use up their five an hour.
+    [Fact]
+    public async Task Nobody_can_have_codes_sent_to_somebody_else()
+    {
+        await CreateTraineeClient(Guid.NewGuid())
+            .PostAsync("api/v1/identity/send-otp", new { userId = _member.Id, purpose = "PasswordReset" }).ShouldBeAsync(HttpStatusCode.Forbidden);
+
+        (await CodesAsync()).Should().BeEmpty();
+    }
+
     [Fact]
     public async Task An_imported_member_without_a_password_is_told_the_sign_in_is_wrong_and_can_set_one()
     {

@@ -100,16 +100,20 @@ final managedPackageTemplatesProvider =
   );
 });
 
-final activePackagesProvider =
-    FutureProvider.autoDispose<List<SessionPackageModel>>((ref) async {
-  final apiClient = ref.watch(apiClientProvider);
-  // Gym-wide list (scoped by the X-Gym-Id header). `myClientPackages` is the
-  // trainer's own-clients view and is always empty for staff.
-  return apiClient.get<List<SessionPackageModel>>(
-    ApiEndpoints.sessionPackages,
-    queryParameters: const {'status': 'Active'},
-    parser: (data) => (data as List)
-        .map((e) => SessionPackageModel.fromJson(e as Map<String, dynamic>))
-        .toList(),
-  );
-});
+Future<List<SessionPackageModel>> _gymPackages(ApiClient api, Map<String, dynamic> which) =>
+    // Gym-wide list (scoped by the X-Gym-Id header). `myClientPackages` is the
+    // trainer's own-clients view and is always empty for staff.
+    api.get<List<SessionPackageModel>>(
+      ApiEndpoints.sessionPackages,
+      queryParameters: which,
+      parser: (data) => (data as List)
+          .map((e) => SessionPackageModel.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+
+final activePackagesProvider = FutureProvider.autoDispose<List<SessionPackageModel>>(
+    (ref) => _gymPackages(ref.watch(apiClientProvider), const {'status': 'Active'}));
+
+/// Packages with money still to come, also the ones whose sessions are all used.
+final owedPackagesProvider = FutureProvider.autoDispose<List<SessionPackageModel>>(
+    (ref) => _gymPackages(ref.watch(apiClientProvider), const {'owes': true}));

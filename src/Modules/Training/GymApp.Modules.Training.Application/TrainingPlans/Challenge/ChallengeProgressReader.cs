@@ -20,7 +20,7 @@ internal sealed record ChallengeProgress
 
     public string StatusOn(DateOnly today)
     {
-        if (Window is null)
+        if (Window is null || CoachPlan is null)
             return ChallengeStates.NotStarted;
         if (IsReached)
             return ChallengeStates.Reached;

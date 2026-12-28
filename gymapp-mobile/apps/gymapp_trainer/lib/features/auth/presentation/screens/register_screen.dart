@@ -108,7 +108,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               children: [
                 Text(
                   isArabic
-                      ? 'سجل كمدرب شخصي. حسابك سيكون معلقا حتى يوافق مالك الصالة.'
+                      ? 'سجل كمدرب شخصي. حسابك سيكون معلقا حتى يوافق مالك الجيم.'
                       : 'Register as a personal trainer. Your account will be pending until the gym owner approves it.',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurface.withOpacity(0.6),

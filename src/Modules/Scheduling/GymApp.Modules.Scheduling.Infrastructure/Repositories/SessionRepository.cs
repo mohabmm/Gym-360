@@ -64,9 +64,23 @@ internal sealed class SessionRepository : ISessionRepository
                 .Where(s => s.MemberId == member.MemberId
                     && s.GymId == member.GymId
                     && s.Status == SessionStatus.Completed
+                    // A session the desk reversed did not happen: neither did its weights.
+                    && s.MemberConfirmation != MemberConfirmationStatus.Reversed
                     && s.ExerciseLogs.Any()))
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlyList<AttendedSession>> GetAttendedByMemberAsync(
+        MemberInGym member,
+        CancellationToken cancellationToken = default) =>
+        await InChronologicalOrder(_dbContext.Sessions
+                .AsNoTracking()
+                .Where(s => s.MemberId == member.MemberId
+                    && s.GymId == member.GymId
+                    && s.Status == SessionStatus.Completed
+                    && s.MemberConfirmation != MemberConfirmationStatus.Reversed))
+            .Select(s => new AttendedSession(s.Id, s.ScheduledDate))
+            .ToListAsync(cancellationToken);
 
     public Task<bool> HasSessionWithMemberAsync(
         SessionParticipants participants,
@@ -109,16 +123,31 @@ internal sealed class SessionRepository : ISessionRepository
         SessionParticipants participants,
         SessionSchedule schedule,
         CancellationToken cancellationToken = default) =>
+        QuickLogsAt(participants, schedule)
+            .FirstOrDefaultAsync(s => s.MemberConfirmation != MemberConfirmationStatus.Reversed, cancellationToken);
+
+    public Task<int> CountReversedQuickLogsAtAsync(
+        SessionParticipants participants,
+        SessionSchedule schedule,
+        CancellationToken cancellationToken = default) =>
+        QuickLogsAt(participants, schedule)
+            .CountAsync(s => s.MemberConfirmation == MemberConfirmationStatus.Reversed, cancellationToken);
+
+    public Task<int> CountQuickLogsAsync(SessionParticipants participants, CancellationToken cancellationToken = default) =>
+        QuickLogsOf(participants).CountAsync(cancellationToken);
+
+    private IQueryable<Session> QuickLogsOf(SessionParticipants participants) =>
         _dbContext.Sessions
             .AsNoTracking()
             .Where(s => s.GymId == participants.GymId
                         && s.TrainerId == participants.TrainerId
                         && s.MemberId == participants.MemberId
-                        && s.IsQuickLog
-                        && s.ScheduledDate == schedule.Date
-                        && s.ScheduledTime == schedule.Time
-                        && s.MemberConfirmation != MemberConfirmationStatus.Reversed)
-            .FirstOrDefaultAsync(cancellationToken);
+                        && s.IsQuickLog);
+
+    private IQueryable<Session> QuickLogsAt(SessionParticipants participants, SessionSchedule schedule) =>
+        QuickLogsOf(participants)
+            .Where(s => s.ScheduledDate == schedule.Date
+                        && s.ScheduledTime == schedule.Time);
 
     public Task<Session?> FindRecentQuickLogAsync(
         Guid trainerId,

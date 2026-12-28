@@ -52,6 +52,7 @@ internal sealed class CreateGymOwnerCommandHandler : ICommandHandler<CreateGymOw
                 Email = emailResult.Value,
                 PhoneNumber = phoneResult.Value,
                 PasswordHash = passwordHash,
+                PasswordGivenByOthers = true,
                 FirstName = request.FirstName,
                 LastName = request.LastName,
                 Gender = Gender.Male

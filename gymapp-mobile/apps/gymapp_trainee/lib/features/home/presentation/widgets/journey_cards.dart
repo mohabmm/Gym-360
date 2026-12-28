@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/providers.dart';
 import '../../../../core/last_data.dart';
 import '../../../../core/router.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
@@ -52,8 +53,11 @@ class JourneyHeroCard extends ConsumerWidget {
     // unless it failed on a reload and the packages from before are still there.
     final packages = ref.watch(allPackagesProvider);
     final balanceKnown = !packages.hasError || (packages.hasValue && ref.watch(keepLastDataProvider));
-    // With nothing loaded a member looks new; they may be in the middle of a package.
-    final stage = journey.stage == JourneyStage.fresh && !balanceKnown ? JourneyStage.finished : journey.stage;
+    // With nothing loaded a member looks new; they may be in the middle of a package. Someone the gym
+    // removed is refused their packages: they are told that, on the same card as a new member.
+    final left = ref.watch(authProvider).valueOrNull?.user?.hasLeftTheGym ?? false;
+    final looksNew = journey.stage == JourneyStage.fresh && !balanceKnown && !left;
+    final stage = looksNew ? JourneyStage.finished : journey.stage;
     return _HeroShell(
       child: switch (stage) {
         JourneyStage.fresh => _FreshHero(strings: JourneyStrings(isArabic)),
@@ -261,13 +265,15 @@ class _FinishedHero extends StatelessWidget {
   }
 }
 
-class _FreshHero extends StatelessWidget {
+/// Nothing to show yet: a new member is welcomed, one the gym removed is told whom to ask.
+class _FreshHero extends ConsumerWidget {
   final JourneyStrings strings;
 
   const _FreshHero({required this.strings});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final left = ref.watch(authProvider).valueOrNull?.user?.hasLeftTheGym ?? false;
     final text = Theme.of(context).textTheme;
     final accent = Theme.of(context).colorScheme.primary;
     return Row(
@@ -284,9 +290,10 @@ class _FreshHero extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(strings.welcomeTitle, style: text.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+              Text(left ? strings.leftTitle : strings.welcomeTitle,
+                  style: text.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),
-              Text(strings.welcomeBody, style: text.bodyMedium?.copyWith(color: _soft)),
+              Text(left ? strings.leftBody : strings.welcomeBody, style: text.bodyMedium?.copyWith(color: _soft)),
             ],
           ),
         ),
@@ -452,15 +459,21 @@ class _StatsRow extends StatelessWidget {
 
   const _StatsRow({required this.journey, required this.strings});
 
+  /// A dash while there is no weight to add up: the coach wrote none, or the numbers did not load.
+  String _lifted(bool heavy) {
+    if (journey.tonnes == 0) return '—';
+    return heavy ? strings.tonnes(journey) : ExerciseProgressStrings(strings.isArabic).thousands(journey.tonnes * 1000);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final progress = ExerciseProgressStrings(strings.isArabic);
     final heavy = journey.tonnes >= 1;
     // A broken streak reads as the best run so far: a number to beat, never a zero.
     final streakNow = journey.streak.current > 0;
-    return Row(
+    return IntrinsicHeight(
       key: const Key('journey_stats'),
-      crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
           child: _Stat(
@@ -484,12 +497,12 @@ class _StatsRow extends StatelessWidget {
           child: _Stat(
             icon: Icons.fitness_center_rounded,
             iconColor: AppColors.accentGoldLight,
-            value: heavy ? strings.tonnes(journey) : progress.thousands(journey.tonnes * 1000),
+            value: _lifted(heavy),
             label: heavy ? strings.tonnesLabel : strings.kgLabel,
           ),
         ),
       ],
-    );
+    ));
   }
 }
 
@@ -524,7 +537,7 @@ class _Stat extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.labelSmall?.copyWith(color: _muted)),
+          Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: text.labelSmall?.copyWith(color: _muted)),
         ],
       ),
     );

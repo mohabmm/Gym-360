@@ -112,7 +112,7 @@ class PermissionMatrixScreen extends ConsumerWidget {
         case StaffPermission.addStaff: return 'إضافة موظف';
         case StaffPermission.editStaff: return 'تعديل موظف';
         case StaffPermission.viewSettings: return 'عرض الإعدادات';
-        case StaffPermission.editGymProfile: return 'تعديل ملف الصالة';
+        case StaffPermission.editGymProfile: return 'تعديل ملف الجيم';
         case StaffPermission.editBranding: return 'تعديل العلامة التجارية';
         case StaffPermission.editSessionPolicies: return 'تعديل سياسات الحصص';
         case StaffPermission.editSections: return 'تعديل الاقسام';

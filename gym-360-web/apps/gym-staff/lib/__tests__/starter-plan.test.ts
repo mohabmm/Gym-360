@@ -23,7 +23,7 @@ test('a running one-week program shows its last day, Arabic first', () => {
 
 test('the desk sees which length is unlocked and a running 30-day program', () => {
   const ar = starterPlanText('ar');
-  expect(unlockStatusText(row({ unlocked: true, length: 'ThirtyDays' }), ar, (d) => d)).toBe('مفتوح: برنامج ٣٠ يوم – المدرب يقدر يدّيه');
+  expect(unlockStatusText(row({ unlocked: true, length: 'ThirtyDays' }), ar, (d) => d)).toBe('مفتوح: برنامج 30 يوم – المدرب يقدر يدّيه');
   expect(unlockState(row({ limitedPlan: plan('ThirtyDays', false) }))).toBe('monthRunning');
   expect(unlockStatusText(row({ limitedPlan: plan('ThirtyDays', true) }), starterPlanText('en'), (d) => d))
     .toBe('30-day program is over – unlock another if they are still away');

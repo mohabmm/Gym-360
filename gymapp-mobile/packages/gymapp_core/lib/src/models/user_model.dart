@@ -34,6 +34,10 @@ class UserModel with _$UserModel {
     DateTime? lastLoginAt,
     String? memberNumber,
     String? nationalId,
+    // They still use a password somebody else chose, or the shared first one: the apps ask for
+    // a new one first ([NewPasswordGate]). An older server sends neither.
+    @Default(false) bool onFirstPassword,
+    @Default(false) bool canSkipNewPassword,
   }) = _UserModel;
 
   factory UserModel.fromJson(Map<String, dynamic> json) =>

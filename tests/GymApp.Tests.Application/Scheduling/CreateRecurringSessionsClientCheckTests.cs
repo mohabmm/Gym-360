@@ -5,6 +5,7 @@ using GymApp.Modules.Scheduling.Application.Contracts;
 using GymApp.Modules.Scheduling.Domain.Entities;
 using GymApp.Modules.Scheduling.Domain.Errors;
 using GymApp.Modules.Scheduling.Domain.Repositories;
+using GymApp.Modules.Scheduling.Domain.ValueObjects;
 
 namespace GymApp.Tests.Application.Scheduling;
 
@@ -31,7 +32,7 @@ public class CreateRecurringSessionsClientCheckTests
             CancellationToken.None);
 
     private void MemberHasActivePackageWithCoach(int? remaining) =>
-        _packages.GetRemainingWithTrainerAsync(Member, Coach, Gym, Arg.Any<CancellationToken>()).Returns(remaining);
+        _packages.GetRemainingWithTrainerAsync(new SessionParticipants(Gym, Coach, Member), Arg.Any<CancellationToken>()).Returns(remaining);
 
     [Fact]
     public async Task Another_coachs_member_is_refused_and_nothing_is_booked()

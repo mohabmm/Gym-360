@@ -70,9 +70,9 @@ public sealed class GymPeopleIntegrationTests : BaseIntegrationTest
     public async Task Someone_who_belongs_to_another_gym_stays_there()
     {
         var otherGym = Guid.NewGuid();
-        var member = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainee, u => u.LinkToGym(otherGym, UserRole.Trainee, null, "5"));
-        var staff = await AccountSeed.CreateAsync(Factory.Services, UserRole.GymStaff, u => u.LinkToGym(otherGym, UserRole.GymStaff, null, null));
-        var coach = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainer, u => u.LinkToGym(otherGym, UserRole.Trainer, null, null));
+        var member = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainee, u => u.LinkToGym(new() { GymId = otherGym, Role = UserRole.Trainee, MemberNumber = "5" }));
+        var staff = await AccountSeed.CreateAsync(Factory.Services, UserRole.GymStaff, u => u.LinkToGym(new() { GymId = otherGym, Role = UserRole.GymStaff }));
+        var coach = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainer, u => u.LinkToGym(new() { GymId = otherGym, Role = UserRole.Trainer }));
         var last = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainee);
 
         await _owner.PostAsync(Gym("members"), new { userId = member.Id });
@@ -107,6 +107,28 @@ public sealed class GymPeopleIntegrationTests : BaseIntegrationTest
         var back = await (await CreateStaffClient(gymId: _gymId).PostAsync(
             "api/v1/identity/users/staff-link-existing", new { phone = member.PhoneNumber.Value })).DataAsync(HttpStatusCode.Created);
         back.GetProperty("memberNumber").GetString().Should().Be("7824");
+        back.GetProperty("email").GetString().Should().Be(member.Email.Value, "the desk tells them what to sign in with");
+        $"{back.GetProperty("firstName")} {back.GetProperty("lastName")}".Should().Be($"{member.FirstName} {member.LastName}");
+    }
+
+    private async Task<(string LastName, string Email, string Phone)> LookUpAsync(Guid gymId, User person)
+    {
+        var found = await (await CreateStaffClient(gymId: gymId)
+            .GetAsync($"api/v1/identity/users/staff-lookup?phone={Uri.EscapeDataString(person.PhoneNumber.Value)}")).DataAsync();
+        return (found.GetProperty("lastName").GetString()!, found.GetProperty("email").GetString()!, found.GetProperty("phone").GetString()!);
+    }
+
+    // The desk only has to know "is this the person standing here?". Trying phone numbers one after the
+    // other read out the full names and email addresses of every other gym's clients.
+    [Fact]
+    public async Task A_desk_checking_a_phone_sees_who_it_is_but_not_another_gyms_client_in_full()
+    {
+        var member = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainee, u => u.LinkToGym(new() { GymId = _gymId, Role = UserRole.Trainee, MemberNumber = "5" }));
+
+        (await LookUpAsync(_gymId, member)).Should().Be((member.LastName, member.Email.Value, member.PhoneNumber.Value));
+
+        var stranger = await LookUpAsync(Guid.NewGuid(), member);
+        stranger.Should().Be(($"{member.LastName[0]}.", $"{member.Email.Value[0]}***@{member.Email.Value.Split('@')[1]}", member.PhoneNumber.Value));
     }
 
     [Fact]

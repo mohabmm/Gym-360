@@ -19,7 +19,7 @@ public class LookupTraineeByPhoneQueryHandlerTests
     private static User TraineeUser()
     {
         var email = Email.Create("mohab@example.com").Value;
-        var phone = PhoneNumber.Create("+201001596189").Value;
+        var phone = PhoneNumber.Create("+201000000123").Value;
         return User.Create(
             new NewUserDetails
             {
@@ -40,11 +40,11 @@ public class LookupTraineeByPhoneQueryHandlerTests
             .Returns(TraineeUser());
 
         // Unnormalized Egyptian local format must still resolve (normalizer → E.164).
-        var result = await _sut.Handle(new LookupTraineeByPhoneQuery("01001596189"), CancellationToken.None);
+        var result = await _sut.Handle(new LookupTraineeByPhoneQuery("01000000123"), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         result.Value.FirstName.Should().Be("Mohab");
-        result.Value.Phone.Should().Be("+201001596189");
+        result.Value.Phone.Should().Be("+201000000123");
     }
 
     [Fact]
@@ -53,7 +53,7 @@ public class LookupTraineeByPhoneQueryHandlerTests
         _userRepository.GetByPhoneAsync(Arg.Any<PhoneNumber>(), Arg.Any<CancellationToken>())
             .Returns((User?)null);
 
-        var result = await _sut.Handle(new LookupTraineeByPhoneQuery("01001596189"), CancellationToken.None);
+        var result = await _sut.Handle(new LookupTraineeByPhoneQuery("01000000123"), CancellationToken.None);
 
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be("User.NotFound");
@@ -63,7 +63,7 @@ public class LookupTraineeByPhoneQueryHandlerTests
     public async Task Handle_MatchIsNotTrainee_ReturnsNotFound()
     {
         var email = Email.Create("trainer@example.com").Value;
-        var phone = PhoneNumber.Create("+201001596189").Value;
+        var phone = PhoneNumber.Create("+201000000123").Value;
         var trainer = User.Create(
             new NewUserDetails
             {
@@ -78,7 +78,7 @@ public class LookupTraineeByPhoneQueryHandlerTests
         _userRepository.GetByPhoneAsync(Arg.Any<PhoneNumber>(), Arg.Any<CancellationToken>())
             .Returns(trainer);
 
-        var result = await _sut.Handle(new LookupTraineeByPhoneQuery("01001596189"), CancellationToken.None);
+        var result = await _sut.Handle(new LookupTraineeByPhoneQuery("01000000123"), CancellationToken.None);
 
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be("User.NotFound");

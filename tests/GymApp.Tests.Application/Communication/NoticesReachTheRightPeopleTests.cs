@@ -67,6 +67,8 @@ public class NoticesReachTheRightPeopleTests
         ToldInOrder.Should().BeEquivalentTo(new[] { Desk, Coach });
         _received.Should().OnlyContain(n => n.Body.Contains("Ahmed Ali") && n.Type == NotificationType.SessionDisputed);
         _received.Should().OnlyContain(n => n.Data["type"] == "session_disputed", "the tap opens the review list");
+        _received.Single(n => n.UserId == Coach).Body.Should()
+            .NotContain("قائمة المراجعة", "the coach has none").And.Contain("سيراجعها الاستقبال");
     }
 
     [Fact]
@@ -128,6 +130,10 @@ public class NoticesReachTheRightPeopleTests
         {
             (Coach, NotificationType.TrainerFeedback), (Member, memberNotice),
         });
+        // Eight sessions a day gave eight identical rows that opened nothing.
+        var coachRow = _received.Single(n => n.UserId == Coach);
+        coachRow.Body.Should().Contain("Ahmed Ali");
+        coachRow.Data["memberId"].Should().Be(Member.ToString(), "the tap opens this client");
         _received.Single(n => n.UserId == Member).Data.Values.Contains("session_confirm").Should().Be(memberConfirms, "the tap opens the confirm screen");
         await _push.ReceivedWithAnyArgs(memberConfirms ? 1 : 0).SendAsync(default, default!, default);
         await _unitOfWork.Received().SaveChangesAsync(Arg.Any<CancellationToken>());

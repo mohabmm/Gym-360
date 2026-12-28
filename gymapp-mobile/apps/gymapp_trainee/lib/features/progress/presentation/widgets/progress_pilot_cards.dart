@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +8,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/reloads.dart';
 import '../../../../core/router.dart';
+import '../../../home/domain/journey_snapshot.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
 import '../providers/exercise_progress_providers.dart';
 import '../providers/progress_providers.dart';
@@ -92,6 +95,9 @@ class LatestCoachNoteCard extends ConsumerWidget {
   }
 }
 
+bool _neverBought(WidgetRef ref) =>
+    !PackageBalance.of(ref.watch(allPackagesProvider).valueOrNull ?? const []).trialStageOver;
+
 /// pt.goal_roadmap: the member's goal and date as a week-by-week plan with what to expect.
 /// No date yet → a prompt to set one. The weeks after the trial look locked until they have a
 /// paid package; the button opens the gym's packages and prices.
@@ -105,12 +111,12 @@ class GoalRoadmapCard extends ConsumerWidget {
     final journey = ref.watch(progressJourneyProvider).valueOrNull;
     if (journey == null) return const SizedBox.shrink();
     final s = GoalRoadmapStrings(_ar(context));
-    final roadmap = GoalRoadmap.of(journey, DateTime.now());
-    if (roadmap == null) return _SetDatePrompt(strings: s, onTap: onEditGoal);
-
     // Packages that did not load say nothing: a member who paid must not be sold one again.
     final packages = ref.watch(activePackagesProvider).valueOrNull;
     final hasPaid = packages == null || packages.any((p) => !p.isTrial);
+    final roadmap = GoalRoadmap.of(journey, DateTime.now(), trial: !hasPaid && _neverBought(ref));
+    if (roadmap == null) return _SetDatePrompt(strings: s, onTap: onEditGoal);
+
     final text = Theme.of(context).textTheme;
     final goal = journey.goal!;
     // An unbelievable saved target (a typo like 2 kg) never turns into "lose 81 kg".
@@ -138,7 +144,6 @@ class GoalRoadmapCard extends ConsumerWidget {
             ),
             const SizedBox(height: 2),
             Text(s.countdown(roadmap), style: text.bodySmall),
-            const SizedBox(height: 12),
             _PhaseStrip(roadmap: roadmap, strings: s, locked: !hasPaid),
             if (roadmap.expected case final expected?) ...[
               const SizedBox(height: 12),
@@ -149,17 +154,7 @@ class GoalRoadmapCard extends ConsumerWidget {
               ),
               Text(s.noPromise, style: text.bodySmall),
             ],
-            if (!hasPaid) ...[
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  key: const Key('roadmap_cta'),
-                  onPressed: () => context.push(AppRoutes.trialComplete),
-                  child: Text(s.continueCta),
-                ),
-              ),
-            ],
+            if (!hasPaid && !roadmap.isToday) _GoOnButton(strings: s),
           ],
         ),
       ),
@@ -190,6 +185,26 @@ class _SetDatePrompt extends StatelessWidget {
   }
 }
 
+/// To the page after the trial, where the member picks a package.
+class _GoOnButton extends StatelessWidget {
+  final GoalRoadmapStrings strings;
+
+  const _GoOnButton({required this.strings});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            key: const Key('roadmap_cta'),
+            onPressed: () => context.push(AppRoutes.trialComplete),
+            child: Text(strings.continueCta),
+          ),
+        ),
+      );
+}
+
 class _PhaseStrip extends StatelessWidget {
   final GoalRoadmap roadmap;
   final GoalRoadmapStrings strings;
@@ -197,17 +212,25 @@ class _PhaseStrip extends StatelessWidget {
 
   const _PhaseStrip({required this.roadmap, required this.strings, required this.locked});
 
+  /// By its weeks, but never under a fifth of the strip: a one-week phase cut its own name off.
+  int _widthOf(RoadmapPhaseSpan span) {
+    final total = roadmap.phases.fold(0, (sum, p) => sum + p.weeks);
+    return max(span.weeks * 5, total);
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (roadmap.phases.isEmpty) return const SizedBox.shrink();
     final text = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const SizedBox(height: 12),
         Row(
           children: [
             for (final span in roadmap.phases)
               Expanded(
-                flex: span.weeks,
+                flex: _widthOf(span),
                 child: Padding(
                   padding: const EdgeInsetsDirectional.only(end: 4),
                   child: Column(
@@ -216,7 +239,7 @@ class _PhaseStrip extends StatelessWidget {
                       Container(
                         height: 8,
                         decoration: BoxDecoration(
-                          color: span.phase == RoadmapPhase.trial
+                          color: span.startWeek == 1
                               ? AppColors.primary
                               : AppColors.primary.withValues(alpha: locked ? 0.18 : 0.5),
                           borderRadius: BorderRadius.circular(4),

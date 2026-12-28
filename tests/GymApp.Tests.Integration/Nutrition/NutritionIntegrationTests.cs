@@ -191,5 +191,18 @@ public sealed class NutritionIntegrationTests : BaseIntegrationTest
         response.StatusCode.Should().NotBe(HttpStatusCode.Unauthorized);
     }
 
+    [Theory]
+    [InlineData("عيش")]
+    [InlineData("بيض")]
+    [InlineData("فراخ")]
+    [InlineData("جبنه")]
+    public async Task A_member_finds_the_food_they_ate_in_a_gym_that_never_filled_its_own_food_list(string typed)
+    {
+        var found = await Pt.PtTestGym.DataAsync(
+            CreateTraineeClient(), $"api/v1/nutrition/food-database?query={Uri.EscapeDataString(typed)}&page=1&pageSize=20");
+
+        found.GetProperty("totalCount").GetInt32().Should().BePositive();
+    }
+
     #endregion
 }

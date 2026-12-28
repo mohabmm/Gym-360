@@ -38,7 +38,7 @@ public class QuickLogSessionTests
     [Fact]
     public async Task One_tap_logs_a_completed_session_and_publishes_completion()
     {
-        _packages.GetRemainingWithTrainerAsync(Client, Coach, Gym, Arg.Any<CancellationToken>()).Returns(5);
+        _packages.GetRemainingWithTrainerAsync(new SessionParticipants(Gym, Coach, Client), Arg.Any<CancellationToken>()).Returns(5);
 
         var result = await _sut.Handle(_command, CancellationToken.None);
 
@@ -46,7 +46,7 @@ public class QuickLogSessionTests
         result.Value.RemainingSessions.Should().Be(4);
         result.Value.AlreadyLogged.Should().BeFalse();
         await _sessions.Received(1).AddAsync(Arg.Is<Session>(s => s.IsQuickLog), Arg.Any<CancellationToken>());
-        _events.Received(1).Enqueue(Arg.Is<SessionCompletedIntegrationEvent>(e => e.MemberId == Client && e.TrainerId == Coach));
+        _events.Received(1).EnqueueOnce(Arg.Is<SessionCompletedIntegrationEvent>(e => e.MemberId == Client && e.TrainerId == Coach), Arg.Any<Guid>());
         await _uow.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -55,11 +55,11 @@ public class QuickLogSessionTests
     public async Task A_forgotten_session_is_counted_on_the_day_it_was_trained()
     {
         var lastWeek = new DateOnly(2026, 11, 9);
-        _packages.GetRemainingWithTrainerAsync(Client, Coach, Gym, Arg.Any<CancellationToken>()).Returns(5);
+        _packages.GetRemainingWithTrainerAsync(new SessionParticipants(Gym, Coach, Client), Arg.Any<CancellationToken>()).Returns(5);
 
         await _sut.Handle(_command with { Date = lastWeek, StartTime = new TimeOnly(18, 0) }, CancellationToken.None);
 
-        _events.Received(1).Enqueue(Arg.Is<SessionCompletedIntegrationEvent>(e => e.TrainedOn == lastWeek));
+        _events.Received(1).EnqueueOnce(Arg.Is<SessionCompletedIntegrationEvent>(e => e.TrainedOn == lastWeek), Arg.Any<Guid>());
     }
 
     [Theory]
@@ -67,7 +67,7 @@ public class QuickLogSessionTests
     [InlineData("   ", null)]
     public async Task The_coachs_note_is_kept_without_stray_spaces(string typed, string? kept)
     {
-        _packages.GetRemainingWithTrainerAsync(Client, Coach, Gym, Arg.Any<CancellationToken>()).Returns(5);
+        _packages.GetRemainingWithTrainerAsync(new SessionParticipants(Gym, Coach, Client), Arg.Any<CancellationToken>()).Returns(5);
 
         await _sut.Handle(_command with { Notes = typed }, CancellationToken.None);
 
@@ -79,7 +79,7 @@ public class QuickLogSessionTests
     {
         var existing = Session.LogCompleted(
             new SessionParticipants(Gym, Coach, Client), new SessionSchedule(new DateOnly(2026, 11, 12), new TimeOnly(18, 0), 60), null);
-        _packages.GetRemainingWithTrainerAsync(Client, Coach, Gym, Arg.Any<CancellationToken>()).Returns(4);
+        _packages.GetRemainingWithTrainerAsync(new SessionParticipants(Gym, Coach, Client), Arg.Any<CancellationToken>()).Returns(4);
         _sessions.FindRecentQuickLogAsync(Coach, Client, Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(existing);
 
         var result = await _sut.Handle(_command, CancellationToken.None);
@@ -107,7 +107,7 @@ public class QuickLogSessionTests
         var today = new DateOnly(2026, 11, 12);
         var existing = Session.LogCompleted(
             new SessionParticipants(Gym, Coach, Client), new SessionSchedule(today, new TimeOnly(18, 0), 60), null);
-        _packages.GetRemainingWithTrainerAsync(Client, Coach, Gym, Arg.Any<CancellationToken>()).Returns(4);
+        _packages.GetRemainingWithTrainerAsync(new SessionParticipants(Gym, Coach, Client), Arg.Any<CancellationToken>()).Returns(4);
         _sessions.FindRecentQuickLogAsync(Coach, Client, Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(existing);
         var again = _command with { Date = today.AddDays(dayOffset), StartTime = TimeOnly.Parse(start) };
 
@@ -126,7 +126,7 @@ public class QuickLogSessionTests
         _clock.UtcNow.Returns(new DateTime(2026, 11, 12, 22, 1, 0, DateTimeKind.Utc));
         var existing = Session.LogCompleted(
             new SessionParticipants(Gym, Coach, Client), new SessionSchedule(new DateOnly(2026, 11, 12), new TimeOnly(23, 45), 60), null);
-        _packages.GetRemainingWithTrainerAsync(Client, Coach, Gym, Arg.Any<CancellationToken>()).Returns(4);
+        _packages.GetRemainingWithTrainerAsync(new SessionParticipants(Gym, Coach, Client), Arg.Any<CancellationToken>()).Returns(4);
         _sessions.FindRecentQuickLogAsync(Coach, Client, Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(existing);
 
         var result = await _sut.Handle(
@@ -140,7 +140,7 @@ public class QuickLogSessionTests
     [Fact]
     public async Task The_retry_guard_looks_back_five_minutes_from_now()
     {
-        _packages.GetRemainingWithTrainerAsync(Client, Coach, Gym, Arg.Any<CancellationToken>()).Returns(4);
+        _packages.GetRemainingWithTrainerAsync(new SessionParticipants(Gym, Coach, Client), Arg.Any<CancellationToken>()).Returns(4);
 
         await _sut.Handle(_command with { StartTime = new TimeOnly(17, 45) }, CancellationToken.None);
 
@@ -151,7 +151,7 @@ public class QuickLogSessionTests
     [Fact]
     public async Task Client_without_a_package_with_this_coach_is_rejected()
     {
-        _packages.GetRemainingWithTrainerAsync(Client, Coach, Gym, Arg.Any<CancellationToken>()).Returns((int?)null);
+        _packages.GetRemainingWithTrainerAsync(new SessionParticipants(Gym, Coach, Client), Arg.Any<CancellationToken>()).Returns((int?)null);
 
         var result = await _sut.Handle(_command, CancellationToken.None);
 
@@ -161,7 +161,7 @@ public class QuickLogSessionTests
     [Fact]
     public async Task Package_with_no_sessions_left_is_rejected()
     {
-        _packages.GetRemainingWithTrainerAsync(Client, Coach, Gym, Arg.Any<CancellationToken>()).Returns(0);
+        _packages.GetRemainingWithTrainerAsync(new SessionParticipants(Gym, Coach, Client), Arg.Any<CancellationToken>()).Returns(0);
 
         var result = await _sut.Handle(_command, CancellationToken.None);
 

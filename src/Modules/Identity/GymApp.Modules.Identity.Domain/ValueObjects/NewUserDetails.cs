@@ -8,6 +8,9 @@ public sealed record NewUserDetails
     public required Email Email { get; init; }
     public required PhoneNumber PhoneNumber { get; init; }
     public required string PasswordHash { get; init; }
+
+    /// <summary>Reception, the owner or a super admin chose the password, not the person.</summary>
+    public bool PasswordGivenByOthers { get; init; }
     public required string FirstName { get; init; }
     public required string LastName { get; init; }
     public required Gender Gender { get; init; }

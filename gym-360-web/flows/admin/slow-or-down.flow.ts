@@ -26,6 +26,8 @@ test('while a new release is put up the admin keeps the page and works on', asyn
   await expect(page.locator('aside')).toContainText('super admin');
 });
 
+const FLAG = '/admin/feature-flags/gyms/g1';
+
 /** Holds a call back like a slow line, until `let go`. */
 async function slow(page: Page, address: string) {
   let letGo = () => {};
@@ -62,24 +64,22 @@ test('on a slow line a new plan and a new admin cannot be sent twice', async ({ 
   await expect(admin).toHaveCount(0);
 });
 
-// Every feature looked OFF with no exception, and "Add Override" then forced it ON against the plan.
-for (const address of ['GET /admin/plans/feature-matrix', 'GET /admin/gyms/g1/feature-overrides'] as const) {
-  test(`a gym's features cannot be changed without ${address}`, async ({ page, room, enter }) => {
-    await room.answers(goldHousePage());
-    await room.refuses(address, 'Down', 500);
-    await enter('/gyms/g1');
-    await button(page, 'Subscription & Features').click();
-    await expect(warning(page, "Could not load this gym's features, so they cannot be changed now.")).toBeVisible();
-    await expect(button(page, 'Add Override')).toHaveCount(0);
-    await expect(button(page, 'Change Plan')).toBeVisible();
-  });
-}
+// Every feature looked OFF, and one press then forced it ON against the plan.
+test("a gym's features cannot be changed when they could not be read", async ({ page, room, enter }) => {
+  await room.answers(goldHousePage());
+  await room.refuses(`GET ${FLAG}`, 'Down', 500);
+  await enter('/gyms/g1');
+  await button(page, 'Subscription & Features').click();
+  await expect(warning(page, 'Could not load feature flags.')).toBeVisible();
+  await expect(page.locator('main').getByRole('switch')).toHaveCount(0);
+  await expect(button(page, 'Change Plan')).toBeVisible();
+});
 
 test('gyms that cannot be read do not make every plan look unused', async ({ page, room, enter }) => {
   await room.refuses('GET /gyms', 'Down', 500);
   await enter('/subscriptions');
   await expect(warning(page, 'Could not load the gyms and what they pay.')).toBeVisible();
-  await expect(box(page, 'Pro')).toContainText('Gyms—Revenue—');
+  await expect(box(page, 'Pro')).toContainText('Gyms—Plan Prices per Month—');
   await expect(page.getByText('Active Subscriptions')).toHaveCount(0);
 });
 
@@ -101,7 +101,6 @@ test('presets without the list of features say so', async ({ page, room, enter }
   await expect(button(page, 'Save')).toHaveCount(0);
 });
 
-const FLAG = '/admin/feature-flags/gyms/g1';
 const NOTES_FLAG = { ...CHAT_FLAG, key: 'pt.notes', module: 'pt', nameEn: 'Coach notes' };
 const switchedOff = (feature: typeof CHAT_FLAG) => ({ feature, enabled: false, source: 'preset', hasOverride: false, presetValue: false, reason: null, updatedAtUtc: null });
 const GYM_FLAGS = { gymId: 'g1', name: 'Gold House', presetCode: 'business', flags: [switchedOff(CHAT_FLAG), switchedOff(NOTES_FLAG)] };

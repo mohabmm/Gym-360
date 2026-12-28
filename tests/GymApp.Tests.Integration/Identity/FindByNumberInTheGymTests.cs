@@ -17,7 +17,7 @@ public sealed class FindByNumberInTheGymTests : BaseIntegrationTest
         : base(factory) { }
 
     private Task<User> JoinsAsync(Guid gym, UserRole role = UserRole.Trainer, string? card = null) =>
-        AccountSeed.CreateAsync(Factory.Services, role, person => person.LinkToGym(gym, role, null, card).IsSuccess.Should().BeTrue());
+        AccountSeed.CreateAsync(Factory.Services, role, person => person.LinkToGym(new() { GymId = gym, Role = role, MemberNumber = card }).IsSuccess.Should().BeTrue());
 
     private Task<Guid?> FindAsync(string typed, Guid? gym = null) =>
         GetService<IGymMemberLookup>().GetUserIdByMemberNumberAsync(gym ?? _gym, typed);

@@ -2,6 +2,8 @@ import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tansta
 import apiClient from '@/lib/api-client';
 import type { MemberListItem } from '@gym360/ui';
 import { listData, useGymId, useGymScope, type GymScope } from './query-helpers';
+import type { PackagePrice } from '@/lib/package-money';
+import type { LinkedPerson } from '@/lib/login-details';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function normaliseMember(m: any): MemberListItem {
@@ -141,6 +143,9 @@ function returnedUserId(body: any): unknown {
   return body?.data?.userId ?? body?.data?.id ?? body?.data ?? null;
 }
 
+/** The new member. Their first password is said once: show it, never keep it. */
+export interface CreatedMember { userId: string; initialPassword: string | null; memberNumber: string | null }
+
 export function useCreateMember() {
   const gymId = useGymId();
   const qc = useQueryClient();
@@ -162,10 +167,12 @@ export function useCreateMember() {
         section: data.section,
         ...(data.nationalId ? { nationalId: data.nationalId } : {}),
       });
-      if (!returnedUserId(userRes.data)) {
+      const userId = returnedUserId(userRes.data);
+      if (!userId) {
         throw new Error('Identity service did not return a user id.');
       }
-      return userRes.data;
+      const { initialPassword = null, memberNumber = null } = userRes.data.data;
+      return { userId, initialPassword, memberNumber } as CreatedMember;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['members', gymId] }),
   });
@@ -202,12 +209,12 @@ export function useLinkExistingMember() {
   const gymId = useGymId();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (data: { phone: string; section?: string }) => {
+    mutationFn: async (data: { phone: string; section?: string }): Promise<LinkedPerson> => {
       const res = await apiClient.post('/identity/users/staff-link-existing', {
         phone: data.phone,
         section: data.section,
       });
-      return res.data;
+      return res.data?.data ?? {};
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['members', gymId] }),
   });
@@ -227,18 +234,19 @@ export function useUpdateMember() {
   });
 }
 
-export interface MemberPackage {
+export interface MemberPackage extends PackagePrice {
   id: string;
   trainerId: string;
   name: string;
   totalSessions: number;
   remainingSessions: number;
   pricePerSession: number;
-  totalPrice: number;
   currency: string;
   status: string;
   expiresAt: string | null;
   createdAt: string;
+  /** The coach is no longer in the gym: the sessions left move to the next coach the desk assigns. */
+  coachLeft: boolean;
 }
 
 /**
@@ -267,6 +275,9 @@ export function useMemberPackages(memberId: string) {
         status: p.status ?? 'Active',
         expiresAt: p.expiresAt ?? null,
         createdAt: p.createdAt ?? '',
+        paidAmount: p.paidAmount,
+        moneyState: p.moneyState,
+        coachLeft: p.coachLeft ?? false,
       }));
     },
   });
@@ -289,6 +300,8 @@ function invalidateAfterQuickAssign(qc: QueryClient, gymId: string | undefined, 
  */
 export interface QuickAssignInput {
   memberId: string; trainerId: string; sessionCount: number; totalPrice?: number; paymentMethod?: string;
+  /** The desk said the money is still to come. */
+  notPaidYet?: boolean;
   /** pt.trial_sessions: a free 1–20 session trial (one per trainee). */
   isTrial?: boolean;
 }
@@ -314,6 +327,7 @@ export function useQuickAssignTrainer() {
         paymentMethod: data.paymentMethod,
         assignedBy: userId,
         ...(data.isTrial ? { isTrial: true } : {}),
+        ...(data.notPaidYet ? { notPaidYet: true } : {}),
       });
       return res.data;
     },

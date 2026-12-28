@@ -132,6 +132,7 @@ class _ActivePlan extends ConsumerWidget {
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 8, children: [
             FilledButton.icon(
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
               onPressed: () => editClientPlan(context, plan),
               icon: const Icon(Icons.edit),
               label: Text(s.editPlan),

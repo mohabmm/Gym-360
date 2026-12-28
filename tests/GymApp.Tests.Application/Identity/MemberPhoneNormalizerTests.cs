@@ -5,25 +5,25 @@ namespace GymApp.Tests.Application.Identity;
 
 public class MemberPhoneNormalizerTests
 {
-    // Reception types on an Arabic keyboard: «٠١٠٠١٥٩٦١٨٩» used to be refused as invalid because
+    // Reception types on an Arabic keyboard: «٠١٠٠٠٠٠٠١٢٣» used to be refused as invalid because
     // the Arabic-Indic (and Persian) digits were never written as 0-9.
     [Theory]
-    [InlineData("01001596189")]
-    [InlineData("+201001596189")]
-    [InlineData("00201001596189")]
-    [InlineData("1001596189")]
-    [InlineData("010 0159-6189")]
-    [InlineData("٠١٠٠١٥٩٦١٨٩")]
-    [InlineData("+٢٠١٠٠١٥٩٦١٨٩")]
-    [InlineData("٠٠٢٠١٠٠١٥٩٦١٨٩")]
-    [InlineData("۰۱۰۰۱۵۹۶۱۸۹")]
-    [InlineData("٠١٠ ٠١٥٩ ٦١٨٩")]
-    [InlineData("010٠١٥٩٦١٨٩")]
+    [InlineData("01000000123")]
+    [InlineData("+201000000123")]
+    [InlineData("00201000000123")]
+    [InlineData("1000000123")]
+    [InlineData("010 0000-0123")]
+    [InlineData("٠١٠٠٠٠٠٠١٢٣")]
+    [InlineData("+٢٠١٠٠٠٠٠٠١٢٣")]
+    [InlineData("٠٠٢٠١٠٠٠٠٠٠١٢٣")]
+    [InlineData("۰۱۰۰۰۰۰۰۱۲۳")]
+    [InlineData("٠١٠ ٠٠٠٠ ٠١٢٣")]
+    [InlineData("010٠٠٠٠٠١٢٣")]
     public void Normalize_AnySpellingOfTheSameEgyptianMobile_GivesOneStoredForm(string typed)
     {
         var normalized = MemberPhoneNormalizer.Normalize(typed);
 
-        normalized.Should().Be("+201001596189");
+        normalized.Should().Be("+201000000123");
         PhoneNumber.Create(normalized).IsSuccess.Should().BeTrue();
     }
 
@@ -51,5 +51,5 @@ public class MemberPhoneNormalizerTests
 
     [Fact]
     public void NormalizeOrPlaceholder_RealPhone_IsKept() =>
-        MemberPhoneNormalizer.NormalizeOrPlaceholder(" 01001596189 ", "sara@example.com").Should().Be("+201001596189");
+        MemberPhoneNormalizer.NormalizeOrPlaceholder(" 01000000123 ", "sara@example.com").Should().Be("+201000000123");
 }

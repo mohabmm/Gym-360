@@ -83,6 +83,6 @@ public class StarterPlanNotificationTests
     {
         await _sut.Handle(new PlanProgramsUnlockedIntegrationEvent(Gym, Coach, Member, Guid.NewGuid(), LengthDays: 30), CancellationToken.None);
 
-        _pushed.Should().ContainSingle(p => p.Content.Title.Contains("٣٠ يوم"));
+        _pushed.Should().ContainSingle(p => p.Content.Title.Contains("30 يوم"));
     }
 }

@@ -24,7 +24,7 @@ extension ProgressMilestoneStrings on ExerciseProgressStrings {
   String nextBooked(String when) => _m('حصتك الجاية: $when', 'Your next session: $when');
   String get coachWillLog => _m('مدربك هيسجل في كل حصة', 'Your coach logs every session');
   List<String> get coachLogs => [
-        _m('كل جولة بالوزن والعدات', 'Every set, with weight and reps'),
+        _m('كل مجموعة بالوزن والعدات', 'Every set, with weight and reps'),
         _m('مجهودك من 5', 'Your effort, out of 5'),
         _m('ملخص الحصة وهدف الحصة الجاية', 'A recap and the focus for next time'),
       ];

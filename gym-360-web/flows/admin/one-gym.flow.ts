@@ -24,8 +24,8 @@ test('support reads a gym and is offered no change to it', async ({ page, room, 
   for (const change of [/^Edit/, /Suspend/, /Delete/]) await expect(button(page, change)).toHaveCount(0);
 
   await button(page, 'Subscription & Features').click();
-  await expect(row(page, 'Data import')).toBeVisible();
-  for (const change of ['Change Plan', 'Add Override']) await expect(button(page, change)).toHaveCount(0);
+  await expect(page.getByRole('switch')).toBeDisabled();
+  await expect(button(page, 'Change Plan')).toHaveCount(0);
 
   await button(page, 'Staff').click();
   await expect(page.getByText(/No staff members at this gym yet/)).toBeVisible();
@@ -89,23 +89,6 @@ test('its price is that of its plan; a gym on none is not shown as paying EGP 0'
   await expect(page.getByText('Plan: Unknown')).toBeVisible();
 });
 
-const FORCED_OFF = { id: 'o1', gymId: 'g1', featureId: 'f1', featureCode: 'data_import', featureName: 'Data import', overrideValue: false, reason: null, setBy: 'me', setAt: '2026-12-20T10:00:00Z' };
-
-// A feature forced off was shown as "Plan Default", and one forced on as "Force OFF".
-test('a feature forced on or off for the gym is shown as such, and can go back to the plan', async ({ page, room, enter }) => {
-  await room.answers({ 'GET /admin/gyms/g1/feature-overrides': [FORCED_OFF], 'DELETE /admin/gyms/g1/feature-overrides/f1': {}, 'POST /admin/gyms/g1/feature-overrides': {} });
-  await enter('/gyms/g1');
-  await button(page, 'Subscription & Features').click();
-  await expect(row(page, 'Data import')).toContainText('Force OFF');
-  await room.answers({ 'GET /admin/gyms/g1/feature-overrides': [] });
-  await button(page, 'Remove Override').click();
-  await expect(row(page, 'Data import')).toContainText('Plan Default');
-  await room.answers({ 'GET /admin/gyms/g1/feature-overrides': [{ ...FORCED_OFF, overrideValue: true }] });
-  await button(page, 'Add Override').click();
-  await expect(row(page, 'Data import')).toContainText('Force ON');
-  expect(await room.bodySent('POST /admin/gyms/g1/feature-overrides')).toEqual({ featureId: 'f1', enabled: false, reason: null });
-});
-
 test('a suspended gym is let back in', async ({ page, room, enter }) => {
   await room.answers({ 'GET /gyms/g1': { ...GOLD, status: 'Suspended' }, 'POST /admin/gyms/g1/reactivate': {} });
   await enter('/gyms/g1');
@@ -157,6 +140,16 @@ test('moving it to another plan needs a reason', async ({ page, room, enter }) =
   expect(await room.bodySent('PUT /admin/gyms/g1/subscription/plan')).toEqual({ planId: 'starter', reason: 'Smaller now' });
 });
 
+// The switches here wrote to a list no app reads any more: the admin turned goals on and nothing happened.
+test("a feature switched on the gym's own page is the switch the apps read", async ({ page, room, enter }) => {
+  await room.answers({ 'PUT /admin/feature-flags/gyms/g1/overrides/communication.chat': {} });
+  await enter('/gyms/g1');
+  await button(page, 'Subscription & Features').click();
+  await page.getByRole('switch').click();
+  await button(page, 'Confirm').click();
+  expect(await room.bodySent('PUT /admin/feature-flags/gyms/g1/overrides/communication.chat')).toEqual({ enabled: true, reason: null });
+});
+
 test('its people have names', async ({ page, room, enter }) => {
   await room.answers({
     'GET /gyms/g1/members': listPage([ALI]),
@@ -173,15 +166,18 @@ test('its people have names', async ({ page, room, enter }) => {
 });
 
 test('a manager is created for the gym', async ({ page, room, enter }) => {
-  await room.answers({ 'GET /gyms/g1/staff': [], 'POST /admin/gyms/g1/staff/create': { userId: 'u9' } });
+  await room.answers({ 'GET /gyms/g1/staff': [], 'POST /admin/gyms/g1/staff/create': { userId: 'u9', initialPassword: 'first-pass' } });
   await enter('/gyms/g1');
   await button(page, 'Staff').click();
   await button(page, /Add Staff/).click();
   const window = dialog(page, 'Add Staff to Gold House');
-  for (const [label, value] of [['First Name', 'Huda'], ['Last Name', 'Samir'], ['Login Email', 'huda@x.com'], ['Password', 'pass-word-1']]) await field(window, label).fill(value);
+  for (const [label, value] of [['First Name', 'Huda'], ['Last Name', 'Samir'], ['Login Email', 'huda@x.com']]) await field(window, label).fill(value);
   await field(window, 'Staff Role').selectOption('Manager');
   await button(window, 'Create Staff').click();
   await expect(window).toHaveCount(0);
+  const login = dialog(page, 'Huda Samir was added');
+  for (const text of ['huda@x.com', 'first-pass']) await expect(login).toContainText(text);
+  await button(login, 'Done').click();
   expect(await room.bodySent('POST /admin/gyms/g1/staff/create')).toMatchObject({ firstName: 'Huda', lastName: 'Samir', email: 'huda@x.com', staffSubRole: 'Manager' });
 });
 

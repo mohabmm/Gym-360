@@ -42,12 +42,15 @@ internal sealed class LookupTraineeByPhoneQueryHandler
             .Select(m => (Guid?)m.GymId)
             .FirstOrDefault();
 
-        return Result.Success(new TraineeLookupResponse(
-            user.Id,
-            user.FirstName,
-            user.LastName,
-            user.Email.Value,
-            user.PhoneNumber.Value,
-            activeGymId));
+        return Result.Success(new TraineeLookupResponse
+        {
+            UserId = user.Id,
+            FirstName = user.FirstName,
+            LastName = user.LastName,
+            Email = user.Email.Value,
+            Phone = user.PhoneNumber.Value,
+            ActiveGymId = activeGymId,
+            Gyms = user.GymMemberships.Select(m => m.GymId).ToList()
+        });
     }
 }

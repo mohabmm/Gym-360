@@ -58,6 +58,11 @@ public static class DemoGymSeeder
             return;
 
         var gym = await EnsureGymAsync(gymsCtx, ownerAggregateId.Value, logger, ct);
+        if (!await IsDemoGymAsync(sp, gym, ownerAggregateId.Value, ct))
+        {
+            logger.LogWarning("DemoGymSeeder: gym {GymId} belongs to somebody, not to the demo — skipping", gym.Id);
+            return;
+        }
 
         await AlignRegistryOwnerAsync(sp, gym.Id, ownerAggregateId.Value, ct);
 
@@ -72,6 +77,14 @@ public static class DemoGymSeeder
 
         logger.LogInformation("DemoGymSeeder: done ({GymId})", gym.Id);
     }
+
+    /// <summary>
+    /// On a server whose first gym is a customer's, every start used to hand that gym, its members and its
+    /// money to the demo owner, and its own owner could no longer open it.
+    /// </summary>
+    private static async Task<bool> IsDemoGymAsync(IServiceProvider sp, Gym gym, Guid demoOwner, CancellationToken ct) =>
+        gym.GymCode.Value == DemoGymCode
+        || await sp.GetRequiredService<TenantRegistryDbContext>().Gyms.AnyAsync(g => g.GymId == gym.Id && g.OwnerId == demoOwner, ct);
 
     private static async Task<Guid?> ResolveOwnerAggregateIdAsync(
         IServiceProvider services,

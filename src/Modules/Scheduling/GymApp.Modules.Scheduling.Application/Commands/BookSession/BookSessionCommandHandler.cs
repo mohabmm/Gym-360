@@ -43,7 +43,7 @@ internal sealed class BookSessionCommandHandler : ICommandHandler<BookSessionCom
         // case where the trainer has not accepted earlier reservations yet —
         // each Pending booking still occupies a future slot from the package.
         var bookable = await _sessionPackageService.GetBookableSessionsAsync(
-            request.MemberId, request.GymId, cancellationToken);
+            new MemberInGym(request.GymId, request.MemberId), cancellationToken);
         if (bookable <= 0)
             return Result.Failure<Guid>(new Error(
                 "SESSION_PACKAGE.NO_CAPACITY",

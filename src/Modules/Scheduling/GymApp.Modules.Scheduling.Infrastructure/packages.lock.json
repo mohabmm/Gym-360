@@ -560,6 +560,9 @@
       "gymapp.modules.billing.shared": {
         "type": "Project"
       },
+      "gymapp.modules.gyms.shared": {
+        "type": "Project"
+      },
       "gymapp.modules.identity.integrationevents": {
         "type": "Project",
         "dependencies": {

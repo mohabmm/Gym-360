@@ -65,12 +65,12 @@ ProgressJourney _journey(List<BodyMetricEntryModel> entries, {double target = 82
       goal: ProgressGoalModel(goal: ProgressGoalType.loseFat, targetWeight: target),
     ));
 
-Future<void> _pump(WidgetTester tester, Widget child) async {
+Future<void> _pump(WidgetTester tester, Widget child, {String locale = 'en'}) async {
   tester.view.physicalSize = const Size(1080, 4000);
   tester.view.devicePixelRatio = 2.5;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(MaterialApp(
-    locale: const Locale('en'),
+    locale: Locale(locale),
     supportedLocales: const [Locale('ar'), Locale('en')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     home: Scaffold(body: ColoredBox(color: Colors.black, child: child)),
@@ -80,21 +80,13 @@ Future<void> _pump(WidgetTester tester, Widget child) async {
 
 String _text(WidgetTester tester, String key) => tester.widget<Text>(find.byKey(Key(key))).data!;
 
-void main() {
-  test('"day N with your coach" moves on at midnight, also after the clocks went forward', () {
-    final first = DateTime(2026, 4, 1);
-
-    expect(dayWithCoach(first, DateTime(2026, 4, 1, 20)), 1);
-    expect(dayWithCoach(first, DateTime(2026, 4, 30, 0, 30)), 30);
-    expect(dayWithCoach(null, DateTime(2026, 4, 1)), isNull);
-  });
-
+void _firstSessionsTests() {
   testWidgets('first session: kg moved is reps × kg (timed plank left out), bests wait for session 2', (tester) async {
     await _pump(tester, OverviewTotals(board: _firstSessionBoard()));
 
     // 240 + 700 + 700 + 260 — shown in kilograms, never as "1.9 tonnes".
     expect(_text(tester, 'overview_kg_moved'), '1,900 kg');
-    expect(find.text('kg moved (reps × kg)'), findsOneWidget);
+    expect(find.text('Weight lifted (reps × kg)'), findsOneWidget);
     expect(_text(tester, 'overview_records'), '—');
     expect(find.text('Personal bests — from session 2'), findsOneWidget);
 
@@ -117,6 +109,14 @@ void main() {
     expect(sessions, [...sessions]..sort());
   });
 
+  testWidgets('the word under the number of sessions agrees with it', (tester) async {
+    for (final (attended, word) in const [(1, 'حصة'), (5, 'حصص'), (12, 'حصة')]) {
+      await _pump(tester, OverviewTotals(board: _firstSessionBoard(), attendedSessions: attended), locale: 'ar');
+
+      expect(find.text(word), findsOneWidget, reason: '$attended');
+    }
+  });
+
   testWidgets('after an exercise is repeated the personal-best count shows', (tester) async {
     await _pump(tester, OverviewTotals(board: trialBoard()));
 
@@ -124,7 +124,9 @@ void main() {
     expect(_text(tester, 'overview_records'), '1');
     expect(find.text('Personal bests'), findsOneWidget);
   });
+}
 
+void _weightGoalTests() {
   testWidgets('one weigh-in: the goal shows its target, no 0% ring', (tester) async {
     await _pump(tester, OverviewGoalBadge(journey: _journey([_weighIn('2026-12-09', 87)])));
 
@@ -149,4 +151,17 @@ void main() {
     expect(find.text('40%'), findsOneWidget);
     expect(find.text('of the way to 82 kg'), findsOneWidget);
   });
+}
+
+void main() {
+  test('"day N with your coach" moves on at midnight, also after the clocks went forward', () {
+    final first = DateTime(2026, 4, 1);
+
+    expect(dayWithCoach(first, DateTime(2026, 4, 1, 20)), 1);
+    expect(dayWithCoach(first, DateTime(2026, 4, 30, 0, 30)), 30);
+    expect(dayWithCoach(null, DateTime(2026, 4, 1)), isNull);
+  });
+
+  _firstSessionsTests();
+  _weightGoalTests();
 }

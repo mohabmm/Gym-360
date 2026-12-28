@@ -34,7 +34,7 @@ class _ReviewDesk {
         apiClientProvider.overrideWithValue(server.apiClient),
         disputedSessionsProvider.overrideWith((ref) async {
           listLoads++;
-          return [disputedSession()];
+          return [disputedSession(reason: 'كنت مسافر اليوم ده')];
         }),
         memberDetailProvider.overrideWith((ref, id) async => shortMember),
         trainersProvider.overrideWith((ref) async => const [longCoach]),
@@ -95,6 +95,13 @@ List<bool> _answersEnabled(WidgetTester tester) => [
 /// The desk could only reverse a disputed session; when the session really happened it had
 /// no answer to give and the session stayed on the review list.
 void main() {
+  // The member is asked why; the desk decided without ever seeing it.
+  testWidgets('the desk reads what the member said before it decides', (tester) async {
+    await _ReviewDesk().open(tester);
+
+    expect(find.text('«كنت مسافر اليوم ده»'), findsOneWidget);
+  });
+
   _deciding();
   _failures();
   _whileTheAnswerIsOnItsWay();

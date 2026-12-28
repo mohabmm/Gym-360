@@ -27,6 +27,11 @@ void _loadFailureTests() {
     expect(loadFailureText(_crashed, isArabic: false), "Couldn't load this. Try again.");
   });
 
+  test('a coach of a suspended gym is told why the session was not saved', () {
+    expect(failureText(const GymSuspendedException(), isArabic: true, ar: 'الحصة ماتسجلتش', en: 'Not saved'),
+        'التطبيق مش شغال في الجيم بتاعك دلوقتي. كلّم إدارة الجيم.');
+  });
+
   final pages = <(String, Widget, Override)>[
     ('My clients', const ClientRosterScreen(), clientRosterProvider.overrideWith((ref) async => throw _crashed)),
     (

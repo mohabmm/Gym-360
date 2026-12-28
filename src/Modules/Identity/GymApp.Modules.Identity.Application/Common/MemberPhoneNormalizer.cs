@@ -2,7 +2,7 @@ namespace GymApp.Modules.Identity.Application.Common;
 
 /// <summary>
 /// Normalizes staff-entered phone numbers to E.164 before lookup/creation so that
-/// "01001596189", "+201001596189" and "00201001596189" all resolve to the same
+/// "01000000123", "+201000000123" and "00201000000123" all resolve to the same
 /// stored value. Shared by staff-create, staff-lookup and staff-link-existing so a
 /// returning member is matched regardless of which format reception typed.
 /// </summary>
@@ -37,7 +37,7 @@ internal static class MemberPhoneNormalizer
     }
 
     /// <summary>
-    /// Arabic keyboards type «٠١٠٠١٥٩٦١٨٩» (Arabic-Indic digits) and Persian ones «۰۱۰…».
+    /// Arabic keyboards type «٠١٠٠٠٠٠٠١٢٣» (Arabic-Indic digits) and Persian ones «۰۱۰…».
     /// char.IsDigit lets them through, but the rules below and the stored E.164 form are
     /// Western digits, so the number used to be refused as invalid.
     /// </summary>

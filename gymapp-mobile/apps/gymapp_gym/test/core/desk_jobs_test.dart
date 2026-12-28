@@ -9,7 +9,6 @@ import 'package:gymapp_gym/features/classes/presentation/screens/create_class_sc
 import 'package:gymapp_gym/features/members/presentation/screens/add_member_screen.dart';
 import 'package:gymapp_gym/features/members/presentation/screens/edit_member_screen.dart';
 import 'package:gymapp_gym/features/members/presentation/screens/member_detail_screen.dart';
-import 'package:gymapp_gym/features/members/presentation/widgets/member_added_dialog.dart';
 import 'package:gymapp_gym/features/staff/presentation/screens/add_staff_screen.dart';
 import 'package:gymapp_gym/features/trainers/presentation/screens/add_trainer_screen.dart';
 
@@ -33,7 +32,7 @@ Future<void> _pickCoach(WidgetTester tester, Finder dropdown) async {
 
 Future<void> _addMember(WidgetTester tester) async {
   await _sendNewMember(tester);
-  await tapAndSettle(tester, find.byKey(const ValueKey('member-added-done')));
+  await tapAndSettle(tester, find.byKey(const ValueKey('first-login-done')));
 }
 
 /// Fills in the member, their coach and 8 sessions, and sends them.
@@ -234,7 +233,7 @@ void _leavingWhileAMemberIsAdded() {
     held.release();
     await settle(tester);
     expect(_sales(desk), hasLength(1));
-    expect(find.byKey(const ValueKey('member-added-dialog')), findsOneWidget);
+    expect(find.byKey(const ValueKey('first-login-dialog')), findsOneWidget);
   });
 
   // Closed while the member is saved (POST), or between that and the sale (GET: their packages are read).
@@ -250,7 +249,7 @@ void _leavingWhileAMemberIsAdded() {
       final sale = _sales(desk).single;
       expect((sale['memberId'], sale['trainerId'], sale['sessionCount']), ('new-user', longCoach.id, 8));
       expect(desk.homeReads.last, 2, reason: 'the home number is read again after the member and the sale');
-      expect(find.text('Mona Ali was added with their coach and sessions'), findsOneWidget);
+      expect(find.text('Mona Ali was added with their coach and sessions. Give them a password from their page.'), findsOneWidget);
     });
   }
 
@@ -278,15 +277,15 @@ void _leavingWhileAMemberIsAdded() {
 
     expect(tester.takeException(), isNull);
     expect(_sales(desk), hasLength(1));
-    expect(find.text('Mona Ali was added, but the coach and sessions may not be saved. Check their page first, then add what is missing.'), findsOneWidget);
+    expect(find.text('Mona Ali was added, but the coach and sessions may not be saved. Check their page first, then add what is missing. Give them a password from there too.'), findsOneWidget);
     expect(desk.homeReads.last, 2, reason: 'the member was added');
   });
 
   test('the same two lines in Arabic', () {
-    expect(memberAddedText('منى علي', withSessions: true, isArabic: true), 'تمت إضافة منى علي مع المدرب والحصص');
+    expect(memberAddedText('منى علي', withSessions: true, isArabic: true), 'تمت إضافة منى علي مع المدرب والحصص. اديله كلمة مرور من صفحته.');
     expect(
       memberAddedText('منى علي', withSessions: false, isArabic: true),
-      'تمت إضافة منى علي، لكن المدرب والحصص ممكن ما اتسجلوش. بص على صفحة العضو الأول، وضيف اللي ناقص.',
+      'تمت إضافة منى علي، لكن المدرب والحصص ممكن ما اتسجلوش. بص على صفحة العضو الأول، وضيف اللي ناقص، واديله كلمة مرور من هناك.',
     );
   });
 

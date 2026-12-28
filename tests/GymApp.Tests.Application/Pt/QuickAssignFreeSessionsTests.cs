@@ -7,6 +7,7 @@ using GymApp.Modules.Billing.Domain.Enums;
 using GymApp.Modules.Billing.Domain.Errors;
 using GymApp.Modules.Billing.Domain.Repositories;
 using GymApp.Modules.Billing.Domain.ValueObjects;
+using GymApp.Tests.Application.Billing;
 
 namespace GymApp.Tests.Application.Pt;
 
@@ -29,7 +30,8 @@ public class QuickAssignFreeSessionsTests
     {
         _flags.IsEnabledAsync(GymId, Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(ci => ci.ArgAt<string>(1) != FeatureKeys.PtAutoExpiry);
-        _sut = new QuickAssignSessionPackageCommandHandler(_packages, _payments, _flags, _uow, _events);
+        var desk = new SaleDesk(_packages, _payments, _events);
+        _sut = new QuickAssignSessionPackageCommandHandler(desk.Rules, desk.Book, _flags, _uow);
     }
 
     private static QuickAssignSessionPackageCommand Package(int sessions) =>
@@ -158,9 +160,7 @@ public class QuickAssignFreeSessionsTests
             TotalPrice = Money.Create(1200),
             AssignedBy = Guid.NewGuid(),
         });
-        _packages.GetActiveByMemberAndTrainerAsync(
-                Arg.Is<PackageParticipants>(p => p.MemberId == memberId && p.TrainerId == coachId), Arg.Any<CancellationToken>())
-            .Returns(current);
+        _packages.GetByMemberAsync(GymId, memberId, Arg.Any<CancellationToken>()).Returns(new[] { current });
     }
 
     // Quick-assign used to refuse any member with sessions left, even a renewal with their own coach

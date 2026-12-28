@@ -6,6 +6,7 @@ using GymApp.Modules.Billing.Shared;
 using GymApp.Modules.Gamification.Shared;
 using GymApp.Modules.Gyms.Application.Contracts;
 using GymApp.Modules.Gyms.Domain.ValueObjects;
+using GymApp.Modules.Gyms.Shared;
 using GymApp.Modules.Identity.Shared;
 using GymApp.Modules.Scheduling.Domain.Enums;
 using GymApp.Modules.Scheduling.Domain.Repositories;
@@ -37,6 +38,24 @@ public class RepositoryQueryTests : BaseTest
             .Which.Sql.Should().Contain($"[MemberConfirmation] <> {(int)MemberConfirmationStatus.Reversed}");
     }
 
+    // The coaches page read the clients of one coach at a time, and the gym's member list again for each.
+    [Fact]
+    public async Task How_many_clients_every_coach_has_is_one_question_however_many_coaches_there_are()
+    {
+        var (mona, ali, left) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var (busy, quiet) = (Guid.NewGuid(), Guid.NewGuid());
+        _server.RowsFor = _ => new[] { (busy, mona), (busy, ali), (quiet, mona), (quiet, left) }
+            .Select(p => new Dictionary<string, object> { ["TrainerId"] = p.Item1, ["MemberId"] = p.Item2 });
+        var gym = Substitute.For<IGymMembershipChecker>();
+        gym.GetMemberIdsAsync(Gym, Arg.Any<CancellationToken>()).Returns(new[] { mona, ali });
+        var clients = _server.Create<ITrainerAssignmentLookup>(GetAssembly("Billing", "Infrastructure"), gym);
+
+        var counts = await clients.CountClientsByTrainerAsync(Gym);
+
+        counts.Should().BeEquivalentTo(new Dictionary<Guid, int> { [busy] = 2, [quiet] = 1 }, "a member who left is nobody's client");
+        _server.Queries.Should().ContainSingle();
+    }
+
     // The desk reversed a session but the coach's earnings for it stayed.
     [Fact]
     public async Task Reversing_a_session_deletes_the_earnings_recorded_for_it()
@@ -58,14 +77,14 @@ public class RepositoryQueryTests : BaseTest
     [Theory]
     [InlineData("أحمد محمد")]
     [InlineData("احمد")]
-    [InlineData("٠١٠٠١٥٩")]
+    [InlineData("٠١٠٠٠٠٠")]
     public async Task The_roster_search_finds_a_member_by_full_name_spelling_variant_or_arabic_digits(string typed)
     {
         var ahmed = Guid.NewGuid();
         var mona = Guid.NewGuid();
         _server.RowsFor = _ =>
         [
-            ProfileRow(ahmed, "أحمد", "محمد علي", "+201001596189"),
+            ProfileRow(ahmed, "أحمد", "محمد علي", "+201000000123"),
             ProfileRow(mona, "منى", "عادل", "+201234567890"),
         ];
         var profiles = _server.Create<IUserProfileLookup>(GetAssembly("Identity", "Infrastructure"));

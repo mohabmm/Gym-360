@@ -11,6 +11,7 @@ void main() {
     expect(mayMeasure([weighIn('2026-12-26', 90)]), isTrue, reason: 'measured today');
     expect(mayMeasure([weighIn('2026-12-25', 90)]), isFalse, reason: 'the next ones are the member\'s own');
     expect(mayMeasure([weighIn('2026-12-01', 92), weighIn('2026-12-26', 90)]), isFalse);
+    expect(mayMeasure([weighIn('2026-12-01', 92, self: true)]), isTrue, reason: 'weighed alone before the first session');
   });
 
   test('two check-ins of the same day are read in the order they were saved', () {

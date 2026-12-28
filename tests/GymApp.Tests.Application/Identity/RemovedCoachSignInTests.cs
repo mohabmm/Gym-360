@@ -64,7 +64,7 @@ public sealed class RemovedCoachSignInTests
     private User CoachOf(Guid gymId)
     {
         var coach = NewUser(UserRole.Trainer);
-        coach.LinkToGym(gymId, UserRole.Trainer, section: null, memberNumber: null).IsSuccess.Should().BeTrue();
+        coach.LinkToGym(new() { GymId = gymId, Role = UserRole.Trainer }).IsSuccess.Should().BeTrue();
         return coach;
     }
 
@@ -73,7 +73,7 @@ public sealed class RemovedCoachSignInTests
     {
         var coach = CoachOf(_gymA);
         coach.GymMemberships.Single().Deactivate();
-        coach.LinkToGym(_gymB, UserRole.Trainer, section: null, memberNumber: null).IsSuccess.Should().BeTrue();
+        coach.LinkToGym(new() { GymId = _gymB, Role = UserRole.Trainer }).IsSuccess.Should().BeTrue();
         return coach;
     }
 
@@ -90,14 +90,14 @@ public sealed class RemovedCoachSignInTests
                 new LoginAuthenticator(_users, _hasher, Gate()),
                 _unitOfWork,
                 _jwt,
-                new LoginUserResponseBuilder(_gymLookup, _registry))
+                new LoginUserResponseBuilder(_gymLookup, _registry, FirstPasswordSwitches.Policy()))
             .Handle(new LoginCommand(user.Email.Value, password), CancellationToken.None);
 
     private Task<GymApp.Common.Domain.Result<TokenResponse>> Refresh(User user)
     {
         user.AddRefreshToken(DomainRefreshToken.Create("rt-old", DateTime.UtcNow.AddDays(1)));
         _users.GetByRefreshTokenAsync("rt-old", Arg.Any<CancellationToken>()).Returns(user);
-        return new RefreshTokenCommandHandler(_users, _unitOfWork, _jwt, _registry, Gate())
+        return new RefreshTokenCommandHandler(_users, _unitOfWork, _jwt, new SessionUserResponses(_registry, FirstPasswordSwitches.Policy()), Gate())
             .Handle(new RefreshTokenCommand("rt-old"), CancellationToken.None);
     }
 
@@ -253,7 +253,7 @@ public sealed class RemovedCoachSignInTests
     public async Task Other_roles_are_never_checked(UserRole role)
     {
         var user = NewUser(role);
-        user.LinkToGym(_gymA, role, section: null, memberNumber: role == UserRole.Trainee ? "0001" : null);
+        user.LinkToGym(new() { GymId = _gymA, Role = role, MemberNumber = role == UserRole.Trainee ? "0001" : null });
         EveryGymSaysRemoved();
 
         var signIn = await SignIn(user);

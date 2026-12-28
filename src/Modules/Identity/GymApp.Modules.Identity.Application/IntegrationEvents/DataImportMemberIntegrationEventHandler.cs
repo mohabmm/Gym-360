@@ -54,7 +54,7 @@ internal sealed class DataImportMemberIntegrationEventHandler : INotificationHan
 
         if (!existing.GymMemberships.Any(m => m.IsActiveAt(n.GymId)))
         {
-            var link = existing.LinkToGym(n.GymId, UserRole.Trainee, n.Section, n.MemberNumber);
+            var link = existing.LinkToGym(new() { GymId = n.GymId, Role = UserRole.Trainee, Section = n.Section, MemberNumber = n.MemberNumber });
             if (link.IsFailure)
                 _logger.LogWarning("DataImport job {JobId} row {Row}: not linked to the gym: {Error}", n.ImportJobId, n.RowNumber, link.Error);
         }
@@ -79,7 +79,7 @@ internal sealed class DataImportMemberIntegrationEventHandler : INotificationHan
             },
             UserRole.Trainee);
 
-        user.LinkToGym(n.GymId, UserRole.Trainee, n.Section, n.MemberNumber);
+        user.LinkToGym(new() { GymId = n.GymId, Role = UserRole.Trainee, Section = n.Section, MemberNumber = n.MemberNumber });
         return user;
     }
 

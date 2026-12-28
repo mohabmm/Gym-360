@@ -10,6 +10,8 @@ internal sealed class ExcelImportParser : IImportParser
     /// <summary>Starts the receipt number of a payment the gym wrote without one.</summary>
     internal const string ImportedReceiptPrefix = "IMP-";
 
+    private static readonly string[] Sheets = ["Members", "Payments", "Sessions", "InBody"];
+
     public bool CanHandle(DataImportSource source) =>
         source is DataImportSource.Excel or DataImportSource.Odoo or DataImportSource.Daftra;
 
@@ -17,7 +19,10 @@ internal sealed class ExcelImportParser : IImportParser
     {
         var context = new ImportContext(importJobId, gymId);
 
-        using var workbook = new XLWorkbook(content);
+        using var workbook = Open(content);
+        if (!Sheets.Any(workbook.Worksheets.Contains))
+            throw new InvalidDataException(
+                $"This file has none of the sheets {string.Join(", ", Sheets)}. Copy your rows into the template, then upload it.");
 
         var members = ParseSheet(workbook, "Members", context, ParseMember);
         var payments = ParseSheet(workbook, "Payments", context, ParsePayment);
@@ -25,6 +30,18 @@ internal sealed class ExcelImportParser : IImportParser
         var inBody = ParseSheet(workbook, "InBody", context, ParseInBody);
 
         return Task.FromResult(new ParsedImport(members, payments, packages, inBody, context.Errors));
+    }
+
+    private static XLWorkbook Open(Stream content)
+    {
+        try
+        {
+            return new XLWorkbook(content);
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidDataException("This is not an Excel file we can read. Save it from Excel as .xlsx, then upload it again.", ex);
+        }
     }
 
     private static List<T> ParseSheet<T>(XLWorkbook workbook, string sheet, ImportContext context, Func<ImportRow, T?> parseRow)
@@ -61,7 +78,7 @@ internal sealed class ExcelImportParser : IImportParser
         var email = row.Cell(4).OptionalString();
         var phone = row.Cell(5).TrimmedString();
         var gender = row.Cell(7).TrimmedString();
-        var section = row.Cell(9).OptionalString();
+        var section = row.Cell(9).OptionalString()?.KnownAs(ImportWords.Sections);
 
         if (string.IsNullOrWhiteSpace(memberNumber))
         { row.AddError("MemberNumber", "required"); return null; }
@@ -99,7 +116,8 @@ internal sealed class ExcelImportParser : IImportParser
         var memberNumber = row.Cell(1).MemberNumber();
         var amount = row.Field(2, "Amount").RequiredNumber();
         var currency = row.Cell(3).StringOr("EGP");
-        var method = row.Cell(4).StringOr("Cash");
+        var written = row.Cell(4).WrittenOrNull() ?? "Cash";
+        var method = WrittenPaymentMethod.Read(written);
         var purpose = row.Cell(5).StringOr("MembershipRenewal");
         var receipt = row.Cell(6).OptionalString();
         var paidAt = row.Field(7, "PaidAt").OptionalDate();
@@ -108,11 +126,13 @@ internal sealed class ExcelImportParser : IImportParser
         { row.AddError("MemberNumber", "required"); return null; }
         if (amount <= 0)
         { row.AddError("Amount", "must be > 0"); return null; }
+        if (method is null)
+        { row.AddError("PaymentMethod", $"'{written}' is not a way of paying we know: write Cash, Card, BankTransfer, Online"); return null; }
 
         return new DataImportPaymentIntegrationEvent(
-            row.Context.JobId, row.Number, row.Context.GymId, memberNumber, (decimal)amount,
-            currency, method, purpose,
-            receipt ?? $"{ImportedReceiptPrefix}{RowFingerprint.Of(row.Context, memberNumber, amount, currency, purpose, paidAt):N}",
+            row.Context.JobId, row.Number, row.Context.GymId, memberNumber, amount,
+            currency, method, purpose.KnownAs(ImportWords.Purposes),
+            receipt ?? $"{ImportedReceiptPrefix}{RowFingerprint.Of(row.Context, memberNumber, (double)amount, currency, purpose, paidAt):N}",
             paidAt ?? DateTime.UtcNow);
     }
 
@@ -123,7 +143,7 @@ internal sealed class ExcelImportParser : IImportParser
         var name = row.Cell(3).StringOr("Imported Package");
         var total = (int)row.Field(4, "TotalSessions").RequiredNumber();
         var remaining = (int)row.Field(5, "RemainingSessions").RequiredNumber();
-        var price = (decimal)row.Field(6, "TotalPrice").RequiredNumber();
+        var price = row.Field(6, "TotalPrice").RequiredNumber();
         var currency = row.Cell(7).StringOr("EGP");
         var purchasedAt = row.Field(8, "PurchasedAt").OptionalDate();
         var expiresAt = row.Field(9, "ExpiresAt").OptionalDate();

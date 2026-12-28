@@ -46,7 +46,7 @@ class TrainerListScreen extends ConsumerWidget {
             return EmptyState(
               icon: Icons.fitness_center_outlined,
               title: isArabic ? 'لا يوجد مدربون' : 'No trainers',
-              subtitle: isArabic ? 'لا يوجد مدربون مسجلون في صالتك' : 'No trainers registered at your gym',
+              subtitle: isArabic ? 'لا يوجد مدربون مسجلون في الجيم' : 'No trainers registered at your gym',
               actionLabel: canAdd ? (isArabic ? 'إضافة مدرب' : 'Add Trainer') : null,
               onAction: canAdd ? () => context.push(RoutePaths.addTrainer) : null,
             );

@@ -110,10 +110,10 @@ class ProgressJourney {
   bool get isEmpty => baseline == null;
 
   /// The coach measures at the member's first check-in only (and may redo it that day); the
-  /// member logs the next ones. Mirrors the server rule (Progress.CoachMeasurement.Forbidden).
+  /// member logs the next ones. What the member logged alone before does not count. Mirrors the server rule (Progress.CoachMeasurement.Forbidden).
   bool coachMayMeasure(DateTime now) {
     final today = DateTime(now.year, now.month, now.day);
-    return entries.every((e) {
+    return entries.where((e) => measuredBy(e) == MeasuredBy.coach).every((e) {
       final d = dateOf(e);
       return !DateTime(d.year, d.month, d.day).isBefore(today);
     });

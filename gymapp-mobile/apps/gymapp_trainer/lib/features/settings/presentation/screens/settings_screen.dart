@@ -11,6 +11,12 @@ import '../widgets/notification_switch.dart';
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
+  Widget _changePassword(BuildContext context, WidgetRef ref) => _SettingsTile(
+        icon: Icons.lock_outline,
+        title: changePasswordTitle(isArabic: Localizations.localeOf(context).languageCode == 'ar'),
+        onTap: () => changeMyPassword(context, ref.read(apiClientProvider).changePassword),
+      );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
@@ -76,9 +82,7 @@ class SettingsScreen extends ConsumerWidget {
                 _SettingsTile(
                   icon: Icons.bug_report_outlined,
                   title: isArabic ? 'وضع الاختبار' : 'Test Mode',
-                  subtitle: isArabic
-                      ? 'يضبطه فريق الصالة من تطبيق الموظفين'
-                      : 'Controlled by gym staff app',
+                  subtitle: isArabic ? 'يضبطه فريق الجيم من تطبيق الموظفين' : 'Controlled by gym staff app',
                   trailing: IgnorePointer(
                     child: Switch(value: enabled, onChanged: (_) {}),
                   ),
@@ -127,6 +131,7 @@ class SettingsScreen extends ConsumerWidget {
           _SettingsSection(
             title: isArabic ? 'الخصوصية والبيانات' : 'Privacy & Data',
             children: [
+              _changePassword(context, ref),
               _SettingsTile(
                 icon: Icons.download_outlined,
                 title: isArabic ? 'تنزيل بياناتي' : 'Download My Data',

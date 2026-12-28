@@ -48,6 +48,12 @@ function parsePrice(raw: string): number | undefined {
 const isInvalidPrice = (price: number | undefined) =>
   price !== undefined && (Number.isNaN(price) || price < 0);
 
+/** Money only for something with a price; "not paid yet" is told to the server, so the package is listed as owed. */
+function howPaid(price: number | undefined, paymentMethod: string) {
+  if (!price) return {};
+  return paymentMethod ? { paymentMethod } : { notPaidYet: true };
+}
+
 const isAssignable = (t: TrainerListItem) => t.status === 'active';
 
 function trainerOptionLabel(t: TrainerListItem) {
@@ -90,9 +96,7 @@ export function AssignTrainerModal({ open, onClose, memberId, trainers }: Props)
         trainerId: form.trainerId,
         sessionCount,
         totalPrice: priceNum,
-        // Only attach a payment row when there's an actual price; free
-        // assignments stay package-only.
-        paymentMethod: priceNum && priceNum > 0 ? form.paymentMethod : undefined,
+        ...howPaid(priceNum, form.paymentMethod),
         isTrial,
       },
       {
@@ -191,12 +195,13 @@ export function AssignTrainerModal({ open, onClose, memberId, trainers }: Props)
               disabled={!form.totalPrice || Number(form.totalPrice) === 0}
               className={`${INPUT_CLASS} disabled:opacity-50`}
             >
+              <option value="">Not paid yet</option>
               {SALE_PAYMENT_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
             </select>
           </div>
         </div>
         <p className="text-xs text-muted-foreground">
-          Total package price for all sessions. Leave blank for a free assignment. Setting a price records a Payment in the same transaction.
+          Total package price for all sessions. Leave blank for a free assignment. With a payment method, the money is recorded with it; "Not paid yet" lists the package as owed.
         </p>
         </>
         )}

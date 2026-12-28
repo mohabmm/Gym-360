@@ -32,7 +32,7 @@ public sealed class CreateRecurringSessionsDatesTests
     {
         _availability.AddSlot(DayOfWeek.Monday, new TimeOnly(10, 0), new TimeOnly(22, 0));
         _availabilities.GetByTrainerAndGymAsync(Coach, Gym, Arg.Any<CancellationToken>()).Returns(_availability);
-        _packages.GetRemainingWithTrainerAsync(Member, Coach, Gym, Arg.Any<CancellationToken>()).Returns(10);
+        _packages.GetRemainingWithTrainerAsync(new SessionParticipants(Gym, Coach, Member), Arg.Any<CancellationToken>()).Returns(10);
         _sessions.GetByDateAndTrainerAsync(Coach, Arg.Any<DateOnly>(), Arg.Any<CancellationToken>()).Returns([]);
         _sessions.AddAsync(Arg.Do<Session>(_booked.Add), Arg.Any<CancellationToken>());
         _clock.UtcNow.Returns(new DateTime(2026, 12, 20, 12, 0, 0, DateTimeKind.Utc));

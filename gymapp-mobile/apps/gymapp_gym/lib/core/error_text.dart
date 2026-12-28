@@ -74,7 +74,7 @@ const _Wording _badDetails = (ar: 'البيانات مش مظبوطة. راجع�
 
 const _Wording _noGym = (ar: 'الحساب ده مش مربوط بجيم. سجّل الدخول تاني.', en: 'This account is not linked to a gym. Please sign in again.');
 
-const _Wording _alreadyInGym = (ar: 'العضو مضاف بالفعل إلى هذه الصالة.', en: 'The member is already added to this gym.');
+const _Wording _alreadyInGym = (ar: 'العضو مضاف بالفعل إلى هذا الجيم.', en: 'The member is already added to this gym.');
 
 const _Wording _hasCoach = (
   ar: 'العضو ده لسه معاه حصص مع مدرب. تقدر تعيّن مدرب تاني بعد ما الحصص دي تخلص.',
@@ -114,6 +114,10 @@ const Map<int, _Wording> _byStatus = {
 /// The server's error codes (src/Modules/*/Domain/*Errors.cs) the desk meets day to day,
 /// and the codes the app raises itself.
 const Map<String, _Wording> _byCode = {
+  'Billing.CoachNotInGym': (
+    ar: 'المدرب ده مابقاش في الجيم. اختر مدرب تاني.',
+    en: 'This coach left the gym. Pick another coach.',
+  ),
   'User.Email.AlreadyExists': _emailTaken,
   'User.EmailAlreadyExists': _emailTaken,
   'User.Phone.AlreadyExists': (
@@ -125,6 +129,10 @@ const Map<String, _Wording> _byCode = {
     en: 'The phone number is not valid. Write it like 01012345678.',
   ),
   'User.InvalidEmail': (ar: 'الإيميل مش صحيح. راجعه وجرّب تاني.', en: 'The email is not valid. Check it and try again.'),
+  'User.SignInEmailMissing': (
+    ar: 'الشخص ده مالوش إيميل يدخل بيه. اكتب إيميله الأول.',
+    en: 'This person has no email to sign in with. Add their email first.',
+  ),
   'User.EmailReservedForOtherRole': (
     ar: 'الإيميل ده مستخدم في حساب تاني (مدرب أو موظف أو مالك). استخدم إيميل مختلف.',
     en: 'This email is used by another account (a coach, staff or an owner). Use a different email.',
@@ -164,7 +172,7 @@ const Map<String, _Wording> _byCode = {
   ),
   'Gyms.KioskPinCurrentIncorrect': (ar: 'PIN الحالي غير صحيح.', en: 'The current PIN is not correct.'),
   'Gyms.KioskPinCurrentRequired': (ar: 'أدخل PIN الحالي.', en: 'Enter the current PIN.'),
-  'Gyms.KioskPinNotSet': (ar: 'لا يوجد PIN مضبوط لهذه الصالة.', en: 'No PIN is set for this gym.'),
+  'Gyms.KioskPinNotSet': (ar: 'لا يوجد PIN مضبوط لهذا الجيم.', en: 'No PIN is set for this gym.'),
   'Gyms.MemberFrozen': _frozen,
   'Gyms.MemberAlreadyFrozen': (ar: 'العضوية متجمدة بالفعل.', en: 'The membership is already frozen.'),
   'Gyms.MemberNotFrozen': (ar: 'العضوية مش متجمدة.', en: 'The membership is not frozen.'),
@@ -183,6 +191,11 @@ const Map<String, _Wording> _byCode = {
   'Scheduling.SessionNotDisputed': _sessionReviewed,
   'FEATURE_DISABLED': _featureOff,
   'FEATURE_GATED': _featureOff,
+  // The API's PLAN.LIMIT_EXCEEDED: no seat left for one more member, coach or desk account.
+  'STORAGE_LIMIT': (
+    ar: 'الباقة اللي الجيم مشترك فيها وصلت لأقصى عدد مسموح. كلّم جيم 360 عشان تكبّرها.',
+    en: "Your gym's plan has reached its limit. Contact Gym 360 to upgrade it.",
+  ),
   'GYM_SUSPENDED': (ar: 'حساب الجيم موقوف مؤقتًا. كلّم الدعم.', en: 'The gym account is suspended. Please contact support.'),
   'PARSE_ERROR': (
     ar: 'ماقدرناش نقرا رد السيرفر. حدّث التطبيق، ولو المشكلة فضلت كلّم الدعم.',

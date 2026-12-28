@@ -19,7 +19,8 @@ internal sealed class SessionCompletedIntegrationEventHandler : INotificationHan
 
     public async Task Handle(SessionCompletedIntegrationEvent notification, CancellationToken cancellationToken)
     {
-        await _notifier.SendAsync(ForCoach(notification), cancellationToken);
+        var memberName = await _notifier.DisplayNameAsync(notification.MemberId, cancellationToken);
+        await _notifier.SendAsync(ForCoach(notification, memberName), cancellationToken);
 
         // pt.dual_session_logging: ask the trainee to confirm (in-app + push) instead of the
         // plain "session completed" note.
@@ -29,9 +30,10 @@ internal sealed class SessionCompletedIntegrationEventHandler : INotificationHan
         await _notifier.SendAsync(memberConfirms ? ConfirmRequest(notification) : ForMember(notification), cancellationToken);
     }
 
-    private static PtNotification ForCoach(SessionCompletedIntegrationEvent e) =>
+    private static PtNotification ForCoach(SessionCompletedIntegrationEvent e, string memberName) =>
         new(e.GymId, new[] { e.TrainerId }, NotificationType.TrainerFeedback,
-            NotificationTexts.SessionCompletedForTrainer(), DataOf(e))
+            NotificationTexts.SessionCompletedForTrainer(memberName),
+            new Dictionary<string, string>(DataOf(e)) { ["memberId"] = e.MemberId.ToString() })
         {
             // The coach has just logged it themselves.
             Delivery = NotificationDelivery.ListOnly,
@@ -39,7 +41,8 @@ internal sealed class SessionCompletedIntegrationEventHandler : INotificationHan
 
     private static PtNotification ForMember(SessionCompletedIntegrationEvent e) =>
         new(e.GymId, new[] { e.MemberId }, NotificationType.SessionReminder,
-            NotificationTexts.SessionCompletedForMember(), DataOf(e))
+            NotificationTexts.SessionCompletedForMember(),
+            MemberScreens.Opening(MemberScreens.Sessions, DataOf(e)))
         {
             Delivery = NotificationDelivery.ListOnly,
         };
@@ -47,7 +50,10 @@ internal sealed class SessionCompletedIntegrationEventHandler : INotificationHan
     private static PtNotification ConfirmRequest(SessionCompletedIntegrationEvent e) =>
         new(e.GymId, new[] { e.MemberId }, NotificationType.SessionConfirmation,
             PtNotificationTexts.SessionConfirmRequest(),
-            new Dictionary<string, string>(DataOf(e)) { ["type"] = "session_confirm" });
+            MemberScreens.Opening(MemberScreens.Sessions, DataOf(e, "session_confirm")));
+
+    private static Dictionary<string, string> DataOf(SessionCompletedIntegrationEvent e, string type) =>
+        new(DataOf(e)) { ["type"] = type };
 
     private static Dictionary<string, string> DataOf(SessionCompletedIntegrationEvent e) => new()
     {

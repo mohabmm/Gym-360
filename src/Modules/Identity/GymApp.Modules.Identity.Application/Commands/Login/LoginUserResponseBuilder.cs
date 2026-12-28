@@ -15,20 +15,26 @@ internal sealed class LoginUserResponseBuilder
 {
     private readonly IGymLookupService _gymLookupService;
     private readonly IGymRegistry _gymRegistry;
+    private readonly FirstPasswordPolicy _firstPassword;
 
-    public LoginUserResponseBuilder(IGymLookupService gymLookupService, IGymRegistry gymRegistry)
+    public LoginUserResponseBuilder(
+        IGymLookupService gymLookupService,
+        IGymRegistry gymRegistry,
+        FirstPasswordPolicy firstPassword)
     {
         _gymLookupService = gymLookupService;
         _gymRegistry = gymRegistry;
+        _firstPassword = firstPassword;
     }
 
-    public Task<UserResponse> BuildAsync(DomainEntities.User user, CancellationToken cancellationToken)
+    public async Task<UserResponse> BuildAsync(DomainEntities.User user, CancellationToken cancellationToken)
     {
         // Owner branch: surface owned gyms so the client can render a chooser.
         // No GymId is embedded in the token until the Owner picks via /api/auth/select-gym.
-        return OwnerGymScope.IsOwner(user)
-            ? BuildOwnerResponseAsync(user, cancellationToken)
-            : BuildMemberResponseAsync(user, cancellationToken);
+        var response = OwnerGymScope.IsOwner(user)
+            ? await BuildOwnerResponseAsync(user, cancellationToken)
+            : await BuildMemberResponseAsync(user, cancellationToken);
+        return await _firstPassword.TellAsync(response, user, cancellationToken);
     }
 
     private async Task<UserResponse> BuildOwnerResponseAsync(
@@ -37,18 +43,12 @@ internal sealed class LoginUserResponseBuilder
     {
         var ownedGyms = await OwnerGymScope.GetOwnedGymsAsync(_gymRegistry, user, cancellationToken);
 
-        return new UserResponse(
-            user.Id,
-            user.Email.Value,
-            user.FirstName,
-            user.LastName,
-            user.Role.ToRoleClaim(),
-            GymId: null,
-            GymName: null,
-            PrincipalType: MapPrincipalType(user.Role),
-            OwnerId: user.OwnerId,
-            OwnedGyms: ownedGyms.Select(g => new OwnedGymSummary(g.GymId, g.Name, g.Slug, g.SchemaPrefix)).ToList(),
-            DashboardMode: null);
+        return UserResponse.Of(user) with
+        {
+            PrincipalType = MapPrincipalType(user.Role),
+            OwnerId = user.OwnerId,
+            OwnedGyms = ownedGyms.Select(g => new OwnedGymSummary(g.GymId, g.Name, g.Slug, g.SchemaPrefix)).ToList()
+        };
     }
 
     private async Task<UserResponse> BuildMemberResponseAsync(DomainEntities.User user, CancellationToken cancellationToken)
@@ -58,16 +58,13 @@ internal sealed class LoginUserResponseBuilder
         if (activeMembership is not null)
             gymName = await _gymLookupService.GetGymNameAsync(activeMembership.GymId, cancellationToken);
 
-        return new UserResponse(
-            user.Id,
-            user.Email.Value,
-            user.FirstName,
-            user.LastName,
-            user.Role.ToRoleClaim(),
-            activeMembership?.GymId,
-            gymName,
-            PrincipalType: MapPrincipalType(user.Role),
-            OwnerId: user.OwnerId);
+        return UserResponse.Of(user) with
+        {
+            GymId = activeMembership?.GymId,
+            GymName = gymName,
+            PrincipalType = MapPrincipalType(user.Role),
+            OwnerId = user.OwnerId
+        };
     }
 
     private static string? MapPrincipalType(UserRole role) => role switch

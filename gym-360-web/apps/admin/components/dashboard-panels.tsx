@@ -112,7 +112,7 @@ export function TopGymsTable({ gyms }: { gyms: GymListItem[] }) {
               <th className={`text-left ${TH}`}>Gym</th>
               <th className={`text-left ${TH}`}>Plan</th>
               <th className={`text-right ${TH}`}>Members</th>
-              <th className={`text-right ${TH}`}>Revenue</th>
+              <th className={`text-right ${TH}`}>Plan Price</th>
               <th className={`text-left ${TH}`}>Status</th>
             </tr>
           </thead>
