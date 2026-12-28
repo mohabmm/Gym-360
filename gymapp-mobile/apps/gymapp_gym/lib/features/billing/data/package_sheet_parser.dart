@@ -51,15 +51,10 @@ class PackageSheetParser {
     ];
   }
 
-  static const _arabicDigits = '٠١٢٣٤٥٦٧٨٩';
-
   // One character in, one out (unlike PackageNumbers.western), so match positions still index
   // the original text.
-  static String _westernDigits(String text) => text.split('').map((ch) {
-        final d = _arabicDigits.indexOf(ch);
-        if (d >= 0) return '$d';
-        return switch (ch) { '٫' => '.', '٬' => ',', _ => ch };
-      }).join();
+  static String _westernDigits(String text) =>
+      PackageNumbers.digits(text).replaceAll('٫', '.').replaceAll('٬', ',');
 
   static List<_Anchor> _anchors(List<_Line> lines) {
     final anchors = <_Anchor>[];

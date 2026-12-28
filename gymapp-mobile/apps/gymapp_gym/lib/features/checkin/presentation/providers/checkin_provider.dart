@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/every_page.dart';
 import '../../../../core/providers.dart';
 
 /// The day the check-in log is for: today on the desk's own clock, at midnight. Refreshing
@@ -25,15 +26,6 @@ List<CheckInModel> checkInsOn(DateTime day, List<CheckInModel> all) => all.where
       return at.year == day.year && at.month == day.month && at.day == day.day;
     }).toList();
 
-List<CheckInModel> _parseCheckIns(dynamic data) {
-  final list = switch (data) {
-    final List<dynamic> rows => rows,
-    {'items': final List<dynamic> rows} => rows,
-    _ => const <dynamic>[],
-  };
-  return list.map((e) => CheckInModel.fromJson(e as Map<String, dynamic>)).toList();
-}
-
 /// The check-ins of [checkInLogDayProvider]'s day. The log used to be the gym's last 100
 /// check-ins of any day, shown with the time only under "today".
 final checkInLogProvider =
@@ -44,10 +36,12 @@ final checkInLogProvider =
   final day = ref.watch(checkInLogDayProvider);
 
   if (gymId.isEmpty) return <CheckInModel>[];
-  final all = await apiClient.get<List<CheckInModel>>(
+  final all = await apiClient.everyPage<CheckInModel>(
     ApiEndpoints.checkInHistory(GymId(gymId)),
-    queryParameters: {'page': 1, 'pageSize': 100, ...checkInDayRange(day)},
-    parser: _parseCheckIns,
+    filters: checkInDayRange(day),
+    row: CheckInModel.fromJson,
   );
-  return checkInsOn(day, all);
+  // Somebody who came in between two pages pushes a row onto the next one as well.
+  final once = {for (final checkIn in all) checkIn.id: checkIn};
+  return checkInsOn(day, once.values.toList());
 });

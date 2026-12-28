@@ -4,12 +4,14 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
 import '../providers/billing_provider.dart';
+import '../../../members/presentation/widgets/assign_trainer_form.dart' show noCoachesText;
 import '../../../members/presentation/widgets/member_picker.dart';
 import '../../../trainers/presentation/providers/trainers_provider.dart';
 import '../../../../core/error_text.dart';
 import '../package_numbers.dart';
 import '../../../../core/close_screen.dart';
 import '../../../../core/desk_refresh.dart';
+import '../../../../core/desk_ui.dart';
 import '../../../../core/router.dart';
 import '../../data/package_sale_guard.dart';
 
@@ -122,9 +124,6 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
   Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final theme = Theme.of(context);
-    final trainers = (ref.watch(trainersProvider).valueOrNull ?? const [])
-        .where((t) => (t.status ?? '').toLowerCase() == 'approved')
-        .toList();
 
     // Back stays shut while a payment is on its way: leaving then hid whether it was recorded.
     return PopScope(canPop: !_loading, child: Scaffold(
@@ -192,41 +191,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                       );
                     }).toList(),
                   ),
-                  if (_isPackage) ...[
-                    const SizedBox(height: 16),
-                    DropdownButtonFormField<String>(
-                      initialValue: _trainerId,
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        labelText: isArabic ? 'المدرب' : 'Trainer',
-                      ),
-                      items: [
-                        for (final t in trainers)
-                          DropdownMenuItem(
-                            value: t.id,
-                            child: Text('${t.firstName} ${t.lastName}'.trim()),
-                          ),
-                      ],
-                      onChanged: (v) => setState(() => _trainerId = v),
-                    ),
-                    const SizedBox(height: 16),
-                    DropdownButtonFormField<int>(
-                      initialValue: _sessionCount,
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        labelText: isArabic ? 'عدد الحصص' : 'Sessions',
-                      ),
-                      items: [
-                        for (final n in _sessionCountOptions)
-                          DropdownMenuItem(
-                            value: n,
-                            child: Text(isArabic ? sessionsAr(n) : '$n sessions'),
-                          ),
-                      ],
-                      onChanged: (v) => setState(
-                          () => _sessionCount = v ?? _sessionCountOptions.first),
-                    ),
-                  ],
+                  if (_isPackage) ...[const SizedBox(height: 16), _packageFields(isArabic)],
                 ],
               ),
             ),
@@ -243,4 +208,44 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
       )),
     ));
   }
+
+  /// A payment for sessions also names the coach and how many.
+  Widget _packageFields(bool isArabic) => ref.watch(trainersProvider).when(
+        data: (all) {
+          final coaches = all.where((t) => (t.status ?? '').toLowerCase() == 'approved').toList();
+          if (coaches.isEmpty) return Text(noCoachesText(isArabic));
+          return Column(children: [
+            _coachField(coaches, isArabic),
+            const SizedBox(height: 16),
+            _sessionsField(isArabic),
+          ]);
+        },
+        loading: () => const LinearProgressIndicator(),
+        error: (_, __) => DeskLoadFailed(
+          isArabic ? 'تعذر تحميل المدربين' : 'Could not load coaches',
+          onRetry: () => ref.invalidate(trainersProvider),
+        ),
+      );
+
+  Widget _coachField(List<UserModel> coaches, bool isArabic) => DropdownButtonFormField<String>(
+        // Never hand the dropdown a value missing from its items (Flutter asserts).
+        initialValue: coaches.any((t) => t.id == _trainerId) ? _trainerId : null,
+        isExpanded: true,
+        decoration: InputDecoration(labelText: isArabic ? 'المدرب' : 'Trainer'),
+        items: [
+          for (final t in coaches) DropdownMenuItem(value: t.id, child: Text('${t.firstName} ${t.lastName}'.trim())),
+        ],
+        onChanged: (v) => setState(() => _trainerId = v),
+      );
+
+  Widget _sessionsField(bool isArabic) => DropdownButtonFormField<int>(
+        initialValue: _sessionCount,
+        isExpanded: true,
+        decoration: InputDecoration(labelText: isArabic ? 'عدد الحصص' : 'Sessions'),
+        items: [
+          for (final n in _sessionCountOptions)
+            DropdownMenuItem(value: n, child: Text(isArabic ? sessionsAr(n) : '$n sessions')),
+        ],
+        onChanged: (v) => setState(() => _sessionCount = v ?? _sessionCountOptions.first),
+      );
 }

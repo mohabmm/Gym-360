@@ -80,7 +80,7 @@ class PtDeskHome extends ConsumerWidget {
                 subtitle: ar
                     ? 'ضغطوا «مهتم» — تواصل معهم الآن'
                     : 'They tapped “I’m interested” — contact them now',
-                count: interests.valueOrNull?.length,
+                waiting: interests,
                 onTap: () => context.push('/pt/interests'),
               ),
             if (trials != null)
@@ -92,7 +92,7 @@ class PtDeskHome extends ConsumerWidget {
                 subtitle: ar
                     ? 'تواصل معهم لعرض الباقات'
                     : 'Follow up and offer a package',
-                count: trials.valueOrNull?.length,
+                waiting: trials,
                 onTap: () => context.push('/pt/trials'),
               ),
             if (disputed != null)
@@ -102,7 +102,7 @@ class PtDeskHome extends ConsumerWidget {
                 subtitle: ar
                     ? 'حصص قال المتدرب إنها لم تتم'
                     : 'Sessions a trainee says did not happen',
-                count: disputed.valueOrNull?.length,
+                waiting: disputed,
                 onTap: () => context.push('/pt/review'),
               ),
             if (isOwnerOrManager &&
@@ -121,7 +121,9 @@ class _ActionTile extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
-  final int? count;
+
+  /// The follow-up list the tile opens: its length is shown, or that it did not load.
+  final AsyncValue<List<Object>>? waiting;
   final VoidCallback onTap;
 
   /// The desk's main job gets the dark card; follow-up lists stay light.
@@ -133,7 +135,7 @@ class _ActionTile extends StatelessWidget {
       required this.title,
       required this.subtitle,
       required this.onTap,
-      this.count,
+      this.waiting,
       this.primary = false});
 
   /// Text and chevron colors: white on the dark card, the usual greys on a light one.
@@ -141,11 +143,18 @@ class _ActionTile extends StatelessWidget {
       ? (title: Colors.white, subtitle: Colors.white.withValues(alpha: 0.75), chevron: Colors.white70)
       : (title: null, subtitle: AppColors.grey500, chevron: AppColors.grey400);
 
+  bool get _notLoaded => waiting != null && waiting!.hasError && !waiting!.hasValue;
+
+  /// Without it the tile looked the same as one with nobody waiting.
+  static String _notLoadedText(BuildContext context) => Localizations.localeOf(context).languageCode == 'ar'
+      ? 'العدد ما اتحملش. اسحب الشاشة لتحت وجرّب تاني.'
+      : 'The number did not load. Pull down to try again.';
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
-    final waiting = count ?? 0;
+    final count = waiting?.valueOrNull?.length ?? 0;
     final colors = _colors;
     return AppCard(
       margin: const EdgeInsets.only(bottom: 10),
@@ -165,14 +174,14 @@ class _ActionTile extends StatelessWidget {
                 Text(title,
                     style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: colors.title)),
                 const SizedBox(height: 2),
-                Text(subtitle,
+                Text(_notLoaded ? _notLoadedText(context) : subtitle,
                     style: theme.textTheme.bodySmall?.copyWith(color: colors.subtitle)),
               ],
             ),
           ),
-          if (waiting > 0) ...[
+          if (count > 0) ...[
             const SizedBox(width: 8),
-            _WaitingCount(waiting, color: accent),
+            _WaitingCount(count, color: accent),
           ],
           Icon(Icons.chevron_right, color: colors.chevron),
         ],
