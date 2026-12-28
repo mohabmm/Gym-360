@@ -13,6 +13,8 @@ const _reasonsAr = {
   'User.AccountDeleted': 'الحساب ده اتمسح. كلّم الاستقبال في الجيم.',
   'User.InvalidOtp': 'الكود مش صح. راجع آخر رسالة وصلتك.',
   'User.OtpExpired': 'الكود ده انتهى. اطلب كود جديد.',
+  ApiException.samePasswordCode: 'دي نفس كلمة المرور القديمة. اختار واحدة غيرها.',
+  ApiException.sharedPasswordCode: 'دي كلمة المرور اللي الكل بيبدأ بيها. اختار واحدة انت بس اللي عارفها.',
   // Asked for a code with an email that has no account.
   'User.InvalidCredentials': 'الكود مش صح. راجع آخر رسالة وصلتك.',
 };
@@ -27,6 +29,8 @@ const _reasonsEn = {
   'User.AccountDeleted': 'This account was deleted. Please ask the desk at your gym.',
   'User.InvalidOtp': 'The code is not right. Check the last mail you got.',
   'User.OtpExpired': 'This code has expired. Ask for a new one.',
+  ApiException.samePasswordCode: 'This is your old password. Choose another one.',
+  ApiException.sharedPasswordCode: 'This is the password everybody starts with. Choose one only you know.',
   'User.InvalidCredentials': 'The code is not right. Check the last mail you got.',
 };
 
