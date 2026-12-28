@@ -1,0 +1,667 @@
+
+=== J0 everybody signs in  (16s)
+
+=== J1 interested member while the desk screen is open, then the menu after more than a minute  (28s)
+   card before 0
+!! NOT DONE: TypeError: Cannot read properties of undefined (reading 'id')
+[shot 001-x-J1-interested-member-while-the-desk-scre] rana 4611/
+   | جيم الواحة
+   | AR
+   | EN
+   | Good evening, رنا علي!
+   | Here is what is happening at جيم الواحة today.
+   | 3
+   | Active Members
+   | 1
+   | Active Trainers
+   | Today at the desk
+   | 0
+   | Interested in a package
+   | Trainees who tapped “I’m interested”. Call them, then sell the package from their profile — the lead closes by itself.
+   | 2
+   | Trials not converted
+   | Trainees who used all their free trial sessions and have not bought a package yet.
+   | 0
+   | Disputed sessions
+   | Needs Attention
+   | All caught up — nothing needs your attention.
+
+=== J2 closes a request with one press  (30s)
+!! NOT DONE: TimeoutError: locator.click: Timeout 9000ms exceeded. / Call log: /   - waiting for locator('main tbody tr').filter({ hasText: 'ليلى' }).getByRole('button', { name: 'Close lead' }) / 
+[shot 002-x-J2-closes-a-request-with-one-press] rana 4611/pt/interests
+   | جيم الواحة
+   | AR
+   | EN
+   | Interested in a package
+   | Trainees who tapped “I’m interested”. Call them, then sell the package from their profile — the lead closes by itself.
+   | No new requests. When a trainee taps “I’m interested”, they show up here.
+
+=== J3 a click beside the window with a filled form  (40s)
+   window closed: true
+   name after opening again: «»
+
+=== J4 member name emptied; one-word name; abd el rahman added on the site  (41s)
+   toast: Member updated.
+[shot 003-member-empty-name] rana 4611/members/9cc56279-b2e8-4b85-83cc-3dfdaf22187e
+   | <<over: Member updated.>>
+   | جيم الواحة
+   | AR
+   | EN
+   | Members
+   | علي رضا
+   | علي رضا
+   | Assign Trainer
+   | Edit
+   | New password
+   | Active
+   | Mens
+   | Profile
+   | Sessions
+   | Personal Information
+   | Name
+   | علي رضا
+   | Email
+   | ali3462847@qa.test
+   | Phone
+   | +201551462847
+   | Floor
+   | Mens
+   | National ID
+   | —
+   | Status
+   | Active
+   | Membership
+   | Joined
+   | Dec 28, 2026
+   server {"first":"علي","last":"رضا"}
+   message: أهلاً عبد،
+   server {"first":"عبد","last":"الرحمن محمد"}
+   message: أهلاً دينا،
+   server {"first":"دينا","last":"دينا"}
+   net: PATCH gyms/5ebaa5ae-fd64-46e0-a835-03f7b933a0db/members/9cc56279-b2e8-4b85-83cc-3dfdaf22187e 200
+        POST identity/users/staff-create 201 x2
+
+=== J5 plan template: exercise from the list, saved; then with the video box emptied  (58s)
+   video box: /media/exercises/barbell-bench-press.webp
+   toast: Could not save. Check every day has a name and exercises.
+[shot 004-template-refused] owner 4611/pt/plan-templates/new
+   | <<over: Could not save. Check every day has a name and exercises.>>
+   | جيم الواحة
+   | AR
+   | EN
+   | New template
+   | Back to templates
+   | Arabic name
+   | Template name
+   | Goal
+   | General fitness
+   | Fat loss
+   | Muscle gain
+   | Other
+   | Weeks
+   | Same days every week
+   | Day 1
+   | Duplicate dayRemove day
+   | ▲
+   | ▼
+   | Remove
+   | Sets
+   | Timed
+   | Reps
+   | Rest (s)
+   | Target kg
+   | RPE
+   | + Add exercise
+   | + Add a workout day
+   | 1 workouts
+   | Save template
+   sent 1: POST training/plan-templates
+   at http://localhost:4611/pt/plan-templates
+[shot 005-template-saved] owner 4611/pt/plan-templates
+   | <<over: Template saved || Could not save. Check every day has a name and exercises.>>
+   | جيم الواحة
+   | AR
+   | EN
+   | Plan templates
+   | Gym templates every coach can give a member in a few taps. Changing a template never changes plans already given.
+   | New template
+   | Follow-up
+   | A member needs a nudge after
+   | days without a workout
+   | Save
+   | Coaches see these members first in "My clients' plans", with a reminder and a WhatsApp button.
+   | Template name	Goal	Weeks	
+   | 3 days gym	General fitness	1 day a week · 1 week	EditDuplicateArchive
+   called 3 days gym: 1
+   net: POST select-gym 200
+        POST training/plan-templates 400
+        POST training/plan-templates 200
+
+=== J6 leaves a half-written template; duplicates twice fast; archives; saves a ready one  (65s)
+   left by the menu, asked anything: 0
+   back: name is «»
+   sent 1: POST training/plan-templates/ca2ba63f-e9ad-4ae9-9681-c81dbbf2fde9/duplicate
+[shot 006-duplicated] owner 4611/pt/plan-templates
+   | جيم الواحة
+   | AR
+   | EN
+   | Plan templates
+   | Gym templates every coach can give a member in a few taps. Changing a template never changes plans already given.
+   | New template
+   | Follow-up
+   | A member needs a nudge after
+   | days without a workout
+   | Save
+   | Coaches see these members first in "My clients' plans", with a reminder and a WhatsApp button.
+   | Template name	Goal	Weeks	
+   | 3 days gym (copy)	General fitness	1 day a week · 1 week	EditDuplicateArchive
+   | 3 days gym	General fitness	1 day a week · 1 week	EditDuplicateArchive
+   toast: Template archived
+[shot 007-archived] owner 4611/pt/plan-templates
+   | <<over: Template archived>>
+   | جيم الواحة
+   | AR
+   | EN
+   | Plan templates
+   | Gym templates every coach can give a member in a few taps. Changing a template never changes plans already given.
+   | New template
+   | Follow-up
+   | A member needs a nudge after
+   | days without a workout
+   | Save
+   | Coaches see these members first in "My clients' plans", with a reminder and a WhatsApp button.
+   | Template name	Goal	Weeks	
+   | 3 days gym (copy)	General fitness	1 day a week · 1 week	EditDuplicateArchive
+!! NOT DONE: TimeoutError: locator.click: Timeout 9000ms exceeded. / Call log: /   - waiting for locator('main tbody tr').filter({ hasText: 'Sample' }).first().getByRole('link', { name: 'Edit' }) / 
+[shot 008-x-J6-leaves-a-half-written-template-duplic] owner 4611/pt/plan-templates
+   | جيم الواحة
+   | AR
+   | EN
+   | Plan templates
+   | Gym templates every coach can give a member in a few taps. Changing a template never changes plans already given.
+   | New template
+   | Follow-up
+   | A member needs a nudge after
+   | days without a workout
+   | Save
+   | Coaches see these members first in "My clients' plans", with a reminder and a WhatsApp button.
+   | Template name	Goal	Weeks	
+   | 3 days gym (copy)	General fitness	1 day a week · 1 week	EditDuplicateArchive
+   net: POST training/plan-templates/ca2ba63f-e9ad-4ae9-9681-c81dbbf2fde9/duplicate 200
+        DELETE training/plan-templates/ca2ba63f-e9ad-4ae9-9681-c81dbbf2fde9 200
+   browser box: confirm: Archive this template? Coaches will no longer see it. Plans already given stay as they are.
+
+=== J7 the coach gives the site’s template; the owner sees it counted  (81s)
+   plan  400 Training.InvalidPlan: Pick a template or build the plan.
+[shot 009-dash-with-plan] owner 4611/pt/dashboard
+   | جيم الواحة
+   | AR
+   | EN
+   | PT dashboard
+   | Packages sold per coach, trial-to-paid conversion, renewals and sessions logged.
+   | Last 7 days
+   | Last 30 days
+   | Last 90 days
+   | 1
+   | Packages sold (Renewals: 0)
+   | 0%
+   | Trial conversion
+   | 0 / 2
+   | Converted / Trials finished
+   | 2
+   | Sessions logged
+   | Per coach
+   | Coach	Packages sold	New paid packages	Renewals	Trials finished	Converted	Trial conversion	Sessions logged
+   | كريم سالم	1	1	0	2	0	0%	2
+   | Packages sold = paid packages under the coach, new + renewals. Free sessions and imported packages are not counted.
+   | Converted = a paid package within 14 days after the trial ended, credited to the trial coach.
+   | Training plans
+   | 0
+   | Members with an active plan
+   | 0
+   | Plan workouts this month
+   | 0
+   | Members training this month
+
+=== J8 the menu’s X on a computer and on a phone  (82s)
+[shot 010-menu-closed] owner 4611/members
+   stays closed after reload: 260
+[shot 011-phone-menu-closed] phone 4611/members !! page is 198px wider than the window
+   Add Member cannot be pressed on the phone
+[shot 012-phone-add] phone 4611/members !! page is 198px wider than the window
+
+=== J9 gym without a name  (92s)
+   toast: Settings saved successfully!
+[shot 013-nameless-home] owner 4611/
+   | جيم الواحة
+   | AR
+   | EN
+   | Good evening, هدى سمير!
+   | Here is what is happening at جيم الواحة today.
+   | 5
+   | Active Members
+   | 1
+   | Active Trainers
+   | Today at the desk
+   | 0
+   | Interested in a package
+   | Trainees who tapped “I’m interested”. Call them, then sell the package from their profile — the lead closes by itself.
+   | 2
+   | Trials not converted
+   | Trainees who used all their free trial sessions and have not bought a package yet.
+   | 0
+   | Disputed sessions
+   | 0%
+   | Trial conversion · Last 30 days
+   | Renewals: 0 · Sessions logged: 2
+   | Needs Attention
+   | All caught up — nothing needs your attention.
+[shot 014-nameless-admin] admin 4612/gyms
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet.>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | All Gyms
+   | 1 gyms across Egypt
+   | Add Gym
+   | All Statuses
+   | Active
+   | Suspended
+   | Pending
+   | Grace Period
+   | Terminated
+   | All Cities
+   | Cairo
+   | All Plans
+   | Pro
+   | All Payments
+   | Paid
+   | In warning
+   | Overdue
+   | Suspended
+   | Select date range
+   | Export
+   | Gym Name
+   | 	
+   | City
+   | 	
+   | Owner
+   | 	
+   | Plan
+   | 	
+   | Members
+   | 	
+   | Trainers
+   | 	
+   | Plan Price
+   | 	
+   | Status
+   | 	
+   | Payment
+   | 39O7BQ
+   | 	Cairo	هدى سمير	Pro	5	1	EGP 999	
+   | Active	Paid
+   | Showing 1 of 1 results
+   | Page 1 of 1
+   member sees gym name: 
+   toast: Settings saved successfully!
+   net: PUT gyms/5ebaa5ae-fd64-46e0-a835-03f7b933a0db 200 x2
+
+=== J10 income tab with money switched off, and the support person’s switch tab: how they end  (98s)
+   after +2 s:  Failed to load revenue data.
+   after +6 s:  Failed to load revenue data.
+   after +12 s:  Failed to load revenue data.
+[shot 015-income-end] admin 4612/gyms/5ebaa5ae-fd64-46e0-a835-03f7b933a0db
+[shot 016-support-end] support 4612/gyms/5ebaa5ae-fd64-46e0-a835-03f7b933a0db
+   | <<over: Could not load feature flags.>>
+   | AR
+   | EN
+   | Gyms
+   | جيم الواحة
+   | جيم الواحة
+   | Cairo | Code: 39O7BQ | Owner: هدى سمير
+   | Status: Active
+   | Plan: Pro
+   | Payment: Paid
+   | Overview
+   | Members
+   | Trainers
+   | Staff
+   | Revenue
+   | Subscription & Features
+   | Settings
+   | Current Plan
+   | Pro
+   | EGP 999/mo
+   | Members
+   | 5/200
+   | Trainers
+   | 1/-1
+   | Staff Limit
+   | 10
+   | Plan Tier
+   | PRO
+   | Could not load feature flags.
+   net: GET billing/payments?gymId=5ebaa5ae-fd64-46e0-a835-03f7b933a0db&from=2026-07-01&to=2026-12-31&page=1&pageSize=500 403 x2
+
+=== J11 the gym is suspended: each one tries to work  (140s)
+[shot 017-desk-6s-after] rana 4611/members
+[shot 018-desk-reloaded] rana 4611/members
+[shot 019-desk-adds-suspended] rana 4611/members
+   | <<over: Add Member
+   | This gym is currently suspended.
+   | Name
+   | Phone
+   | Email (used to sign in) *
+   | National ID
+   | Their password for the first sign-in shows after adding them. The app then asks them to choose a new one.
+   | Floor
+   | Men's
+   | Ladies
+   | Mixed
+   | Cancel
+   | Add Member>>
+   | جيم الواحة
+   | AR
+   | EN
+   | Members
+   | 5 members
+   | Add Member
+   | All Statuses
+   | Active
+   | Inactive
+   | Frozen
+   | All Floors
+   | Men's
+   | Ladies
+   | Mixed
+   | Export this page
+   | Name
+   | 	
+   | Phone
+   | 	
+   | Floor
+   | 	
+   | Status
+   | 	
+   | Joined
+   | نح
+   | نور حسن
+   | 	+201550462847	Mens	
+   | Active	Dec 28, 2026
+   | عر
+   | علي رضا
+   | 	+201551462847	Mens	
+   | Active	Dec 28, 2026
+   | لأ
+   | ليلى أحمد
+   | 	+201552462847	Mens	
+   | Active	Dec 28, 2026
+   | عا
+   | عبد الرحمن محمد
+   | 	+201083462847	Mens	
+   | Active	Dec 28, 2026
+   | دد
+   | دينا دينا
+   | 	+201093462847	Mens	
+   | Active	Dec 28, 2026
+   | Showing 5 of 5 results
+   | Page 1 of 1
+   | Add Member
+   | This gym is currently suspended.
+   | Name
+   | Phone
+   | Email (used to sign in) *
+   | National ID
+   | Their password for the first sign-in shows after adding them. The app then asks them to choose a new one.
+   | Floor
+   | Men's
+   | Ladies
+   | Mixed
+   | Cancel
+   | Add Member
+   coach records: 403 GYM_SUSPENDED: This gym is currently suspended.
+   coach reads billing/packages/my-clients 200
+   coach reads training/coach/plan-overview 200
+[shot 020-desk-adds-after] rana 4611/members
+   | <<over: Member added
+   | هبة مصطفى
+   | They sign in to the member app with:
+   | Email: heba3462847@qa.test
+   | Password: •••
+   | Copy it or send it now. If it is lost, make a new one from their page.
+   | Member number: 0006
+   | Copy
+   | Send on WhatsApp
+   | Done || Member هبة مصطفى added.>>
+   | جيم الواحة
+   | AR
+   | EN
+   | Members
+   | 6 members
+   | Add Member
+   | All Statuses
+   | Active
+   | Inactive
+   | Frozen
+   | All Floors
+   | Men's
+   | Ladies
+   | Mixed
+   | Export this page
+   | Name
+   | 	
+   | Phone
+   | 	
+   | Floor
+   | 	
+   | Status
+   | 	
+   | Joined
+   | نح
+   | نور حسن
+   | 	+201550462847	Mens	
+   | Active	Dec 28, 2026
+   | عر
+   | علي رضا
+   | 	+201551462847	Mens	
+   | Active	Dec 28, 2026
+   | لأ
+   | ليلى أحمد
+   | 	+201552462847	Mens	
+   | Active	Dec 28, 2026
+   | عا
+   | عبد الرحمن محمد
+   | 	+201083462847	Mens	
+   | Active	Dec 28, 2026
+   | دد
+   | دينا دينا
+   | 	+201093462847	Mens	
+   | Active	Dec 28, 2026
+   | هم
+   | هبة مصطفى
+   | 	+201063462847	Mens	
+   | Active	Dec 28, 2026
+   | Showing 6 of 6 results
+   | Page 1 of 1
+   | Member added
+   | هبة مصطفى
+   | They sign in to the member app with:
+   | Email: heba3462847@qa.test
+   | Password: •••
+   | Copy it or send it now. If it is lost, make a new one from their page.
+   | Member number: 0006
+   | Copy
+   | Send on WhatsApp
+   | Done
+   net: POST admin/gyms/5ebaa5ae-fd64-46e0-a835-03f7b933a0db/suspend 200
+        POST admin/gyms/5ebaa5ae-fd64-46e0-a835-03f7b933a0db/reactivate 200
+
+=== J12 exercise library: Arabic search; delete-gym window; preset for a gym  (155s)
+   «بنش» Showing 0 of 0 results
+   «بنش بريس» Showing 0 of 0 results
+   «ضغط» Showing 0 of 0 results
+   «bench» Showing 10 of 10 results
+[shot 021-gym-delete-ask] admin 4612/gyms/5ebaa5ae-fd64-46e0-a835-03f7b933a0db
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet. || Permanently delete gym
+   | This action is irreversible.
+   | All data for جيم الواحة will be permanently destroyed: members, trainers, staff, classes, bookings, check-ins, payments, gamification, announcements, and every per-gym schema (g{N}_*). Identity memberships for this gym will also be cleared.
+   | Type جيم الواحة to confirm
+   | Cancel
+   | Delete forever>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | Gyms
+   | جيم الواحة
+   | جيم الواحة
+   | Cairo | Code: 39O7BQ | Owner: هدى سمير
+   | Edit
+   | Suspend
+   | Delete
+   | Status: Active
+   | Plan: Pro
+   | Payment: Paid
+   | Overview
+   | Members
+   | Trainers
+   | Staff
+   | Revenue
+   | Subscription & Features
+   | Settings
+   | 6
+   | Active Members
+   | 1
+   | Active Trainers
+   | Pro
+   | Plan
+   | EGP 999
+   | Pays per Month
+   | Gym Details
+   | Gym Code
+   | 39O7BQ
+   | City
+   | Cairo
+   | Owner
+   | هدى سمير
+   | Joined
+   | Dec 28, 2026
+   | Plan
+   | Pro
+   | Payment
+   | Paid
+   | Permanently delete gym
+   | This action is irreversible.
+   | All data for جيم الواحة will be permanently destroyed: members, trainers, staff, classes, bookings, check-ins, payments, gamification, announcements, and every per-gym schema (g{N}_*). Identity memberships for this gym will also be cleared.
+   | Type جيم الواحة to confirm
+   | Cancel
+   | Delete forever
+[shot 022-preset-ask] admin 4612/feature-flags/gyms/5ebaa5ae-fd64-46e0-a835-03f7b933a0db
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet. || Change preset?
+   | 1 gym(s) will switch to “Business (all features)”. Their overrides are kept.
+   | Cancel
+   | Confirm>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | Feature flags
+   | Choose which features each gym sees. A gym follows its preset; overrides change single flags.
+   | Gyms
+   | Presets
+   | Audit log
+   | How fast changes reach the apps: the API enforces a change immediately. The mobile apps and the staff web refresh flags when opened, when brought back to the foreground, and every 5 minutes while open. No new app release is needed.
+   | Back to gyms
+   | جيم الواحة
+   | Preset
+   | Business (all features)
+   | PT module
+   | PT
+   | Trial sessions
+   | pt.trial_sessions
+   | Free trial session package; the desk assigns a coach.
+   | On
+   | Preset
+   | Progress measurements
+   | pt.progress_measurements
+   | Coach records measurements from session 1; trainee sees progress.
+   | On
+   | Preset
+   | Trial end alerts
+   | pt.trial_end_alerts
+   | Alert coach and desk at the last free session, plus a 'finished trial, not converted' list.
+   | On
+   | Preset
+   | PT packages
+   | pt.packages
+   | Paid PT packages with a remaining-sessions counter.
+   | On
+   | Preset
+   | Session logging
+   | pt.dual_session_logging
+   | Coach logs a session in one or two taps; trainee confirms.
+   | On
+   | Preset
+   | Renewal reminders
+   | pt.renewal_reminders
+   | Reminders at 3 sessions left and 1 session left.
+   | On
+   | Preset
+   | PT owner dashboard
+   | pt.owner_dashboard
+   | Trial-to-paid conversion per coach, renewals and sessions logged.
+   | On
+   | Preset
+   | Trial recap
+   | pt.trial_recap
+   | After the trial the coach sends the trainee a short plan and a recommended session count (no price).
+   | On
+   | Preset
+   | Package interest
+   | pt.package_interest
+   | Trainee taps 'I'm interested'; the desk and coach get a lead to follow up and sell the package.
+   | On
+   | Preset
+   | Trial follow-ups
+   | pt.trial_followups
+   | Reminds the trainee when the trial ends, after 3 days and after 12 days if they have not subscribed.
+   | On
+   | Preset
+   | Exercise progress
+   | pt.exercise_progress
+   | Coach records sets, reps, weight, a note and the next target per exercise; trainee sees every number from the trial, then from paid sessions.
+   | On
+   | Preset
+   | Training plans
+   | pt.training_plan
+   | Coach assigns a multi-week plan from a template; the trainee follows today's workout on the days without the coach, even offline.
+   | On
+   | Preset
+   | Give plans to members
+   | pt.plan_assignment
+   | When on, coaches give members a plan they follow in the app. When off, plans are the coach's own library: they start a session's exercises from one, but members get no plan.
+   | On
+   | Preset
+   | 3-day starter plan & unlocked programs
+   | pt.starter_plan
+   | The coach is notified when the desk assigns them a member and starts with a 3-day plan. When the member stops coming, the staff unlock one week or 30 days from the templates and ready programs (plan and diet) to bring them back.
+   | Off
+   | Preset
+   | 4-week plans
+   | pt.plan_four_weeks
+   | Plans are one week by default. When on, the coach can also give a 4-week plan; ready programs are cut to 4 weeks.
+   | On
+   | Override
+   | Preset: off
+   | Reset to preset
+   | 3-day plans
+   | pt.plan_three_days
+   | Plans 
+   preset shown after Cancel: pt_module
+
+finished, 3 steps not done, 161s
