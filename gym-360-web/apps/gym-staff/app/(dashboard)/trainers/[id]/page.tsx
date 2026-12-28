@@ -141,7 +141,7 @@ export default function TrainerDetailPage() {
   };
 
   const tabContent: Record<TrainerTab, () => React.ReactNode> = {
-    Profile: () => <TrainerProfileTab trainer={trainer} />,
+    Profile: () => <TrainerProfileTab trainer={trainer} isEnabled={isEnabled} />,
     Members: () => <TrainerMembersTab trainer={trainer} clients={clientsData} loading={clientsLoading} />,
     Sessions: () => <TrainerSessionsTab sessions={sessionsData} loading={sessionsLoading} nameOf={nameOf} />,
     Ratings: () => <TrainerRatingsTab ratings={ratings} loading={ratingsLoading} nameOf={nameOf} />,

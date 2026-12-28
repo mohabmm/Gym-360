@@ -686,14 +686,14 @@ class _QuickAction {
   });
 }
 
-class _MonthSummary extends StatelessWidget {
+class _MonthSummary extends ConsumerWidget {
   final TrainerDashboardData data;
   final bool isArabic;
 
   const _MonthSummary({required this.data, required this.isArabic});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final monthName = DateFormat(
       'MMMM',
@@ -743,12 +743,14 @@ class _MonthSummary extends StatelessWidget {
                 label: isArabic ? 'عملاء جدد' : 'New Clients',
                 icon: Icons.person_add_outlined,
               ),
-              const SizedBox(width: 16),
-              _SummaryItem(
-                value: data.averageRating == 0 ? '-' : _shown(data.averageRating?.toStringAsFixed(1)),
-                label: isArabic ? 'متوسط التقييم' : 'Avg Rating',
-                icon: Icons.star_outline,
-              ),
+              if (ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptCoachRatings))) ...[
+                const SizedBox(width: 16),
+                _SummaryItem(
+                  value: data.averageRating == 0 ? '-' : _shown(data.averageRating?.toStringAsFixed(1)),
+                  label: isArabic ? 'متوسط التقييم' : 'Avg Rating',
+                  icon: Icons.star_outline,
+                ),
+              ],
             ],
           ),
         ],
