@@ -134,6 +134,13 @@ namespace GymApp.Modules.Progress.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<DateOnly?>("ExpectedForDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ExpectedForGoal")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<decimal?>("ExpectedMaxKg")
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)");
@@ -141,6 +148,9 @@ namespace GymApp.Modules.Progress.Infrastructure.Persistence.Migrations
                     b.Property<decimal?>("ExpectedMinKg")
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)");
+
+                    b.Property<DateTime?>("ExpectedSetAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<Guid?>("ExpectedSetBy")
                         .HasColumnType("uniqueidentifier");

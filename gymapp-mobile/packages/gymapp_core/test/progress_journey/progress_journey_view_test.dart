@@ -52,6 +52,7 @@ void main() {
   group('interaction and states', _stateTests);
   group('coach view and goal picker', _extraTests);
   group('goal picker on a phone screen', _goalPickerPhoneTests);
+  _goalAgainstTargetTests();
 }
 
 void _layoutTests() {
@@ -337,6 +338,35 @@ void _extraTests() {
     await tester.pumpAndSettle();
     expect(picked?.goal, ProgressGoalType.buildMuscle);
     expect(picked?.targetWeight, 78.5);
+  });
+}
+
+void _goalAgainstTargetTests() {
+  testWidgets('"lose fat, 95 kg" for someone who weighs 88 is asked about once, then taken as meant', (tester) async {
+    GoalSelection? picked;
+    await pump(
+      tester,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () async => picked =
+              await showGoalPicker(context, strings: const ProgressJourneyStrings(true), currentWeight: 88),
+          child: const Text('open'),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(const ProgressJourneyStrings(true).goal(ProgressGoalType.loseFat)));
+    await tester.enterText(find.byType(TextField), '95');
+
+    await tester.tap(find.text('حفظ'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('الوزن دلوقتي 88 كجم'), findsOneWidget);
+    expect(picked, isNull);
+
+    await tester.tap(find.text('حفظ'));
+    await tester.pumpAndSettle();
+    expect(picked?.targetWeight, 95);
   });
 }
 

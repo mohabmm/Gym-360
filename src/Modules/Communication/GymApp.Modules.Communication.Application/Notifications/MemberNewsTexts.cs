@@ -11,4 +11,10 @@ internal static class MemberNewsTexts
         "دوس تقراها قبل الحصة الجاية.",
         $"A note from {memberName} after the session",
         "Tap to read it before the next session.");
+
+    public static NotificationText GoalChanged(string memberName) => new(
+        $"هدف {memberName} اتغيّر",
+        "دوس تشوف الهدف والمعاد الجديد، وقول تقديرك عليهم.",
+        $"{memberName} has a new goal",
+        "Tap to see the new goal and date, and say what you expect by then.");
 }

@@ -1,14 +1,18 @@
 using GymApp.Common.Application.Abstractions;
 using GymApp.Common.Application.FeatureFlags;
+using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Billing.Shared;
 using GymApp.Modules.Progress.Application.Abstractions;
 using GymApp.Modules.Progress.Application.Commands.SetProgressGoal;
+using GymApp.Modules.Progress.Application.DomainEventHandlers;
 using GymApp.Modules.Progress.Application.DTOs;
 using GymApp.Modules.Progress.Domain;
+using GymApp.Modules.Progress.Domain.DomainEvents;
 using GymApp.Modules.Progress.Domain.Entities;
 using GymApp.Modules.Progress.Domain.Enums;
 using GymApp.Modules.Progress.Domain.Repositories;
+using GymApp.Modules.Progress.IntegrationEvents;
 
 namespace GymApp.Tests.Application.Progress;
 
@@ -75,6 +79,46 @@ public sealed class GoalRoadmapCommandTests
 
         _goal.EventType.Should().Be(GoalEventType.Summer);
         _goal.ExpectedMaxKg.Should().Be(8m);
+    }
+
+    // The app re-worded "5 to 8 kg in 11 weeks" as "in 3 weeks", in the coach's name.
+    [Fact]
+    public async Task What_the_coach_expects_stays_about_the_goal_and_date_the_coach_saw()
+    {
+        await Save(Wedding with { ExpectedMinKg = 5m, ExpectedMaxKg = 8m }, _coach);
+
+        var changed = await Save(Wedding with { EventDate = new DateOnly(2027, 4, 5) });
+
+        changed.Value.Should().BeEquivalentTo(new
+        {
+            EventDate = new DateOnly(2027, 4, 5), ExpectedForDate = new DateOnly(2027, 6, 1), ExpectedForGoal = "LoseFat",
+        });
+        changed.Value.ExpectedSetAt.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task The_coach_hears_of_a_change_the_member_made_and_of_nothing_else()
+    {
+        await Save(Wedding, _coach);
+        await Save(Wedding);
+        _goal.GetDomainEvents().Should().BeEmpty("nothing changed, or the coach changed it");
+
+        await Save(Wedding with { EventDate = new DateOnly(2027, 4, 5) });
+
+        _goal.GetDomainEvents().Should().ContainSingle().Which.Should().Be(new MemberChangedGoalDomainEvent(_member, _gym));
+    }
+
+    [Fact]
+    public async Task The_news_goes_to_the_coach_they_train_with_and_is_saved()
+    {
+        var news = Substitute.For<IIntegrationEventPublisher>();
+        _assignments.GetAssignedTrainersAsync(_member, Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, Guid> { [_gym] = _coach });
+
+        await new MemberChangedGoalDomainEventHandler(_assignments, news, _unitOfWork).Handle(new MemberChangedGoalDomainEvent(_member, _gym), default);
+
+        news.Received(1).Enqueue(new MemberChangedGoalIntegrationEvent(_gym, _member, _coach));
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]

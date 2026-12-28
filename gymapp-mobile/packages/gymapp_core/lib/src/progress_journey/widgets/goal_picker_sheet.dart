@@ -56,26 +56,29 @@ class TargetWeightInput {
 }
 
 /// Bottom sheet: pick a goal and an optional target weight. Returns null when dismissed.
+/// [currentWeight] (kg) lets it ask about a target on the wrong side of the goal.
 /// [roadmap] adds the date fields (member) and the expected range (coach), for pt.goal_roadmap.
 Future<GoalSelection?> showGoalPicker(
   BuildContext context, {
   required ProgressJourneyStrings strings,
   ProgressGoalModel? current,
   GoalRoadmapMode roadmap = GoalRoadmapMode.off,
+  double? currentWeight,
 }) => showModalBottomSheet<GoalSelection>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
   showDragHandle: true,
-  builder: (_) => _GoalPicker(strings: strings, current: current, roadmap: roadmap),
+  builder: (_) => _GoalPicker(strings: strings, current: current, roadmap: roadmap, currentWeight: currentWeight),
 );
 
 class _GoalPicker extends StatefulWidget {
   final ProgressJourneyStrings strings;
   final ProgressGoalModel? current;
   final GoalRoadmapMode roadmap;
+  final double? currentWeight;
 
-  const _GoalPicker({required this.strings, this.current, this.roadmap = GoalRoadmapMode.off});
+  const _GoalPicker({required this.strings, this.current, this.roadmap = GoalRoadmapMode.off, this.currentWeight});
 
   @override
   State<_GoalPicker> createState() => _GoalPickerState();
@@ -95,6 +98,9 @@ class _GoalPickerState extends State<_GoalPicker> {
   late final _draft = GoalRoadmapDraft(widget.current);
   String? _error;
   String? _roadmapError;
+
+  /// The goal and target already asked about: saving them again means they are meant.
+  (ProgressGoalType, double)? _askedAbout;
 
   bool get _withRoadmap => widget.roadmap != GoalRoadmapMode.off;
   bool get _coach => widget.roadmap == GoalRoadmapMode.coach;
@@ -117,7 +123,21 @@ class _GoalPickerState extends State<_GoalPicker> {
       });
       return;
     }
+    if (_isAgainstTheGoal(target.kg)) return;
     Navigator.of(context).pop(GoalSelection(_goal!, target.kg, roadmap: roadmap));
+  }
+
+  /// "Lose fat, 95 kg" for someone who weighs 88 is a slip more often than a wish: asked once.
+  bool _isAgainstTheGoal(double? target) {
+    final weight = widget.currentWeight;
+    if (weight == null || target == null || _goal!.leads(from: weight, to: target)) return false;
+    if (_askedAbout == (_goal!, target)) return false;
+    setState(() {
+      _askedAbout = (_goal!, target);
+      _error = widget.strings.targetAgainstGoal(_goal!, weight);
+      _roadmapError = null;
+    });
+    return true;
   }
 
   String _roadmapMessage() {
@@ -165,6 +185,7 @@ class _GoalPickerState extends State<_GoalPicker> {
                       labelText: s.targetWeight,
                       helperText: s.targetOptional,
                       errorText: _error,
+                      errorMaxLines: 3,
                       border: const OutlineInputBorder(),
                     ),
                   ),

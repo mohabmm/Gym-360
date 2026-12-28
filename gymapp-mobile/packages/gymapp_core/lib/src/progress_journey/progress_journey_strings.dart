@@ -90,6 +90,16 @@ class ProgressJourneyStrings {
   String get targetOptional => _t('اختياري', 'Optional');
   String get save => _t('حفظ', 'Save');
   String get invalidTarget => _t('اكتب الوزن المستهدف، من 30 لـ 250 كجم', 'Enter the target weight, 30 to 250 kg');
+  /// Asked once when the target lies the other way: saving again keeps it.
+  String targetAgainstGoal(ProgressGoalType goal, double weight) {
+    final kg = weight.compact;
+    return goal == ProgressGoalType.buildMuscle
+        ? _t('الوزن دلوقتي $kg كجم، والهدف أقل منه مع إن الهدف بناء عضل. لو ده المقصود دوس حفظ تاني.',
+            'The weight now is $kg kg and the target is below it, though the goal is to build muscle. If you mean it, press Save again.')
+        : _t('الوزن دلوقتي $kg كجم، والهدف أعلى منه مع إن الهدف خسارة دهون. لو ده المقصود دوس حفظ تاني.',
+            'The weight now is $kg kg and the target is above it, though the goal is to lose fat. If you mean it, press Save again.');
+  }
+
   String get coach => _t('المدرب', 'Coach');
   String coachNamed(String name) => _t('الكابتن $name', 'Coach $name');
   String get you => _t('أنت', 'You');

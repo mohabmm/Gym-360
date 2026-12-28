@@ -69,6 +69,7 @@ internal sealed class SetProgressGoalCommandHandler : ICommandHandler<SetProgres
     {
         var choice = new ProgressGoalChoice(goalType, request.TargetWeight, request.TrainerId ?? request.MemberId);
         var existing = await _goals.GetAsync(request.MemberId, request.GymId, cancellationToken);
+        var before = GoalAsChosen.Of(existing);
         var saved = existing is null
             ? await AddAsync(request, choice, cancellationToken)
             : Apply(existing, choice);
@@ -76,7 +77,12 @@ internal sealed class SetProgressGoalCommandHandler : ICommandHandler<SetProgres
             return saved;
 
         var roadmap = _roadmap.Apply(saved.Value, request);
-        return roadmap.IsSuccess ? saved : Result.Failure<ProgressGoal>(roadmap.Error);
+        if (roadmap.IsFailure)
+            return Result.Failure<ProgressGoal>(roadmap.Error);
+
+        if (request.TrainerId is null && GoalAsChosen.Of(saved.Value) != before)
+            saved.Value.MemberChangedIt();
+        return saved;
     }
 
     private async Task<Result<ProgressGoal>> AddAsync(

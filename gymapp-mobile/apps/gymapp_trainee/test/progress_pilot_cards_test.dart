@@ -176,6 +176,8 @@ void _roadmapWithADateTests() {
           eventLabel: "my sister's wedding",
           expectedMinKg: 6,
           expectedMaxKg: 8,
+          expectedForGoal: ProgressGoalType.loseFat,
+          expectedForDate: event,
         ),
       ),
     );
@@ -186,7 +188,7 @@ void _roadmapWithADateTests() {
       'An estimate, not a promise.',
       'The other weeks open with a package',
     ]);
-    expect(find.textContaining("Coach Ahmed's estimate: 6 – 8 kg loss"), findsOneWidget);
+    expect(find.textContaining("Your coach's estimate: 6 – 8 kg loss by"), findsOneWidget);
     expect(find.byKey(const Key('roadmap_cta')), findsOneWidget);
   });
 

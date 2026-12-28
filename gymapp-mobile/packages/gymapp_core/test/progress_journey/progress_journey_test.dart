@@ -139,6 +139,22 @@ void main() {
       expect(j.goal!.targetWeight, 2, reason: 'the goal sheet still shows what was typed, to be fixed there');
     });
 
+    // 92 kg on day one, 88.4 now, then "build muscle to 90": the ring said 100%, "goal reached".
+    test('a goal set later is measured from the weight on that day when day one is on its wrong side', () {
+      ProgressJourney muscle(double latest) => ProgressJourney.from(ProgressJourneyModel(userId: 'm', entries: [
+            weighIn('2026-09-01', 92),
+            weighIn('2026-12-01', 88.4),
+            weighIn('2026-12-20', latest),
+          ], goal: ProgressGoalModel(goal: ProgressGoalType.buildMuscle, targetWeight: 90, updatedAt: DateTime(2026, 12, 5))));
+
+      expect(muscle(88.4).targetProgress, 0);
+      expect(muscle(89.2).targetProgress, closeTo(0.5, 1e-9));
+    });
+
+    test('"lose fat, target 95" at 88 kg has no way to show a share of', () {
+      expect(journeyOf([weighIn('2026-09-01', 88)], goal: ProgressGoalType.loseFat, target: 95).targetProgress, isNull);
+    });
+
     test('is clamped and null without a target', () {
       final overshoot = journeyOf([weighIn('2026-09-01', 100), weighIn('2026-11-01', 85)],
           goal: ProgressGoalType.loseFat, target: 90);

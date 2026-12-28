@@ -455,6 +455,7 @@ class _ProgressTab extends ConsumerWidget {
       roadmap: ref.read(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptGoalRoadmap)
           ? GoalRoadmapMode.coach
           : GoalRoadmapMode.off,
+      currentWeight: journey.currentWeight,
     );
     if (selection == null) return;
     try {

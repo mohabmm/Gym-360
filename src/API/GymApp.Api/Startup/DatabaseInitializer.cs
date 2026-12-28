@@ -269,8 +269,11 @@ IF LEN(@outboxUpgrade) > 0 EXEC sp_executesql @outboxUpgrade;");
 
         // Step 1a5 — pt.goal_roadmap columns on progress_goals. Same reason as above. Idempotent
         // (adds nullable columns only if missing). Runs after the progress_goals table patch.
-        private Task PatchGoalRoadmapColumnsAsync() =>
-            ApplySchemaPatchAsync("Goal roadmap columns", GoalRoadmapSchemaPatch.Sql, "goal & date roadmaps");
+        private async Task PatchGoalRoadmapColumnsAsync()
+        {
+            await ApplySchemaPatchAsync("Goal roadmap columns", GoalRoadmapSchemaPatch.Sql, "goal & date roadmaps");
+            await ApplySchemaPatchAsync("Goal estimate columns", GoalRoadmapSchemaPatch.EstimateSql, "the coach's estimate");
+        }
 
         // Step 1a6 — pt.success_stories: progress_photos.StorageKey and the success_stories table. Same
         // reason as above. Idempotent (adds a nullable column / creates the table only if missing).

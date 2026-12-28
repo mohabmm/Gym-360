@@ -28,4 +28,27 @@ IF COL_LENGTH(' + QUOTENAME(s.name + N'.progress_goals', '''') + N', ''ExpectedS
 FROM sys.schemas s
 WHERE OBJECT_ID(s.name + N'.progress_goals', 'U') IS NOT NULL;
 IF LEN(@patch) > 0 EXEC sp_executesql @patch;";
+
+    /// <summary>
+    /// What the coach's range was given for (goal, date, day). A range given before these columns
+    /// existed is taken to be for the goal as it stands when the coach was the last to change it;
+    /// when the member changed it afterwards nobody knows, and the columns stay empty.
+    /// </summary>
+    public const string EstimateSql = @"
+SET QUOTED_IDENTIFIER ON;
+DECLARE @columns nvarchar(max) = N'', @fill nvarchar(max) = N'';
+SELECT @columns = @columns + N'
+ALTER TABLE ' + QUOTENAME(s.name) + N'.[progress_goals] ADD [ExpectedForGoal] nvarchar(20) NULL, [ExpectedForDate] date NULL, [ExpectedSetAt] datetime2 NULL;',
+    @fill = @fill + N'
+UPDATE ' + QUOTENAME(s.name) + N'.[progress_goals]
+SET [ExpectedForGoal] = [Goal], [ExpectedForDate] = [EventDate], [ExpectedSetAt] = [UpdatedAt]
+WHERE [ExpectedMinKg] IS NOT NULL AND [SetBy] = [ExpectedSetBy];'
+FROM sys.schemas s
+WHERE OBJECT_ID(s.name + N'.progress_goals', 'U') IS NOT NULL
+  AND COL_LENGTH(QUOTENAME(s.name) + N'.progress_goals', 'ExpectedForGoal') IS NULL;
+IF LEN(@columns) > 0
+BEGIN
+    EXEC sp_executesql @columns;
+    EXEC sp_executesql @fill;
+END";
 }
