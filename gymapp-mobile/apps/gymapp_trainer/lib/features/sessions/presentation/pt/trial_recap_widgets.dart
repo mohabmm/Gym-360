@@ -171,7 +171,7 @@ class _SendPlanSheetState extends ConsumerState<SendPlanSheet> {
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   labelText: isArabic ? 'ملاحظاتك وخطتك' : 'Your notes and plan',
-                  hintText: isArabic ? 'مثال: بداية قوية، نركز على الشكل الصحيح ٣ مرات أسبوعيًا' : 'e.g. Strong start, focus on form, 3x a week',
+                  hintText: isArabic ? 'مثال: بداية قوية، نركز على الشكل الصحيح 3 مرات أسبوعيًا' : 'e.g. Strong start, focus on form, 3x a week',
                 ),
               ),
               Text(isArabic ? 'الباقة المقترحة' : 'Recommended package', style: theme.textTheme.labelLarge),

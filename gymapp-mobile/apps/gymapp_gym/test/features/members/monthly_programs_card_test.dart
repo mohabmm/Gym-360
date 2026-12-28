@@ -48,7 +48,7 @@ void main() {
     });
 
     expect(find.text('كابتن محمود'), findsOneWidget);
-    expect(find.text('خلصت خطة البداية ٣ أيام'), findsOneWidget);
+    expect(find.text('خلصت خطة البداية 3 أيام'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('unlock-month-c1')));
     for (var i = 0; i < 5; i++) {
@@ -58,7 +58,7 @@ void main() {
 
     final put = api.adapter.recorded.singleWhere((r) => r.method == 'PUT');
     expect(put.bodyAsMap, {'trainerId': 'c1', 'traineeId': 'm1', 'unlocked': true, 'length': 'ThirtyDays'});
-    expect(find.text('مفتوح: برنامج ٣٠ يوم – المدرب يقدر يدّيه'), findsOneWidget);
+    expect(find.text('مفتوح: برنامج 30 يوم – المدرب يقدر يدّيه'), findsOneWidget);
     expect(find.byKey(const ValueKey('lock-c1')), findsOneWidget);
   });
 

@@ -1,3 +1,5 @@
+using System.Text.Encodings.Web;
+using System.Text.Json;
 using GymApp.Modules.Training.Application.TrainingPlans.Programs;
 using GymApp.Modules.Training.Domain.ValueObjects;
 
@@ -28,6 +30,19 @@ public class ProgramCatalogTests
             .Should().BeEquivalentTo(Enum.GetValues<ProgramCategory>());
         ProgramCatalog.All.Should().HaveCount(15);
     }
+
+    /// <summary>The apps print 3 as "3"; a program that said "٣" mixed two kinds of numbers on one card.</summary>
+    [Theory]
+    [MemberData(nameof(Keys))]
+    public void Writes_its_numbers_like_the_rest_of_the_app(string key)
+    {
+        var program = ProgramCatalog.Find(key)!;
+
+        JsonSerializer.Serialize(new { program.Text, Plan = program.ToContent(NoLibrary) }, Readable)
+            .Should().NotMatchRegex("[\u0660-\u0669]");
+    }
+
+    private static readonly JsonSerializerOptions Readable = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     [Theory]
     [MemberData(nameof(Keys))]

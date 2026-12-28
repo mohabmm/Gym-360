@@ -196,21 +196,19 @@ class PlanDraft {
     }
   }
 
-  /// Days the coach left unnamed get "Day 1", "Day 2", … (Arabic: «اليوم ١») so a plan built
+  /// Days the coach left unnamed get "Day 1", "Day 2", … (Arabic: «اليوم 1») so a plan built
   /// from scratch saves without naming every day; the hint the field shows is never saved.
   void nameUnnamedDays({required bool isArabic}) {
     for (final week in weeks) {
       for (var i = 0; i < week.length; i++) {
         final day = week[i];
         if (day.title.trim().isNotEmpty) continue;
-        final arabic = 'اليوم ${_arabicDigits(i + 1)}';
+        final arabic = 'اليوم ${i + 1}';
         day.title = isArabic && (day.titleAr?.trim().isNotEmpty ?? false) ? day.titleAr!.trim() : 'Day ${i + 1}';
         if (isArabic && (day.titleAr?.trim().isEmpty ?? true)) day.titleAr = arabic;
       }
     }
   }
-
-  static String _arabicDigits(int n) => n.toString().split('').map((d) => '٠١٢٣٤٥٦٧٨٩'[int.parse(d)]).join();
 
   /// Edit every week on its own, starting from copies of week 1.
   void splitWeeks() {

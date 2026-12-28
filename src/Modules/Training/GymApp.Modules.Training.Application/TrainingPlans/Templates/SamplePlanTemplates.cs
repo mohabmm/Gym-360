@@ -31,7 +31,7 @@ internal static class SamplePlanTemplates
 
     public static IReadOnlyList<Sample> All { get; } = new[]
     {
-        new Sample("beginner_full_body_3d", "فول بادي للمبتدئين – ٣ أيام", "Beginner full body – 3 days", PlanGoal.GeneralFitness, new[]
+        new Sample("beginner_full_body_3d", "فول بادي للمبتدئين – 3 أيام", "Beginner full body – 3 days", PlanGoal.GeneralFitness, new[]
         {
             new SampleDay("اليوم أ – جسم كامل", "Day A – Full body", new[]
             {
@@ -58,7 +58,7 @@ internal static class SamplePlanTemplates
                 T("Side Plank", "بلانك جانبي", 3, 20, 45),
             }),
         }),
-        new Sample("fat_loss_3d", "حرق دهون – ٣ أيام", "Fat loss – 3 days", PlanGoal.FatLoss, new[]
+        new Sample("fat_loss_3d", "حرق دهون – 3 أيام", "Fat loss – 3 days", PlanGoal.FatLoss, new[]
         {
             new SampleDay("اليوم أ – دائري + كارديو", "Day A – Circuit + cardio", new[]
             {
@@ -88,9 +88,9 @@ internal static class SamplePlanTemplates
                 T("Treadmill Incline Walking", "مشي على المشاية بميل", 1, 900, 0, Steady),
             }),
         }),
-        new Sample("upper_lower_4d", "أبر / لوور – ٤ أيام", "Upper / lower – 4 days", PlanGoal.MuscleGain, new[]
+        new Sample("upper_lower_4d", "أبر / لوور – 4 أيام", "Upper / lower – 4 days", PlanGoal.MuscleGain, new[]
         {
-            new SampleDay("اليوم ١ – الجزء العلوي", "Day 1 – Upper body", new[]
+            new SampleDay("اليوم 1 – الجزء العلوي", "Day 1 – Upper body", new[]
             {
                 R("Barbell Bench Press", "بنش بار", 4, "6-8", 120, FormFirst),
                 R("Bent-Over Barbell Row", "سحب بار منحني", 4, "8", 120),
@@ -99,7 +99,7 @@ internal static class SamplePlanTemplates
                 R("Barbell Curl", "باي بار", 3, "10-12", 60),
                 R("Tricep Rope Pushdown", "تراي حبل", 3, "12", 60),
             }),
-            new SampleDay("اليوم ٢ – الجزء السفلي", "Day 2 – Lower body", new[]
+            new SampleDay("اليوم 2 – الجزء السفلي", "Day 2 – Lower body", new[]
             {
                 R("Barbell Back Squat", "سكوات بار", 4, "6-8", 150, FormFirst),
                 R("Romanian Deadlift", "رومانيان ديدلفت", 3, "8-10", 120),
@@ -108,7 +108,7 @@ internal static class SamplePlanTemplates
                 R("Standing Calf Raise (Machine)", "سمانة واقف", 4, "12-15", 60),
                 T("Plank", "بلانك", 3, 45, 45),
             }),
-            new SampleDay("اليوم ٣ – الجزء العلوي", "Day 3 – Upper body", new[]
+            new SampleDay("اليوم 3 – الجزء العلوي", "Day 3 – Upper body", new[]
             {
                 R("Incline Dumbbell Bench Press", "بنش عالي بالدمبل", 4, "8-10", 90),
                 R("Seated Cable Row", "سحب أرضي بالكابل", 4, "10", 90),
@@ -117,7 +117,7 @@ internal static class SamplePlanTemplates
                 R("Hammer Curl", "باي هامر", 3, "10-12", 60),
                 R("Overhead Cable Tricep Extension", "تراي خلف الرأس بالكابل", 3, "12", 60),
             }),
-            new SampleDay("اليوم ٤ – الجزء السفلي", "Day 4 – Lower body", new[]
+            new SampleDay("اليوم 4 – الجزء السفلي", "Day 4 – Lower body", new[]
             {
                 R("Conventional Deadlift", "ديدلفت", 3, "5", 180, FormFirst),
                 R("Dumbbell Bulgarian Split Squat", "بلغاري سكوات", 3, "10", 90),

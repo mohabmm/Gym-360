@@ -21,7 +21,7 @@ internal static class CardioPrograms
     };
 
     private static SampleDay RunDay(int day, (int Run, int Times, int Walk) week) => Day(
-        $"جري – اليوم {"١٢٣"[day - 1]}", $"Run – Day {day}",
+        $"جري – اليوم {"123"[day - 1]}", $"Run – Day {day}",
         T("Treadmill Walking", "مشي على المشاية", 1, 300, 60, "إحماء مشي سريع"),
         T("Treadmill Running", "جري على المشاية", week.Times, week.Run, week.Walk, Easy),
         T("Treadmill Walking", "مشي على المشاية", 1, 300, 0, "تهدئة"),
@@ -31,8 +31,8 @@ internal static class CardioPrograms
     public static IReadOnlyList<ReadyProgram> All { get; } = new[]
     {
         new ReadyProgram("walk_to_run_8w",
-            new ProgramText("من المشي للجري – ٨ أسابيع", "Walk to run – 8 weeks",
-                "من دقيقة جري لحد ٢٠ دقيقة متواصلة على المشاية، ٣ مرات في الأسبوع.",
+            new ProgramText("من المشي للجري – 8 أسابيع", "Walk to run – 8 weeks",
+                "من دقيقة جري لحد 20 دقيقة متواصلة على المشاية، 3 مرات في الأسبوع.",
                 "From one minute of running to 20 minutes non-stop on the treadmill, three times a week."),
             new ProgramProfile(ProgramCategory.Cardio, ProgramLevel.Beginner, PlanGoal.FatLoss, Weeks.Length),
             Weeks.Select(w => (IReadOnlyList<SampleDay>)new[] { RunDay(1, w), RunDay(2, w), RunDay(3, w) }).ToList()),

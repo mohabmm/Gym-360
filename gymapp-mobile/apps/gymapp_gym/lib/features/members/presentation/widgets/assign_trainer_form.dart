@@ -187,7 +187,7 @@ class AssignTrainerFields extends StatelessWidget {
           labelText: isArabic ? 'عدد الحصص' : 'Number of sessions',
           hintText: draft.isTrial
               ? (isArabic ? 'من 1 إلى 20' : '1 to 20')
-              : (isArabic ? 'من ١ إلى ١٠٠' : '1 to 100'),
+              : (isArabic ? 'من 1 إلى 100' : '1 to 100'),
         ),
         validator: (v) => validateSessionCount(v, isTrial: draft.isTrial, isArabic: isArabic),
       );
