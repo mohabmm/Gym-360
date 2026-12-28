@@ -1,7 +1,9 @@
 'use client';
 
 import { type ReactNode } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { KeyRound } from 'lucide-react';
 import { toast } from 'sonner';
 import { getSession, signOut, useSession } from 'next-auth/react';
 import { signOutFully } from '@/lib/sign-out';
@@ -11,6 +13,8 @@ import { FeatureRouteGuard } from '@/components/FeatureRouteGuard';
 import { useStaffFlags } from '@/lib/feature-flags';
 import { usePtText } from '@/lib/pt-text';
 import { openGym } from '@/lib/select-gym';
+import { NEW_PASSWORD_PATH } from '@/lib/new-password';
+import { useNewPasswordText } from '@/lib/new-password-text';
 
 function logoWords(gymName: string): { top: string; bottom: string } {
   const words = (gymName || 'Gym').trim().split(/\s+/).filter(Boolean);
@@ -102,6 +106,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const userName = session?.user?.name ?? 'Staff';
   const staffSubRole = session?.user?.staffSubRole ?? 'receptionist';
   const { isEnabled } = useStaffFlags();
+  const { changeTitle } = useNewPasswordText();
   const navSections = staffNavSections(usePtText(), staffSubRole, isEnabled);
 
   return (
@@ -125,6 +130,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               className="mr-2"
             />
           )}
+          <Link href={NEW_PASSWORD_PATH} title={changeTitle} aria-label={changeTitle} className="rounded-lg p-2 text-muted-foreground hover:bg-accent hover:text-foreground">
+            <KeyRound className="h-4 w-4" />
+          </Link>
           <LocaleToggle onAfterChange={() => router.refresh()} />
           <ThemeToggle />
         </div>

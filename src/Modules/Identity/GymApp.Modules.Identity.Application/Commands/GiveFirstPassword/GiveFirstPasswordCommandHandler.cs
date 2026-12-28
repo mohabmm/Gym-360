@@ -1,8 +1,7 @@
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Identity.Application.Abstractions;
-using GymApp.Modules.Identity.Application.Common;
-using GymApp.Modules.Identity.Application.Contracts;
+using GymApp.Modules.Identity.Application.Services;
 using GymApp.Modules.Identity.Domain.Entities;
 using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Modules.Identity.Domain.Errors;
@@ -19,16 +18,16 @@ internal sealed class GiveFirstPasswordCommandHandler : ICommandHandler<GiveFirs
 {
     private readonly IUserRepository _userRepository;
     private readonly IIdentityUnitOfWork _unitOfWork;
-    private readonly IPasswordHasher _passwordHasher;
+    private readonly FirstPasswordIssuer _firstPasswords;
 
     public GiveFirstPasswordCommandHandler(
         IUserRepository userRepository,
         IIdentityUnitOfWork unitOfWork,
-        IPasswordHasher passwordHasher)
+        FirstPasswordIssuer firstPasswords)
     {
         _userRepository = userRepository;
         _unitOfWork = unitOfWork;
-        _passwordHasher = passwordHasher;
+        _firstPasswords = firstPasswords;
     }
 
     public async Task<Result<GivenFirstPassword>> Handle(GiveFirstPasswordCommand request, CancellationToken cancellationToken)
@@ -44,11 +43,11 @@ internal sealed class GiveFirstPasswordCommandHandler : ICommandHandler<GiveFirs
         if (canSignIn.IsFailure)
             return Result.Failure<GivenFirstPassword>(canSignIn.Error);
 
-        var password = FirstPassword.New();
-        user.GiveFirstPassword(_passwordHasher.Hash(password), request.GymId, request.GivenBy);
+        var password = await _firstPasswords.IssueAsync(cancellationToken);
+        user.GiveFirstPassword(password.Hash, request.GymId, request.GivenBy);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return Result.Success(new GivenFirstPassword(user.Email.Value, password));
+        return Result.Success(new GivenFirstPassword(user.Email.Value, password.Text));
     }
 
     // Not the gym's staff or its owner: whoever is at the desk could take over their account.

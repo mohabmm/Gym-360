@@ -21,6 +21,8 @@ public static class UserErrors
     public static readonly Error RefreshTokenExpired = new("User.RefreshTokenExpired", "The refresh token has expired.");
     public static readonly Error RefreshTokenRevoked = new("User.RefreshTokenRevoked", "The refresh token has been revoked.");
     public static readonly Error WeakPassword = new("User.WeakPassword", "The password does not meet minimum strength requirements.");
+    public static readonly Error PasswordNotChanged = new("User.PasswordNotChanged", "This is the password you already have. Choose another one.");
+    public static readonly Error PasswordIsTheSharedOne = new("User.PasswordIsTheSharedOne", "This is the first password everybody starts with. Choose one only you know.");
     public static readonly Error InvalidEmail = new("User.InvalidEmail", "The provided email address is not valid.");
     public static readonly Error SignInEmailMissing = new("User.SignInEmailMissing", "This person has no email to sign in with yet. Send their email with the request.");
     public static readonly Error InvalidPhoneNumber = new("User.InvalidPhoneNumber", "The provided phone number is not valid.");

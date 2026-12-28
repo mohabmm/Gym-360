@@ -17,6 +17,12 @@ public sealed class User : Entity
     public Email Email { get; private set; } = default!;
     public PhoneNumber PhoneNumber { get; private set; } = default!;
     public string PasswordHash { get; private set; } = default!;
+
+    /// <summary>
+    /// They still sign in with a password somebody else chose or that others know: the apps ask
+    /// for a new one. False for people added before this was kept, until they type the shared one.
+    /// </summary>
+    public bool OnFirstPassword { get; private set; }
     public string FirstName { get; private set; } = default!;
     public string LastName { get; private set; } = default!;
     public string? ProfilePhotoUrl { get; private set; }
@@ -52,6 +58,7 @@ public sealed class User : Entity
             Email = details.Email,
             PhoneNumber = details.PhoneNumber,
             PasswordHash = details.PasswordHash,
+            OnFirstPassword = details.PasswordGivenByOthers,
             FirstName = details.FirstName,
             LastName = details.LastName,
             Gender = details.Gender,
@@ -149,6 +156,15 @@ public sealed class User : Entity
         UpdatedAt = DateTime.UtcNow;
     }
 
+    /// <summary>They chose it themselves: at the first sign-in, in settings, or with an emailed code.</summary>
+    public void ChooseOwnPassword(string passwordHash)
+    {
+        UpdatePasswordHash(passwordHash);
+        OnFirstPassword = false;
+    }
+
+    public void AskForNewPassword() => OnFirstPassword = true;
+
     /// <summary>
     /// The desk gave the person a new first password: the old one, and every phone signed in with
     /// it, stop working.
@@ -156,6 +172,7 @@ public sealed class User : Entity
     public void GiveFirstPassword(string passwordHash, Guid gymId, Guid givenBy)
     {
         UpdatePasswordHash(passwordHash);
+        AskForNewPassword();
         RevokeAllRefreshTokens();
         RaiseDomainEvent(new FirstPasswordGivenDomainEvent(Id, gymId, givenBy));
     }

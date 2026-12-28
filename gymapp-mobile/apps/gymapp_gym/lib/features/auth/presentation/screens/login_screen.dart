@@ -125,7 +125,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         }
       }
 
-      await ref.read(authProvider.notifier).login(response);
+      final auth = ref.read(authProvider.notifier);
+      await signInKeepingPassword(ref, _passwordController.text, () => auth.login(response));
 
       if (mounted) {
         context.go(RoutePaths.dashboard);

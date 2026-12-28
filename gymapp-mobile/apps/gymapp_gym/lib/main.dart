@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
+import 'core/first_password.dart';
 import 'core/feature_flags.dart';
 import 'core/providers.dart';
 import 'core/router.dart';
@@ -121,6 +122,7 @@ class GymAppGymStaff extends ConsumerWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
+      builder: (_, child) => FirstPasswordGate(child: child ?? const SizedBox.shrink()),
     );
   }
 }

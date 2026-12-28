@@ -10,7 +10,7 @@ import { Plus, Star, Users, Trophy } from 'lucide-react';
 import { useTrainers, useApproveTrainer, useRejectTrainer, useCreateTrainer } from '@/lib/hooks/useTrainers';
 import { useGymName } from '@/lib/hooks/query-helpers';
 import { apiErrorMessage } from '@/lib/api-error';
-import type { LoginDetails } from '@/lib/login-details';
+import { FIRST_PASSWORD_HINT, type LoginDetails } from '@/lib/login-details';
 import { GiveFirstPassword } from '@/components/login/GiveFirstPassword';
 import { LoginDetailsModal } from '@/components/login/LoginDetailsModal';
 
@@ -245,7 +245,7 @@ export default function TrainersPage() {
             <input type="tel" value={newTrainer.phone} onChange={(e) => setNewTrainer({ ...newTrainer, phone: e.target.value })} className="mt-1 w-full h-9 rounded-lg border border-input bg-background px-3 text-sm" />
           </label>
           <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-            <p>The trainer gets a password of their own. You see it once, after adding them. A trainer who already has an account keeps their own password.</p>
+            <p>{FIRST_PASSWORD_HINT} A trainer who already has an account keeps their own password.</p>
           </div>
         </div>
       </Modal>

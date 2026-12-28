@@ -1,10 +1,19 @@
 'use client';
 
 import { useState } from 'react';
-import { signIn } from 'next-auth/react';
+import { getSession, signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import { cookieValue, keepTypedPassword, mustChoosePassword, NEW_PASSWORD_PATH, SKIPPED_COOKIE } from '@/lib/new-password';
+
+/** Where the person goes once signed in; the next page may need the password they just typed. */
+async function firstPage(password: string): Promise<string> {
+  const user = (await getSession())?.user;
+  if (!user || !mustChoosePassword(user, user.id, cookieValue(document.cookie, SKIPPED_COOKIE))) return '/';
+  keepTypedPassword(password);
+  return NEW_PASSWORD_PATH;
+}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -25,13 +34,12 @@ export default function LoginPage() {
       redirect: false,
     });
 
-    setLoading(false);
-
     if (result?.error) {
+      setLoading(false);
       // next-auth's own word for "no such account or password"; anything else is a reason lib/auth.ts gives.
       setError(result.error === 'CredentialsSignin' ? 'Invalid email or password. Please try again.' : result.error);
     } else {
-      router.push('/');
+      router.push(await firstPage(password));
       router.refresh();
     }
   };

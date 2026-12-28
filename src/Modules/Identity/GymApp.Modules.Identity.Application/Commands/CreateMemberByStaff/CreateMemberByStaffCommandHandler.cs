@@ -2,7 +2,7 @@ using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Identity.Application.Abstractions;
 using GymApp.Modules.Identity.Application.Common;
-using GymApp.Modules.Identity.Application.Contracts;
+using GymApp.Modules.Identity.Application.Services;
 using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Modules.Identity.Domain.Errors;
 using GymApp.Modules.Identity.Domain.Repositories;
@@ -15,16 +15,16 @@ internal sealed class CreateMemberByStaffCommandHandler : ICommandHandler<Create
 {
     private readonly IUserRepository _userRepository;
     private readonly IIdentityUnitOfWork _unitOfWork;
-    private readonly IPasswordHasher _passwordHasher;
+    private readonly FirstPasswordIssuer _firstPasswords;
 
     public CreateMemberByStaffCommandHandler(
         IUserRepository userRepository,
         IIdentityUnitOfWork unitOfWork,
-        IPasswordHasher passwordHasher)
+        FirstPasswordIssuer firstPasswords)
     {
         _userRepository = userRepository;
         _unitOfWork = unitOfWork;
-        _passwordHasher = passwordHasher;
+        _firstPasswords = firstPasswords;
     }
 
     public async Task<Result<CreateMemberByStaffResult>> Handle(CreateMemberByStaffCommand request, CancellationToken cancellationToken)
@@ -60,14 +60,15 @@ internal sealed class CreateMemberByStaffCommandHandler : ICommandHandler<Create
                 : UserErrors.EmailReservedForOtherRole);
         }
 
-        var firstPassword = FirstPassword.New();
+        var firstPassword = await _firstPasswords.IssueAsync(cancellationToken);
 
         var user = DomainEntities.User.Create(
             new NewUserDetails
             {
                 Email = emailResult.Value,
                 PhoneNumber = phoneResult.Value,
-                PasswordHash = _passwordHasher.Hash(firstPassword),
+                PasswordHash = firstPassword.Hash,
+                PasswordGivenByOthers = true,
                 FirstName = request.FirstName.Trim(),
                 LastName = request.LastName.Trim(),
                 Gender = Gender.Male,
@@ -80,6 +81,6 @@ internal sealed class CreateMemberByStaffCommandHandler : ICommandHandler<Create
         await _userRepository.AddAsync(user, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return Result.Success(new CreateMemberByStaffResult(user.Id, firstPassword));
+        return Result.Success(new CreateMemberByStaffResult(user.Id, firstPassword.Text));
     }
 }

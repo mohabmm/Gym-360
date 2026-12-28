@@ -65,6 +65,7 @@ export const quietPlatform = () => ({
   'GET /admin/feature-flags/audit': flagPage([]),
   'GET /admin/gyms/plans': [{ gymId: 'g1', planName: 'Pro', monthlyPriceEgp: 1500 }, { gymId: 'g2', planName: 'Starter', monthlyPriceEgp: 700 }],
   'GET /admin/platform-config': { platformName: 'Gym 360', defaultLanguage: 'ar', defaultCurrency: 'EGP', supportEmail: 'help@gym360.com' },
+  'GET /admin/security-settings': { twoFactorRequired: true, ipWhitelistEnabled: false, ownFirstPassword: false, canSkipNewPassword: true },
   'GET /admin/release-settings': { androidInternalAutoPublish: true, updatedAt: null },
   'GET /admin/backup-status': { state: 'ok', lastGoodCopyAt: '2026-12-27T01:30:00Z' },
 });

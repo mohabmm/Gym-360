@@ -170,6 +170,15 @@ void _forgottenPasswordTests() {
     expect(find.text('كلمة المرور اتغيّرت. سجّل دخولك بيها.'), findsOneWidget);
   });
 
+  memberTest('the password everybody starts with is refused, and the member reads why', (tester, app) async {
+    app.server.refuse(ApiEndpoints.resetPassword, 400, ApiException.sharedPasswordCode);
+    await ask(tester, app);
+    await choose(tester, app);
+
+    expect(find.textContaining('بيبدأ بيها'), findsOneWidget);
+    expect(find.byKey(const Key('reset_code')), findsOneWidget);
+  });
+
   memberTest('a code cut short or a password under 8 letters is not sent', (tester, app) async {
     await ask(tester, app);
 

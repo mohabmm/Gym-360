@@ -103,6 +103,28 @@ test('no switch promises a protection that is not there', async ({ page, enter }
   await expect(page.locator('main').getByRole('button', { name: /Toggle/ })).toHaveCount(0);
 });
 
+const SECURITY = '/admin/security-settings';
+
+test('for production, each new person gets a password of their own and choosing one can no longer be skipped', async ({ page, room, enter }) => {
+  const saved = { twoFactorRequired: true, ipWhitelistEnabled: false, ownFirstPassword: false, canSkipNewPassword: true };
+  await room.answers({ [`PATCH ${SECURITY}`]: {} });
+  await enter('/settings');
+  await button(page, 'Security').click();
+  const [own, skip] = [button(page, 'New people start with a password of their own'), button(page, 'The new-password screen can be skipped')];
+  await expect(own).toHaveAttribute('aria-pressed', 'false');
+  await expect(skip).toHaveAttribute('aria-pressed', 'true');
+
+  await room.answers({ [`GET ${SECURITY}`]: { ...saved, ownFirstPassword: true } });
+  await own.click();
+  await expect(own).toHaveAttribute('aria-pressed', 'true');
+  expect(await room.bodySent(`PATCH ${SECURITY}`)).toEqual({ ownFirstPassword: true });
+
+  await room.refuses(`PATCH ${SECURITY}`, 'Down');
+  await skip.click();
+  await expect(page.getByText('Down')).toBeVisible();
+  await expect(skip).toHaveAttribute('aria-pressed', 'true');
+});
+
 const CONFIG = 'GET /admin/platform-config';
 
 test('platform details open as saved, and only what was changed is sent', async ({ page, room, enter }) => {

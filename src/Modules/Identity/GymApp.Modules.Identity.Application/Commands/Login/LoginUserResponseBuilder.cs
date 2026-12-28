@@ -15,20 +15,26 @@ internal sealed class LoginUserResponseBuilder
 {
     private readonly IGymLookupService _gymLookupService;
     private readonly IGymRegistry _gymRegistry;
+    private readonly FirstPasswordPolicy _firstPassword;
 
-    public LoginUserResponseBuilder(IGymLookupService gymLookupService, IGymRegistry gymRegistry)
+    public LoginUserResponseBuilder(
+        IGymLookupService gymLookupService,
+        IGymRegistry gymRegistry,
+        FirstPasswordPolicy firstPassword)
     {
         _gymLookupService = gymLookupService;
         _gymRegistry = gymRegistry;
+        _firstPassword = firstPassword;
     }
 
-    public Task<UserResponse> BuildAsync(DomainEntities.User user, CancellationToken cancellationToken)
+    public async Task<UserResponse> BuildAsync(DomainEntities.User user, CancellationToken cancellationToken)
     {
         // Owner branch: surface owned gyms so the client can render a chooser.
         // No GymId is embedded in the token until the Owner picks via /api/auth/select-gym.
-        return OwnerGymScope.IsOwner(user)
-            ? BuildOwnerResponseAsync(user, cancellationToken)
-            : BuildMemberResponseAsync(user, cancellationToken);
+        var response = OwnerGymScope.IsOwner(user)
+            ? await BuildOwnerResponseAsync(user, cancellationToken)
+            : await BuildMemberResponseAsync(user, cancellationToken);
+        return await _firstPassword.TellAsync(response, user, cancellationToken);
     }
 
     private async Task<UserResponse> BuildOwnerResponseAsync(

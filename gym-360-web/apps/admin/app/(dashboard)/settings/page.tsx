@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { PageHeader, ConfirmModal } from '@gym360/ui';
 import { useAdminUsers } from '@/lib/hooks';
+import { useSecuritySettings } from '@/components/settings/use-security-settings';
 import { useReleaseSettings, useSettingsActions, useSettingsToasts } from '@/components/settings/use-settings-actions';
 import {
   PdplComplianceTab,
@@ -28,6 +29,7 @@ export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<SettingsTab>('Platform Config');
   const toasts = useSettingsToasts();
   const release = useReleaseSettings(toasts);
+  const security = useSecuritySettings(toasts);
   const actions = useSettingsActions(toasts);
   const { data: adminUsersData, isError: teamError } = useAdminUsers();
   const adminUsers = (adminUsersData?.data ?? []).filter(
@@ -51,7 +53,7 @@ export default function SettingsPage() {
       {activeTab === 'Admin Team' &&
         (teamError ? <LoadErrorBanner message="Could not load the admin team." /> : <AdminTeamTab adminUsers={adminUsers} actions={actions} />)}
 
-      {activeTab === 'Security' && <SecurityTab />}
+      {activeTab === 'Security' && <SecurityTab {...security} />}
 
       {activeTab === 'Release Automation' && <ReleaseAutomationTab {...release} />}
 

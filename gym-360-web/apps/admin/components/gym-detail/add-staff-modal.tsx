@@ -7,7 +7,6 @@ import { useCreateGymStaff, type CreateGymStaffPayload } from '@/lib/hooks';
 
 const EMPTY_STAFF_FORM: CreateGymStaffPayload = {
   email: '',
-  password: '',
   firstName: '',
   lastName: '',
   phone: '',
@@ -63,16 +62,6 @@ function StaffFormFields({ form, update }: { form: CreateGymStaffPayload; update
         />
       </StaffField>
 
-      <StaffField label="Password" required hint="Min 8 characters. Staff can change after first login.">
-        <input
-          type="password"
-          value={form.password}
-          onChange={(e) => update('password', e.target.value)}
-          required minLength={8}
-          className={INPUT_CLASS}
-        />
-      </StaffField>
-
       <StaffField label="Phone" hint="Optional. Egyptian local (01XXXXXXXXX) or E.164 (+20...).">
         <input
           type="tel"
@@ -97,6 +86,35 @@ function StaffFormFields({ form, update }: { form: CreateGymStaffPayload; update
   );
 }
 
+interface StaffLogin { name: string; email: string; password: string | null }
+
+/** What to pass on to the person just added. */
+function StaffLoginModal({ login, onClose }: { login: StaffLogin | null; onClose: () => void }) {
+  if (!login) return null;
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      closeOnBackdrop={false}
+      title={`${login.name} was added`}
+      size="sm"
+      footer={<button type="button" onClick={onClose} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90">Done</button>}
+    >
+      <div className="space-y-2 text-sm">
+        <p>They sign in with <span className="select-all font-mono font-semibold" dir="ltr">{login.email}</span></p>
+        {login.password ? (
+          <>
+            <p>Password: <span className="select-all font-mono font-semibold" dir="ltr">{login.password}</span></p>
+            <p className="font-medium text-amber-800">Send it to them now. The app then asks them to choose a new one.</p>
+          </>
+        ) : (
+          <p>They had an account already and keep their own password.</p>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
 interface AddStaffModalProps {
   gymId: string;
   gymName: string;
@@ -108,6 +126,7 @@ export function AddStaffModal({ gymId, gymName, open, onClose }: AddStaffModalPr
   const createStaffMutation = useCreateGymStaff(gymId);
   const [staffForm, setStaffForm] = useState<CreateGymStaffPayload>(EMPTY_STAFF_FORM);
   const [staffError, setStaffError] = useState<string | null>(null);
+  const [login, setLogin] = useState<StaffLogin | null>(null);
   const isPending = createStaffMutation.isPending;
 
   const updateStaffField = <K extends keyof CreateGymStaffPayload>(key: K, value: CreateGymStaffPayload[K]) => {
@@ -118,7 +137,8 @@ export function AddStaffModal({ gymId, gymName, open, onClose }: AddStaffModalPr
     e.preventDefault();
     setStaffError(null);
     try {
-      await createStaffMutation.mutateAsync(staffForm);
+      const created = await createStaffMutation.mutateAsync(staffForm);
+      setLogin({ name: `${staffForm.firstName} ${staffForm.lastName}`, email: staffForm.email, password: created.data?.initialPassword ?? null });
       onClose();
       setStaffForm(EMPTY_STAFF_FORM);
     } catch (err) {
@@ -134,12 +154,14 @@ export function AddStaffModal({ gymId, gymName, open, onClose }: AddStaffModalPr
     setStaffError(null);
   };
 
+  if (login) return <StaffLoginModal login={login} onClose={() => setLogin(null)} />;
+
   return (
     <Modal
       open={open}
       onClose={closeStaffModal}
       title={`Add Staff to ${gymName}`}
-      description="Creates a User (role=GymStaff, activated), enrolls them in this gym, and assigns a StaffRole. The staff member can sign in immediately."
+      description="Creates a User (role=GymStaff, activated), enrolls them in this gym, and assigns a StaffRole. Their first password shows after that."
       size="lg"
       footer={
         <>

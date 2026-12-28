@@ -1,7 +1,7 @@
 import { toast } from 'sonner';
 import { Copy, MessageCircle } from 'lucide-react';
 import { Modal } from '@gym360/ui';
-import { appName, loginMessage, loginWhatsApp, type LoginDetails } from '@/lib/login-details';
+import { appName, canGetAnother, loginMessage, loginWhatsApp, type LoginDetails } from '@/lib/login-details';
 
 const ACTION = 'inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium hover:bg-muted';
 
@@ -26,7 +26,7 @@ function Line({ label, value }: { label: string; value: string }) {
 
 /**
  * Somebody's login details, for the desk to copy or send. A click beside the window does not close
- * it: the password is not shown again.
+ * it: the password would be gone before it is passed on.
  */
 export function LoginDetailsModal({ title, details, onClose }: { title: string; details: LoginDetails | null; onClose: () => void }) {
   if (!details) return null;
@@ -47,10 +47,10 @@ export function LoginDetailsModal({ title, details, onClose }: { title: string; 
         {details.password ? (
           <>
             <Line label="Password" value={details.password} />
-            <p className="font-medium text-amber-800">Copy it or send it now: it is not shown again.</p>
+            <p className="font-medium text-amber-800">Copy it or send it now.{canGetAnother(details.app) && ' If it is lost, make a new one from their page.'}</p>
           </>
         ) : (
-          <p>Their current password. If they forgot it, use &quot;New password&quot; next to their name.</p>
+          <p>Their current password.{canGetAnother(details.app) && ' If they forgot it, use "New password" next to their name.'}</p>
         )}
         {details.memberNumber && <Line label="Member number" value={details.memberNumber} />}
         <div className="flex flex-wrap gap-2">

@@ -49,10 +49,12 @@ public sealed class OwnerGymSessionTests
         _jwt.GenerateAccessTokenAsync(_owner, Arg.Any<CancellationToken>()).Returns("no-gym-access");
     }
 
-    private SelectGymCommandHandler SelectGym() => new(_users, _unitOfWork, _jwt, _registry);
+    private SessionUserResponses Responses() => new(_registry, FirstPasswordSwitches.Policy());
+
+    private SelectGymCommandHandler SelectGym() => new(_users, _unitOfWork, _jwt, Responses());
     // The removed-coach gate (new constructor argument) asks nothing for an owner.
     private RefreshTokenCommandHandler Refresh() =>
-        new(_users, _unitOfWork, _jwt, _registry, new RemovedCoachGate(Substitute.For<ICoachGymStanding>()));
+        new(_users, _unitOfWork, _jwt, Responses(), new RemovedCoachGate(Substitute.For<ICoachGymStanding>()));
 
     private void RefreshTokenBelongsToOwner(string token) =>
         _users.GetByRefreshTokenAsync(token, Arg.Any<CancellationToken>()).Returns(_owner);

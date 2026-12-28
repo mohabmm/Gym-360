@@ -2,11 +2,12 @@
  * What the desk hands somebody so they can sign in to the phone app. The site is in English; what
  * the member or coach reads is in Arabic, like the apps.
  */
-export type LoginApp = 'member' | 'coach';
+export type LoginApp = 'member' | 'coach' | 'staff';
 
 const APPS: Record<LoginApp, { link: string; ar: string; en: string }> = {
   member: { link: 'https://mohabmm.github.io/Gym-360/member/', ar: 'تطبيق الأعضاء', en: 'member app' },
   coach: { link: 'https://mohabmm.github.io/Gym-360/trainer/', ar: 'تطبيق المدرب', en: 'coach app' },
+  staff: { link: 'https://mohabmm.github.io/Gym-360/staff/', ar: 'تطبيق الإدارة', en: 'staff app' },
 };
 
 export interface LoginDetails {
@@ -14,12 +15,18 @@ export interface LoginDetails {
   email: string;
   phone?: string;
   memberNumber?: string | null;
-  /** The server says it once and keeps only its hash. Null when they keep the password they have. */
+  /** As the server answered it: one of their own, or the one everybody starts with. Null when they keep the one they have. */
   password: string | null;
   app: LoginApp;
 }
 
 export const appName = (app: LoginApp) => APPS[app].en;
+
+/** Said on the form before somebody is added. */
+export const FIRST_PASSWORD_HINT = 'Their password for the first sign-in shows after adding them. The app then asks them to choose a new one.';
+
+/** "New password" is on a member's and a coach's page, not on a colleague's. */
+export const canGetAnother = (app: LoginApp) => app !== 'staff';
 
 /** The whole message for the person: the app link, their email and their password. */
 export function loginMessage({ name, email, password, app }: LoginDetails) {

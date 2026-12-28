@@ -1,6 +1,7 @@
 using GymApp.Common.Presentation;
 using GymApp.Modules.Identity.Application.Abstractions;
 using GymApp.Modules.Identity.Application.Commands.PlatformSettings;
+using GymApp.Modules.Identity.Application.Common;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -66,7 +67,22 @@ internal sealed class SecuritySettingsEndpoint : IEndpoint
 {
     internal sealed record Request(
         bool? TwoFactorRequired,
-        bool? IpWhitelistEnabled);
+        bool? IpWhitelistEnabled,
+        bool? OwnFirstPassword,
+        bool? CanSkipNewPassword)
+    {
+        public Dictionary<string, string?> Sent()
+        {
+            var switches = new Dictionary<string, bool?>
+            {
+                ["security.twoFactorRequired"] = TwoFactorRequired,
+                ["security.ipWhitelistEnabled"] = IpWhitelistEnabled,
+                [FirstPasswordSettings.OwnForEachKey] = OwnFirstPassword,
+                [FirstPasswordSettings.CanSkipKey] = CanSkipNewPassword,
+            };
+            return switches.Where(s => s.Value.HasValue).ToDictionary(s => s.Key, s => s.Value == true ? "true" : (string?)"false");
+        }
+    }
 
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
@@ -75,10 +91,13 @@ internal sealed class SecuritySettingsEndpoint : IEndpoint
             var all = await repo.GetAllAsync(ct);
             bool ParseBool(string k, bool fallback)
                 => bool.TryParse(all.FirstOrDefault(s => s.Key == k)?.Value, out var v) ? v : fallback;
+            var firstPassword = FirstPasswordSettings.From(all);
             var dto = new
             {
                 twoFactorRequired = ParseBool("security.twoFactorRequired", true),
                 ipWhitelistEnabled = ParseBool("security.ipWhitelistEnabled", false),
+                ownFirstPassword = firstPassword.OwnForEach,
+                canSkipNewPassword = firstPassword.CanSkip,
             };
             return Results.Ok(new ApiResponse<object>(dto));
         })
@@ -92,20 +111,14 @@ internal sealed class SecuritySettingsEndpoint : IEndpoint
             HttpContext httpContext) =>
         {
             var updatedBy = UserContext.TryGetUserId(httpContext, out var me) ? me : (Guid?)null;
-            var values = new Dictionary<string, string?>();
-            if (request.TwoFactorRequired.HasValue)
-                values["security.twoFactorRequired"] = request.TwoFactorRequired.Value ? "true" : "false";
-            if (request.IpWhitelistEnabled.HasValue)
-                values["security.ipWhitelistEnabled"] = request.IpWhitelistEnabled.Value ? "true" : "false";
-
-            var result = await sender.Send(new UpdatePlatformSettingsCommand(values, updatedBy));
+            var result = await sender.Send(new UpdatePlatformSettingsCommand(request.Sent(), updatedBy));
             return result.IsSuccess
                 ? Results.NoContent()
                 : ApiResults.Problem(result.Error);
         })
         .WithTags("Admin", "Settings")
         .WithSummary("Update security settings")
-        .WithDescription("Toggles 2FA requirement and IP whitelisting for admin access. Requires super_admin.")
+        .WithDescription("Toggles 2FA requirement and IP whitelisting for admin access, whether new people start with a password of their own, and whether the new-password screen can be skipped. Only what is sent changes. Requires super_admin.")
         .Produces(204)
         .Produces<ApiResponse<object>>(401)
         .Produces<ApiResponse<object>>(403)

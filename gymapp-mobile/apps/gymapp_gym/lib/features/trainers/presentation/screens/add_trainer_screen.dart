@@ -213,9 +213,7 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    isArabic
-                        ? 'المدرب بياخد كلمة مرور خاصة بيه، وهتظهر لك مرة واحدة بعد الإضافة.'
-                        : 'The trainer gets a password of their own. You see it once, after adding them.',
+                    firstPasswordHint(isArabic: isArabic),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],

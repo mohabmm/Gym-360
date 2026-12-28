@@ -21,17 +21,19 @@ test('a receptionist is added with the least rights, and a used email keeps the 
   await button(page, /Add Staff/).click();
   const window = dialog(page, 'Add Staff Member');
   await button(window, 'Add Staff').click();
-  await expect(window).toContainText('First name, last name, email, and password are required.');
-  for (const [label, value] of [['First Name', 'Huda'], ['Last Name', 'Samir'], ['Email', 'huda@x.com'], ['Phone', '01000000002'], ['Initial Password', 'pass-word-1']]) await field(window, label).fill(value);
+  await expect(window).toContainText('First name, last name and email are required.');
+  for (const [label, value] of [['First Name', 'Huda'], ['Last Name', 'Samir'], ['Email', 'huda@x.com'], ['Phone', '01000000002']]) await field(window, label).fill(value);
   await field(window, 'Role').selectOption('receptionist');
   await button(window, 'Add Staff').click();
   await expect(window).toContainText('This email is already used');
-  await room.answers({ [CREATE_STAFF]: 's9' });
+  await room.answers({ [CREATE_STAFF]: { userId: 's9', initialPassword: 'first-pass' } });
   await button(window, 'Add Staff').click();
   await expect(window).toHaveCount(0);
-  // No invite is ever mailed, so the page must not say so.
-  await expect(page.getByText(/no email is sent/)).toBeVisible();
-  expect(await room.bodySent(CREATE_STAFF)).toEqual({ firstName: 'Huda', lastName: 'Samir', email: 'huda@x.com', phone: '01000000002', password: 'pass-word-1', staffSubRole: 'receptionist' });
+  const login = dialog(page, 'Staff member added');
+  for (const text of ['Huda Samir', 'huda@x.com', 'first-pass', 'Copy it or send it now.']) await expect(login).toContainText(text);
+  await button(login, 'Done').click();
+  await expect(login).toHaveCount(0);
+  expect(await room.bodySent(CREATE_STAFF)).toEqual({ firstName: 'Huda', lastName: 'Samir', email: 'huda@x.com', phone: '01000000002', staffSubRole: 'receptionist' });
 });
 
 test('settings open with the saved details and save the changed phone', async ({ page, room, enter }) => {

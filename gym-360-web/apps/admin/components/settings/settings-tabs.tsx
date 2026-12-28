@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { CardSkeleton, StatusBadge, formatDateTime } from '@gym360/ui';
 import { Settings, Shield, Users, Lock, Rocket } from 'lucide-react';
 import { LoadErrorBanner } from '@/components/plans/load-error-banner';
+import type { FirstPasswordSwitch, useSecuritySettings } from './use-security-settings';
 import { usePlatformConfig, type PlatformConfig, type useReleaseSettings } from './use-settings-actions';
 
 export const SETTINGS_TABS = ['Platform Config', 'Admin Team', 'Security', 'Release Automation', 'PDPL Compliance'] as const;
@@ -101,11 +102,54 @@ function ToggleSwitch({ on, onToggle, ariaLabel }: { on: boolean; onToggle: () =
   );
 }
 
-/** The switches that were here saved a wish the server never acted on: an admin would have trusted them. */
-export function SecurityTab() {
+const FIRST_PASSWORD_SWITCHES: { which: FirstPasswordSwitch; label: string; does: string; atProduction: string }[] = [
+  {
+    which: 'ownFirstPassword',
+    label: 'New people start with a password of their own',
+    does: 'Off: everybody a gym adds starts with the same first password. On: each one gets a random password, shown to whoever adds them.',
+    atProduction: 'For real gyms: on.',
+  },
+  {
+    which: 'canSkipNewPassword',
+    label: 'The new-password screen can be skipped',
+    does: 'On: at the first sign-in people may skip choosing their own password. Off: they choose one before they can use the app, also those who skipped before.',
+    atProduction: 'For real gyms: off.',
+  },
+];
+
+function FirstPasswordCard({ saved, isError, toggle }: ReturnType<typeof useSecuritySettings>) {
+  if (isError) return <LoadErrorBanner message="Could not load the password switches." />;
+  if (!saved) return <CardSkeleton />;
   return (
     <div className="rounded-xl border bg-card p-6 shadow-sm">
-      <h3 className="text-sm font-semibold mb-2">Security Settings</h3>
+      <h3 className="text-sm font-semibold mb-2">First passwords, in every gym</h3>
+      {FIRST_PASSWORD_SWITCHES.map(({ which, label, does, atProduction }) => (
+        <div key={which} className="flex items-center justify-between gap-6 border-b py-3 last:border-b-0">
+          <div>
+            <p className="text-sm font-medium">{label}</p>
+            <p className="text-xs text-muted-foreground">{does} <span className="font-medium text-foreground">{atProduction}</span></p>
+          </div>
+          <ToggleSwitch on={saved[which]} onToggle={() => toggle(which)} ariaLabel={label} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Only switches the server acts on: ones that saved a wish were here before, and an admin would have trusted them. */
+export function SecurityTab(firstPassword: ReturnType<typeof useSecuritySettings>) {
+  return (
+    <div className="space-y-6">
+      <FirstPasswordCard {...firstPassword} />
+      <AdminSignInCard />
+    </div>
+  );
+}
+
+function AdminSignInCard() {
+  return (
+    <div className="rounded-xl border bg-card p-6 shadow-sm">
+      <h3 className="text-sm font-semibold mb-2">Admin sign-in</h3>
       <p className="text-sm text-muted-foreground">
         Admins sign in with an email and a password. Two-factor sign-in and a list of allowed addresses are not built yet, so choose strong passwords and remove
         admins who left from the Admin Team.

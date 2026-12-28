@@ -50,7 +50,7 @@ export function useCreateStaff() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (data: {
-      firstName: string; lastName: string; email: string; phone: string; password: string;
+      firstName: string; lastName: string; email: string; phone: string;
       staffSubRole: string; permissions?: string[];
     }) => {
       if (!gymId) throw new Error('No gym selected. Pick a gym before adding staff.');
@@ -59,13 +59,13 @@ export function useCreateStaff() {
       // staff web "Add Staff" flow does not have.
       const res = await apiClient.post(`/gyms/${gymId}/staff/create`, {
         email: data.email,
-        password: data.password,
         firstName: data.firstName,
         lastName: data.lastName,
         phone: data.phone,
         staffSubRole: data.staffSubRole,
       });
-      return res.data;
+      // Null when they had a staff account already: they keep their own password.
+      return { initialPassword: (res.data?.data?.initialPassword ?? null) as string | null };
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['staff', gymId] }),
   });

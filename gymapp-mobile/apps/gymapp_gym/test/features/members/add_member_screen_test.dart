@@ -166,10 +166,10 @@ void main() {
       expect(find.text('Required'), findsOneWidget);
     });
 
-    testWidgets('says the member gets a password of their own, seen after adding them', (tester) async {
+    testWidgets('says where the first password shows, and that the member then chooses a new one', (tester) async {
       await pump(tester, const [coach]);
 
-      expect(find.text('The member gets a password of their own. You see it once, after adding them.'), findsOneWidget);
+      expect(find.text('Their password for the first sign-in shows after adding them. The app then asks them to choose a new one.'), findsOneWidget);
     });
 
     testWidgets('with no coach, an owner can add one right from the form', (tester) async {

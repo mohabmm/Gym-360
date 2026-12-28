@@ -90,14 +90,14 @@ public sealed class RemovedCoachSignInTests
                 new LoginAuthenticator(_users, _hasher, Gate()),
                 _unitOfWork,
                 _jwt,
-                new LoginUserResponseBuilder(_gymLookup, _registry))
+                new LoginUserResponseBuilder(_gymLookup, _registry, FirstPasswordSwitches.Policy()))
             .Handle(new LoginCommand(user.Email.Value, password), CancellationToken.None);
 
     private Task<GymApp.Common.Domain.Result<TokenResponse>> Refresh(User user)
     {
         user.AddRefreshToken(DomainRefreshToken.Create("rt-old", DateTime.UtcNow.AddDays(1)));
         _users.GetByRefreshTokenAsync("rt-old", Arg.Any<CancellationToken>()).Returns(user);
-        return new RefreshTokenCommandHandler(_users, _unitOfWork, _jwt, _registry, Gate())
+        return new RefreshTokenCommandHandler(_users, _unitOfWork, _jwt, new SessionUserResponses(_registry, FirstPasswordSwitches.Policy()), Gate())
             .Handle(new RefreshTokenCommand("rt-old"), CancellationToken.None);
     }
 

@@ -43,6 +43,7 @@ class GymProfileScreen extends ConsumerWidget {
                     onRetry: () => ref.invalidate(activeGymProvider),
                   ),
                 const SizedBox(height: 32),
+                const _ChangePasswordTile(),
                 _SettingsTile(
                   icon: Icons.logout,
                   title: isArabic ? 'تسجيل الخروج' : 'Sign Out',
@@ -157,6 +158,7 @@ class GymProfileScreen extends ConsumerWidget {
                   onTap: () => context.push(RoutePaths.testingMode),
                 ),
               const SizedBox(height: 16),
+              const _ChangePasswordTile(),
               PdplSettingsSection(
                 apiClient: apiClient,
                 onAfterDeletion: () async {
@@ -247,6 +249,18 @@ class _NotLinkedNotice extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Everybody at the desk changes their own, whatever their role.
+class _ChangePasswordTile extends ConsumerWidget {
+  const _ChangePasswordTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => _SettingsTile(
+        icon: Icons.key_outlined,
+        title: changePasswordTitle(isArabic: Localizations.localeOf(context).languageCode == 'ar'),
+        onTap: () => changeMyPassword(context, ref.read(apiClientProvider).changePassword),
+      );
 }
 
 class _SettingsTile extends StatelessWidget {

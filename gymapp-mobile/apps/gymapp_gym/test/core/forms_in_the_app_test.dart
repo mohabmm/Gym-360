@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_gym/core/first_login.dart';
 import 'package:gymapp_gym/core/router.dart';
 
 import '../helpers/desk_app.dart';
@@ -55,12 +56,11 @@ final _forms = <String, _Form>{
     RoutePaths.addStaff,
     RoutePaths.staff,
     ApiEndpoints.gymStaffCreate(kGym),
-    (tester, _) => _type(tester, ['هبة', 'سمير', 'heba@gym.eg', '٠١٠١١١٢٢٢٣٣', 'Temp1234']),
+    (tester, _) => _type(tester, ['هبة', 'سمير', 'heba@gym.eg', '٠١٠١١١٢٢٢٣٣']),
     const {
       'firstName': 'هبة',
       'lastName': 'سمير',
       'email': 'heba@gym.eg',
-      'password': 'Temp1234',
       'phone': '01011122233',
       'staffSubRole': 'receptionist',
     },
@@ -175,7 +175,7 @@ void _backWaits(String what, _Form form) {
 }
 
 void _loginTests() {
-  // One tap beside the window closed it: the password is made up here and shown only once.
+  // One tap beside the window closed it before the password was passed on.
   testWidgets("a new staff member's password stays on screen until the desk says it is done, and can be copied", (tester) async {
     String? copied;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
@@ -189,9 +189,9 @@ void _loginTests() {
     await app.send();
     await tester.tapAt(const Offset(5, 5));
     await settle(tester);
-    expect(find.textContaining('heba@gym.eg\nTemp1234'), findsOneWidget);
+    expect(find.text('كلمة المرور: $_firstPassword'), findsOneWidget);
     await app.tapText('نسخ');
-    expect(copied, 'heba@gym.eg\nTemp1234');
+    expect(copied, allOf(contains('heba@gym.eg'), contains(_firstPassword), contains(LoginApp.staff.link)));
     await app.close();
   });
 

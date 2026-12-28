@@ -80,7 +80,7 @@ test('a coach is added in two steps: an account, then a place in this gym', asyn
   await button(window, 'Add Trainer').click();
   await expect(page.getByText('Hany Salah added.')).toBeVisible();
   const login = dialog(page, 'Trainer added');
-  for (const text of ['hany@x.com', 'first-pass', 'it is not shown again']) await expect(login).toContainText(text);
+  for (const text of ['hany@x.com', 'first-pass', 'If it is lost, make a new one from their page']) await expect(login).toContainText(text);
   await expect(login.getByRole('link', { name: /Send on WhatsApp/ })).toHaveAttribute('href', /^https:\/\/wa\.me\/201000000001\?text=/);
   expect(await room.bodySent(CREATE)).toMatchObject({ firstName: 'Hany', lastName: 'Salah', email: 'hany@x.com', phone: '01000000001' });
   expect(await room.bodySent(`POST ${GYM}/trainers`)).toEqual({ trainerId: 'u5' });

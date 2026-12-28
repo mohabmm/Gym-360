@@ -81,7 +81,7 @@ void main() {
       expect(server.writes, ['POST $_give']);
       expect(server.lastSent, isEmpty);
       final window = find.byKey(_login);
-      for (final text in ['كلمة مرور جديدة', 'منى علي', 'mona@gym.eg', 'كلمة المرور: new-pass', 'انسخها أو ابعتها دلوقتي، مش هتظهر تاني.']) {
+      for (final text in ['كلمة مرور جديدة', 'منى علي', 'mona@gym.eg', 'كلمة المرور: new-pass', 'انسخها أو ابعتها دلوقتي. لو ضاعت، اعمل واحدة جديدة من صفحته.']) {
         expect(find.descendant(of: window, matching: find.text(text)), findsOneWidget, reason: text);
       }
       expect(await _copied(tester), contains('Gym-360/$app'), reason: 'the app they sign in to');

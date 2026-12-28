@@ -24,18 +24,18 @@ internal sealed class SelectGymCommandHandler : ICommandHandler<SelectGymCommand
     private readonly IUserRepository _userRepository;
     private readonly IIdentityUnitOfWork _unitOfWork;
     private readonly IJwtTokenService _jwtTokenService;
-    private readonly IGymRegistry _gymRegistry;
+    private readonly SessionUserResponses _userResponses;
 
     public SelectGymCommandHandler(
         IUserRepository userRepository,
         IIdentityUnitOfWork unitOfWork,
         IJwtTokenService jwtTokenService,
-        IGymRegistry gymRegistry)
+        SessionUserResponses userResponses)
     {
         _userRepository = userRepository;
         _unitOfWork = unitOfWork;
         _jwtTokenService = jwtTokenService;
-        _gymRegistry = gymRegistry;
+        _userResponses = userResponses;
     }
 
     public async Task<Result<TokenResponse>> Handle(SelectGymCommand request, CancellationToken cancellationToken)
@@ -47,7 +47,7 @@ internal sealed class SelectGymCommandHandler : ICommandHandler<SelectGymCommand
         if (!OwnerGymScope.IsOwner(user))
             return Result.Failure<TokenResponse>(NotOwner);
 
-        var registration = await _gymRegistry.FindAsync(request.GymId, cancellationToken);
+        var registration = await _userResponses.FindGymAsync(request.GymId, cancellationToken);
         if (registration is null)
             return Result.Failure<TokenResponse>(GymNotFound);
 
@@ -72,6 +72,6 @@ internal sealed class SelectGymCommandHandler : ICommandHandler<SelectGymCommand
             accessToken,
             refreshTokenValue,
             _jwtTokenService.GetAccessTokenExpiryTime(),
-            OwnerUserResponse.For(user, gym));
+            await _userResponses.InGymAsync(user, gym, cancellationToken));
     }
 }

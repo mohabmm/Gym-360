@@ -13,6 +13,10 @@ class ApiException implements Exception {
   /// The server's code for a wrong email or password, and for a wrong current password.
   static const String wrongPasswordCode = 'User.InvalidCredentials';
 
+  /// The new password is the one they have now, or the shared first one.
+  static const String samePasswordCode = 'User.PasswordNotChanged';
+  static const String sharedPasswordCode = 'User.PasswordIsTheSharedOne';
+
   const ApiException({
     required this.message,
     this.statusCode,
