@@ -82,8 +82,9 @@ public sealed class CoachRatingsIntegrationTests : BaseIntegrationTest
         pending.Column<string>("commentText").Should().BeEquivalentTo("Great coach", "Rude words");
         (await PublicCommentsAsync()).Should().BeEmpty();
 
-        await DecideAsync(pending, "Great coach", "approved");
         await DecideAsync(pending, "Rude words", "rejected");
+        (await PendingAsync()).Column<string>("commentText").Should().Equal(new[] { "Great coach" }, "what was decided is not asked again");
+        await DecideAsync(pending, "Great coach", "approved");
 
         (await PublicCommentsAsync()).Should().Equal("Great coach");
         (await PendingAsync()).GetArrayLength().Should().Be(0);

@@ -111,9 +111,9 @@ test('flag lists send only the filters that were picked', async () => {
   expect((await runQuery(() => useGymFlags(''))).enabled).toBe(false);
 });
 
-test('a new gym owner is sent as typed, and the list of people is read again', async () => {
+test('a new gym owner is sent as typed; the people are read again, and the gyms, where a first one opens by itself', async () => {
   const sent = fakeNetwork(apiClient, { 'GET /admin/users': [{ id: 'u1' }] });
   expect((await runQuery(useAdminUsers)).data.data).toEqual([{ id: 'u1' }]);
-  expect((await runMutation(useCreateGymOwner, { email: 'o@x.com' } as never)).refreshed).toEqual([['admin-users']]);
+  expect((await runMutation(useCreateGymOwner, { email: 'o@x.com' } as never)).refreshed).toEqual([['admin-users'], ['gyms']]);
   expect(sent.at(-1)).toEqual({ method: 'POST', url: '/admin/owners', body: { email: 'o@x.com' } });
 });

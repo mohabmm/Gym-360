@@ -162,6 +162,7 @@ public sealed class FrontDeskIntegrationTests : BaseIntegrationTest
     public async Task The_desk_finds_a_member_by_number_section_or_state()
     {
         (await FoundAsync("search=m-10")).Should().Equal(_mona.Id);
+        (await FoundAsync("search=" + Uri.EscapeDataString("m-١٠"))).Should().Equal([_mona.Id], "the desk types on an Arabic keyboard");
         (await FoundAsync("search=m-10&status=active")).Should().Equal(_mona.Id);
         (await FoundAsync("search=m-10&status=inactive")).Should().BeEmpty();
         (await FoundAsync("section=ladies")).Should().Equal(_mona.Id);

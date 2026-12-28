@@ -23,6 +23,15 @@ test('the super admin signs in and sees the platform', async ({ page, room }) =>
   await expect(page.locator('aside a[href="/feature-flags"]')).toBeVisible();
 });
 
+test('signing out leaves nobody signed in on that computer', async ({ page, enter }) => {
+  await enter('/gyms');
+  await expect(page.getByText('Gold House').first()).toBeVisible();
+  await page.locator('aside').getByRole('button', { name: /sign out|log ?out/i }).click();
+  await expect(page).toHaveURL(/\/login/);
+  await page.goto('/gyms');
+  await expect(page).toHaveURL(/\/login/);
+});
+
 test('a gym owner with a right password is still refused', async ({ page, room }) => {
   await account(room, 'owner');
   await signIn(page, room);
@@ -35,6 +44,16 @@ test('a wrong password is refused', async ({ page, room }) => {
   await room.refuses('POST /identity/login', 'Invalid credentials', 401);
   await signIn(page, room);
   await expect(page.getByText(REFUSED)).toBeVisible();
+});
+
+test('while the server is down, or for a suspended admin, the page says that and not "invalid credentials"', async ({ page, room }) => {
+  await room.refuses('POST /identity/login', 'Bad gateway', 502);
+  await signIn(page, room);
+  await expect(page.getByText('Gym 360 could not be reached. Try again in a moment.')).toBeVisible();
+  await room.refuses('POST /identity/login', 'This account has been suspended.', 403, 'User.AccountSuspended');
+  await button(page, 'Sign In').click();
+  await expect(page.getByText('This account has been suspended.')).toBeVisible();
+  await expect(page.getByText(REFUSED)).toHaveCount(0);
 });
 
 const LIMITS = {

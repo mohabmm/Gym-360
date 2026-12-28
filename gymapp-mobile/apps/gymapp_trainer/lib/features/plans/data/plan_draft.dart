@@ -80,8 +80,12 @@ class DayDraft {
   String? titleAr;
   final List<ExerciseDraft> exercises;
 
+  /// The names the day was opened with.
+  final (String, String?) _openedAs;
+
   DayDraft({this.key = '', this.title = '', this.titleAr, List<ExerciseDraft>? exercises})
-      : exercises = exercises ?? [];
+      : exercises = exercises ?? [],
+        _openedAs = (title, titleAr);
 
   factory DayDraft.from(PlanDayModel d) => DayDraft(
         key: d.key,
@@ -91,6 +95,18 @@ class DayDraft {
       );
 
   bool get isValid => title.trim().isNotEmpty && exercises.isNotEmpty && exercises.every((e) => e.isValid);
+
+  /// The name typed by a coach who reads the app in Arabic or not. In English the Arabic name is not
+  /// on the screen, so it goes with the old one: a client would read "Chest" over a day of legs.
+  void rename(String name, {required bool isArabic}) {
+    if (!isArabic) {
+      title = name;
+      titleAr = _arabicFor(name, _openedAs);
+      return;
+    }
+    titleAr = name;
+    if (title.trim().isEmpty || key.isEmpty) title = name;
+  }
 
   DayDraft copy() => DayDraft(title: title, titleAr: titleAr, exercises: [for (final e in exercises) e.copy()]);
 
@@ -123,6 +139,9 @@ class PlanDraft {
   bool sameEveryWeek;
   final List<List<DayDraft>> weeks;
 
+  /// The names the plan was opened with.
+  final (String, String?) _openedAs;
+
   /// pt.starter_plan: a 3-day plan or a one-week program is held to one week.
   PlanLimit limit = PlanLimit.none;
 
@@ -134,7 +153,14 @@ class PlanDraft {
     this.durationWeeks = defaultWeeks,
     this.sameEveryWeek = true,
     List<List<DayDraft>>? weeks,
-  }) : weeks = weeks ?? [[]];
+  })  : weeks = weeks ?? [[]],
+        _openedAs = (name, nameAr);
+
+  /// A new name typed where the Arabic one is not shown: see [DayDraft.rename].
+  void renameInEnglish(String to) {
+    name = to;
+    nameAr = _arabicFor(to, _openedAs);
+  }
 
   /// A plan built from scratch: one empty day, 4 weeks, same every week.
   factory PlanDraft.blank() => PlanDraft(weeks: [
@@ -266,6 +292,9 @@ class PlanDraft {
           }
       ]);
 }
+
+/// The Arabic name that still goes with [name]: only the one it was [opened] with.
+String? _arabicFor(String name, (String, String?) opened) => name.trim() == opened.$1.trim() ? opened.$2 : null;
 
 String? _blank(String value) => value.trim().isEmpty ? null : value.trim();
 

@@ -155,6 +155,24 @@ void _roadmapTests() {
       expect(find.text('The other weeks open with a package'), findsOneWidget);
     });
 
+    // The member weighs 90.
+    testWidgets('a member already past the target is not told to lose it again', (tester) async {
+      await _pump(
+        tester,
+        GoalRoadmapCard(onEditGoal: () {}),
+        _Member(
+          goal: ProgressGoalModel(
+            goal: ProgressGoalType.loseFat,
+            targetWeight: 95,
+            eventType: GoalEventType.wedding,
+            eventDate: DateTime.now().add(const Duration(days: 30)),
+            eventLabel: 'the wedding',
+          ),
+        ),
+      );
+      expect(find.text('Lose weight before the wedding'), findsOneWidget);
+    });
+
     testWidgets('a paying member sees no lock and no packages button; Arabic renders', (tester) async {
       await _pump(
         tester,

@@ -1,6 +1,6 @@
 'use client';
 
-import { StatusBadge, formatCurrency, type Gym, type SubscriptionPlan } from '@gym360/ui';
+import { CardSkeleton, StatusBadge, formatCurrency, type Gym, type SubscriptionPlan } from '@gym360/ui';
 import {
   planDefaultFor,
   pluralSuffix,
@@ -9,6 +9,7 @@ import {
   type GymPlanSummary,
 } from '@/lib/gym-detail';
 import { ChangesOnly } from '@/components/changes-only';
+import { LoadErrorBanner } from '@/components/plans/load-error-banner';
 import { ActionErrorBanner } from './gym-detail-header';
 import { useFeatureOverrideToggle } from './use-gym-detail-actions';
 
@@ -165,6 +166,14 @@ function FeatureOverridesCard({ gymId, plan, features, featureMatrix, gymOverrid
   );
 }
 
+export type FeaturesLoad = 'loading' | 'failed' | 'ready';
+
+/** Features that were not read would all look OFF, and one press would then force the opposite of the plan. */
+function FeatureOverrides({ load, ...card }: FeatureOverridesCardProps & { load: FeaturesLoad }) {
+  if (load === 'failed') return <LoadErrorBanner message="Could not load this gym's features, so they cannot be changed now." />;
+  return load === 'ready' ? <FeatureOverridesCard {...card} /> : <CardSkeleton />;
+}
+
 interface GymSubscriptionTabProps {
   gymId: string;
   gym: Gym;
@@ -172,14 +181,15 @@ interface GymSubscriptionTabProps {
   features: FeatureRef[];
   featureMatrix: FeatureMatrixLookup;
   gymOverrides: GymOverrideRef[];
+  featuresLoad: FeaturesLoad;
   onChangePlan: () => void;
 }
 
-export function GymSubscriptionTab({ gymId, gym, summary, onChangePlan, ...matrix }: GymSubscriptionTabProps) {
+export function GymSubscriptionTab({ gymId, gym, summary, featuresLoad, onChangePlan, ...matrix }: GymSubscriptionTabProps) {
   return (
     <div className="space-y-6">
       <CurrentPlanCard gym={gym} summary={summary} onChangePlan={onChangePlan} />
-      <FeatureOverridesCard gymId={gymId} plan={summary.plan} {...matrix} />
+      <FeatureOverrides load={featuresLoad} gymId={gymId} plan={summary.plan} {...matrix} />
     </div>
   );
 }

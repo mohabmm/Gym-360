@@ -55,7 +55,9 @@ const byName = async (page: Page, text: string) => {
 test('a member is checked in by the end of their phone number', async ({ page, room, enter }) => {
   await room.answers({ [CHECK_IN]: CHECKED_IN });
   await enter('receptionist', '/check-ins');
-  await byName(page, '4567');
+  await button(page, /^Manual/).click();
+  await page.getByPlaceholder('Name, member ID or phone…').fill('4567');
+  await page.keyboard.press('Enter');
   await expect(page.getByText('Ali Hassan checked in (MANUAL).')).toBeVisible();
   expect(await room.bodySent(CHECK_IN)).toEqual({ method: 'Manual', memberId: 'm1', staffId: 'desk-1' });
 });

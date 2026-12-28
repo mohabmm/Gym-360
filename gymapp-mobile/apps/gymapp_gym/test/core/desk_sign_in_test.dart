@@ -40,6 +40,7 @@ extension on DeskApp {
 void main() {
   useDeskPhone();
   _signInTests();
+  _refusedTests();
   _ownerTests();
   _signOutTests();
   _sessionEndTests();
@@ -90,6 +91,25 @@ void _signInTests() {
 Json _ownerLogin(List<Json> gyms) {
   final answer = _login(role: 'owner', gymId: null);
   return {...answer, 'user': {...answer['user']! as Map, 'ownedGyms': gyms}};
+}
+
+void _refusedTests() {
+  // A stopped account read «ليس لديك صلاحية…», and nobody knew what to do about it.
+  for (final (status, code, said) in const [
+    (403, 'User.AccountSuspended', 'الحساب ده موقوف. كلّم مدير الجيم أو الدعم.'),
+    (403, 'User.AccountDeleted', 'الحساب ده اتمسح. كلّم مدير الجيم أو الدعم.'),
+    (500, 'X', 'حصلت مشكلة في السيرفر. جرّب تاني بعد شوية.'),
+  ]) {
+    testWidgets('a sign-in refused with $code says why, and the button works again', (tester) async {
+      final app = DeskApp(tester)..signedIn = false;
+      app.server.refusesPost(ApiEndpoints.login, status, code);
+      await app.open();
+      await app.signIn(tester);
+      expect(find.text(said), findsOneWidget);
+      expect(app.enabled(find.byType(AppButton)), isTrue);
+      await app.close();
+    });
+  }
 }
 
 void _ownerTests() {

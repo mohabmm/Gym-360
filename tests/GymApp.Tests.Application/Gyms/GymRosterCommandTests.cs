@@ -107,7 +107,7 @@ public class GymRosterCommandTests
     [Fact]
     public async Task A_new_member_is_told_to_the_account_side_with_their_member_number()
     {
-        _directory.RegisterAsync(new GymMemberRegistration(_gym.Id, _person, null, "Mixed"), Arg.Any<CancellationToken>()).Returns("100245");
+        _directory.RegisterAsync(new GymMemberRegistration(_gym.Id, _person) { Section = "Mixed", IsJoiningNow = true }, Arg.Any<CancellationToken>()).Returns("100245");
 
         await AddAsync(Newcomer.Member);
 

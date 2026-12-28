@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/last_data.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/reloads.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
@@ -65,6 +66,22 @@ class _PendingSessionRow extends ConsumerStatefulWidget {
 class _PendingSessionRowState extends ConsumerState<_PendingSessionRow> {
   bool _busy = false;
 
+  /// The sessions and what is left of the packages, on every screen that shows them.
+  static void _readAgain(ProviderContainer app) => app
+    ..invalidate(mySessionsAllProvider)
+    ..invalidate(activePackagesProvider)
+    ..invalidate(allPackagesProvider);
+
+  /// A session answered meanwhile (the desk took it back, or the member's other phone) cannot be
+  /// answered again: asking for another try kept it on the card for good.
+  static String _failed(Object error, bool isArabic, ProviderContainer app) {
+    if (error is ApiException && error.errorCode == 'Scheduling.MemberConfirmationNotPending') {
+      _readAgain(app);
+      return isArabic ? 'الحصة دي اترد عليها قبل كده' : 'This session was already answered';
+    }
+    return isArabic ? 'تعذّر الإرسال، حاول مرة أخرى' : 'Could not send, please try again';
+  }
+
   Future<void> _respond(bool confirmed) async {
     final isArabic = _isArabic(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -82,8 +99,7 @@ class _PendingSessionRowState extends ConsumerState<_PendingSessionRow> {
       } else {
         await api.postVoid(ApiEndpoints.sessionMemberDispute(widget.session.id), data: {'reason': reason});
       }
-      app.invalidate(mySessionsAllProvider);
-      app.invalidate(activePackagesProvider);
+      _readAgain(app);
       messenger.showSnackBar(SnackBar(
         content: Text(confirmed
             ? (isArabic ? 'تم تأكيد الحصة' : 'Session confirmed')
@@ -91,10 +107,8 @@ class _PendingSessionRowState extends ConsumerState<_PendingSessionRow> {
       ));
     } on FeatureDisabledException {
       // Flags refresh hides this card; nothing to show.
-    } catch (_) {
-      messenger.showSnackBar(SnackBar(
-        content: Text(isArabic ? 'تعذّر الإرسال، حاول مرة أخرى' : 'Could not send, please try again'),
-      ));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(_failed(e, isArabic, app))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -158,13 +172,24 @@ Future<String?> _askReason(BuildContext context, bool isArabic) {
 }
 
 /// Remaining sessions per active package (pt.packages), with a trial badge and a
-/// renew hint at 3 or fewer sessions left. Renders nothing without packages.
+/// renew hint at 3 or fewer sessions left. Renders nothing without packages; says so when they
+/// did not load.
 class PackageSummaryCard extends ConsumerWidget {
   const PackageSummaryCard({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final packages = (ref.watch(activePackagesProvider).valueOrNull ?? const <SessionPackageModel>[])
+    final loaded = ref.watch(activePackagesProvider);
+    if (loaded.hasError && !(loaded.hasValue && ref.watch(keepLastDataProvider))) {
+      // Nothing here would read as "you have no sessions left".
+      return AppErrorWidget(
+        compact: true,
+        message: "Couldn't load your packages",
+        messageAr: 'تعذر تحميل باقاتك',
+        onRetry: () => ref.invalidate(activePackagesProvider),
+      );
+    }
+    final packages = (loaded.valueOrNull ?? const <SessionPackageModel>[])
         .where((p) => p.status.toLowerCase() == 'active')
         .toList();
     if (packages.isEmpty) return const SizedBox.shrink();

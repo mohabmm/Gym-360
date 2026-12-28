@@ -9,12 +9,12 @@ class TimeReader {
 
   const TimeReader(this.tokens);
 
-  static const _seconds = {'ثانيه', 'ثواني', 'ثوان', 'sec', 'seconds'};
+  static const _seconds = {'ثانيه', 'ثواني', 'ثوان', 'ث', 'sec', 'seconds'};
   static const _minutes = {'دقيقه', 'دقايق', 'min', 'minutes'};
   static const _hours = {'ساعه'};
   static const _twoOf = {'دقيقتين': 120.0, 'ثانيتين': 2.0, 'ساعتين': 7200.0};
-  static const _parts = {'نص': 0.5, 'ربع': 0.25};
-  static final _timePrefix = RegExp(r'^[وب](?=نص$|ربع$|دقيق|ساع|ثاني)');
+  static const _parts = {'نص': 0.5, 'نصف': 0.5, 'ربع': 0.25};
+  static final _timePrefix = RegExp(r'^[وب](?=نصف?$|ربع$|دقيق|ساع|ثاني)');
 
   String _word(Spot i) => i < tokens.length ? tokens[i].word : '';
 
@@ -41,7 +41,7 @@ class TimeReader {
     return unit < 60 ? null : (seconds: unit * part, end: i + 1);
   }
 
-  static const _andPart = {'ونص': 0.5, 'وربع': 0.25, 'وتلت': 1 / 3};
+  static const _andPart = {'ونص': 0.5, 'ونصف': 0.5, 'وربع': 0.25, 'وتلت': 1 / 3};
 
   /// "ونص", "وربع", or the seconds after the minutes: "دقيقة وعشرين ثانية".
   SpokenTime _withRest(double seconds, double unit, Spot i) {

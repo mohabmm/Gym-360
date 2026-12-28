@@ -99,6 +99,9 @@ class _ClauseReader {
   /// The numbers the coach may still be adding to.
   SetLoad? _lastLoad;
 
+  /// Plates or a pin were said before the sets they are for: "طارة 20 كل ناحية 3 في 12".
+  bool _checkNext = false;
+
   /// Words since the last number or mark: a name in the making.
   final _open = <ReportToken>[];
   double _gap = 0;
@@ -158,10 +161,18 @@ class _ClauseReader {
   bool _isOwnBodyWeight(Spot i) =>
       _open.isEmpty && _gaps.last.isNotEmpty && _wordAt(i).endsWith('وزن') && _ownBody.contains(_wordAt(i + 1));
 
+  /// "وزن جسمه 80": what the member weighs, not what they lifted.
+  int _afterBodyWeight(Spot i) {
+    final kilos = _numbers.weightAt(i);
+    if (kilos == null || !kilos.isOnlyWeight) return i;
+    _lastLoad?.check = true;
+    return kilos.end;
+  }
+
   int _word(Spot i) {
     final token = _tokens[i];
     if (!token.isWord) return i + 1;
-    if (_isOwnBodyWeight(i)) return i + 2;
+    if (_isOwnBodyWeight(i)) return _afterBodyWeight(i + 2);
     final isVerb = NumberReader.matches(token, _doneVerbs);
     if (isVerb || NumberReader.matches(token, _connectives)) {
       _closePhrase();
@@ -291,7 +302,10 @@ class _ClauseReader {
     } else if (load.isLastSet) {
       _keep(_loneSet(load));
     } else if (!load.isOdd) {
-      _keep(load);
+      _keep(load..check |= _checkNext);
+      _checkNext = false;
+    } else {
+      _checkNext |= load.check;
     }
     _gap = 0;
     _afterStop = false;

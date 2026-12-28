@@ -50,12 +50,7 @@ class PlanDayCard extends StatelessWidget {
                 initialValue: s.isArabic ? (day.titleAr ?? day.title) : day.title,
                 decoration: InputDecoration(labelText: s.dayTitle, hintText: s.dayHint(index)),
                 onChanged: (v) {
-                  if (s.isArabic) {
-                    day.titleAr = v;
-                    if (day.title.trim().isEmpty || day.key.isEmpty) day.title = v;
-                  } else {
-                    day.title = v;
-                  }
+                  day.rename(v, isArabic: s.isArabic);
                   onChanged();
                 },
               ),

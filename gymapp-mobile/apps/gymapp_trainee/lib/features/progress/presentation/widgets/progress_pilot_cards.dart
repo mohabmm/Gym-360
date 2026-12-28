@@ -108,15 +108,13 @@ class GoalRoadmapCard extends ConsumerWidget {
     final roadmap = GoalRoadmap.of(journey, DateTime.now());
     if (roadmap == null) return _SetDatePrompt(strings: s, onTap: onEditGoal);
 
-    final packages = ref.watch(activePackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
-    final hasPaid = packages.any((p) => !p.isTrial);
+    // Packages that did not load say nothing: a member who paid must not be sold one again.
+    final packages = ref.watch(activePackagesProvider).valueOrNull;
+    final hasPaid = packages == null || packages.any((p) => !p.isTrial);
     final text = Theme.of(context).textTheme;
     final goal = journey.goal!;
-    final current = journey.currentWeight;
     // An unbelievable saved target (a typo like 2 kg) never turns into "lose 81 kg".
-    final toTarget = !TargetWeightInput.isRealistic(goal.targetWeight) || current == null
-        ? null
-        : (current - goal.targetWeight!).abs();
+    final toTarget = GoalRoadmap.distanceToTarget(goal, journey.currentWeight);
     return Card(
       key: const Key('goal_roadmap_card'),
       margin: const EdgeInsets.only(bottom: 12),

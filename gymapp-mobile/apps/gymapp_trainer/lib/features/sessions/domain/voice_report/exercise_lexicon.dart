@@ -97,7 +97,7 @@ abstract final class ExerciseLexicon {
     'rope': 'روب|حبل',
     'pushdown': 'بوش داون|بوشداون|بوش دون',
     'extension': 'اكستنشن|اكستنشين|اكستينشن|تمديد',
-    'skull crusher': 'سكل كراشر|سكال كراشر|سكول كراشر',
+    'skull crusher': 'سكل كراشر|سكال كراشر|سكول كراشر|فرنش بريس|فرينش بريس|فرنش برس',
     'kickback': 'كيك باك|كيكباك|ركله خلفيه',
     'squat': 'سكوات|اسكوات|سكواد|اسكوت|سكوت|قرفصاء|سكواتس',
     'hack': 'هاك',
@@ -120,7 +120,8 @@ abstract final class ExerciseLexicon {
     'crunch': 'كرانش|كرانشز|كرنش|كرانشات',
     'sit up': 'سيت اب|سيت ابس|معده',
     'russian twist': 'راشن تويست|رشن تويست|لف روسي',
-    'mountain climber': 'ماونتن كلايمبر|ماونتن كلايمبرز|تسلق جبل',
+    'good morning': 'جود مورنينج|جود مورننج|جود مورنينغ',
+    'mountain climber': 'ماونتن كلايمبر|ماونتن كلايمبرز|ماونتن كلايمر|ماونتن كلايمرز|تسلق جبل',
     'treadmill': 'تريدميل|تريد ميل|مشايه|سير',
     'running': 'جري|رنينج|رانينج',
     'bike': 'بايك|عجله|دراجه|سبيننج',
@@ -149,12 +150,22 @@ abstract final class ExerciseLexicon {
     'bench press': 'Barbell Bench Press',
     'incline press': 'Incline Barbell Bench Press',
     'bench incline press': 'Incline Barbell Bench Press',
+    // "انكلاين" alone is the press: the curl and the walk are said by their own names.
+    'incline': 'Incline Barbell Bench Press',
+    'barbell incline': 'Incline Barbell Bench Press',
+    'chest incline': 'Incline Barbell Bench Press',
+    'dumbbell incline': 'Incline Dumbbell Bench Press',
+    'bicep incline': 'Incline Dumbbell Curl',
+    'decline': 'Decline Barbell Bench Press',
+    'barbell decline': 'Decline Barbell Bench Press',
+    'decline dumbbell': 'Decline Dumbbell Bench Press',
     'chest incline press': 'Incline Barbell Bench Press',
     'chest press': 'Machine Chest Press',
     'press': 'Push-Ups',
     'squat': 'Barbell Back Squat',
     'deadlift': 'Conventional Deadlift',
     'row': 'Bent-Over Barbell Row',
+    'front row': 'Lat Pulldown',
     'barbell row': 'Bent-Over Barbell Row',
     'cable row': 'Seated Cable Row',
     'bench': 'Barbell Bench Press',
@@ -168,6 +179,8 @@ abstract final class ExerciseLexicon {
     'overhead press': 'Overhead Press (Military Press)',
     'military press': 'Overhead Press (Military Press)',
     'lateral raise': 'Dumbbell Lateral Raise',
+    'shoulder side': 'Dumbbell Lateral Raise',
+    'overhead tricep': 'Dumbbell Overhead Tricep Extension',
     'front raise': 'Dumbbell Front Raise',
     'curl': 'Dumbbell Curl',
     'bicep': 'Dumbbell Curl',
@@ -221,7 +234,7 @@ abstract final class ExerciseLexicon {
     for (final w in 'و النهارده انهارده اليوم تمرين تمارين كان كانت كويس كويسه جدا اوي قوي ممتاز ممتازه حلو تمام برضه '
             'برضو كمان يعني طيب اوكي هو هي اول اخر حاجه تاني تالت رابع خامس احنا انا بيه معاه معاها معانا علي في من ب ال '
             'الله ماشاء ان شاء ده دي كابتن هنا كل واحده واحد بتاع بتاعت السلام عليكم اهلا الحمدلله الحمد لله يا بطل حوالي '
-            'تقريبا بعد كده سخنا بس بالظبط بالضبط مع مجموعه مجموعات سيت شغل فلات مستوي مسطح'
+            'x لكن ماعدا ما عدا تقريبا بعد كده سخنا بس بالظبط بالضبط مع مجموعه مجموعات سيت جوله جولات راوند راوندات شغل فلات مستوي مسطح'
         .split(' '))
       w,
   };

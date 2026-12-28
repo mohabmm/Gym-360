@@ -28,23 +28,33 @@ internal sealed class GymMemberDirectory : IGymMemberDirectory
 
     public async Task<string> RegisterAsync(GymMemberRegistration registration, CancellationToken cancellationToken)
     {
-        var (gymId, memberId, preferredNumber, section, joinedAt) = registration;
-        var existing = await _dbContext.GymMembers
-            .FirstOrDefaultAsync(m => m.GymId == gymId && m.MemberId == memberId, cancellationToken);
+        var existing = await _dbContext.GymMembers.FirstOrDefaultAsync(
+            m => m.GymId == registration.GymId && m.MemberId == registration.MemberId, cancellationToken);
 
-        if (existing is not null)
-        {
-            if (!string.IsNullOrWhiteSpace(section) && existing.Section != section)
-                existing.SetSection(section);
-            return existing.MemberNumber;
-        }
+        if (existing is null)
+            return await AddAsync(registration, cancellationToken);
 
-        var number = !string.IsNullOrWhiteSpace(preferredNumber)
-            ? preferredNumber.Trim()
-            : await GenerateNextNumberAsync(gymId, cancellationToken);
+        Refresh(existing, registration);
+        return existing.MemberNumber;
+    }
 
-        var row = GymMember.Create(gymId, memberId, number, section).JoinedOn(joinedAt ?? DateTime.UtcNow);
-        _dbContext.GymMembers.Add(row);
+    private static void Refresh(GymMember existing, GymMemberRegistration registration)
+    {
+        if (!string.IsNullOrWhiteSpace(registration.Section) && existing.Section != registration.Section)
+            existing.SetSection(registration.Section);
+        if (registration.IsJoiningNow && existing.IsFrozen)
+            existing.Unfreeze();
+    }
+
+    private async Task<string> AddAsync(GymMemberRegistration registration, CancellationToken ct)
+    {
+        var number = string.IsNullOrWhiteSpace(registration.PreferredNumber)
+            ? await GenerateNextNumberAsync(registration.GymId, ct)
+            : registration.PreferredNumber.Trim();
+
+        _dbContext.GymMembers.Add(GymMember
+            .Create(registration.GymId, registration.MemberId, number, registration.Section)
+            .JoinedOn(registration.JoinedAt ?? DateTime.UtcNow));
         return number;
     }
 

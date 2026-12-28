@@ -71,9 +71,11 @@ class ExerciseMatcher {
   ExerciseMatcher(Iterable<LibraryName> library) : _entries = [for (final e in library) _Entry(e)];
 
   static const _muscles = {'chest', 'back', 'shoulder', 'bicep', 'tricep', 'leg', 'glute', 'core', 'cardio', 'lat'};
-  static const _details = {
-    ..._muscles, 'dumbbell', 'barbell', 'machine', 'cable', 'seated', 'standing', 'single', 'arm', 'wide', 'close', //
-    'grip', 'bodyweight', 'reverse', 'side', 'front', 'incline', 'decline', 'hanging', 'lying', 'smith', 'kettlebell', 'rope', 'up', 'walking',
+  static const _equipment = {'dumbbell', 'barbell', 'machine', 'cable', 'smith', 'kettlebell', 'rope'};
+  static const _details = {..._muscles, ..._howOrWithWhat};
+  static const _howOrWithWhat = {
+    ..._equipment, 'seated', 'standing', 'single', 'arm', 'wide', 'close', //
+    'grip', 'bodyweight', 'reverse', 'side', 'front', 'incline', 'decline', 'hanging', 'lying', 'up', 'walking',
   };
 
   static const _minCover = 0.6;
@@ -85,6 +87,7 @@ class ExerciseMatcher {
       for (final p in ExerciseLexicon.read(words, vocabulary: _vocabulary))
         if (p.isKnown || !ExerciseLexicon.isFiller(words[p.from])) p,
     ];
+    if (parts.length == 1 && _saysWhereOnly(words[parts.single.from])) return const PhraseMatch(unknownWords: 1);
     final unknown = parts.where((p) => !p.isKnown).length;
     PhraseMatch? best;
     var bestSize = 0;
@@ -96,6 +99,9 @@ class ExerciseMatcher {
     }
     return best ?? PhraseMatch(unknownWords: unknown);
   }
+
+  /// "سحب أرضي 3 في 12 وعالي 3 في 12": "عالي" alone is the other pull as often as an incline press.
+  static bool _saysWhereOnly(String word) => ArabicWords.bareForms(word).any(const {'عالي', 'علوي'}.contains);
 
   static List<List<SpokenPart>> _knownRuns(List<SpokenPart> parts) {
     final runs = <List<SpokenPart>>[];
@@ -113,8 +119,12 @@ class ExerciseMatcher {
     final exact = [for (final r in ranked) if (r.isExact) r.entry];
     final chosen = usual ?? (exact.length == 1 ? exact.first : ranked.firstOrNull?.entry);
     if (chosen == null) return _onlyMuscle(ideas) ? PhraseMatch(isOnlyMuscle: true, unknownWords: unknown) : null;
-    if (usual == null && exact.length != 1 && _onlyMuscle(ideas)) {
-      return PhraseMatch(isOnlyMuscle: true, unknownWords: unknown);
+    // "نبضه عالي": one word of a name among others that are not is a remark.
+    if (unknown > 0 && exact.length != 1 && ideas.every(_howOrWithWhat.contains)) return null;
+    if (usual == null && exact.length != 1) {
+      if (_onlyMuscle(ideas)) return PhraseMatch(isOnlyMuscle: true, unknownWords: unknown);
+      // "بدأنا بالبار": a bar is in a dozen exercises, so it names none of them.
+      if (ideas.every(_equipment.contains)) return null;
     }
     final namesMovement = !spellingGuess && ideas.any((i) => !_details.contains(i));
     final covered = ranked.where((r) => r.entry == chosen).every((r) => r.cover == 1);

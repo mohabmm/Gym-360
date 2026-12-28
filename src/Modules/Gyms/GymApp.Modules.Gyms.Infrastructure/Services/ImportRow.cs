@@ -28,6 +28,8 @@ internal sealed class ImportRow
 
     public IXLCell Cell(int column) => _cells.Cell(column);
 
+    public ImportField Field(int column, string name) => new(this, column, name);
+
     public void AddError(string column, string message) =>
         Context.Errors.Add(new ImportRowError(_sheet, Number, column, message));
 }

@@ -72,7 +72,9 @@ internal sealed class DataImportMemberIntegrationEventHandler : INotificationHan
                 PasswordHash = string.Empty,
                 FirstName = n.FirstName,
                 LastName = n.LastName,
-                Gender = ParseGenderOrDefault(n.Gender),
+                // An account must say one of the two; the import check has told the gym about a word we don't know.
+                Gender = WrittenGender.Read(n.Gender) ?? Gender.Male,
+                DateOfBirth = n.DateOfBirth,
                 NationalId = n.NationalId
             },
             UserRole.Trainee);
@@ -100,7 +102,4 @@ internal sealed class DataImportMemberIntegrationEventHandler : INotificationHan
         var emailResult = Email.Create(raw);
         return emailResult.IsSuccess ? emailResult.Value : null;
     }
-
-    private static Gender ParseGenderOrDefault(string? raw) =>
-        Enum.TryParse<Gender>(raw, ignoreCase: true, out var gender) && Enum.IsDefined(gender) ? gender : Gender.Male;
 }

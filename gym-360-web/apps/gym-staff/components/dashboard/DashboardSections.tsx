@@ -61,7 +61,7 @@ export function TopClasses({ classes }: { classes: GymClass[] }) {
     <div className="rounded-xl border bg-card p-6 shadow-sm">
       <h3 className="text-sm font-semibold mb-4">Top Classes</h3>
       <div className="space-y-3">
-        {classes.sort((a, b) => b.enrolledCount - a.enrolledCount).slice(0, 4).map((cls) => (
+        {[...classes].sort((a, b) => b.enrolledCount - a.enrolledCount).slice(0, 4).map((cls) => (
           <div key={cls.id} className="flex items-center justify-between py-2 border-b last:border-0">
             <div>
               <p className="text-sm font-medium">{cls.name}</p>

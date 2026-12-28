@@ -18,6 +18,9 @@ test("the page shows this member's details", async ({ page, enter }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Ali Hassan' })).toBeVisible();
   const details = box(page, 'Personal Information');
   for (const text of ['01001234567', 'ali@x.com', '29001011234567']) await expect(details).toContainText(text);
+  // No tab that opens on nothing.
+  for (const tab of ['Payments', 'Sessions']) await expect(button(page, tab)).toBeVisible();
+  await expect(button(page, 'Progress')).toHaveCount(0);
 });
 
 test("the payments tab holds this member's own payments, not the gym's", async ({ page, enter }) => {
@@ -137,6 +140,19 @@ test("the desk opens a 30-day program for a member's coach", async ({ page, room
   await expect(programs).toContainText('No plan right now');
   await programs.getByRole('button').nth(1).click();
   expect(await room.bodySent(`PUT ${UNLOCKS}`)).toEqual({ trainerId: 't1', traineeId: 'm1', unlocked: true, length: 'ThirtyDays' });
+});
+
+test('a program opened by mistake is locked again; one that could not be saved says so', async ({ page, room, enter }) => {
+  await room.answers({ [`GET ${UNLOCKS}`]: { traineeId: 'm1', coaches: [{ ...COACH, unlocked: true }] } });
+  await room.refuses(`PUT ${UNLOCKS}`, 'Not now', 500);
+  await enter('receptionist', '/members/m1');
+  const lock = page.getByTestId('monthly-programs-card').getByRole('button', { name: 'Lock' });
+  await lock.click();
+  await expect(page.getByText('Could not save. Try again.')).toBeVisible();
+  await room.answers({ [`PUT ${UNLOCKS}`]: COACH });
+  await lock.click();
+  await expect(page.getByText('Program locked.')).toBeVisible();
+  expect(await room.bodySent(`PUT ${UNLOCKS}`)).toMatchObject({ trainerId: 't1', traineeId: 'm1', unlocked: false });
 });
 
 test('a member who does not exist says so', async ({ page, room, enter }) => {

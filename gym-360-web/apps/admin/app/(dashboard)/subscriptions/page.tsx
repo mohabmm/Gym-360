@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { PageHeader, apiPost, apiPut, BILLING, useInvalidateQueries } from '@gym360/ui';
+import { PageHeader, apiPost, apiPut, BILLING } from '@gym360/ui';
 import { Plus } from 'lucide-react';
-import { usePlans, useFeatures, useGyms } from '@/lib/hooks';
+import { usePlans, useFeatures, useGyms, useInvalidatePlans } from '@/lib/hooks';
 import type { SubscriptionPlan } from '@gym360/ui';
 import {
   EMPTY_PLAN_FORM,
@@ -26,12 +26,7 @@ function useSubscriptionPlanEditor() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [createForm, setCreateForm] = useState<PlanFormState>(EMPTY_PLAN_FORM);
   const { busy, saveError, clearSaveError, run } = useGuardedSave();
-  const { invalidate } = useInvalidateQueries();
-
-  const invalidatePlans = () => {
-    invalidate(['plans']);
-    invalidate(['plan-features']);
-  };
+  const invalidatePlans = useInvalidatePlans();
 
   const handleEditPlan = (plan: SubscriptionPlan) => {
     setEditingPlan(plan);
@@ -88,11 +83,10 @@ function useSubscriptionPlanEditor() {
 export default function SubscriptionsPage() {
   const editor = useSubscriptionPlanEditor();
   const { data: plansData, isLoading: plansLoading, isError: plansError } = usePlans();
-  const { data: gymsData } = useGyms();
+  const { data: gymsData, isError: gymsError, refetch: readGymsAgain } = useGyms();
   const { data: featuresData } = useFeatures();
 
-  const gyms = gymsData?.data ?? [];
-  const gymsByPlan = withGymStats(plansData?.data ?? [], gyms);
+  const gymsByPlan = withGymStats(plansData?.data ?? [], gymsData?.data);
 
   return (
     <div className="space-y-6">
@@ -114,7 +108,8 @@ export default function SubscriptionsPage() {
 
       <PlanCardsGrid isLoading={plansLoading} plans={gymsByPlan} onEdit={editor.handleEditPlan} />
 
-      <ActiveSubscriptionsTable gyms={gyms} />
+      {gymsError && <LoadErrorBanner message="Could not load the gyms and what they pay." onRetry={() => void readGymsAgain()} />}
+      {gymsData && <ActiveSubscriptionsTable gyms={gymsData.data} />}
 
       <EditSubscriptionPlanModal
         open={editor.showEditModal}

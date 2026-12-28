@@ -86,6 +86,7 @@ public sealed class VoiceReportJobTests : HardTenancyTest, IDisposable
 
         await ListenAsync();
 
+        Factory.Transcriber.Heard.Should().Be(M4a.Length, "it listens to the whole recording");
         foreach (var report in new[] { await ReportAsync(first, one), await ReportAsync(second, two) })
         {
             report.TranscriptStatus.Should().Be(VoiceTranscriptStatus.Done);

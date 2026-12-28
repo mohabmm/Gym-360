@@ -118,3 +118,6 @@ export async function withBusy(
     setBusy(false);
   }
 }
+
+/** The plans a gym may be put on: not a switched-off one, unless the gym is on it already. */
+export const plansOnOffer = (plans: SubscriptionPlan[], current?: string) => plans.filter((plan) => plan.isActive || plan.id === current);

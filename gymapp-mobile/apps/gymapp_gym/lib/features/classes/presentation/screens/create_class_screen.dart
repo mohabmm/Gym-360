@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/desk_ui.dart';
 import '../../../../core/providers.dart';
+import '../class_week.dart';
 import '../providers/classes_provider.dart';
 import '../../../trainers/presentation/providers/trainers_provider.dart';
 import '../../../../core/error_text.dart';
@@ -176,8 +178,10 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen> {
                       onChanged: (v) => setState(() => _selectedTrainerId = v),
                     ),
                     loading: () => const LinearProgressIndicator(),
-                    error: (_, __) =>
-                        Text(isArabic ? 'تعذر تحميل المدربين' : 'Failed to load trainers'),
+                    error: (_, __) => DeskLoadFailed(
+                      isArabic ? 'تعذر تحميل المدربين' : 'Failed to load trainers',
+                      onRetry: () => ref.invalidate(trainersProvider),
+                    ),
                   ),
                   const SizedBox(height: 16),
                   AppTextField(
@@ -213,7 +217,7 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen> {
                       for (final d in _weekOrder)
                         DropdownMenuItem(
                           value: d,
-                          child: Text(isArabic ? _dayNamesAr[d] : _dayNamesEn[d]),
+                          child: Text(isArabic ? classDayNamesAr[d] : classDayNamesEn[d]),
                         ),
                     ],
                     onChanged: (v) {
@@ -255,8 +259,6 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen> {
 // Saturday first, as Egyptian gyms plan their week. Values are .NET DayOfWeek
 // (Sun=0..Sat=6), which is what the backend expects.
 const _weekOrder = [6, 0, 1, 2, 3, 4, 5];
-const _dayNamesAr = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-const _dayNamesEn = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 class _TimeRow extends StatelessWidget {
   final String label;

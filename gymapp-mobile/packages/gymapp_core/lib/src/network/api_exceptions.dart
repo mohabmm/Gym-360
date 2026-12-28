@@ -21,10 +21,12 @@ class ApiException implements Exception {
   String toString() => 'ApiException($statusCode): $message';
 }
 
+/// A 401. [code] keeps the server's reason, as in [ForbiddenException].
 class UnauthorizedException extends ApiException {
   const UnauthorizedException({
     String message = 'Authentication required',
-  }) : super(message: message, statusCode: 401, errorCode: 'UNAUTHORIZED');
+    String? code,
+  }) : super(message: message, statusCode: 401, errorCode: code ?? 'UNAUTHORIZED');
 }
 
 /// A 403 for this caller. [code] keeps the server's error code (e.g. `Training.StarterPlan.Forbidden`)
@@ -49,10 +51,12 @@ class FeatureDisabledException extends ApiException {
         );
 }
 
+/// A 404. [code] says what is gone (e.g. `Billing.PackageNotFound`), as in [ForbiddenException].
 class NotFoundException extends ApiException {
   const NotFoundException({
     String message = 'Resource not found',
-  }) : super(message: message, statusCode: 404, errorCode: 'NOT_FOUND');
+    String? code,
+  }) : super(message: message, statusCode: 404, errorCode: code ?? 'NOT_FOUND');
 }
 
 /// A 400: something in the request was refused. [code] keeps the server's reason (e.g.

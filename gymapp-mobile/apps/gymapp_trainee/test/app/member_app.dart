@@ -44,8 +44,16 @@ class PhonePushes extends Fake implements FCMService {
 
   void arrive() => _messages.add({'type': 'session_recap'});
 
+  /// The notification the closed app was opened from; the push service hands it over once started.
+  String? openedFrom;
+
   @override
-  Future<void> initialize() async {}
+  Future<void> initialize() async {
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    final route = openedFrom;
+    openedFrom = null;
+    if (route != null) tap(route);
+  }
   @override
   Future<void> unregister() async {}
   @override

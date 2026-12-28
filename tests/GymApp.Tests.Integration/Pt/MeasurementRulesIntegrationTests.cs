@@ -62,6 +62,22 @@ public sealed class MeasurementRulesIntegrationTests : BaseIntegrationTest
         (await WeightsAsync(trainee)).Should().Equal(77m);
     }
 
+    [Theory]
+    [InlineData("Fly", 70)]
+    [InlineData("7", 70)]
+    [InlineData("LoseFat", 0)]
+    [InlineData("LoseFat", 501)]
+    public async Task A_goal_that_makes_no_sense_is_refused_and_the_old_one_stays(string goal, int targetWeight)
+    {
+        var (_, trainee) = await StartAsync();
+        await trainee.PutAsJsonAsync("api/v1/progress/goal", new { goal = "BuildMuscle", targetWeight = 85m }).ShouldBeAsync(HttpStatusCode.OK);
+
+        await trainee.PutAsJsonAsync("api/v1/progress/goal", new { goal, targetWeight }).ShouldBeAsync(HttpStatusCode.BadRequest);
+
+        var kept = (await PtTestGym.DataAsync(trainee, Journey)).GetProperty("goal");
+        (kept.GetProperty("goal").GetString(), kept.GetProperty("targetWeight").GetDecimal()).Should().Be(("BuildMuscle", 85m));
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private static string Day(int fromToday) =>

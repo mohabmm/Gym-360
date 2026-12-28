@@ -143,3 +143,21 @@ class DeskSectionLabel extends StatelessWidget {
         ),
       );
 }
+
+/// One line in place of a part of a page that did not load, with a way to ask again: an empty
+/// space there reads as "there is none".
+class DeskLoadFailed extends StatelessWidget {
+  final String text;
+  final VoidCallback onRetry;
+
+  const DeskLoadFailed(this.text, {super.key, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    return Row(children: [
+      Expanded(child: Text(text, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+      TextButton(onPressed: onRetry, child: Text(isArabic ? 'إعادة المحاولة' : 'Retry')),
+    ]);
+  }
+}

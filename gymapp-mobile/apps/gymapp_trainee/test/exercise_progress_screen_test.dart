@@ -295,7 +295,7 @@ void _overviewTests() {
     final json = trialBoardJson();
     final bench = (json['exercises'] as List).first as Map;
     final entries = bench['entries'] as List;
-    entries.add(<String, dynamic>{...(entries.last as Map<String, dynamic>), 'sessionId': 's9', 'date': '2026-11-15', 'sessionNumber': 9, 'weight': 65});
+    entries.add(<String, dynamic>{...(entries.last as Map<String, dynamic>), 'sessionId': 's9', 'date': DateTime.now().toIso8601String(), 'sessionNumber': 9, 'weight': 65});
     await _pump(tester, ExerciseProgressModel.fromJson(json), setup: const _Setup(home: ProgressDashboardScreen()));
 
     expect(find.byKey(const Key('overview_projection')), findsOneWidget);
