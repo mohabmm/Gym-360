@@ -12,6 +12,12 @@ class PackageNumbers {
   /// A comma is a thousands separator here (prices are whole pounds), never a decimal point.
   static double? price(String text) => double.tryParse(western(text).replaceAll(',', ''));
 
+  /// Only the digits change (١٠٤٢ → 1042), one for one: names, spaces and signs stay as typed.
+  static String digits(String text) => text.split('').map((ch) {
+        final arabic = _arabicDigits.indexOf(ch);
+        return arabic < 0 ? ch : '$arabic';
+      }).join();
+
   /// Arabic-Indic digits → Western, Arabic separators dropped / turned into a decimal point.
   static String western(String text) {
     final buffer = StringBuffer();

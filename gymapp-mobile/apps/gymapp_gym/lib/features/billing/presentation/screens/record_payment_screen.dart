@@ -202,9 +202,6 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
   Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final theme = Theme.of(context);
-    final trainers = (ref.watch(trainersProvider).valueOrNull ?? const [])
-        .where((t) => (t.status ?? '').toLowerCase() == 'approved')
-        .toList();
 
     // Back stays shut while a payment is on its way: leaving then hid whether it was recorded.
     return PopScope(canPop: !_loading, child: Scaffold(
@@ -269,41 +266,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                     }).toList(),
                   ),
                   if (_bought case final bought?) _boughtChoice(bought, isArabic),
-                  if (_isNewPackage) ...[
-                    const SizedBox(height: 16),
-                    DropdownButtonFormField<String>(
-                      initialValue: _trainerId,
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        labelText: isArabic ? 'المدرب' : 'Trainer',
-                      ),
-                      items: [
-                        for (final t in trainers)
-                          DropdownMenuItem(
-                            value: t.id,
-                            child: Text('${t.firstName} ${t.lastName}'.trim()),
-                          ),
-                      ],
-                      onChanged: (v) => setState(() => _trainerId = v),
-                    ),
-                    const SizedBox(height: 16),
-                    DropdownButtonFormField<int>(
-                      initialValue: _sessionCount,
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        labelText: isArabic ? 'عدد الحصص' : 'Sessions',
-                      ),
-                      items: [
-                        for (final n in _sessionCountOptions)
-                          DropdownMenuItem(
-                            value: n,
-                            child: Text(isArabic ? sessionsAr(n) : '$n sessions'),
-                          ),
-                      ],
-                      onChanged: (v) => setState(
-                          () => _sessionCount = v ?? _sessionCountOptions.first),
-                    ),
-                  ],
+                  if (_isNewPackage) ...[const SizedBox(height: 16), _packageFields(isArabic)],
                 ],
               ),
             ),
@@ -320,4 +283,44 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
       )),
     ));
   }
+
+  /// A payment for sessions also names the coach and how many.
+  Widget _packageFields(bool isArabic) => ref.watch(trainersProvider).when(
+        data: (all) {
+          final coaches = all.where((t) => (t.status ?? '').toLowerCase() == 'approved').toList();
+          if (coaches.isEmpty) return Text(noCoachesText(isArabic));
+          return Column(children: [
+            _coachField(coaches, isArabic),
+            const SizedBox(height: 16),
+            _sessionsField(isArabic),
+          ]);
+        },
+        loading: () => const LinearProgressIndicator(),
+        error: (_, __) => DeskLoadFailed(
+          isArabic ? 'تعذر تحميل المدربين' : 'Could not load coaches',
+          onRetry: () => ref.invalidate(trainersProvider),
+        ),
+      );
+
+  Widget _coachField(List<UserModel> coaches, bool isArabic) => DropdownButtonFormField<String>(
+        // Never hand the dropdown a value missing from its items (Flutter asserts).
+        initialValue: coaches.any((t) => t.id == _trainerId) ? _trainerId : null,
+        isExpanded: true,
+        decoration: InputDecoration(labelText: isArabic ? 'المدرب' : 'Trainer'),
+        items: [
+          for (final t in coaches) DropdownMenuItem(value: t.id, child: Text('${t.firstName} ${t.lastName}'.trim())),
+        ],
+        onChanged: (v) => setState(() => _trainerId = v),
+      );
+
+  Widget _sessionsField(bool isArabic) => DropdownButtonFormField<int>(
+        initialValue: _sessionCount,
+        isExpanded: true,
+        decoration: InputDecoration(labelText: isArabic ? 'عدد الحصص' : 'Sessions'),
+        items: [
+          for (final n in _sessionCountOptions)
+            DropdownMenuItem(value: n, child: Text(isArabic ? sessionsAr(n) : '$n sessions')),
+        ],
+        onChanged: (v) => setState(() => _sessionCount = v ?? _sessionCountOptions.first),
+      );
 }

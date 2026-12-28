@@ -16,7 +16,7 @@ const _gym = GymId('gym-1');
 class GymServer {
   final MockHttpAdapter http = MockHttpAdapter();
 
-  /// What a GET of each address answers.
+  /// What a GET of each address answers, or a function that makes the answer from the request.
   final Map<String, dynamic> answers = {
     ApiEndpoints.profile: member(),
     ApiEndpoints.featureFlagsMe: flags({for (final key in everyFlag) key: true}),
@@ -112,7 +112,8 @@ class GymServer {
         return http.error(failure, code: codes[request.path] ?? 'ERROR', message: 'An unexpected error occurred.');
       }
       if (request.method != 'GET') return http.ok(replies['${request.method} ${request.path}'] ?? <String, dynamic>{});
-      final answer = answers[request.path];
+      final stored = answers[request.path];
+      final answer = stored is Function ? stored(request) : stored;
       return answer == null ? http.error(404, code: 'NOT_FOUND') : http.ok(answer);
     });
   }

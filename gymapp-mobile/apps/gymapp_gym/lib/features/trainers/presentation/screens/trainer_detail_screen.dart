@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/desk_ui.dart';
 import '../../../../core/first_login.dart';
 import '../../../../core/give_first_password.dart';
 import '../../../../core/permissions.dart';
@@ -163,7 +164,10 @@ class _RatingsSummary extends ConsumerWidget {
             );
           },
           loading: () => const SizedBox.shrink(),
-          error: (_, __) => const SizedBox.shrink(),
+          error: (_, __) => DeskLoadFailed(
+            isArabic ? 'تعذر تحميل التقييمات' : 'Could not load the ratings',
+            onRetry: () => ref.invalidate(trainerRatingsProvider(trainerId)),
+          ),
         );
   }
 }

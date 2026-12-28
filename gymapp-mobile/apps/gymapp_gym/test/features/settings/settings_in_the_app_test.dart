@@ -4,6 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_gym/core/router.dart';
 
 import '../../helpers/desk_app.dart';
+import '../../helpers/gym_answers.dart';
 import '../../integration/helpers/test_api_client.dart';
 
 final _seasons = ApiEndpoints.gymSeasonalHours(kGym);
@@ -41,6 +42,7 @@ void main() {
   _seasonTests();
   _newSeasonTests();
   _sectionTests();
+  _amenityTests();
   _switchTests();
   _brandingTests();
 }
@@ -199,6 +201,46 @@ void _sectionTests() {
     expect(app.sent('PUT', _sections), [
       {'sections': ['mens', 'womens']},
       {'sections': ['womens']},
+    ]);
+    await app.close();
+  });
+}
+
+void _amenityTests() {
+  final gym = ApiEndpoints.gymById(kGym);
+  Future<DeskApp> page(WidgetTester tester, List<String> now) async {
+    final app = DeskApp(tester, role: 'owner');
+    app.server
+      ..answersGet(gym, {...gymJson(app.words), 'amenities': now})
+      ..acceptsPut(gym);
+    await app.open(RoutePaths.amenities);
+    return app;
+  }
+
+  // The page's own example is «مسبح، ساونا...», and that was saved as one thing.
+  testWidgets('several amenities typed with a comma, the Arabic one too, are saved one by one', (tester) async {
+    final app = await page(tester, ['جراج']);
+    await tester.enterText(find.byType(TextFormField), 'مسبح، ساونا , جراج،');
+    await app.tap(find.byIcon(Icons.add_circle));
+    expect(app.sent('PUT', gym), [
+      {'amenities': ['جراج', 'مسبح', 'ساونا']},
+    ]);
+    await app.close();
+  });
+
+  testWidgets('two amenities removed one after the other both stay removed', (tester) async {
+    final app = await page(tester, ['جراج', 'مسبح', 'ساونا']);
+    final put = app.hold('PUT');
+    await app.tap(find.byIcon(Icons.delete_outline).first);
+    await app.tap(find.byIcon(Icons.delete_outline).last);
+    app.server.api.adapter.instead(gym).get({...gymJson(app.words), 'amenities': ['مسبح', 'ساونا']});
+    put.release();
+    await tester.pumpAndSettle();
+    await app.tap(find.byIcon(Icons.delete_outline).last);
+
+    expect(app.sent('PUT', gym), [
+      {'amenities': ['مسبح', 'ساونا']},
+      {'amenities': ['مسبح']},
     ]);
     await app.close();
   });

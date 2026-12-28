@@ -264,6 +264,12 @@ void _sessionTests() {
     expect(find.text('Start session'), findsNothing);
   });
 
+  testWidgets('a request not answered yet does not look like a booked session', (tester) async {
+    await openSession(tester, now.add(const Duration(days: 1)), 'Pending');
+    expect(find.text('Status: Waiting for an answer'), findsOneWidget);
+    expect(find.text('Start session'), findsNothing);
+  });
+
   testWidgets('one that was missed offers nothing to start', (tester) async {
     await openSession(tester, now.subtract(const Duration(hours: 2)), 'NoShow');
     expect(find.text('Status: No Show'), findsOneWidget);

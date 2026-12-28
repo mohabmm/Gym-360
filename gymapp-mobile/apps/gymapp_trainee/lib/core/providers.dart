@@ -162,6 +162,9 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
       if (cached == null) {
         return const AuthState(status: AuthStatus.unauthenticated);
       }
+      // Notifications start here too: a tap that woke the app on a weak signal went nowhere, and
+      // nothing that arrived later was heard until the app was closed and opened again.
+      _initializeFcm(gymId);
       return AuthState(
         status: AuthStatus.authenticated,
         user: cached,

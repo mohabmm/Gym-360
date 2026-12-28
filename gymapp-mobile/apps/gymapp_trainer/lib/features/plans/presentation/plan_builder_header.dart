@@ -34,7 +34,7 @@ class PlanBuilderHeader extends StatelessWidget {
       TextFormField(
         initialValue: draft.name,
         decoration: InputDecoration(labelText: s.planName),
-        onChanged: (v) => _update(() => draft.name = v),
+        onChanged: (v) => _update(() => s.isArabic ? draft.name = v : draft.renameInEnglish(v)),
       ),
       if (s.isArabic) ...[
         const SizedBox(height: 8),

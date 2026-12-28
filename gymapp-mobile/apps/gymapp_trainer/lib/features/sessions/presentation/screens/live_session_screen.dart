@@ -13,6 +13,7 @@ import '../../../../core/providers.dart';
 import '../../../../core/unsaved_guard.dart';
 import '../../../clients/presentation/providers/client_providers.dart';
 import '../providers/session_providers.dart';
+import '../pt/exercises/session_exercises_draft.dart';
 
 class LiveSessionScreen extends ConsumerStatefulWidget {
   final String sessionId;
@@ -85,17 +86,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
       // else (too early, not confirmed, network) means the session is NOT
       // live — surface it rather than running a timer over a session the BE
       // will then refuse to complete.
-      var alreadyRunning = false;
-      try {
-        final session = await apiClient.get<SessionModel>(
-          ApiEndpoints.sessionById(SessionId(widget.sessionId)),
-          parser: (data) =>
-              SessionModel.fromJson(data as Map<String, dynamic>),
-        );
-        alreadyRunning = session.status.toLowerCase() == 'inprogress';
-      } catch (_) {}
-
-      if (!alreadyRunning) {
+      if (!await _isNow('inprogress')) {
         if (mounted) {
           setState(() {
             _isStarting = false;
@@ -111,6 +102,32 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
         _isStarting = false;
         _startedAt = DateTime.now();
       });
+    }
+  }
+
+  /// What the server says of the session, after it refused to change it or its answer got lost.
+  Future<bool> _isNow(String status) async {
+    try {
+      final session = await ref.read(apiClientProvider).get<SessionModel>(
+            ApiEndpoints.sessionById(SessionId(widget.sessionId)),
+            parser: (data) => SessionModel.fromJson(data as Map<String, dynamic>),
+          );
+      return session.status.toLowerCase() == status;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Completes it; a session already completed (the first answer was lost on the way) goes on to
+  /// its exercises instead of keeping the coach here with sets that can never be saved.
+  Future<void> _markCompleted() async {
+    try {
+      await ref.read(apiClientProvider).postVoid(
+            ApiEndpoints.sessionComplete(SessionId(widget.sessionId)),
+            data: {},
+          );
+    } catch (_) {
+      if (!mounted || !await _isNow('completed')) rethrow;
     }
   }
 
@@ -188,10 +205,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
       // Order matters: BE Session.AddExerciseLog rejects unless
       // Status == Completed. Complete the session FIRST, then push
       // exercise logs.
-      await apiClient.postVoid(
-        ApiEndpoints.sessionComplete(SessionId(widget.sessionId)),
-        data: {},
-      );
+      await _markCompleted();
 
       // One exercise log per exercise, each set as done (reps + kg per set).
       final items = liveExerciseLogItems(_sets);
@@ -243,11 +257,11 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     }
 
     return UnsavedGuard(
-      hasUnsaved: _sets.isNotEmpty,
+      hasUnsaved: _sets.isNotEmpty || _notesController.text.trim().isNotEmpty,
       isArabic: isArabic,
       body: isArabic
-          ? 'المجموعات اللي كتبتها هنا مش هتتحفظ غير لما تتمم الجلسة.'
-          : 'The sets you wrote here are only saved when you complete the session.',
+          ? 'اللي كتبته هنا مش هيتحفظ غير لما تتمم الجلسة.'
+          : 'What you wrote here is only saved when you complete the session.',
       child: _running(context, isArabic: isArabic),
     );
   }
@@ -422,9 +436,19 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
       context: context,
       builder: (_) => _AddSetDialog(setNumber: _sets.length + 1, isArabic: isArabic),
     );
-    if (entry == null || !mounted) return;
+    if (entry == null || !context.mounted) return;
+    if (_sets.where((s) => s.name == entry.name).length >= ExerciseRowDraft.maxSets) {
+      return _tellTooManySets(ScaffoldMessenger.of(context), isArabic);
+    }
     setState(() => _sets.add(entry));
   }
+
+  /// The server keeps ten sets of one exercise; an eleventh used to be listed here and never saved.
+  static void _tellTooManySets(ScaffoldMessengerState messenger, bool isArabic) => messenger.showSnackBar(SnackBar(
+        content: Text(isArabic
+            ? 'التمرين الواحد بيتسجل له 10 مجموعات بالكتير.'
+            : 'One exercise can have 10 sets at most.'),
+      ));
 }
 
 /// Asks for one set; pops the set, only once it can be saved: a set with no exercise or no reps was
@@ -532,7 +556,7 @@ List<Map<String, dynamic>> liveExerciseLogItems(Iterable<LiveSetEntry> sets) {
         'orderIndex': i,
         'measure': 'reps',
         'setEntries': [
-          for (final s in (entry.value..sort((a, b) => a.setNumber.compareTo(b.setNumber))).take(10))
+          for (final s in (entry.value..sort((a, b) => a.setNumber.compareTo(b.setNumber))).take(ExerciseRowDraft.maxSets))
             {'reps': s.reps, 'weight': s.weight},
         ],
       },

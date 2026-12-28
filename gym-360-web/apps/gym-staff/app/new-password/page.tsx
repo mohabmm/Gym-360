@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { getSession, signOut, useSession } from 'next-auth/react';
 import { toast } from 'sonner';
 import { KeyRound } from 'lucide-react';
-import { signOutFully } from '@/lib/sign-out';
+import { signOutFully } from '@gym360/ui/lib/sign-out';
 import { useNewPasswordText } from '@/lib/new-password-text';
 import {
   changePassword, forgetTypedPassword, formProblem, skippedCookie, typedPassword, type PasswordProblem,

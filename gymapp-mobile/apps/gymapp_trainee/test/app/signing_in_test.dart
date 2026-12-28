@@ -39,6 +39,22 @@ void _signedOutTests() {
     expect(find.text('الجيم هو اللي بيعمل حسابك. اسأل موظف الاستقبال.'), findsOneWidget);
   });
 
+  // The server refuses whoever asks for a gym's features without a login; the app took that for
+  // the end of a session nobody had.
+  memberTest('a new member who fetches their password from another app is not told they were signed out', (tester, app) async {
+    app.server.refuse(ApiEndpoints.featureFlagsMe, 401);
+    await app.open(tester, signedIn: false);
+    await fillFields(tester, {'البريد الإلكتروني': 'member@test.local'});
+
+    await app.leaveAndComeBack(tester);
+    await tester.pump(FeatureFlagsController.interval);
+    await tester.pump();
+
+    expect(find.textContaining('تم تسجيل خروجك'), findsNothing);
+    expect(find.text('member@test.local'), findsOneWidget);
+    expect(app.server.http.recorded, isEmpty);
+  });
+
   memberTest('the member who signs in never sees the sign-in screen again, even from its address', (tester, app) async {
     await app.open(tester);
 

@@ -73,9 +73,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       final auth = ref.read(authProvider.notifier);
       await signInKeepingPassword(ref, password, () => auth.login(_emailController.text.trim(), password));
     } on ApiException catch (e) {
-      setState(() => _errorMessage = _localizeApiError(e, isArabic));
+      if (mounted) setState(() => _errorMessage = _localizeApiError(e, isArabic));
     } catch (e) {
-      setState(() => _errorMessage = _failed(e, isArabic));
+      if (mounted) setState(() => _errorMessage = _failed(e, isArabic));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }

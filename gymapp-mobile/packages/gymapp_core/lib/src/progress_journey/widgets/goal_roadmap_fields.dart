@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../utils/extensions.dart';
 import '../goal_roadmap_strings.dart';
 import '../measurement_form/measurement_rules.dart';
 import '../progress_journey_model.dart';
@@ -62,20 +63,17 @@ class GoalRoadmapDraft extends ChangeNotifier {
   final min = TextEditingController();
   final max = TextEditingController();
 
+  /// An event whose day has come starts empty, with what was expected by it: the server takes only a
+  /// day still ahead, so sending it again would refuse the whole goal.
   GoalRoadmapDraft(ProgressGoalModel? current, {DateTime? today}) {
-    if (_isAhead(current?.eventDate, today ?? DateTime.now())) {
-      eventType = current?.eventType;
-      eventDate = current?.eventDate;
-      label.text = current?.eventLabel ?? '';
-    }
+    final day = current?.eventDate;
+    if (day != null && day.calendarDaysSince(today ?? DateTime.now()) <= 0) return;
+    eventType = current?.eventType;
+    eventDate = day;
+    label.text = current?.eventLabel ?? '';
     min.text = _kg(current?.expectedMinKg);
     max.text = _kg(current?.expectedMaxKg);
   }
-
-  /// An occasion that has come is over: the server takes only a day after today, so it is left out
-  /// and the goal can still be changed.
-  static bool _isAhead(DateTime? event, DateTime today) =>
-      event != null && event.isAfter(DateTime(today.year, today.month, today.day));
 
   void pick(GoalEventType? type) {
     eventType = type;

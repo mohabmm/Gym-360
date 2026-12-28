@@ -20,6 +20,11 @@ class UnsavedGuard extends StatelessWidget {
       );
 
   Future<void> _ask(BuildContext context) async {
+    if (await leaves(context, body: body, isArabic: isArabic) && context.mounted) Navigator.of(context).pop();
+  }
+
+  /// Asks the same question for a way out of the page that is not "back".
+  static Future<bool> leaves(BuildContext context, {required String body, required bool isArabic}) async {
     final leaves = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
@@ -31,6 +36,6 @@ class UnsavedGuard extends StatelessWidget {
         ],
       ),
     );
-    if ((leaves ?? false) && context.mounted) Navigator.of(context).pop();
+    return leaves ?? false;
   }
 }

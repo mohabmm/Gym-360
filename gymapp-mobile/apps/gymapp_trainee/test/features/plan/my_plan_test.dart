@@ -90,6 +90,12 @@ void _progressTests() {
     expect(up('Row'), findsNothing, reason: 'the row did not go up');
   });
 
+  testWidgets('with every session taken back by the desk the history says there is none, not nothing at all', (tester) async {
+    await _openProgress(tester, PlanProgressModel(history: [_workout('A', isVoided: true)]));
+
+    expect(find.text('No plan workouts done yet'), findsOneWidget);
+  });
+
   testWidgets('lists what was done with the coach, without what the desk took back', (tester) async {
     await _openProgress(tester, PlanProgressModel(history: [_workout('A'), _workout('B', isVoided: true), _workout('C', source: 'App')]));
 

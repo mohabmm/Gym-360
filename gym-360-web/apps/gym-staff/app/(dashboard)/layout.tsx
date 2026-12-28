@@ -6,7 +6,8 @@ import { useRouter } from 'next/navigation';
 import { KeyRound } from 'lucide-react';
 import { toast } from 'sonner';
 import { getSession, signOut, useSession } from 'next-auth/react';
-import { signOutFully } from '@/lib/sign-out';
+import { changeSession } from '@gym360/ui/lib/session-now';
+import { signOutFully } from '@gym360/ui/lib/sign-out';
 import { SidebarNav, LocaleToggle, ThemeToggle, GymSwitcher, getFeatureFlagService, type GymOption } from '@gym360/ui';
 import { staffNavSections } from '@/components/StaffNav';
 import { FeatureRouteGuard } from '@/components/FeatureRouteGuard';
@@ -92,7 +93,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
     try {
       const opened = await openGym(gymId);
-      await update({ ...opened });
+      await changeSession(() => update({ ...opened }));
       document.cookie = `x-gym-id=${opened.gymId}; path=/; SameSite=Lax`;
       // The page on screen may be about a member or coach of the gym just left.
       router.push('/');

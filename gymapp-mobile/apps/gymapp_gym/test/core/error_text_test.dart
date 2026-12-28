@@ -50,6 +50,8 @@ void _everyAnswerTests() {
       'User.Phone.AlreadyExists': 'A member with this phone number is already registered. Use "Add existing member" to link them to your gym.',
       'User.InvalidPhoneNumber': 'The provided phone number is not valid.',
       'Billing.Trial.AlreadyExists': 'This trainee already had a free trial.',
+      'User.AlreadyInGymInAnotherRole.Conflict': 'This person already belongs to this gym in another role.',
+      'Gyms.MemberNumber.AlreadyExists': 'Another member of this gym already has this member number.',
       'Billing.CoachNotInGym': 'This coach is not at the gym any more. Pick another coach.',
       'Billing.Coach.AlreadyExists': 'This member already has a coach with sessions left. Assign a new coach after those sessions are used.',
     };

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { goLive, type LiveHub } from '../use-signalr';
+import { goLive, nextTryIn, type LiveHub } from '../use-signalr';
 
 /** The server's live address: it remembers what it was asked and can drop the line. */
 function liveServer({ down = false } = {}) {
@@ -40,4 +40,10 @@ test('with no connection the page goes on without live news', async () => {
   const states: string[] = [];
   await goLive(hub, { gymId: 'g1', onState: (s) => states.push(s) });
   expect([asked, states]).toEqual([[], []]);
+});
+
+test('after the server was away for minutes the line still comes back, without hammering it', () => {
+  const firstTenMinutes = [...Array(14).keys()].map(nextTryIn);
+  expect(firstTenMinutes.reduce((sum, wait) => sum + wait, 0)).toBeGreaterThan(9 * 60_000);
+  expect(Math.max(...firstTenMinutes)).toBeLessThanOrEqual(60_000);
 });

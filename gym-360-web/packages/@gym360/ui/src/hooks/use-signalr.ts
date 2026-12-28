@@ -24,13 +24,17 @@ interface UseSignalRResult {
 }
 
 const RECONNECT_DELAYS_MS = [0, 2000, 5000, 10000, 30000];
+const THEN_EVERY_MS = 60_000;
+
+/** Never gives up: a server restart can take minutes, and the desk's page stays open all day. */
+export const nextTryIn = (triesSoFar: number) => RECONNECT_DELAYS_MS[triesSoFar] ?? THEN_EVERY_MS;
 
 /** Every (re)connection asks for the token of that moment: the one the page was opened with is refused an hour later. */
 const buildConnection = (hubUrl: string): HubConnection =>
   new HubConnectionBuilder()
     .withUrl(hubUrl, { accessTokenFactory: async () => (await currentAccessToken()) ?? '' })
     .configureLogging(LogLevel.Warning)
-    .withAutomaticReconnect(RECONNECT_DELAYS_MS)
+    .withAutomaticReconnect({ nextRetryDelayInMilliseconds: ({ previousRetryCount }) => nextTryIn(previousRetryCount) })
     .build();
 
 export type LiveHub = Pick<HubConnection, 'start' | 'invoke' | 'onclose' | 'onreconnecting' | 'onreconnected'>;

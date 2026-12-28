@@ -12,8 +12,9 @@ late TestApiClient t;
 
 final _restOf2Minutes = find.widgetWithText(ChoiceChip, const PlanStrings(false).rest(120));
 
-Map<String, dynamic> _planJson() => {
+Map<String, dynamic> _planJson({bool arabicNames = false}) => {
       'summary': {
+        if (arabicNames) 'nameAr': 'دفع ورجل',
         'id': 'plan-1',
         'traineeId': kClientId,
         'trainerId': kTrainerId,
@@ -27,15 +28,26 @@ Map<String, dynamic> _planJson() => {
         'version': 2,
         'updatedAt': '2026-12-01T08:00:00Z',
       },
-      'document': planBodyJson(),
+      'document': arabicNames ? _withArabicDays(planBodyJson()) : planBodyJson(),
     };
 
-Future<void> _edit(WidgetTester tester, {String locale = 'en'}) async {
+Map<String, dynamic> _withArabicDays(Map<String, dynamic> document) {
+  final days = (document['weeks'] as List).single['days'] as List;
+  for (final (i, name) in ['صدر', 'رجل'].indexed) {
+    (days[i] as Map)['titleAr'] = name;
+  }
+  return document;
+}
+
+Map<String, dynamic> _sentContent() =>
+    Map<String, dynamic>.from(t.adapter.recorded.lastWhere((r) => r.method == 'PUT').bodyAsMap!['content'] as Map);
+
+Future<void> _edit(WidgetTester tester, {String locale = 'en', bool arabicNames = false}) async {
   t.adapter.onPut(ApiEndpoints.trainingPlanById('plan-1'), respond: (_) => t.adapter.ok(_planJson()));
   final page = Scaffold(
     body: Builder(
       builder: (context) =>
-          TextButton(onPressed: () => editClientPlan(context, TrainingPlanModel.fromJson(_planJson())), child: const Text('edit')),
+          TextButton(onPressed: () => editClientPlan(context, TrainingPlanModel.fromJson(_planJson(arabicNames: arabicNames))), child: const Text('edit')),
     ),
   );
   await pumpPlanPage(tester, t, page, locale: locale);
@@ -53,6 +65,7 @@ void main() {
   setUp(() => t = buildTestApiClient());
   _exerciseTests();
   _dayTests();
+  _nameTests();
 }
 
 void _exerciseTests() {
@@ -154,5 +167,44 @@ void _dayTests() {
       ['Bench press', 'Dips'],
       ['Dips'],
     ]);
+  });
+}
+
+void _nameTests() {
+  testWidgets('a day and a plan renamed by a coach who reads English do not keep their old Arabic names', (tester) async {
+    await _edit(tester, arabicNames: true);
+
+    await tester.enterText(find.widgetWithText(TextFormField, 'Push'), 'Legs again');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Push & legs'), 'Only legs');
+    final days = await _saved(tester);
+
+    expect([for (final d in days) d.displayTitle(true)], ['Legs again', 'رجل'], reason: 'only the renamed day');
+    expect(_sentContent()['nameAr'], isNull);
+  });
+
+  testWidgets('a name typed back as it was keeps its Arabic one', (tester) async {
+    await _edit(tester, arabicNames: true);
+
+    final (plan, day) = (find.byType(TextFormField).at(0), find.byType(TextFormField).at(1));
+    for (final (field, typed) in [(day, 'Pus'), (day, 'Push'), (plan, 'Push'), (plan, 'Push & legs')]) {
+      await tester.enterText(field, typed);
+    }
+
+    expect((await _saved(tester)).first.displayTitle(true), 'صدر');
+    expect(_sentContent()['nameAr'], 'دفع ورجل');
+  });
+
+  testWidgets('a library that cannot be searched says so, and the name can still be written', (tester) async {
+    t.adapter.onGet(ApiEndpoints.planExercises, respond: (_) => t.adapter.error(500));
+    await _edit(tester);
+
+    await tapAndSettle(tester, find.text('Add exercise').first);
+    await tester.enterText(find.byType(TextField).last, 'Sled');
+    await tester.pumpAndSettle();
+    expect(find.text('Could not search the library. Try again, or write the name.'), findsOneWidget);
+    await tapAndSettle(tester, find.textContaining('Sled').last);
+    await tapAndSettle(tester, find.text('Done'));
+
+    expect(_names((await _saved(tester)).first), ['Bench press', 'Dips', 'Sled']);
   });
 }

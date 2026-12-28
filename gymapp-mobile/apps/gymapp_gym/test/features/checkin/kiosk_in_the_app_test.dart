@@ -307,6 +307,31 @@ void _lockTests() {
 }
 
 void _lockHoldsTests() {
+  // The PIN was read once, when the kiosk opened: set later on another device, or not read
+  // that once, anybody could walk out of the kiosk into the members' data.
+  testWidgets('a PIN set on another device after the kiosk opened locks this tablet too', (tester) async {
+    final kiosk = _Kiosk(tester);
+    await kiosk.open();
+    kiosk.app.server.api.adapter.instead(_pin).get({'isSet': true, 'hash': _hash});
+    await kiosk.app.tap(find.text('خروج'));
+
+    expect(find.text('أدخل رقم PIN للخروج من وضع الكيوسك'), findsOneWidget);
+    expect(kiosk.app.address, RoutePaths.kiosk);
+    await kiosk.app.close();
+  });
+
+  testWidgets('pressing "exit" again while the PIN is looked up asks for it once', (tester) async {
+    final kiosk = _Kiosk(tester);
+    await kiosk.open();
+    kiosk.app.server.api.adapter.instead(_pin).get({'isSet': true, 'hash': _hash});
+    await tester.tap(find.text('خروج'));
+    await tester.tap(find.text('خروج'));
+    await kiosk.settled();
+
+    expect(find.text('أدخل رقم PIN للخروج من وضع الكيوسك'), findsOneWidget);
+    await kiosk.app.close();
+  });
+
   testWidgets('a server that answers with an error does not open the lock, and the person can try again', (tester) async {
     final kiosk = _Kiosk(tester);
     kiosk.app.server.refusesPost(_verify, 500, 'SERVER_ERROR');

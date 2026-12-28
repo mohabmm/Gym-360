@@ -11,7 +11,7 @@ enum TwoNumbers {
   /// "12×40" is 12 with 40 kilos, "3 في 100" is 3 with 100: nobody does 12 sets of 40, or of 100.
   repsAtWeight,
 
-  /// "40 في 10" is 40 kilos for 10: nobody does 10 sets of 40.
+  /// "40 في 10" is 40 kilos for 10, "100 في 5" is 100 for 5: nobody does 10 sets of 40, or 5 of 100.
   weightForReps;
 
   static const _mostSets = 10;
@@ -25,7 +25,7 @@ enum TwoNumbers {
   /// Null when the two can be sets and reps.
   static TwoNumbers? _oneIsTheWeight(double first, double second) {
     if (_isTooMany(first, second)) return repsAtWeight;
-    return first > _mostSets && second > 5 ? weightForReps : null;
+    return first > _mostSets && (second > 5 || first >= RepsThenWeights.neverReps) ? weightForReps : null;
   }
 
   static bool _isRepsFirst(double first, double second, {required bool hasMoreReps}) {

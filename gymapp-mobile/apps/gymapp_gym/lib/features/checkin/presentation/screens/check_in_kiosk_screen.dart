@@ -425,15 +425,25 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
     }
   }
 
+  /// Leaves the kiosk: at once when the gym has no PIN, else after the right one. With no PIN
+  /// known it is read again first: it may have been set on another device since the kiosk
+  /// opened, or not have loaded then.
+  Future<void> _leave() async {
+    if (_isLeaving) return;
+    setState(() => _isLeaving = true);
+    if (!_kioskPinIsSet) await _loadKioskPinState().timeout(const Duration(seconds: 3), onTimeout: () {});
+    if (!mounted) return;
+    setState(() => _isLeaving = false);
+    if (_kioskPinIsSet) return _showExitPinDialog();
+    _exitKioskMode();
+    context.go(RoutePaths.dashboard);
+  }
+
+  /// Asking whether there is a PIN: "Exit" was pressed and is not pressed again meanwhile.
+  bool _isLeaving = false;
+
   Future<void> _showExitPinDialog() async {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-
-    // No PIN configured ⇒ exit without prompting.
-    if (!_kioskPinIsSet) {
-      _exitKioskMode();
-      if (mounted) context.go(RoutePaths.dashboard);
-      return;
-    }
 
     final pinController = TextEditingController();
     String? error;
@@ -541,7 +551,7 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _showExitPinDialog();
+        if (!didPop) _leave();
       },
       child: Scaffold(
         backgroundColor: const Color(0xFF0D0D0D),
@@ -553,7 +563,8 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
                 // Header
                 _KioskHeader(
                   isArabic: isArabic,
-                  onExit: _showExitPinDialog,
+                  isLeaving: _isLeaving,
+                  onExit: _leave,
                 ),
 
                 // Tab bar
@@ -584,9 +595,10 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
 // ---------------------------------------------------------------------------
 class _KioskHeader extends StatelessWidget {
   final bool isArabic;
+  final bool isLeaving;
   final VoidCallback onExit;
 
-  const _KioskHeader({required this.isArabic, required this.onExit});
+  const _KioskHeader({required this.isArabic, required this.isLeaving, required this.onExit});
 
   @override
   Widget build(BuildContext context) {
@@ -617,7 +629,9 @@ class _KioskHeader extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.exit_to_app, color: Colors.white54, size: 16),
+                  isLeaving
+                      ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white54))
+                      : const Icon(Icons.exit_to_app, color: Colors.white54, size: 16),
                   const SizedBox(width: 4),
                   Text(
                     isArabic ? 'خروج' : 'Exit',

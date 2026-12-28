@@ -38,14 +38,34 @@ async function askSite(): Promise<OpenSession | null> {
   return session && Object.keys(session).length > 0 ? session : null;
 }
 
+let asking: Promise<OpenSession | null> | null = null;
+let changing: Promise<unknown> = Promise.resolve();
+
+/** Calls that leave together share one question to the site. */
+function askOnce() {
+  asking ??= askSite().finally(() => { asking = null; });
+  return asking;
+}
+
+/**
+ * Writes another session, as when an owner moves to their other gym. The site's answer to a question asked before
+ * writes the old session back when it comes late: so what is on its way ends first, and new calls wait for the change.
+ */
+export function changeSession<T>(change: () => Promise<T>): Promise<T> {
+  const changed = changing.then(() => asking).catch(() => null).then(change);
+  changing = changed.catch(() => null);
+  return changed;
+}
+
 /**
  * Who is signed in, asked anew each time: the page's own copy is not renewed while its tab stays open, so an hour
  * later its calls would be refused. That copy serves while the site is away (a new release takes a moment), as long
  * as it is good; after that this throws `SiteAway`, so that no call leaves without a token and comes back as "signed out".
  */
 export async function sessionNow(): Promise<OpenSession | null> {
+  await changing;
   try {
-    kept = await askSite();
+    kept = await askOnce();
   } catch {
     if (!stillGood(kept)) throw new SiteAway();
   }

@@ -202,16 +202,17 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
   Future<void> _choosePlanDay(String key) => _chooseDay(ExerciseSource.plan, key);
 
   /// Fills [key]'s exercises from [source] (asks first if the coach wrote their own).
-  Future<void> _chooseDay(ExerciseSource source, String key) async {
+  /// [before] is the screen an undo goes back to. False when the coach backed out.
+  Future<bool> _chooseDay(ExerciseSource source, String key, {_Snapshot? before}) async {
     final days = _daysFor(source);
-    if (days == null) return;
+    if (days == null) return false;
     final day = _slot(days, key).day;
-    final before = _snap();
+    final start = before ?? _snap();
     final from = _fromName(source);
     var pick = _draft.pickPlanDay(day, isArabic: _isArabic);
     if (pick == DayPick.needsConfirm) {
       final replace = await _confirmReplace(day.displayTitle(_isArabic), from: from);
-      if (replace == null || !mounted) return;
+      if (replace == null || !mounted) return false;
       pick = replace ? _draft.pickPlanDay(day, isArabic: _isArabic, replace: true) : DayPick.labelled;
       if (!replace) _draft.dayLabel = SessionExercisesDraft.planDayLabel(day, _isArabic);
     }
@@ -221,20 +222,21 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
       _showErrors = false;
     });
     if (pick == DayPick.filled) {
-      _undoable(before, _t('تمت تعبئة تمارين «${day.displayTitle(true)}» من $from',
+      _undoable(start, _t('تمت تعبئة تمارين «${day.displayTitle(true)}» من $from',
           'Filled in "${day.displayTitle(false)}" from $from'));
     }
+    return true;
   }
 
   /// Template: the coach picks a ready program or template, then its first day fills the form.
   Future<void> _chooseTemplate() async {
     final picked = await pickSessionTemplate(context, ref, isArabic: _isArabic);
     if (picked == null || !mounted) return;
-    final before = _template;
+    final before = _snap();
     setState(() => _template = picked);
-    await _chooseDay(ExerciseSource.template, picked.days.slots.first.day.key);
-    // Backed out of replacing the coach's own exercises: keep the source as it was.
-    if (mounted && _source != ExerciseSource.template) setState(() => _template = before);
+    final isChosen = await _chooseDay(ExerciseSource.template, picked.days.slots.first.day.key, before: before);
+    // Backed out of replacing the coach's own exercises: keep the template as it was.
+    if (mounted && !isChosen) setState(() => _template = before.template);
   }
 
   /// From scratch: no template, one empty exercise — the coach writes their own.
@@ -305,7 +307,8 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
     try {
       await saveSessionExercises(ref, sessionId: widget.sessionId, clientId: widget.clientId, draft: _draft);
       messenger.showSnackBar(SnackBar(content: Text(_t('تم حفظ التمارين', 'Exercises saved'))));
-      router.pop();
+      // The coach may have left meanwhile: then it is another page's turn to stay open.
+      if (mounted) router.pop();
     } on ApiException catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(_t('تعذر الحفظ، حاول مرة أخرى', "Couldn't save. Try again."))));
     } finally {

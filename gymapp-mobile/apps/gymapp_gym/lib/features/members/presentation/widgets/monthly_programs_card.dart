@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/desk_ui.dart';
 import '../../../../core/providers.dart';
 
 /// pt.starter_plan: one coach of the member, whether a one-week program is unlocked, and the
@@ -124,6 +125,12 @@ class _MonthlyProgramsCardState extends ConsumerState<MonthlyProgramsCard> {
   @override
   Widget build(BuildContext context) {
     final rows = ref.watch(memberProgramUnlocksProvider(widget.memberId));
+    if (rows.hasError && !rows.hasValue) {
+      return DeskLoadFailed(
+        _t('تعذر تحميل برنامج المدرب', "Could not load the coach's program"),
+        onRetry: () => ref.invalidate(memberProgramUnlocksProvider(widget.memberId)),
+      );
+    }
     final list = rows.valueOrNull ?? const <ProgramUnlockRow>[];
     if (list.isEmpty) return const SizedBox.shrink();
     return AppCard(

@@ -126,6 +126,24 @@ void _unsavedTests() {
     await backAsks(tester, 'Pull Day');
   });
 
+  testWidgets('a program; opening it empty, or a saved one to read, is not unsaved work', (tester) async {
+    t.adapter
+      ..onGet(ApiEndpoints.workouts, respond: (_) => t.adapter.ok(<Object>[]))
+      ..onGet(ApiEndpoints.programById(const ProgramId('prog-1')), respond: (_) => t.adapter.ok(Samples.program()));
+    final app = await openCoachApp(tester, t, features: {FeatureFlagKeys.trainingPrograms});
+    for (final page in [AppRoutes.programBuilder, '${AppRoutes.programBuilder}/prog-1']) {
+      await app.go(page);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(app.at, AppRoutes.home, reason: page);
+    }
+
+    await app.go(AppRoutes.programBuilder);
+    await fillFields(tester, {'Program Name (English)': 'Strong in 8'});
+    await tester.pump();
+    await backAsks(tester, 'Strong in 8');
+  });
+
   testWidgets("a client's intake form; the saved answers alone are not unsaved work", (tester) async {
     t.adapter.onGet(ApiEndpoints.gymMemberOnboarding(kGym, kClientMember),
         respond: (_) => t.adapter.ok({'memberId': kClientId, 'injuries': 'Left knee'}));

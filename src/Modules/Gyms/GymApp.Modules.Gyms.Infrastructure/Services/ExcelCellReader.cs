@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using ClosedXML.Excel;
+using GymApp.Common.Application.Text;
 
 namespace GymApp.Modules.Gyms.Infrastructure.Services;
 
@@ -30,7 +31,7 @@ internal static class ExcelCellReader
         if (cell.IsEmpty()) return null;
         if (cell.DataType == XLDataType.DateTime) return cell.GetDateTime();
 
-        var text = WesternDigits(cell.GetString());
+        var text = WesternDigits.In(cell.GetString());
         if (DateTime.TryParseExact(text, DayFirstFormats, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var dayFirst))
             return dayFirst;
         return DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var d) ? d : null;
@@ -40,12 +41,12 @@ internal static class ExcelCellReader
     {
         if (cell.IsEmpty()) return null;
         if (cell.DataType == XLDataType.Number) return (decimal)cell.GetDouble();
-        return ReadDecimal(WesternDigits(cell.GetString()));
+        return ReadDecimal(WesternDigits.In(cell.GetString()));
     }
 
     /// <summary>A number that may carry its currency: "500 جنيه", "EGP 1,500", "٧٥٠٫٥".</summary>
     public static decimal? MoneyOrNull(this IXLCell cell) =>
-        cell.DecimalOrNull() ?? ReadDecimal(WithoutCurrency(WesternDigits(cell.GetString())));
+        cell.DecimalOrNull() ?? ReadDecimal(WithoutCurrency(WesternDigits.In(cell.GetString())));
 
     private static decimal? ReadDecimal(string text) =>
         decimal.TryParse(DecimalComma.Replace(text, "$1.$2"), NumberStyles.Any, CultureInfo.InvariantCulture, out var d) ? d : null;
@@ -71,25 +72,13 @@ internal static class ExcelCellReader
         if (cell.IsEmpty()) return null;
         if (cell.DataType == XLDataType.Number)
             return ((long)Math.Round(cell.GetDouble())).ToString(CultureInfo.InvariantCulture);
-        return cell.OptionalString() is { } typed ? WesternDigits(typed) : null;
+        return cell.OptionalString() is { } typed ? WesternDigits.In(typed) : null;
     }
 
     /// <summary>A member's number: «٧٨٢٤» and "7824" are one member.</summary>
-    public static string MemberNumber(this IXLCell cell) => WesternDigits(cell.GetString());
+    public static string MemberNumber(this IXLCell cell) => WesternDigits.In(cell.GetString());
 
     /// <summary>What somebody typed in the cell; a lone dash is how many people leave a cell empty.</summary>
     public static string? WrittenOrNull(this IXLCell cell) =>
         cell.OptionalString() is { } text && text.Trim('-', '–', '—', ' ').Length > 0 ? text : null;
-
-    // Arabic keyboards type «٦٨٫٥» and «١٬٢٠٠»; right-to-left sheets also carry invisible direction marks.
-    private static string WesternDigits(string text) =>
-        string.Concat(text.Where(c => !char.IsControl(c) && char.GetUnicodeCategory(c) != UnicodeCategory.Format).Select(Western)).Trim();
-
-    private static char Western(char c) => c switch
-    {
-        '٫' => '.',
-        '٬' or '،' => ',',
-        _ when char.IsDigit(c) => (char)('0' + (int)char.GetNumericValue(c)),
-        _ => c,
-    };
 }

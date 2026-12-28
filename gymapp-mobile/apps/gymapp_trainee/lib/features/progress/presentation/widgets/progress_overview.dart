@@ -47,7 +47,7 @@ class ProgressOverview extends ConsumerWidget {
             onRetry: () => ref.invalidate(myExerciseProgressProvider),
           ),
           data: (board) {
-            final projection = StrengthProjection.of(board);
+            final projection = StrengthProjection.of(board, now: DateTime.now());
             final flags = ref.watch(featureFlagsProvider);
             final journey = ref.watch(progressJourneyProvider).valueOrNull;
             // The same count "My sessions" lists: every session logged as done, with or without exercises.

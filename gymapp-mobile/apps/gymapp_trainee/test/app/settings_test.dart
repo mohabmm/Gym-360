@@ -16,6 +16,7 @@ void main() {
   group('a copy of the member\'s data', _dataTests);
   group('notification choices', _notificationTests);
   group('privacy choices', _consentTests);
+  group('closing the account', _closingTests);
 }
 
 Future<void> _openSettings(WidgetTester tester, MemberApp app, [String? row]) async {
@@ -253,5 +254,21 @@ void _consentTests() {
     await app.tap(tester, find.descendant(of: find.byType(AppErrorWidget), matching: find.byType(TextButton)));
 
     expect(tester.widgetList<SwitchListTile>(find.byType(SwitchListTile)).map((s) => s.value), [false, true]);
+  });
+}
+
+void _closingTests() {
+  memberTest('and leaving the page before the answer still signs the member out', (tester, app) async {
+    await app.open(tester);
+    await app.go(tester, AppRoutes.settings);
+    final answer = app.server.hold('DELETE', ApiEndpoints.deleteAccount);
+    await app.tap(tester, find.text('حذف الحساب'));
+    await app.tap(tester, find.text('حذف نهائياً'));
+    await app.go(tester, AppRoutes.home);
+
+    answer();
+    await MemberApp.settle(tester);
+
+    expect(app.at, AppRoutes.login);
   });
 }

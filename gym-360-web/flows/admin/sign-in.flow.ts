@@ -23,6 +23,15 @@ test('the super admin signs in and sees the platform', async ({ page, room }) =>
   await expect(page.locator('aside a[href="/feature-flags"]')).toBeVisible();
 });
 
+test('signing out leaves nobody signed in on that computer', async ({ page, enter }) => {
+  await enter('/gyms');
+  await expect(page.getByText('Gold House').first()).toBeVisible();
+  await page.locator('aside').getByRole('button', { name: /sign out|log ?out/i }).click();
+  await expect(page).toHaveURL(/\/login/);
+  await page.goto('/gyms');
+  await expect(page).toHaveURL(/\/login/);
+});
+
 test('a gym owner with a right password is still refused', async ({ page, room }) => {
   await account(room, 'owner');
   await signIn(page, room);

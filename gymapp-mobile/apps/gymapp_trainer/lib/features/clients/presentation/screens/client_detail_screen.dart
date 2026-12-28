@@ -627,6 +627,8 @@ const Map<String, _StatusLook> _statusLooks = {
   'completed': (color: AppColors.success, icon: Icons.check_circle, ar: 'مكتملة', en: 'Completed'),
   kSessionUnderReview: (color: AppColors.warning, icon: Icons.help_outline, ar: 'قيد المراجعة', en: 'Under review'),
   kSessionTakenBack: (color: AppColors.error, icon: Icons.cancel, ar: 'لم تُحتسب', en: 'Taken back'),
+  'pending': (color: AppColors.info, icon: Icons.schedule, ar: 'في انتظار الرد', en: 'Waiting for an answer'),
+  'inprogress': (color: AppColors.info, icon: Icons.schedule, ar: 'جارية', en: 'In progress'),
   'cancelled': _cancelled,
   'cancelledbytrainer': _cancelled,
   'cancelledbymember': (color: AppColors.error, icon: Icons.cancel, ar: 'ألغاه المتدرب', en: 'Cancelled by trainee'),

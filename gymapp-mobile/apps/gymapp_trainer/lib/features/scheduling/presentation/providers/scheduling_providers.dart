@@ -59,6 +59,27 @@ final upcomingSessionsProvider =
 /// How far back the calendar can go. Matches the calendar's first day.
 const int calendarPastDays = 30;
 
+const int _calendarPageSize = 100;
+
+/// More than any coach trains in [calendarPastDays] days.
+const int _maxCalendarPages = 10;
+
+/// Every session of the coach [query] asks for. The server sends the oldest first, so with only the
+/// first page a busy coach's latest days were the ones missing.
+Future<List<SessionModel>> _allSessions(ApiClient api, Map<String, dynamic> query) async {
+  final all = <SessionModel>[];
+  for (var page = 1; page <= _maxCalendarPages; page++) {
+    final found = await api.get<List<SessionModel>>(
+      ApiEndpoints.sessions,
+      queryParameters: {...query, 'page': page, 'pageSize': _calendarPageSize},
+      parser: (data) => [for (final e in _asList(data)) SessionModel.fromJson(e as Map<String, dynamic>)],
+    );
+    all.addAll(found);
+    if (found.length < _calendarPageSize) break;
+  }
+  return all;
+}
+
 /// Sessions shown on the calendar: the past [calendarPastDays] days plus
 /// everything upcoming. The upcoming endpoint only returns future sessions,
 /// so past days used to look empty.
@@ -76,20 +97,12 @@ final calendarSessionsProvider =
 
   List<SessionModel> past;
   try {
-    past = await apiClient.get<List<SessionModel>>(
-      ApiEndpoints.sessions,
-      queryParameters: {
-        'gymId': gymId,
-        'trainerId': trainerId,
-        'from': day(now.subtract(const Duration(days: calendarPastDays))),
-        'to': day(now),
-        'page': 1,
-        'pageSize': 100,
-      },
-      parser: (data) => _asList(data)
-          .map((e) => SessionModel.fromJson(e as Map<String, dynamic>))
-          .toList(),
-    );
+    past = await _allSessions(apiClient, {
+      'gymId': gymId,
+      'trainerId': trainerId,
+      'from': day(now.subtract(const Duration(days: calendarPastDays))),
+      'to': day(now),
+    });
   } catch (_) {
     // Past days are a nice-to-have; never hide upcoming sessions over them.
     past = const [];

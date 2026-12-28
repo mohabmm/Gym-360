@@ -208,6 +208,7 @@ class _ExercisePickerState extends ConsumerState<_ExercisePicker> {
               ),
           ],
           loading: () => const [LinearProgressIndicator()],
+          error: (_, __) => [ListTile(leading: const Icon(Icons.wifi_off), title: Text(s.searchFailed))],
           orElse: () => const <Widget>[],
         ),
       ],

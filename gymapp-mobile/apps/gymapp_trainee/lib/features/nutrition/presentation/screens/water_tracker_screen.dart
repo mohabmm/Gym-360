@@ -224,6 +224,7 @@ class _WaterButtonState extends ConsumerState<_WaterButton> {
 
   Future<void> _add() async {
     setState(() => _isLoading = true);
+    final app = appOf(context);
     try {
       final authState = ref.read(authProvider).valueOrNull;
       final userId = authState?.user?.id;
@@ -238,8 +239,9 @@ class _WaterButtonState extends ConsumerState<_WaterButton> {
         date: DateTime.now(),
         amountMl: widget.amount,
       ));
-      ref.invalidate(waterLogProvider);
-      ref.invalidate(todaysWaterProvider);
+      app
+        ..invalidate(waterLogProvider)
+        ..invalidate(todaysWaterProvider);
     } catch (_) {
       if (mounted) {
         final isArabic =

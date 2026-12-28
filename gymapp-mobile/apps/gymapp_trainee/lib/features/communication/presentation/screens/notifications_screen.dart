@@ -7,6 +7,7 @@ import '../providers/communication_providers.dart';
 import '../sent_at_text.dart';
 import '../../../../core/friendly_error.dart';
 import '../../../../core/last_data.dart';
+import '../../../../core/reloads.dart';
 
 /// Notifications inbox. Reached from the bell in the home app bar. Lists the
 /// member's notifications (Ar/En), shows read state, lets them mark one or all
@@ -32,14 +33,13 @@ class NotificationsScreen extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () async {
-              final repo = ref.read(notificationsRepositoryProvider);
+              final app = appOf(context);
               try {
-                await repo.markAllNotificationsRead();
+                await app.read(notificationsRepositoryProvider).markAllNotificationsRead();
               } catch (e) {
                 if (context.mounted) showFriendlyError(context, e);
               }
-              ref.invalidate(notificationsProvider);
-              ref.invalidate(unreadNotificationCountProvider);
+              _readAgain(app);
             },
             child: Text(isArabic ? 'تعليم الكل كمقروء' : 'Mark all read'),
           ),
@@ -84,7 +84,12 @@ class NotificationsScreen extends ConsumerWidget {
   }
 }
 
-class _NotificationTile extends ConsumerWidget {
+/// The inbox and the bell, after something in them was read.
+void _readAgain(ProviderContainer app) => app
+  ..invalidate(notificationsProvider)
+  ..invalidate(unreadNotificationCountProvider);
+
+class _NotificationTile extends StatelessWidget {
   final NotificationModel notification;
   final bool isArabic;
 
@@ -92,7 +97,7 @@ class _NotificationTile extends ConsumerWidget {
       {required this.notification, required this.isArabic});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final title = isArabic && (notification.titleAr?.isNotEmpty ?? false)
         ? notification.titleAr!
@@ -138,25 +143,24 @@ class _NotificationTile extends ConsumerWidget {
               ),
             )
           : null,
-      onTap: () => _handleTap(context, ref),
+      onTap: () => _handleTap(context),
     );
   }
 
-  Future<void> _handleTap(BuildContext context, WidgetRef ref) async {
-    // Mark read first so the badge/list update even if navigation no-ops.
-    if (!notification.isRead) {
-      final repo = ref.read(notificationsRepositoryProvider);
-      try {
-        await repo.markNotificationRead(notification.id);
-      } catch (_) {
-        // Non-critical.
-      }
-      ref.invalidate(notificationsProvider);
-      ref.invalidate(unreadNotificationCountProvider);
-    }
-    if (!context.mounted) return;
+  /// The screen opens at once: waiting for "read" to be saved made the tap look dead on a slow line.
+  void _handleTap(BuildContext context) {
+    if (!notification.isRead) _markRead(appOf(context));
     final route = _routeFor(notification);
     if (route != null) context.push(route);
+  }
+
+  Future<void> _markRead(ProviderContainer app) async {
+    try {
+      await app.read(notificationsRepositoryProvider).markNotificationRead(notification.id);
+    } catch (_) {
+      // Non-critical.
+    }
+    _readAgain(app);
   }
 
   /// Deep-link target per notification type. Returns null when there is no

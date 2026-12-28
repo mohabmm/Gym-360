@@ -31,21 +31,29 @@ class AuthImage extends StatefulWidget {
 
 class _AuthImageState extends State<AuthImage> {
   late Future<Uint8List> _bytes = _load();
+  bool _failed = false;
 
   @override
   void didUpdateWidget(covariant AuthImage old) {
     super.didUpdateWidget(old);
-    if (old.url != widget.url) _bytes = _load();
+    // The screen was loaded again: a photo that failed is worth another try.
+    final reload = old.url != widget.url || _failed;
+    if (reload && AuthImage.isApiPath(widget.url)) _bytes = _load();
   }
 
   Future<Uint8List> _load() async {
-    final cached = AuthImage._cache[widget.url];
+    _failed = false;
+    final url = widget.url;
+    final cached = AuthImage._cache[url];
     if (cached != null) return cached;
-    final path = widget.url.startsWith('/') ? widget.url : '/${widget.url}';
-    final bytes = Uint8List.fromList(await widget.client.getBytes(path));
-    if (AuthImage._cache.length >= AuthImage._maxCached) AuthImage._cache.remove(AuthImage._cache.keys.first);
-    AuthImage._cache[widget.url] = bytes;
-    return bytes;
+    try {
+      final bytes = Uint8List.fromList(await widget.client.getBytes(url.startsWith('/') ? url : '/$url'));
+      if (AuthImage._cache.length >= AuthImage._maxCached) AuthImage._cache.remove(AuthImage._cache.keys.first);
+      return AuthImage._cache[url] = bytes;
+    } catch (_) {
+      if (url == widget.url) _failed = true;
+      rethrow;
+    }
   }
 
   Widget _broken() => SizedBox(

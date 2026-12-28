@@ -4,6 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/friendly_error.dart';
+import '../../../../core/last_data.dart';
 import '../providers/communication_providers.dart';
 
 /// The server's announcement categories, which it sends in English.
@@ -24,6 +25,7 @@ class AnnouncementsScreen extends ConsumerWidget {
       body: TabletBody(child: RefreshIndicator(
         onRefresh: () async => ref.invalidate(announcementsProvider),
         child: announcementsAsync.when(
+          skipError: ref.watch(keepLastDataProvider),
           data: (announcements) {
             if (announcements.isEmpty) {
               return EmptyState(
@@ -135,8 +137,6 @@ class _AnnouncementCard extends StatelessWidget {
                 Text(
                   content,
                   style: Theme.of(context).textTheme.bodyMedium,
-                  maxLines: 4,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),

@@ -158,7 +158,7 @@ class ErrorInterceptor extends Interceptor {
       case 403:
         return ForbiddenException(message: parsed.message, code: parsed.errorCode);
       case 404:
-        return NotFoundException(message: parsed.message);
+        return NotFoundException(message: parsed.message, code: parsed.errorCode);
       case 409:
         return ApiException(
           message: parsed.message,

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { changeSession } from '@gym360/ui/lib/session-now';
 import { signOut, useSession } from 'next-auth/react';
 import { openGym } from '@/lib/select-gym';
 
@@ -72,7 +73,7 @@ function useGymSelection() {
     setError(null);
     try {
       const { accessToken, refreshToken, gymId: newGymId, gymName, schemaPrefix } = await openGym(gymId);
-      await update({ accessToken, refreshToken, gymId: newGymId, gymName, schemaPrefix });
+      await changeSession(() => update({ accessToken, refreshToken, gymId: newGymId, gymName, schemaPrefix }));
       router.replace('/');
     } catch (e: any) {
       setError(e.message ?? 'Selection failed');

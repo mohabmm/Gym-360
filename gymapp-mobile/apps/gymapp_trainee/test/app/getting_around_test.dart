@@ -216,6 +216,18 @@ void _trialTests() {
 }
 
 void _pushTests() {
+  for (final (signal, status) in [('with signal', null), ('on a weak signal', 503)]) {
+    memberTest('opens what it is about when it wakes the closed app $signal', (tester, app) async {
+      await app.open(tester);
+      if (status != null) app.server.refuse(ApiEndpoints.profile, status);
+      app.pushes.openedFrom = '/more/exercise-progress/session/s3';
+
+      await app.restart(tester);
+
+      expect(app.at, '/more/exercise-progress/session/s3');
+    });
+  }
+
   memberTest('opens what it is about, freshly loaded', (tester, app) async {
     await app.open(tester);
     final before = app.server.reads(ApiEndpoints.myExerciseProgress);
