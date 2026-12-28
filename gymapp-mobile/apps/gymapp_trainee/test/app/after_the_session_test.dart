@@ -8,6 +8,7 @@ import 'member_app.dart';
 void main() {
   MemberApp.setUpPhone();
   group('a session the coach logged', _confirmTests);
+  group('a session the coach logged', _answeredElsewhereTests);
   group('rating a session', _ratingTests);
   group('how it felt', _feelTests);
 }
@@ -31,15 +32,35 @@ void _confirmTests() {
   memberTest('confirmed goes off the list, and the sessions left are read again', (tester, app) async {
     await app.open(tester);
     final before = app.server.reads(ApiEndpoints.myPackages);
-    final sessions = [...(app.server.answers[ApiEndpoints.sessions] as Map)['items'] as List]
-        .map((s) => {...s as Map<String, dynamic>, 'memberConfirmation': 'Confirmed'})
-        .toList();
-    app.server.answers[ApiEndpoints.sessions] = {'items': sessions, 'totalPages': 1};
+    _allAre(app, 'Confirmed');
 
     await app.tap(tester, find.text('تأكيد'));
 
     expect(find.text('ليست لي'), findsNothing);
     expect(app.server.reads(ApiEndpoints.myPackages), greaterThan(before));
+  });
+}
+
+/// The sessions, all of them now [state] on the server.
+void _allAre(MemberApp app, String state) {
+  final sessions = [
+    for (final s in (app.server.answers[ApiEndpoints.sessions] as Map)['items'] as List)
+      {...s as Map<String, dynamic>, 'memberConfirmation': state},
+  ];
+  app.server.answers[ApiEndpoints.sessions] = {'items': sessions, 'totalPages': 1};
+}
+
+void _answeredElsewhereTests() {
+  memberTestInBothLanguages('answered already (by the desk, or on the member\'s other phone) says so and goes off the list',
+      (tester, app, isArabic) async {
+    _allAre(app, 'Reversed');
+    app.server.refuse(ApiEndpoints.sessionMemberConfirm('x5'), 409, 'Scheduling.MemberConfirmationNotPending');
+
+    await app.tap(tester, find.text(isArabic ? 'تأكيد' : 'Confirm'));
+
+    expect(find.text(isArabic ? 'الحصة دي اترد عليها قبل كده' : 'This session was already answered'), findsOneWidget);
+    expect(find.text(isArabic ? 'ليست لي' : 'Not me'), findsNothing);
+    expectOneLanguage(tester, app);
   });
 }
 

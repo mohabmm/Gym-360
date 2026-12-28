@@ -13,6 +13,79 @@ void main() {
   MemberApp.setUpPhone();
   group('water', _waterTests);
   group('food', _foodTests);
+  group('leaving before the answer comes', _leavingTests);
+}
+
+/// The day's log with these foods in one breakfast; the server knows each by its place in it.
+void _ate(MemberApp app, List<String> foods) => app.server.answers[ApiEndpoints.foodLog] = {
+      ...Samples.foodLog(),
+      'meals': [
+        {
+          'id': 'meal-1',
+          'mealType': 'Breakfast',
+          'foodItems': [
+            for (final name in foods) {'name': name, 'quantity': 100, 'unit': 'g', 'calories': 100, 'protein': 1, 'carbs': 1, 'fat': 1},
+          ],
+        },
+      ],
+    };
+
+/// The member saved it, went to another screen on a slow line and came back: a log without it
+/// had them write it twice.
+void _leavingTests() {
+  memberTest('a glass of water is in the day when the member comes back', (tester, app) async {
+    _drank(app, [500]);
+    await app.open(tester);
+    await app.go(tester, AppRoutes.waterTracker);
+    final answer = app.server.hold('POST', ApiEndpoints.waterLog);
+    await app.tap(tester, find.text('250ml'));
+    await app.go(tester, AppRoutes.home);
+
+    _drank(app, [500, 250]);
+    answer();
+    await MemberApp.settle(tester);
+    await app.go(tester, AppRoutes.waterTracker);
+
+    expect(find.text('0.75L'), findsOneWidget);
+  });
+
+  memberTest('a food is in the day once the member closes the sheet without waiting', (tester, app) async {
+    app.server.answers[ApiEndpoints.foodDatabase] = [Samples.foodItem()];
+    await app.open(tester, language: 'en');
+    await app.go(tester, AppRoutes.nutrition);
+    await app.tap(tester, find.text('Add Food'));
+    await tester.enterText(find.byType(TextField).first, 'r');
+    await MemberApp.settle(tester);
+    await app.tap(tester, find.byType(ListTile).last);
+    final answer = app.server.hold('POST', ApiEndpoints.foodLog);
+    await app.tap(tester, find.widgetWithText(FilledButton, 'Add'));
+    await tester.tapAt(const Offset(300, 20));
+    await MemberApp.settle(tester);
+
+    _ate(app, ['Rice']);
+    answer();
+    await MemberApp.settle(tester);
+
+    expect(find.text('Rice'), findsOneWidget);
+  });
+
+  memberTest('a food taken out is gone when the member comes back, so the next one cannot be taken out by mistake',
+      (tester, app) async {
+    _ate(app, ['Rice', 'Eggs']);
+    await app.open(tester, language: 'en');
+    await app.go(tester, AppRoutes.nutrition);
+    final answer = app.server.hold('DELETE', '${ApiEndpoints.foodLog}/meals/meal-1/items/0');
+    await app.tap(tester, find.byIcon(Icons.delete_outline).first);
+    await app.go(tester, AppRoutes.home);
+
+    _ate(app, ['Eggs']);
+    answer();
+    await MemberApp.settle(tester);
+    await app.go(tester, AppRoutes.nutrition);
+
+    expect(find.text('Rice'), findsNothing);
+    expect(find.text('Eggs'), findsOneWidget);
+  });
 }
 
 /// Mona's water: [glasses] in ml, the first at 9:00 and one every hour after it.
@@ -155,6 +228,24 @@ void _foodTests() {
     await app.tap(tester, add);
     expect(app.server.sent('POST', ApiEndpoints.foodLog), hasLength(2));
     expect(add, findsNothing, reason: 'saved: the sheet closes');
+  });
+
+  memberTest('a new search lets go of the food picked before it: Add would have logged that one', (tester, app) async {
+    app.server.answers[ApiEndpoints.foodDatabase] = [Samples.foodItem()];
+    await app.open(tester, language: 'en');
+    await app.go(tester, AppRoutes.nutrition);
+    await app.tap(tester, find.text('Add Food'));
+    await tester.enterText(find.byType(TextField).first, 'rice');
+    await MemberApp.settle(tester);
+    await app.tap(tester, find.byType(ListTile).last);
+    final add = find.widgetWithText(FilledButton, 'Add');
+    expect(add, findsOneWidget);
+
+    app.server.answers[ApiEndpoints.foodDatabase] = <dynamic>[];
+    await tester.enterText(find.byType(TextField).first, 'eggs');
+    await MemberApp.settle(tester);
+
+    expect(add, findsNothing);
   });
 
   memberTest('a day that did not load says so and can be asked for again', (tester, app) async {

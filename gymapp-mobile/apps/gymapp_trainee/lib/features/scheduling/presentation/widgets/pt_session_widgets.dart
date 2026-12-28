@@ -65,6 +65,22 @@ class _PendingSessionRow extends ConsumerStatefulWidget {
 class _PendingSessionRowState extends ConsumerState<_PendingSessionRow> {
   bool _busy = false;
 
+  /// The sessions and what is left of the packages, on every screen that shows them.
+  static void _readAgain(ProviderContainer app) => app
+    ..invalidate(mySessionsAllProvider)
+    ..invalidate(activePackagesProvider)
+    ..invalidate(allPackagesProvider);
+
+  /// A session answered meanwhile (the desk took it back, or the member's other phone) cannot be
+  /// answered again: asking for another try kept it on the card for good.
+  static String _failed(Object error, bool isArabic, ProviderContainer app) {
+    if (error is ApiException && error.errorCode == 'Scheduling.MemberConfirmationNotPending') {
+      _readAgain(app);
+      return isArabic ? 'الحصة دي اترد عليها قبل كده' : 'This session was already answered';
+    }
+    return isArabic ? 'تعذّر الإرسال، حاول مرة أخرى' : 'Could not send, please try again';
+  }
+
   Future<void> _respond(bool confirmed) async {
     final isArabic = _isArabic(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -82,8 +98,7 @@ class _PendingSessionRowState extends ConsumerState<_PendingSessionRow> {
       } else {
         await api.postVoid(ApiEndpoints.sessionMemberDispute(widget.session.id), data: {'reason': reason});
       }
-      app.invalidate(mySessionsAllProvider);
-      app.invalidate(activePackagesProvider);
+      _readAgain(app);
       messenger.showSnackBar(SnackBar(
         content: Text(confirmed
             ? (isArabic ? 'تم تأكيد الحصة' : 'Session confirmed')
@@ -91,10 +106,8 @@ class _PendingSessionRowState extends ConsumerState<_PendingSessionRow> {
       ));
     } on FeatureDisabledException {
       // Flags refresh hides this card; nothing to show.
-    } catch (_) {
-      messenger.showSnackBar(SnackBar(
-        content: Text(isArabic ? 'تعذّر الإرسال، حاول مرة أخرى' : 'Could not send, please try again'),
-      ));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(_failed(e, isArabic, app))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
