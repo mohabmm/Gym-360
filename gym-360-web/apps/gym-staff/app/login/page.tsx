@@ -28,7 +28,8 @@ export default function LoginPage() {
     setLoading(false);
 
     if (result?.error) {
-      setError('Invalid email or password. Please try again.');
+      // next-auth's own word for "no such account or password"; anything else is a reason lib/auth.ts gives.
+      setError(result.error === 'CredentialsSignin' ? 'Invalid email or password. Please try again.' : result.error);
     } else {
       router.push('/');
       router.refresh();
