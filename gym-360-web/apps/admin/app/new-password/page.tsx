@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { getSession, signOut, useSession } from 'next-auth/react';
 import { NewPasswordCard } from '@gym360/ui';
 import { useNewPasswordText } from '@gym360/ui/lib/new-password-text';
+import { changeSession } from '@gym360/ui/lib/session-now';
 
 function Changed({ words, onContinue }: { words: string; onContinue: () => void }) {
   const { ok } = useNewPasswordText();
