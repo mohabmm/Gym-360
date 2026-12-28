@@ -233,7 +233,7 @@ void _sessionTests() {
     final app = await openSession(tester, DateTime(2026, 12, 3, 18, 30), 'Completed',
         features: {FeatureFlagKeys.ptVoiceSessionLog});
     expect(find.text('Thursday, Dec 03 2026'), findsOneWidget);
-    expect(find.text('18:30 • 60 min • Personal Training'), findsOneWidget);
+    expect(find.text('6:30 PM • 60 min • Personal Training'), findsOneWidget);
     expect(find.text('Status: Completed'), findsOneWidget);
     expect(find.text('Shoulders'), findsOneWidget);
     expect(find.text('Start session'), findsNothing);

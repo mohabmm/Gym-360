@@ -65,8 +65,9 @@ void _packagesTests() {
 
     expect(_texts(tester, const ValueKey('active-package-pkg-1')), ['منى علي', 'باقة الصيف', 'باقي 9 حصص من 12']);
     expect(_texts(tester, const ValueKey('active-package-pkg-2')), ['منى علي', 'باقي حصتين من 12']);
-    final used = tester.widgetList<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).map((bar) => bar.value);
-    expect(used, [closeTo(10 / 12, 0.001), closeTo(3 / 12, 0.001)]);
+    // The bar says the same as the words beside it: 9 of 12 left is a bar three quarters full.
+    final left = tester.widgetList<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).map((bar) => bar.value);
+    expect(left, [closeTo(2 / 12, 0.001), closeTo(9 / 12, 0.001)]);
     await app.close();
   });
 }
