@@ -1,0 +1,4844 @@
+
+=== A1 sign-in page of the admin site  (3s)
+[shot 001-admin-login] first-admin 4612/login?callbackUrl=http%3A%2F%2Flocalhost%3A4612%2F
+   | Gym 360 Admin
+   | Sign in to the platform administration dashboard
+   | Email
+   | Password
+   | Sign In
+   | Platform administrators only. Contact super admin for access.
+   empty form: browser says Please fill out this field.
+[shot 002-admin-login-wrong] first-admin 4612/login?callbackUrl=http%3A%2F%2Flocalhost%3A4612%2F
+   | Gym 360 Admin
+   | Sign in to the platform administration dashboard
+   | Invalid credentials or insufficient permissions
+   | Email
+   | Password
+   | Sign In
+   | Platform administrators only. Contact super admin for access.
+   net: POST auth/callback/credentials 401
+
+=== A2 slow sign-in, pressed twice  (8s)
+[shot 003-admin-login-slow] first-admin 4612/login?callbackUrl=http%3A%2F%2Flocalhost%3A4612%2F
+   | Gym 360 Admin
+   | Sign in to the platform administration dashboard
+   | Email
+   | Password
+   | Signing in...
+   | Platform administrators only. Contact super admin for access.
+   sent 1: POST /api/auth/callback/credentials
+[shot 004-admin-after-login] first-admin 4612/
+   | <<over: النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.>>
+   | AR
+   | EN
+   | النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.
+   | Dashboard
+   | Platform overview and key metrics
+   | 0
+   | Total Gyms
+   | 0
+   | Total Members
+   | EGP 0
+   | Plan Prices per Month
+   | 0
+   | Total Trainers
+   | Revenue Trend
+   | Not measured yet.
+   | Gym Growth
+   | Total active gyms per month
+   | 2026-08-01
+   | 2026-10-01
+   | 2026-11-01
+   | 2026-12-01
+   | 0
+   | 1
+   | 2
+   | 3
+   | 4
+   | 2026-11-01
+   | value : 0
+   | Recent Registrations
+   | At-Risk Gyms
+   | Plan Distribution
+   | No plan data yet
+   | Top Performing Gyms
+   | Gym	Plan	Members	Plan Price	Status
+   menu: Dashboard | Gyms | Gym Onboarding | Users | Subscriptions | Plans & Features | التحكم في الميزات | Platform Analytics | Churn Analytics | Content | Reports | Settings
+
+=== A3 every page with nothing in it, as it opens the first time (Arabic is the default)  (15s)
+[shot 005-empty-admin_] first-admin 4612/
+   | <<over: النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.>>
+   | AR
+   | EN
+   | النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.
+   | Dashboard
+   | Platform overview and key metrics
+   | 0
+   | Total Gyms
+   | 0
+   | Total Members
+   | EGP 0
+   | Plan Prices per Month
+   | 0
+   | Total Trainers
+   | Revenue Trend
+   | Not measured yet.
+   | Gym Growth
+   | Total active gyms per month
+   | 2026-08-01
+   | 2026-10-01
+   | 2026-11-01
+   | 2026-12-01
+   | 0
+   | 1
+   | 2
+   | 3
+   | 4
+   | 2026-11-01
+   | value : 0
+   | Recent Registrations
+   | At-Risk Gyms
+   | Plan Distribution
+   | No plan data yet
+   | Top Performing Gyms
+   | Gym	Plan	Members	Plan Price	Status
+[shot 006-empty-admin_gyms] first-admin 4612/gyms
+   | <<over: النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.>>
+   | AR
+   | EN
+   | النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.
+   | All Gyms
+   | 0 gyms across Egypt
+   | Add Gym
+   | All Statuses
+   | Active
+   | Suspended
+   | Pending
+   | Grace Period
+   | Terminated
+   | All Cities
+   | All Plans
+   | All Payments
+   | Paid
+   | In warning
+   | Overdue
+   | Suspended
+   | Select date range
+   | Export
+   | Gym Name
+   | 	
+   | City
+   | 	
+   | Owner
+   | 	
+   | Plan
+   | 	
+   | Members
+   | 	
+   | Trainers
+   | 	
+   | Plan Price
+   | 	
+   | Status
+   | 	
+   | Payment
+   | No data found.
+   | Showing 0 of 0 results
+   | Page 1 of 1
+[shot 007-empty-admin_gyms_onboarding] first-admin 4612/gyms/onboarding
+   | <<over: النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.>>
+   | AR
+   | EN
+   | النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.
+   | Gyms
+   | Onboarding
+   | Gym Onboarding
+   | 0 pending approval requests
+   | All caught up!
+   | No pending gym applications.
+[shot 008-empty-admin_users] first-admin 4612/users
+   | <<over: النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.>>
+   | AR
+   | EN
+   | النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.
+   | Users
+   | 1 users across all roles
+   | Add Gym Owner
+   | All Roles
+   | Platform Admin
+   | Gym Owner
+   | Gym Staff
+   | Trainer
+   | Trainee
+   | All Statuses
+   | Active
+   | Inactive
+   | Suspended
+   | Pending
+   | Export
+   | Name
+   | 	
+   | Email
+   | 	
+   | Role
+   | 	
+   | Gym
+   | 	
+   | Status
+   | 	
+   | Joined
+   | 	
+   | Last Login
+   | 	
+   | DA
+   | Demo Admin
+   | 	admin@demo.local	
+   | Default
+   | 	—	
+   | Active	Dec 28, 2026	Never	
+   | Showing 1 of 1 results
+   | Page 1 of 1
+[shot 009-empty-admin_subscriptions] first-admin 4612/subscriptions
+   | <<over: النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.>>
+   | AR
+   | EN
+   | النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.
+   | Subscriptions
+   | Manage subscription plans and billing
+   | Create Plan
+   | Free
+   | Free
+   | Free
+   | Gyms
+   | 0
+   | Plan Prices per Month
+   | EGP 0
+   | Max Members
+   | 25
+   | Max Trainers
+   | 1
+   | Max Staff
+   | 1
+   | Starter
+   | Starter
+   | EGP 499/mo
+   | Gyms
+   | 0
+   | Plan Prices per Month
+   | EGP 0
+   | Max Members
+   | 75
+   | Max Trainers
+   | -1
+   | Max Staff
+   | 3
+   | Pro
+   | Pro
+   | EGP 999/mo
+   | Gyms
+   | 0
+   | Plan Prices per Month
+   | EGP 0
+   | Max Members
+   | 200
+   | Max Trainers
+   | -1
+   | Max Staff
+   | 10
+   | Business
+   | Business
+   | EGP 1,999/mo
+   | Gyms
+   | 0
+   | Plan Prices per Month
+   | EGP 0
+   | Max Members
+   | 500
+   | Max Trainers
+   | -1
+   | Max Staff
+   | -1
+   | Active Subscriptions
+   | Gym	Plan	Status	Monthly	Payment
+[shot 010-empty-admin_plans] first-admin 4612/plans
+   | <<over: النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.>>
+   | AR
+   | EN
+   | النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.
+   | Plans & Features
+   | Manage subscription plans, features, and the feature matrix
+   | Which features a gym sees is now managed per gym under Feature Flags (presets and overrides). Plans here only set seat and storage limits. / يتم التحكم في ميزات كل جيم من صفحة «التحكم في الميزات»، والخطط هنا للحدود فقط.
+   | Plans
+   | Create Plan
+   | Free
+   | Free
+   | Free
+   | Starter
+   | Starter
+   | EGP 499/mo
+   | Pro
+   | Pro
+   | EGP 999/mo
+   | Business
+   | Business
+   | EGP 1999/mo
+   | Features (34)
+   | Add Feature
+   | Feature	Code	Category	Status	
+   | Member Management	member_management	Core	Active	
+   | Check-in System	qr_checkin	Core	Active	
+   | Exercise Library	exercise_library_global	Core	Active	
+   | Basic Reports	basic_reporting	Core	Active	
+   | Unlimited Trainers	unlimited_trainers	Trainers	Active	
+   | Workout Builder	workout_builder	Training	Active	
+   | Session Logging	session_logging	Training	Active	
+   | Progress Tracking	progress_tracking	Progress	Active	
+   | Progress Photos	progress_photos	Progress	Active	
+   | Class Management	class_management	Classes	Active	
+   | Push Notifications	push_notifications	Communication	Active	
+   | Payment Recording	payment_recording	Billing	Active	
+   | Session Packages	session_packages	Billing	Active	
+   | Basic Analytics	basic_analytics	Analytics	Active	
+   | Multi-Staff	multi_staff	Staff	Active	
+   | Gym Branding	gym_branding	Branding	Active	
+   | Nutrition Tracking	nutrition_tracking	Nutrition	Active	
+   | Meal Plans	meal_plans	Nutrition	Active	
+   | Member Leaderboards	member_leaderboards	Gamification	Active	
+   | Trainer Ratings	trainer_ratings	Gamification	Active	
+   | Coach of the Month	coach_of_the_month	Gamification	Active	
+   | Testimonials	testimonial_moderation	Gamification	Active	
+   | Advanced Analytics	advanced_analytics	Analytics	Active	
+   | Remote Workout Mode	remote_workout_mode	Training	Active	
+   | Multi-Week Programs	multi_week_programs	Training	Active	
+   | White Label	white_label_branding	Branding	Active	
+   | API Access	api_access	Integration	Active	
+   | Custom Exercises	custom_exercise_library	Training	Active	
+   | Custom Permissions	custom_permissions	Staff	Active	
+   | PDF Reports	pdf_reports	Reporting	Active	
+   | Churn Prediction	churn_prediction	Analytics	Active	
+   | Data Import	data_import	Integration	Active	
+   | Early Session Start (Testing Mode)	early_session_start	Scheduling	Active	
+   | InBody Scan	inbody_integration	Progress	Active	
+   | Feature Matrix
+   | Feature	Free	Starter	Pro	Business
+   | Member Management	
+   | 	
+   | 	
+   | 	
+   | Check-in System	
+   | 	
+   | 	
+   | 	
+   | Exercise Library	
+   | 	
+   | 	
+   | 	
+   | Basic Reports	
+   | 	
+   | 	
+   | 	
+   | Unlimited Trainers	
+   | 	
+   | 	
+   | 	
+   | Workout Builder	
+   | 	
+   | 	
+   | 	
+   | Session Logging	
+   | 	
+   | 	
+   | 	
+   | Progress Tracking	
+   | 	
+   | 	
+   | 	
+   | Progress Photos	
+   | 	
+   | 	
+   | 	
+   | Class Management	
+   | 	
+   | 	
+   | 	
+   | Push Notifications	
+   | 	
+   | 	
+   | 	
+   | Payment Recording	
+   | 	
+   | 	
+   | 	
+   | Session Packages	
+   | 	
+   | 	
+   | 	
+   | Basic Analytics	
+   | 	
+   | 	
+   | 	
+   | Multi-Staff	
+   | 	
+   | 	
+   | 	
+   | Gym Branding	
+   | 	
+   | 	
+   | 	
+   | Nutrition Tracking	
+   | 	
+   | 	
+   | 	
+   | Meal Plans	
+   | 	
+   | 	
+   | 	
+   | Member Leaderboards	
+[shot 011-empty-admin_feature-flags] first-admin 4612/feature-flags
+   | <<over: النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.>>
+   | AR
+   | EN
+   | النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.
+   | التحكم في الميزات
+   | اختر الميزات التي يراها كل جيم. يتبع الجيم الإعداد المسبق، والاستثناءات تغيّر ميزات محددة.
+   | الجيمات
+   | الإعدادات المسبقة
+   | سجل التغييرات
+   | سرعة وصول التغيير للتطبيقات: تطبّق الواجهة البرمجية التغيير فورًا. تحدّث تطبيقات الجوال وموقع الموظفين الميزات عند الفتح، وعند العودة للتطبيق، وكل 5 دقائق أثناء الاستخدام. لا حاجة لإصدار جديد من التطبيق.
+   | كل الإعدادات
+   | الأعمال (كل الميزات)
+   | وحدة التدريب الشخصي
+   | 	الجيم	الحالة	الإعداد المسبق	الاستثناءات
+   | لا يوجد شيء بعد.
+[shot 012-empty-admin_feature-flags_presets] first-admin 4612/feature-flags/presets
+   | <<over: النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.>>
+   | AR
+   | EN
+   | النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.
+   | الإعدادات المسبقة
+   | الميزات التي يفعّلها كل إعداد مسبق. تغيير الإعداد يغيّر كل الجيمات التي تستخدمه.
+   | الجيمات
+   | الإعدادات المسبقة
+   | سجل التغييرات
+   | سرعة وصول التغيير للتطبيقات: تطبّق الواجهة البرمجية التغيير فورًا. تحدّث تطبيقات الجوال وموقع الموظفين الميزات عند الفتح، وعند العودة للتطبيق، وكل 5 دقائق أثناء الاستخدام. لا حاجة لإصدار جديد من التطبيق.
+   | الأعمال (كل الميزات)
+   | business
+   | حفظ
+   | تنبيه: 0 جيم يستخدم هذا الإعداد وسيتأثر.
+   | الحصص التجريبيةPT
+   | قياسات التقدمPT
+   | تنبيهات نهاية التجربةPT
+   | باقات التدريب الشخصيPT
+   | تسجيل الحصصPT
+   | تذكيرات التجديدPT
+   | لوحة المالك للتدريب الشخصيPT
+   | ملخص الحصص التجريبيةPT
+   | طلبات الاهتمام بالباقاتPT
+   | متابعة ما بعد التجربةPT
+   | تقدم التمارينPT
+   | خطط التدريبPT
+   | إعطاء الخطط للأعضاءPT
+   | تحدي الشهر الأولMEM
+   | خطة البداية 3 أيام والبرامج المفتوحةPT
+   | خطط 4 أسابيعPT
+   | خطط 3 أيامPT
+   | مسح ورقة الأسعارPT
+   | رسالة الكابتن في تقدميPT
+   | الهدف والمعادPT
+   | قصص نجاح الأعضاءPT
+   | تقرير الحصة بالصوتPT
+   | تقرير التقدم الشهريPT
+   | تقييمات المدربينPT
+   | أداء المدربPT
+   | انتهاء الباقات تلقائيًاPT
+   | الكابتن ياخد حصة الإلغاء المتأخرPT
+   | الاشتراكاتGYM
+   | الحضور وتسجيل الدخولGYM
+   | الماليةGYM
+   | الدفع داخل التطبيقPAYMENTS
+   | الحصص الجماعيةCLASSES
+   | حجز الحصص والمواعيدSCHEDULING
+   | التمارين ومكتبة التمارينTRAINING
+   | البرامج متعددة الأسابيعTRAINING
+   | التمرين عن بعدTRAINING
+   | التغذيةNUTRITION
+   | صور التقدمPROGRESS
+   | قراءة جهاز InBodyPROGRESS
+   | سلاسل الالتزامGAMIFICATION
+   | المحادثاتCOMMUNICATION
+   | الإعلانات والرسائل الجماعيةCOMMUNICATION
+   | لوحات صدارة الأعضاءGAMIFICATION
+   | لوحة صدارة المدربينCOACH
+   | آراء العملاءCOACH
+   | التحليلاتANALYTICS
+   | ملاحظات العضو واستبيان البدايةGYM
+   | الهوية البصريةGYM
+   | استيراد البياناتGYM
+   | صلاحيات مخصصةSTAFF
+   | الوصول عبر APIINTEGRATIONS
+   | وحدة التدريب الشخصي
+   | pt_module
+   | حفظ
+   | تنبيه: 0 جيم يستخدم هذا الإعداد وسيتأثر.
+   | الحصص التجريبيةPT
+   | قياسات التقدمPT
+   | تنبيهات نهاية التجربةPT
+   | باقات التدريب الشخصيPT
+   | تسجيل الحصصPT
+   | تذكيرات التجديدPT
+   | لوحة المالك للتدريب الشخصيPT
+   | ملخص الحصص التجريبيةPT
+   | طلبات الاهتمام بالباقاتPT
+   | متابعة ما بعد التجربةPT
+   | تقدم التمارينPT
+   | خطط التدريبPT
+   | إعطاء الخطط للأعضاءPT
+   | تحدي الشهر الأولMEM
+   | خطة البداية 3 أيام والبرامج المفتوحةPT
+   | خطط 4 أسابيعPT
+   | خطط 3 أيامPT
+   | مسح ورقة الأسعارPT
+   | رسالة الكابتن في تقدميPT
+   | الهدف والمعادPT
+   | قصص نجاح الأعضاءPT
+   | تقرير الحصة بالصوتPT
+   | تقرير التقدم الشهريPT
+   | تقييمات المدربينPT
+   | أداء المدربPT
+   | انتهاء الباقات تلقائيًاPT
+   | الكابتن ياخد حصة الإلغاء المتأخرPT
+   | الاشتراكاتGYM
+   | الحضور وتسجيل الدخولGYM
+   | الماليةGYM
+   | الدفع داخل التطبيقPAYMENTS
+   | الحصص الجماعيةCLASSES
+   | حجز الحصص والمواعيدSCHEDULING
+   | التمارين ومكتبة التمارينTRAINING
+   | البرامج متعددة الأسابيعTRAINING
+   | التمرين عن بعدTRAINING
+   | التغذيةNUTRITION
+   | صور التقدمPROGRESS
+   | قراءة جهاز InBodyPROGRESS
+   | سلاسل الالتزامGAMIFICATION
+   | المحادثاتCOMMUNICATION
+   | الإعلانات والرسائل الجماعيةCOMMUNICATION
+   | لوحات صدارة الأعضاءGAMIFICATION
+   | لوحة صدارة المدربينCOACH
+   | آراء العملاءCOACH
+   | التحليلاتANALYTICS
+   | ملاحظات العضو واستبيان البدايةGYM
+   | الهوية البصريةGYM
+   | استيراد البياناتGYM
+   | صلاحيات مخصص
+[shot 013-empty-admin_feature-flags_audit] first-admin 4612/feature-flags/audit
+   | <<over: النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.>>
+   | AR
+   | EN
+   | النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.
+   | سجل التغييرات
+   | كل تغيير في الإعدادات والميزات: من، ومتى، والجيم، والميزة، والقيمة القديمة والجديدة.
+   | الجيمات
+   | الإعدادات المسبقة
+   | سجل التغييرات
+   | سرعة وصول التغيير للتطبيقات: تطبّق الواجهة البرمجية التغيير فورًا. تحدّث تطبيقات الجوال وموقع الموظفين الميزات عند الفتح، وعند العودة للتطبيق، وكل 5 دقائق أثناء الاستخدام. لا حاجة لإصدار جديد من التطبيق.
+   | كل الجيمات
+   | كل الميزات
+   | الحصص التجريبية
+   | قياسات التقدم
+   | تنبيهات نهاية التجربة
+   | باقات التدريب الشخصي
+   | تسجيل الحصص
+   | تذكيرات التجديد
+   | لوحة المالك للتدريب الشخصي
+   | ملخص الحصص التجريبية
+   | طلبات الاهتمام بالباقات
+   | متابعة ما بعد التجربة
+   | تقدم التمارين
+   | خطط التدريب
+   | إعطاء الخطط للأعضاء
+   | تحدي الشهر الأول
+   | خطة البداية 3 أيام والبرامج المفتوحة
+   | خطط 4 أسابيع
+   | خطط 3 أيام
+   | مسح ورقة الأسعار
+   | رسالة الكابتن في تقدمي
+   | الهدف والمعاد
+   | قصص نجاح الأعضاء
+   | تقرير الحصة بالصوت
+   | تقرير التقدم الشهري
+   | تقييمات المدربين
+   | أداء المدرب
+   | انتهاء الباقات تلقائيًا
+   | الكابتن ياخد حصة الإلغاء المتأخر
+   | الاشتراكات
+   | الحضور وتسجيل الدخول
+   | المالية
+   | الدفع داخل التطبيق
+   | الحصص الجماعية
+   | حجز الحصص والمواعيد
+   | التمارين ومكتبة التمارين
+   | البرامج متعددة الأسابيع
+   | التمرين عن بعد
+   | التغذية
+   | صور التقدم
+   | قراءة جهاز InBody
+   | سلاسل الالتزام
+   | المحادثات
+   | الإعلانات والرسائل الجماعية
+   | لوحات صدارة الأعضاء
+   | لوحة صدارة المدربين
+   | آراء العملاء
+   | التحليلات
+   | ملاحظات العضو واستبيان البداية
+   | الهوية البصرية
+   | استيراد البيانات
+   | صلاحيات مخصصة
+   | الوصول عبر API
+   | متى	من	الجيم	التغيير	الميزة	الإعداد المسبق	القديم	الجديد
+   | لا يوجد شيء بعد.
+   | السابق
+   | التالي
+[shot 014-empty-admin_analytics] first-admin 4612/analytics
+   | <<over: النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.>>
+   | AR
+   | EN
+   | النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.
+   | Platform Analytics
+   | Comprehensive platform metrics and trends
+   | 0
+   | Total Gyms
+   | 0
+   | Total Members
+   | 0
+   | Total Trainers
+   | EGP 0
+   | Plan Prices per Month
+   | Member Growth
+   | Not measured yet.
+   | Gym Registrations
+   | New gyms per month
+   | 2026-08-01
+   | 2026-10-01
+   | 2026-11-01
+   | 2026-12-01
+   | 0
+   | 1
+   | 2
+   | 3
+   | 4
+   | 2026-11-01
+   | value : 0
+   | Plan Prices by City
+   | What the plans of each city's gyms cost per month
+   | Plan Distribution
+   | No plan data yet
+   | Feature Usage
+[shot 015-empty-admin_analytics_churn] first-admin 4612/analytics/churn
+   | <<over: النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.>>
+   | AR
+   | EN
+   | النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.
+   | Analytics
+   | Churn
+   | Churn Analytics
+   | Monitor gym churn risk and retention metrics
+   | 0%
+   | Gyms whose subscription ended
+[shot 016-empty-admin_content] first-admin 4612/content
+   | <<over: النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.>>
+   | AR
+   | EN
+   | النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.
+   | Content
+   | Loading exercise library…
+   | All Muscle Groups
+   | Export
+   | Exercise
+   | 	
+   | Muscle Group
+   | 	
+   | Equipment
+   | 	
+   | Category
+   | 	
+   | Status
+   | 	
+   | No data found.
+   | Showing 0 of 0 results
+   | Page 1 of 1
+[shot 017-empty-admin_reports] first-admin 4612/reports
+   | <<over: النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.>>
+   | AR
+   | EN
+   | النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.
+   | Dashboard
+   | Reports
+   | Gym Reports
+   | Export CSV
+   | Gym Performance Report
+   | No gyms to report on yet.
+[shot 018-empty-admin_settings] first-admin 4612/settings
+   | <<over: النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.>>
+   | AR
+   | EN
+   | النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.
+   | Settings
+   | Platform configuration and administration
+   | Platform Config
+   | Admin Team
+   | Security
+   | Release Automation
+   | PDPL Compliance
+   | General
+   | Platform Name
+   | Default Language
+   | Arabic
+   | English
+   | Default Currency
+   | Support Email
+   | Save Changes
+   net: GET training/exercises?page=1&pageSize=500 500 x2
+
+=== A4 English; settings tabs  (32s)
+[shot 019-settings-PlatformConfig] first-admin 4612/settings
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet.>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | Settings
+   | Platform configuration and administration
+   | Platform Config
+   | Admin Team
+   | Security
+   | Release Automation
+   | PDPL Compliance
+   | General
+   | Platform Name
+   | Default Language
+   | Arabic
+   | English
+   | Default Currency
+   | Support Email
+   | Save Changes
+[shot 020-settings-AdminTeam] first-admin 4612/settings
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet.>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | Settings
+   | Platform configuration and administration
+   | Platform Config
+   | Admin Team
+   | Security
+   | Release Automation
+   | PDPL Compliance
+   | Manage platform administrators. Only super_admin can access this section.
+   | Add Admin
+   | Name
+   | 	
+   | Role
+   | 	
+   | Status
+   | 	
+   | DA
+   | Demo Admin
+   | admin@demo.local
+   | 	—	
+   | Active	
+   | Showing 1 of 1 results
+   | Page 1 of 1
+[shot 021-settings-Security] first-admin 4612/settings
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet.>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | Settings
+   | Platform configuration and administration
+   | Platform Config
+   | Admin Team
+   | Security
+   | Release Automation
+   | PDPL Compliance
+   | First passwords, in every gym
+   | New people start with a password of their own
+   | Off: everybody a gym adds starts with the same first password. On: each one gets a random password, shown to whoever adds them. A new password for somebody who lost theirs is always a random one. For real gyms: on.
+   | The new-password screen can be skipped
+   | On: at the first sign-in people may skip choosing their own password. Off: they choose one before anything else, also those who skipped before. Versions of the phone apps from before this screen existed never show it: those people are asked once they update. For real gyms: off.
+   | Admin sign-in
+   | Admins sign in with an email and a password. Two-factor sign-in and a list of allowed addresses are not built yet, so choose strong passwords and remove admins who left from the Admin Team.
+[shot 022-settings-ReleaseAutomation] first-admin 4612/settings
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet.>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | Settings
+   | Platform configuration and administration
+   | Platform Config
+   | Admin Team
+   | Security
+   | Release Automation
+   | PDPL Compliance
+   | Mobile Release Automation
+   | Auto-publish Android to Google Play Internal testing
+   | Every merge to develop builds the Staff, Member and Trainer Android apps and uploads them to the Internal testing track. Production is never touched.
+   | On by default — never changed. iOS TestFlight uploads are not affected by this switch.
+[shot 023-settings-PDPLCompliance] first-admin 4612/settings
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet.>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | Settings
+   | Platform configuration and administration
+   | Platform Config
+   | Admin Team
+   | Security
+   | Release Automation
+   | PDPL Compliance
+   | Egypt PDPL Compliance Status
+   | Consent Tracking
+   | Compliant
+   | Data Export (My Data)
+   | Enabled
+   | Account Deletion
+   | Enabled
+   | Encryption at Rest (TDE)
+   | Active
+   | Data Retention Policy
+   | Configured
+   | Audit Logging
+   | Active
+
+=== A5 adds admins: wrong first  (35s)
+   Add disabled with 3-letter password and bad email: true
+   Add disabled with bad email: false
+[shot 024-add-admin-bad-email] first-admin 4612/settings
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet. || 'Email' is not a valid email address. || Add Admin User
+   | First Name
+   | Last Name
+   | Email
+   | Password (8 letters or more: tell it to them yourself)
+   | Role
+   | Super Admin
+   | Admin
+   | Support
+   | Analyst
+   | Cancel
+   | Add Admin>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | 'Email' is not a valid email address.
+   | Settings
+   | Platform configuration and administration
+   | Platform Config
+   | Admin Team
+   | Security
+   | Release Automation
+   | PDPL Compliance
+   | Manage platform administrators. Only super_admin can access this section.
+   | Add Admin
+   | Name
+   | 	
+   | Role
+   | 	
+   | Status
+   | 	
+   | DA
+   | Demo Admin
+   | admin@demo.local
+   | 	—	
+   | Active	
+   | Showing 1 of 1 results
+   | Page 1 of 1
+   | Add Admin User
+   | First Name
+   | Last Name
+   | Email
+   | Password (8 letters or more: tell it to them yourself)
+   | Role
+   | Super Admin
+   | Admin
+   | Support
+   | Analyst
+   | Cancel
+   | Add Admin
+   sent 1: POST admin/users
+[shot 025-admin-added] first-admin 4612/settings
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet. || Admin user added>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | Admin user added
+   | Settings
+   | Platform configuration and administration
+   | Platform Config
+   | Admin Team
+   | Security
+   | Release Automation
+   | PDPL Compliance
+   | Manage platform administrators. Only super_admin can access this section.
+   | Add Admin
+   | Name
+   | 	
+   | Role
+   | 	
+   | Status
+   | 	
+   | ها
+   | هالة المنصة
+   | hala1715641@qa.test
+   | 	Super Admin	
+   | Active	
+   | DA
+   | Demo Admin
+   | admin@demo.local
+   | 	—	
+   | Active	
+   | Showing 2 of 2 results
+   | Page 1 of 1
+[shot 026-admin-same-email] first-admin 4612/settings
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet. || A user with this email already exists. || Add Admin User
+   | First Name
+   | Last Name
+   | Email
+   | Password (8 letters or more: tell it to them yourself)
+   | Role
+   | Super Admin
+   | Admin
+   | Support
+   | Analyst
+   | Cancel
+   | Add Admin>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | A user with this email already exists.
+   | Settings
+   | Platform configuration and administration
+   | Platform Config
+   | Admin Team
+   | Security
+   | Release Automation
+   | PDPL Compliance
+   | Manage platform administrators. Only super_admin can access this section.
+   | Add Admin
+   | Name
+   | 	
+   | Role
+   | 	
+   | Status
+   | 	
+   | aT
+   | analyst Team
+   | analyst1715641@qa.test
+   | 	Analyst	
+   | Active	
+   | sT
+   | support Team
+   | support1715641@qa.test
+   | 	Support	
+   | Active	
+   | ها
+   | هالة المنصة
+   | hala1715641@qa.test
+   | 	Super Admin	
+   | Active	
+   | DA
+   | Demo Admin
+   | admin@demo.local
+   | 	—	
+   | Active	
+   | Showing 4 of 4 results
+   | Page 1 of 1
+   | Add Admin User
+   | First Name
+   | Last Name
+   | Email
+   | Password (8 letters or more: tell it to them yourself)
+   | Role
+   | Super Admin
+   | Admin
+   | Support
+   | Analyst
+   | Cancel
+   | Add Admin
+[shot 027-admin-team] first-admin 4612/settings
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet. || A user with this email already exists.>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | A user with this email already exists.
+   | Settings
+   | Platform configuration and administration
+   | Platform Config
+   | Admin Team
+   | Security
+   | Release Automation
+   | PDPL Compliance
+   | Manage platform administrators. Only super_admin can access this section.
+   | Add Admin
+   | Name
+   | 	
+   | Role
+   | 	
+   | Status
+   | 	
+   | aT
+   | analyst Team
+   | analyst1715641@qa.test
+   | 	Analyst	
+   | Active	
+   | sT
+   | support Team
+   | support1715641@qa.test
+   | 	Support	
+   | Active	
+   | ها
+   | هالة المنصة
+   | hala1715641@qa.test
+   | 	Super Admin	
+   | Active	
+   | DA
+   | Demo Admin
+   | admin@demo.local
+   | 	—	
+   | Active	
+   | Showing 4 of 4 results
+   | Page 1 of 1
+   net: POST admin/users 400 x2
+        POST admin/users 201 x3
+
+=== A6 the new super admin signs in for the first time  (45s)
+[shot 028-admin-new-password] hala 4612/new-password
+   | اختار كلمة مرور جديدة
+   | كلمة المرور اللي دخلت بيها فيه غيرك عارفها. اختار واحدة انت بس اللي عارفها.
+   | كلمة المرور الجديدة
+   | اكتبها تاني
+   | حفظ
+   | تخطي
+   | تقدر تغيّرها بعدين من علامة المفتاح فوق في الصفحة.
+   | تسجيل الخروج
+   boxes: 2
+[shot 029-new-password-short] hala 4612/new-password
+   | <<over: 8 حروف أو أرقام على الأقل>>
+   | اختار كلمة مرور جديدة
+   | كلمة المرور اللي دخلت بيها فيه غيرك عارفها. اختار واحدة انت بس اللي عارفها.
+   | كلمة المرور الجديدة
+   | اكتبها تاني
+   | 8 حروف أو أرقام على الأقل
+   | حفظ
+   | تخطي
+   | تقدر تغيّرها بعدين من علامة المفتاح فوق في الصفحة.
+   | تسجيل الخروج
+[shot 030-new-password-differ] hala 4612/new-password
+   | <<over: الاتنين مش زي بعض>>
+   | اختار كلمة مرور جديدة
+   | كلمة المرور اللي دخلت بيها فيه غيرك عارفها. اختار واحدة انت بس اللي عارفها.
+   | كلمة المرور الجديدة
+   | اكتبها تاني
+   | الاتنين مش زي بعض
+   | حفظ
+   | تخطي
+   | تقدر تغيّرها بعدين من علامة المفتاح فوق في الصفحة.
+   | تسجيل الخروج
+[shot 031-new-password-same] hala 4612/new-password
+   | <<over: اختار كلمة مرور غير الحالية>>
+   | اختار كلمة مرور جديدة
+   | كلمة المرور اللي دخلت بيها فيه غيرك عارفها. اختار واحدة انت بس اللي عارفها.
+   | كلمة المرور الجديدة
+   | اكتبها تاني
+   | اختار كلمة مرور غير الحالية
+   | حفظ
+   | تخطي
+   | تقدر تغيّرها بعدين من علامة المفتاح فوق في الصفحة.
+   | تسجيل الخروج
+   typed another address before choosing: now at http://localhost:4612/new-password
+[shot 032-admin-home-after-skip] hala 4612/
+   | <<over: النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.>>
+   | AR
+   | EN
+   | النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.
+   | Dashboard
+   | Platform overview and key metrics
+   | 0
+   | Total Gyms
+   | 0
+   | Total Members
+   | EGP 0
+   | Plan Prices per Month
+   | 0
+   | Total Trainers
+   | Revenue Trend
+   | Not measured yet.
+   | Gym Growth
+   | Total active gyms per month
+   | 2026-08-01
+   | 2026-10-01
+   | 2026-11-01
+   | 2026-12-01
+   | 0
+   | 1
+   | 2
+   | 3
+   | 4
+   | 2026-11-01
+   | value : 0
+   | Recent Registrations
+   | At-Risk Gyms
+   | Plan Distribution
+   | No plan data yet
+   | Top Performing Gyms
+   | Gym	Plan	Members	Plan Price	Status
+
+=== A7 adds a gym owner: wrong, then right, pressed twice  (51s)
+[shot 033-owner-form-empty] hala 4612/users
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet. || Add Gym Owner
+   | The owner can sign in immediately. Their first gym is made for them, named after the brand below, and shows on the Gyms page within a minute: don't add it there again.
+   | First Name *
+   | Last Name *
+   | Login Email *
+   | Password *
+   | Min 8 characters. Owner can change after first login.
+   | Phone
+   | Optional. Egyptian local (01XXXXXXXXX) or E.164 (+20...).
+   | Company / Brand Name *
+   | Also the name of their first gym. You can change it on the gym's page.
+   | Billing Email *
+   | Plan Tier *
+   | Free
+   | Starter
+   | Pro
+   | Business
+   | Dashboard Mode *
+   | Unified
+   | Per-Gym
+   | Both
+   | Cancel
+   | Create Owner>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | Users
+   | 4 users across all roles
+   | Add Gym Owner
+   | All Roles
+   | Platform Admin
+   | Gym Owner
+   | Gym Staff
+   | Trainer
+   | Trainee
+   | All Statuses
+   | Active
+   | Inactive
+   | Suspended
+   | Pending
+   | Export
+   | Name
+   | 	
+   | Email
+   | 	
+   | Role
+   | 	
+   | Gym
+   | 	
+   | Status
+   | 	
+   | Joined
+   | 	
+   | Last Login
+   | 	
+   | aT
+   | analyst Team
+   | 	analyst1715641@qa.test	
+   | Analyst
+   | 	—	
+   | Active	Dec 28, 2026	Never	
+   | Suspend
+   | Delete
+   | sT
+   | support Team
+   | 	support1715641@qa.test	
+   | Support
+   | 	—	
+   | Active	Dec 28, 2026	Never	
+   | Suspend
+   | Delete
+   | ها
+   | هالة المنصة
+   | 	hala1715641@qa.test	
+   | Super Admin
+   | 	—	
+   | Active	Dec 28, 2026	Never	
+   | DA
+   | Demo Admin
+   | 	admin@demo.local	
+   | Default
+   | 	—	
+   | Active	Dec 28, 2026	Never	
+   | Suspend
+   | Delete
+   | Showing 4 of 4 results
+   | Page 1 of 1
+   | Add Gym Owner
+   | The owner can sign in immediately. Their first gym is made for them, named after the brand below, and shows on the Gyms page within a minute: don't add it there again.
+   | First Name *
+   | Last Name *
+   | Login Email *
+   | Password *
+   | Min 8 characters. Owner can change after first login.
+   | Phone
+   | Optional. Egyptian local (01XXXXXXXXX) or E.164 (+20...).
+   | Company / Brand Name *
+   | Also the name of their first gym. You can change it on the gym's page.
+   | Billing Email *
+   | Plan Tier *
+   | Free
+   | Starter
+   | Pro
+   | Business
+   | Dashboard Mode *
+   | Unified
+   | Per-Gym
+   | Both
+   | Cancel
+   | Create Owner
+[shot 034-owner-bad-phone] hala 4612/users
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet. || Add Gym Owner
+   | The owner can sign in immediately. Their first gym is made for them, named after the brand below, and shows on the Gyms page within a minute: don't add it there again.
+   | The provided phone number is not valid.
+   | First Name *
+   | Last Name *
+   | Login Email *
+   | Password *
+   | Min 8 characters. Owner can change after first login.
+   | Phone
+   | Optional. Egyptian local (01XXXXXXXXX) or E.164 (+20...).
+   | Company / Brand Name *
+   | Also the name of their first gym. You can change it on the gym's page.
+   | Billing Email *
+   | Plan Tier *
+   | Free
+   | Starter
+   | Pro
+   | Business
+   | Dashboard Mode *
+   | Unified
+   | Per-Gym
+   | Both
+   | Cancel
+   | Create Owner>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | Users
+   | 4 users across all roles
+   | Add Gym Owner
+   | All Roles
+   | Platform Admin
+   | Gym Owner
+   | Gym Staff
+   | Trainer
+   | Trainee
+   | All Statuses
+   | Active
+   | Inactive
+   | Suspended
+   | Pending
+   | Export
+   | Name
+   | 	
+   | Email
+   | 	
+   | Role
+   | 	
+   | Gym
+   | 	
+   | Status
+   | 	
+   | Joined
+   | 	
+   | Last Login
+   | 	
+   | aT
+   | analyst Team
+   | 	analyst1715641@qa.test	
+   | Analyst
+   | 	—	
+   | Active	Dec 28, 2026	Never	
+   | Suspend
+   | Delete
+   | sT
+   | support Team
+   | 	support1715641@qa.test	
+   | Support
+   | 	—	
+   | Active	Dec 28, 2026	Never	
+   | Suspend
+   | Delete
+   | ها
+   | هالة المنصة
+   | 	hala1715641@qa.test	
+   | Super Admin
+   | 	—	
+   | Active	Dec 28, 2026	Never	
+   | DA
+   | Demo Admin
+   | 	admin@demo.local	
+   | Default
+   | 	—	
+   | Active	Dec 28, 2026	Never	
+   | Suspend
+   | Delete
+   | Showing 4 of 4 results
+   | Page 1 of 1
+   | Add Gym Owner
+   | The owner can sign in immediately. Their first gym is made for them, named after the brand below, and shows on the Gyms page within a minute: don't add it there again.
+   | The provided phone number is not valid.
+   | First Name *
+   | Last Name *
+   | Login Email *
+   | Password *
+   | Min 8 characters. Owner can change after first login.
+   | Phone
+   | Optional. Egyptian local (01XXXXXXXXX) or E.164 (+20...).
+   | Company / Brand Name *
+   | Also the name of their first gym. You can change it on the gym's page.
+   | Billing Email *
+   | Plan Tier *
+   | Free
+   | Starter
+   | Pro
+   | Business
+   | Dashboard Mode *
+   | Unified
+   | Per-Gym
+   | Both
+   | Cancel
+   | Create Owner
+   sent 1: POST admin/owners
+[shot 035-owner-created] hala 4612/users
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet.>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | Users
+   | 5 users across all roles
+   | Add Gym Owner
+   | All Roles
+   | Platform Admin
+   | Gym Owner
+   | Gym Staff
+   | Trainer
+   | Trainee
+   | All Statuses
+   | Active
+   | Inactive
+   | Suspended
+   | Pending
+   | Export
+   | Name
+   | 	
+   | Email
+   | 	
+   | Role
+   | 	
+   | Gym
+   | 	
+   | Status
+   | 	
+   | Joined
+   | 	
+   | Last Login
+   | 	
+   | عا
+   | عمر الشريف
+   | 	owner1715641@qa.test	
+   | Gym Owner
+   | 	—	
+   | Active	Dec 28, 2026	Never	
+   | New password
+   | Suspend
+   | Delete
+   | aT
+   | analyst Team
+   | 	analyst1715641@qa.test	
+   | Analyst
+   | 	—	
+   | Active	Dec 28, 2026	Never	
+   | Suspend
+   | Delete
+   | sT
+   | support Team
+   | 	support1715641@qa.test	
+   | Support
+   | 	—	
+   | Active	Dec 28, 2026	Never	
+   | Suspend
+   | Delete
+   | ها
+   | هالة المنصة
+   | 	hala1715641@qa.test	
+   | Super Admin
+   | 	—	
+   | Active	Dec 28, 2026	Never	
+   | DA
+   | Demo Admin
+   | 	admin@demo.local	
+   | Default
+   | 	—	
+   | Active	Dec 28, 2026	Never	
+   | Suspend
+   | Delete
+   | Showing 5 of 5 results
+   | Page 1 of 1
+   net: POST admin/owners 400
+        POST admin/owners 201
+
+=== A8 the gym appears on the Gyms page  (58s)
+[shot 036-gyms-right-after] hala 4612/gyms
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet.>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | All Gyms
+   | 0 gyms across Egypt
+   | Add Gym
+   | All Statuses
+   | Active
+   | Suspended
+   | Pending
+   | Grace Period
+   | Terminated
+   | All Cities
+   | All Plans
+   | All Payments
+   | Paid
+   | In warning
+   | Overdue
+   | Suspended
+   | Select date range
+   | Export
+   | Gym Name
+   | 	
+   | City
+   | 	
+   | Owner
+   | 	
+   | Plan
+   | 	
+   | Members
+   | 	
+   | Trainers
+   | 	
+   | Plan Price
+   | 	
+   | Status
+   | 	
+   | Payment
+   | No data found.
+   | Showing 0 of 0 results
+   | Page 1 of 1
+   gym in the open list after 44 s without reload: false
+   after reload: 1
+[shot 037-gyms-one] hala 4612/gyms
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet.>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | All Gyms
+   | 1 gyms across Egypt
+   | Add Gym
+   | All Statuses
+   | Active
+   | Suspended
+   | Pending
+   | Grace Period
+   | Terminated
+   | All Cities
+   | Cairo
+   | All Plans
+   | Pro
+   | All Payments
+   | Paid
+   | In warning
+   | Overdue
+   | Suspended
+   | Select date range
+   | Export
+   | Gym Name
+   | 	
+   | City
+   | 	
+   | Owner
+   | 	
+   | Plan
+   | 	
+   | Members
+   | 	
+   | Trainers
+   | 	
+   | Plan Price
+   | 	
+   | Status
+   | 	
+   | Payment
+   | جيم النيل
+   | 8DZJJ0
+   | 	Cairo	عمر الشريف	Pro	0	0	EGP 999	
+   | Active	Paid
+   | Showing 1 of 1 results
+   | Page 1 of 1
+
+=== A8b the same gym from the server  (100s)
+   gym found true
+
+=== A9 the gym page, tab by tab  (100s)
+[shot 038-gym-Overview] hala 4612/gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet.>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | Gyms
+   | جيم النيل
+   | جيم النيل
+   | Cairo | Code: 8DZJJ0 | Owner: عمر الشريف
+   | Edit
+   | Suspend
+   | Delete
+   | Status: Active
+   | Plan: Pro
+   | Payment: Paid
+   | Overview
+   | Members
+   | Trainers
+   | Staff
+   | Revenue
+   | Subscription & Features
+   | Settings
+   | 0
+   | Active Members
+   | 0
+   | Active Trainers
+   | Pro
+   | Plan
+   | EGP 999
+   | Pays per Month
+   | Gym Details
+   | Gym Code
+   | 8DZJJ0
+   | City
+   | Cairo
+   | Owner
+   | عمر الشريف
+   | Joined
+   | Dec 28, 2026
+   | Plan
+   | Pro
+   | Payment
+   | Paid
+[shot 039-gym-Members] hala 4612/gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet.>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | Gyms
+   | جيم النيل
+   | جيم النيل
+   | Cairo | Code: 8DZJJ0 | Owner: عمر الشريف
+   | Edit
+   | Suspend
+   | Delete
+   | Status: Active
+   | Plan: Pro
+   | Payment: Paid
+   | Overview
+   | Members
+   | Trainers
+   | Staff
+   | Revenue
+   | Subscription & Features
+   | Settings
+   | Members (0)
+   | No members found for this gym.
+[shot 040-gym-Trainers] hala 4612/gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet.>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | Gyms
+   | جيم النيل
+   | جيم النيل
+   | Cairo | Code: 8DZJJ0 | Owner: عمر الشريف
+   | Edit
+   | Suspend
+   | Delete
+   | Status: Active
+   | Plan: Pro
+   | Payment: Paid
+   | Overview
+   | Members
+   | Trainers
+   | Staff
+   | Revenue
+   | Subscription & Features
+   | Settings
+   | Trainers (0)
+   | No trainers found for this gym.
+[shot 041-gym-Staff] hala 4612/gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet.>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | Gyms
+   | جيم النيل
+   | جيم النيل
+   | Cairo | Code: 8DZJJ0 | Owner: عمر الشريف
+   | Edit
+   | Suspend
+   | Delete
+   | Status: Active
+   | Plan: Pro
+   | Payment: Paid
+   | Overview
+   | Members
+   | Trainers
+   | Staff
+   | Revenue
+   | Subscription & Features
+   | Settings
+   | Staff (0)
+   | Add Staff
+   | No staff members at this gym yet.
+[shot 042-gym-Revenue] hala 4612/gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet.>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | Gyms
+   | جيم النيل
+   | جيم النيل
+   | Cairo | Code: 8DZJJ0 | Owner: عمر الشريف
+   | Edit
+   | Suspend
+   | Delete
+   | Status: Active
+   | Plan: Pro
+   | Payment: Paid
+   | Overview
+   | Members
+   | Trainers
+   | Staff
+   | Revenue
+   | Subscription & Features
+   | Settings
+   | Revenue
+   | Loading payments…
+   | 6M
+   | 12M
+   | YTD
+   | EGP 0
+   | This Month
+   | EGP 0
+   | Last 6 Months
+   | 0
+   | Completed Payments
+   | EGP 0
+   | Voided (0)
+   | Revenue Trend
+   | Monthly completed revenue (no data)
+   | Jul
+   | Aug
+   | Sep
+   | Oct
+   | Nov
+   | Dec
+   | 0k
+   | 0k
+   | 0k
+   | 0k
+   | 0k
+   | By Method
+   | Revenue split by payment method
+   | Recent Payments
+   | Last 15 of 0 in selected range
+   | Loading…
+[shot 043-gym-Subscription] hala 4612/gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet.>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | Gyms
+   | جيم النيل
+   | جيم النيل
+   | Cairo | Code: 8DZJJ0 | Owner: عمر الشريف
+   | Edit
+   | Suspend
+   | Delete
+   | Status: Active
+   | Plan: Pro
+   | Payment: Paid
+   | Overview
+   | Members
+   | Trainers
+   | Staff
+   | Revenue
+   | Subscription & Features
+   | Settings
+   | Current Plan
+   | Change Plan
+   | Pro
+   | EGP 999/mo
+   | Members
+   | 0/200
+   | Trainers
+   | 0/-1
+   | Staff Limit
+   | 10
+   | Plan Tier
+   | PRO
+   | جيم النيل
+   | Preset
+   | Business (all features)
+   | PT module
+   | PT
+   | Trial sessions
+   | pt.trial_sessions
+   | Free trial session package; the desk assigns a coach.
+   | On
+   | Preset
+   | Progress measurements
+   | pt.progress_measurements
+   | Coach records measurements from session 1; trainee sees progress.
+   | On
+   | Preset
+   | Trial end alerts
+   | pt.trial_end_alerts
+   | Alert coach and desk at the last free session, plus a 'finished trial, not converted' list.
+   | On
+   | Preset
+   | PT packages
+   | pt.packages
+   | Paid PT packages with a remaining-sessions counter.
+   | On
+   | Preset
+   | Session logging
+   | pt.dual_session_logging
+   | Coach logs a session in one or two taps; trainee confirms.
+   | On
+   | Preset
+   | Renewal reminders
+   | pt.renewal_reminders
+   | Reminders at 3 sessions left and 1 session left.
+   | On
+   | Preset
+   | PT owner dashboard
+   | pt.owner_dashboard
+   | Trial-to-paid conversion per coach, renewals and sessions logged.
+   | On
+   | Preset
+   | Trial recap
+   | pt.trial_recap
+   | After the trial the coach sends the trainee a short plan and a recommended session count (no price).
+   | On
+   | Preset
+   | Package interest
+   | pt.package_interest
+   | Trainee taps 'I'm interested'; the desk and coach get a lead to follow up and sell the package.
+   | On
+   | Preset
+   | Trial follow-ups
+   | pt.trial_followups
+   | Reminds the trainee when the trial ends, after 3 days and after 12 days if they have not subscribed.
+   | On
+   | Preset
+   | Exercise progress
+   | pt.exercise_progress
+   | Coach records sets, reps, weight, a note and the next target per exercise; trainee sees every number from the trial, then from paid sessions.
+   | On
+   | Preset
+   | Training plans
+   | pt.training_plan
+   | Coach assigns a multi-week plan from a template; the trainee follows today's workout on the days without the coach, even offline.
+   | On
+   | Preset
+   | Give plans to members
+   | pt.plan_assignment
+   | When on, coaches give members a plan they follow in the app. When off, plans are the coach's own library: they start a session's exercises from one, but members get no plan.
+   | On
+   | Preset
+   | 3-day starter plan & unlocked programs
+   | pt.starter_plan
+   | The coach is notified when the desk assigns them a member and starts with a 3-day plan. When the member stops coming, the staff unlock one week or 30 days from the templates and ready programs (plan and diet) to bring them back.
+   | Off
+   | Preset
+   | 4-week plans
+   | pt.plan_four_weeks
+   | Plans are one week by default. When on, the coach can also give a 4-week plan; ready programs are cut to 4 weeks.
+   | Off
+   | Preset
+   | 3-day plans
+   | pt.plan_three_days
+   | Plans are one week by default. When on, the coach can also give a 3-day plan of at most 3 workout days.
+   | Off
+   | Preset
+   | Scan the pri
+[shot 044-gym-Settings] hala 4612/gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet.>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | Gyms
+   | جيم النيل
+   | جيم النيل
+   | Cairo | Code: 8DZJJ0 | Owner: عمر الشريف
+   | Edit
+   | Suspend
+   | Delete
+   | Status: Active
+   | Plan: Pro
+   | Payment: Paid
+   | Overview
+   | Members
+   | Trainers
+   | Staff
+   | Revenue
+   | Subscription & Features
+   | Settings
+   | Operating Hours
+   | Save
+   | Sunday
+   | 24h
+   | Closed
+   | Monday
+   | 24h
+   | Closed
+   | Tuesday
+   | 24h
+   | Closed
+   | Wednesday
+   | 24h
+   | Closed
+   | Thursday
+   | 24h
+   | Closed
+   | Friday
+   | 24h
+   | Closed
+   | Saturday
+   | 24h
+   | Closed
+   | Session Policy
+   | Save
+   | Cancellation Window (hours)
+   | Cancellations made within this window will be deducted from the member's package.
+   | No-show Threshold
+   | No-show Window (days)
+   | Action on Threshold
+   | Flag only
+   | Notify the coach
+   | Suspend booking
+   | Gym Sections
+   | Save
+   | Men's Floor
+   | Enabled for member assignment
+   | Women's Floor
+   | Enabled for member assignment
+   | Mixed Floor
+   | Disabled
+   | Seasonal Hour Overrides
+   | (Ramadan, holidays, etc.)
+   | Add override
+   | No seasonal overrides configured.
+[shot 045-gym-edit] hala 4612/gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet. || Edit Gym
+   | Gym Name
+   | Cancel
+   | Save>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | Gyms
+   | جيم النيل
+   | جيم النيل
+   | Cairo | Code: 8DZJJ0 | Owner: عمر الشريف
+   | Edit
+   | Suspend
+   | Delete
+   | Status: Active
+   | Plan: Pro
+   | Payment: Paid
+   | Overview
+   | Members
+   | Trainers
+   | Staff
+   | Revenue
+   | Subscription & Features
+   | Settings
+   | Operating Hours
+   | Save
+   | Sunday
+   | 24h
+   | Closed
+   | Monday
+   | 24h
+   | Closed
+   | Tuesday
+   | 24h
+   | Closed
+   | Wednesday
+   | 24h
+   | Closed
+   | Thursday
+   | 24h
+   | Closed
+   | Friday
+   | 24h
+   | Closed
+   | Saturday
+   | 24h
+   | Closed
+   | Session Policy
+   | Save
+   | Cancellation Window (hours)
+   | Cancellations made within this window will be deducted from the member's package.
+   | No-show Threshold
+   | No-show Window (days)
+   | Action on Threshold
+   | Flag only
+   | Notify the coach
+   | Suspend booking
+   | Gym Sections
+   | Save
+   | Men's Floor
+   | Enabled for member assignment
+   | Women's Floor
+   | Enabled for member assignment
+   | Mixed Floor
+   | Disabled
+   | Seasonal Hour Overrides
+   | (Ramadan, holidays, etc.)
+   | Add override
+   | No seasonal overrides configured.
+   | Edit Gym
+   | Gym Name
+   | Cancel
+   | Save
+[shot 046-gym-change-plan] hala 4612/gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet. || Change Plan
+   | New Plan
+   | Free — EGP 0/mo
+   | Starter — EGP 499/mo
+   | Pro — EGP 999/mo
+   | Business — EGP 1,999/mo
+   | Reason
+   | The gym will be charged on its next billing cycle at the new plan rate.
+   | Cancel
+   | Change Plan>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | Gyms
+   | جيم النيل
+   | جيم النيل
+   | Cairo | Code: 8DZJJ0 | Owner: عمر الشريف
+   | Edit
+   | Suspend
+   | Delete
+   | Status: Active
+   | Plan: Pro
+   | Payment: Paid
+   | Overview
+   | Members
+   | Trainers
+   | Staff
+   | Revenue
+   | Subscription & Features
+   | Settings
+   | Current Plan
+   | Change Plan
+   | Pro
+   | EGP 999/mo
+   | Members
+   | 0/200
+   | Trainers
+   | 0/-1
+   | Staff Limit
+   | 10
+   | Plan Tier
+   | PRO
+   | جيم النيل
+   | Preset
+   | Business (all features)
+   | PT module
+   | PT
+   | Trial sessions
+   | pt.trial_sessions
+   | Free trial session package; the desk assigns a coach.
+   | On
+   | Preset
+   | Progress measurements
+   | pt.progress_measurements
+   | Coach records measurements from session 1; trainee sees progress.
+   | On
+   | Preset
+   | Trial end alerts
+   | pt.trial_end_alerts
+   | Alert coach and desk at the last free session, plus a 'finished trial, not converted' list.
+   | On
+   | Preset
+   | PT packages
+   | pt.packages
+   | Paid PT packages with a remaining-sessions counter.
+   | On
+   | Preset
+   | Session logging
+   | pt.dual_session_logging
+   | Coach logs a session in one or two taps; trainee confirms.
+   | On
+   | Preset
+   | Renewal reminders
+   | pt.renewal_reminders
+   | Reminders at 3 sessions left and 1 session left.
+   | On
+   | Preset
+   | PT owner dashboard
+   | pt.owner_dashboard
+   | Trial-to-paid conversion per coach, renewals and sessions logged.
+   | On
+   | Preset
+   | Trial recap
+   | pt.trial_recap
+   | After the trial the coach sends the trainee a short plan and a recommended session count (no price).
+   | On
+   | Preset
+   | Package interest
+   | pt.package_interest
+   | Trainee taps 'I'm interested'; the desk and coach get a lead to follow up and sell the package.
+   | On
+   | Preset
+   | Trial follow-ups
+   | pt.trial_followups
+   | Reminds the trainee when the trial ends, after 3 days and after 12 days if they have not subscribed.
+   | On
+   | Preset
+   | Exercise progress
+   | pt.exercise_progress
+   | Coach records sets, reps, weight, a note and the next target per exercise; trainee sees every number from the trial, then from paid sessions.
+   | On
+   | Preset
+   | Training plans
+   | pt.training_plan
+   | Coach assigns a multi-week plan from a template; the trainee follows today's workout on the days without the coach, even offline.
+   | On
+   | Preset
+   | Give plans to members
+   | pt.plan_assignment
+   | When on, coaches give members a plan they follow in the app. When off, plans are the coach's own library: they start a session's exercises from one, but members get no plan.
+   | On
+   | Preset
+   | 3-day starter plan & unlocked programs
+   | pt.starter_plan
+   | The coach is notified when the desk assigns them a member and starts with a 3-day plan. When the member stops coming, the staff unlock one week or 30 days from the templates and ready programs (plan and diet) to bring them back.
+   | Off
+   | Preset
+   | 4-week plans
+   | pt.plan_four_weeks
+   | Plans are one week by default. When on, the coach can also give a 4-week plan;
+   net: GET billing/payments?gymId=b0c6007c-087c-4a11-bf52-d4ea0ca7594d&from=2026-07-01&to=2026-12-31&page=1&pageSize=500 403
+
+=== A10 sets the live switches from the feature page  (106s)
+[shot 047-flags-gyms] hala 4612/feature-flags
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet.>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | Feature flags
+   | Choose which features each gym sees. A gym follows its preset; overrides change single flags.
+   | Gyms
+   | Presets
+   | Audit log
+   | How fast changes reach the apps: the API enforces a change immediately. The mobile apps and the staff web refresh flags when opened, when brought back to the foreground, and every 5 minutes while open. No new app release is needed.
+   | All presets
+   | Business (all features)
+   | PT module
+   | 	Gym	Status	Preset	Overrides
+   | 	جيم النيل	Active	PT module	0
+[shot 048-flags-gym] hala 4612/feature-flags/gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet.>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | Feature flags
+   | Choose which features each gym sees. A gym follows its preset; overrides change single flags.
+   | Gyms
+   | Presets
+   | Audit log
+   | How fast changes reach the apps: the API enforces a change immediately. The mobile apps and the staff web refresh flags when opened, when brought back to the foreground, and every 5 minutes while open. No new app release is needed.
+   | Back to gyms
+   | جيم النيل
+   | Preset
+   | Business (all features)
+   | PT module
+   | PT
+   | Trial sessions
+   | pt.trial_sessions
+   | Free trial session package; the desk assigns a coach.
+   | On
+   | Preset
+   | Progress measurements
+   | pt.progress_measurements
+   | Coach records measurements from session 1; trainee sees progress.
+   | On
+   | Preset
+   | Trial end alerts
+   | pt.trial_end_alerts
+   | Alert coach and desk at the last free session, plus a 'finished trial, not converted' list.
+   | On
+   | Preset
+   | PT packages
+   | pt.packages
+   | Paid PT packages with a remaining-sessions counter.
+   | On
+   | Preset
+   | Session logging
+   | pt.dual_session_logging
+   | Coach logs a session in one or two taps; trainee confirms.
+   | On
+   | Preset
+   | Renewal reminders
+   | pt.renewal_reminders
+   | Reminders at 3 sessions left and 1 session left.
+   | On
+   | Preset
+   | PT owner dashboard
+   | pt.owner_dashboard
+   | Trial-to-paid conversion per coach, renewals and sessions logged.
+   | On
+   | Preset
+   | Trial recap
+   | pt.trial_recap
+   | After the trial the coach sends the trainee a short plan and a recommended session count (no price).
+   | On
+   | Preset
+   | Package interest
+   | pt.package_interest
+   | Trainee taps 'I'm interested'; the desk and coach get a lead to follow up and sell the package.
+   | On
+   | Preset
+   | Trial follow-ups
+   | pt.trial_followups
+   | Reminds the trainee when the trial ends, after 3 days and after 12 days if they have not subscribed.
+   | On
+   | Preset
+   | Exercise progress
+   | pt.exercise_progress
+   | Coach records sets, reps, weight, a note and the next target per exercise; trainee sees every number from the trial, then from paid sessions.
+   | On
+   | Preset
+   | Training plans
+   | pt.training_plan
+   | Coach assigns a multi-week plan from a template; the trainee follows today's workout on the days without the coach, even offline.
+   | On
+   | Preset
+   | Give plans to members
+   | pt.plan_assignment
+   | When on, coaches give members a plan they follow in the app. When off, plans are the coach's own library: they start a session's exercises from one, but members get no plan.
+   | On
+   | Preset
+   | 3-day starter plan & unlocked programs
+   | pt.starter_plan
+   | The coach is notified when the desk assigns them a member and starts with a 3-day plan. When the member stops coming, the staff unlock one week or 30 days from the templates and ready programs (plan and diet) to bring them back.
+   | Off
+   | Preset
+   | 4-week plans
+   | pt.plan_four_weeks
+   | Plans are one week by default. When on, the coach can also give a 4-week plan; ready programs are cut to 4 weeks.
+   | Off
+   | Preset
+   | 3-day plans
+   | pt.plan_three_days
+   | Plans are one week by default. When on, the coach can also give a 3-day plan of at most 3 workout days.
+   | Off
+   | Preset
+   | Scan the price sheet
+   | pt.package_scan
+[shot 049-flag-confirm] hala 4612/feature-flags/gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet. || Change this flag for this gym?
+   | “Nutrition” will be turned ON for جيم النيل only. Other gyms are not affected.
+   | Cancel
+   | Confirm>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | Feature flags
+   | Choose which features each gym sees. A gym follows its preset; overrides change single flags.
+   | Gyms
+   | Presets
+   | Audit log
+   | How fast changes reach the apps: the API enforces a change immediately. The mobile apps and the staff web refresh flags when opened, when brought back to the foreground, and every 5 minutes while open. No new app release is needed.
+   | Back to gyms
+   | جيم النيل
+   | Preset
+   | Business (all features)
+   | PT module
+   | PT
+   | Trial sessions
+   | pt.trial_sessions
+   | Free trial session package; the desk assigns a coach.
+   | On
+   | Preset
+   | Progress measurements
+   | pt.progress_measurements
+   | Coach records measurements from session 1; trainee sees progress.
+   | On
+   | Preset
+   | Trial end alerts
+   | pt.trial_end_alerts
+   | Alert coach and desk at the last free session, plus a 'finished trial, not converted' list.
+   | On
+   | Preset
+   | PT packages
+   | pt.packages
+   | Paid PT packages with a remaining-sessions counter.
+   | On
+   | Preset
+   | Session logging
+   | pt.dual_session_logging
+   | Coach logs a session in one or two taps; trainee confirms.
+   | On
+   | Preset
+   | Renewal reminders
+   | pt.renewal_reminders
+   | Reminders at 3 sessions left and 1 session left.
+   | On
+   | Preset
+   | PT owner dashboard
+   | pt.owner_dashboard
+   | Trial-to-paid conversion per coach, renewals and sessions logged.
+   | On
+   | Preset
+   | Trial recap
+   | pt.trial_recap
+   | After the trial the coach sends the trainee a short plan and a recommended session count (no price).
+   | On
+   | Preset
+   | Package interest
+   | pt.package_interest
+   | Trainee taps 'I'm interested'; the desk and coach get a lead to follow up and sell the package.
+   | On
+   | Preset
+   | Trial follow-ups
+   | pt.trial_followups
+   | Reminds the trainee when the trial ends, after 3 days and after 12 days if they have not subscribed.
+   | On
+   | Preset
+   | Exercise progress
+   | pt.exercise_progress
+   | Coach records sets, reps, weight, a note and the next target per exercise; trainee sees every number from the trial, then from paid sessions.
+   | On
+   | Preset
+   | Training plans
+   | pt.training_plan
+   | Coach assigns a multi-week plan from a template; the trainee follows today's workout on the days without the coach, even offline.
+   | On
+   | Preset
+   | Give plans to members
+   | pt.plan_assignment
+   | When on, coaches give members a plan they follow in the app. When off, plans are the coach's own library: they start a session's exercises from one, but members get no plan.
+   | On
+   | Preset
+   | 3-day starter plan & unlocked programs
+   | pt.starter_plan
+   | The coach is notified when the desk assigns them a member and starts with a 3-day plan. When the member stops coming, the staff unlock one week or 30 days from the templates and ready programs (plan and diet) to bring them back.
+   | Off
+   | Preset
+   | 4-week plans
+   | pt.plan_four_weeks
+   | Plans are one week by default. When on, the coach can also give a 4-week plan; ready programs are cut to 4 weeks.
+   | Off
+   | Preset
+   | 3-day plans
+   | pt.plan_three_days
+   | Plans are one week by defaul
+[shot 050-flag-saved] hala 4612/feature-flags/gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet. || Saved. The API applies it immediately; apps pick it up within 5 minutes or when reopened.>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | Feature flags
+   | Choose which features each gym sees. A gym follows its preset; overrides change single flags.
+   | Gyms
+   | Presets
+   | Audit log
+   | How fast changes reach the apps: the API enforces a change immediately. The mobile apps and the staff web refresh flags when opened, when brought back to the foreground, and every 5 minutes while open. No new app release is needed.
+   | Back to gyms
+   | جيم النيل
+   | Preset
+   | Business (all features)
+   | PT module
+   | PT
+   | Trial sessions
+   | pt.trial_sessions
+   | Free trial session package; the desk assigns a coach.
+   | On
+   | Preset
+   | Progress measurements
+   | pt.progress_measurements
+   | Coach records measurements from session 1; trainee sees progress.
+   | On
+   | Preset
+   | Trial end alerts
+   | pt.trial_end_alerts
+   | Alert coach and desk at the last free session, plus a 'finished trial, not converted' list.
+   | On
+   | Preset
+   | PT packages
+   | pt.packages
+   | Paid PT packages with a remaining-sessions counter.
+   | On
+   | Preset
+   | Session logging
+   | pt.dual_session_logging
+   | Coach logs a session in one or two taps; trainee confirms.
+   | On
+   | Preset
+   | Renewal reminders
+   | pt.renewal_reminders
+   | Reminders at 3 sessions left and 1 session left.
+   | On
+   | Preset
+   | PT owner dashboard
+   | pt.owner_dashboard
+   | Trial-to-paid conversion per coach, renewals and sessions logged.
+   | On
+   | Preset
+   | Trial recap
+   | pt.trial_recap
+   | After the trial the coach sends the trainee a short plan and a recommended session count (no price).
+   | On
+   | Preset
+   | Package interest
+   | pt.package_interest
+   | Trainee taps 'I'm interested'; the desk and coach get a lead to follow up and sell the package.
+   | On
+   | Preset
+   | Trial follow-ups
+   | pt.trial_followups
+   | Reminds the trainee when the trial ends, after 3 days and after 12 days if they have not subscribed.
+   | On
+   | Preset
+   | Exercise progress
+   | pt.exercise_progress
+   | Coach records sets, reps, weight, a note and the next target per exercise; trainee sees every number from the trial, then from paid sessions.
+   | On
+   | Preset
+   | Training plans
+   | pt.training_plan
+   | Coach assigns a multi-week plan from a template; the trainee follows today's workout on the days without the coach, even offline.
+   | On
+   | Preset
+   | Give plans to members
+   | pt.plan_assignment
+   | When on, coaches give members a plan they follow in the app. When off, plans are the coach's own library: they start a session's exercises from one, but members get no plan.
+   | On
+   | Preset
+   | 3-day starter plan & unlocked programs
+   | pt.starter_plan
+   | The coach is notified when the desk assigns them a member and starts with a 3-day plan. When the member stops coming, the staff unlock one week or 30 days from the templates and ready programs (plan and diet) to bring them back.
+   | Off
+   | Preset
+   | 4-week plans
+   | pt.plan_four_weeks
+   | Plans are one week by default. When on, the coach can also give a 4-week plan; ready programs are cut to 4 weeks.
+   | Off
+   | Preset
+   | 3-day plans
+   | pt.plan_three_days
+   | Plans are one week by default. When on, the coach can also give a 3-day plan o
+   on at the server but not in the live list: []
+   live but off: []
+[shot 051-flags-gym-after] hala 4612/feature-flags/gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet. || Saved. The API applies it immediately; apps pick it up within 5 minutes or when reopened.>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | Feature flags
+   | Choose which features each gym sees. A gym follows its preset; overrides change single flags.
+   | Gyms
+   | Presets
+   | Audit log
+   | How fast changes reach the apps: the API enforces a change immediately. The mobile apps and the staff web refresh flags when opened, when brought back to the foreground, and every 5 minutes while open. No new app release is needed.
+   | Back to gyms
+   | جيم النيل
+   | Preset
+   | Business (all features)
+   | PT module
+   | PT
+   | Trial sessions
+   | pt.trial_sessions
+   | Free trial session package; the desk assigns a coach.
+   | On
+   | Preset
+   | Progress measurements
+   | pt.progress_measurements
+   | Coach records measurements from session 1; trainee sees progress.
+   | On
+   | Preset
+   | Trial end alerts
+   | pt.trial_end_alerts
+   | Alert coach and desk at the last free session, plus a 'finished trial, not converted' list.
+   | On
+   | Preset
+   | PT packages
+   | pt.packages
+   | Paid PT packages with a remaining-sessions counter.
+   | On
+   | Preset
+   | Session logging
+   | pt.dual_session_logging
+   | Coach logs a session in one or two taps; trainee confirms.
+   | On
+   | Preset
+   | Renewal reminders
+   | pt.renewal_reminders
+   | Reminders at 3 sessions left and 1 session left.
+   | On
+   | Preset
+   | PT owner dashboard
+   | pt.owner_dashboard
+   | Trial-to-paid conversion per coach, renewals and sessions logged.
+   | On
+   | Preset
+   | Trial recap
+   | pt.trial_recap
+   | After the trial the coach sends the trainee a short plan and a recommended session count (no price).
+   | On
+   | Preset
+   | Package interest
+   | pt.package_interest
+   | Trainee taps 'I'm interested'; the desk and coach get a lead to follow up and sell the package.
+   | On
+   | Preset
+   | Trial follow-ups
+   | pt.trial_followups
+   | Reminds the trainee when the trial ends, after 3 days and after 12 days if they have not subscribed.
+   | On
+   | Preset
+   | Exercise progress
+   | pt.exercise_progress
+   | Coach records sets, reps, weight, a note and the next target per exercise; trainee sees every number from the trial, then from paid sessions.
+   | On
+   | Preset
+   | Training plans
+   | pt.training_plan
+   | Coach assigns a multi-week plan from a template; the trainee follows today's workout on the days without the coach, even offline.
+   | On
+   | Preset
+   | Give plans to members
+   | pt.plan_assignment
+   | When on, coaches give members a plan they follow in the app. When off, plans are the coach's own library: they start a session's exercises from one, but members get no plan.
+   | On
+   | Preset
+   | 3-day starter plan & unlocked programs
+   | pt.starter_plan
+   | The coach is notified when the desk assigns them a member and starts with a 3-day plan. When the member stops coming, the staff unlock one week or 30 days from the templates and ready programs (plan and diet) to bring them back.
+   | Off
+   | Preset
+   | 4-week plans
+   | pt.plan_four_weeks
+   | Plans are one week by default. When on, the coach can also give a 4-week plan; ready programs are cut to 4 weeks.
+   | On
+   | Override
+   | Preset: off
+   | Reset to preset
+   | 3-day plans
+   | pt.plan_three_days
+   | Plans are one week by default. When on,
+   net: PUT admin/feature-flags/gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d/overrides/nutrition 204
+        PUT admin/feature-flags/gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d/overrides/pt.plan_four_weeks 204
+        PUT admin/feature-flags/gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d/overrides/pt.package_scan 204
+        PUT admin/feature-flags/gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d/overrides/pt.strength_wins 204
+        PUT admin/feature-flags/gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d/overrides/pt.goal_roadmap 204
+        PUT admin/feature-flags/gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d/overrides/pt.success_stories 204
+        PUT admin/feature-flags/gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d/overrides/pt.voice_session_log 204
+        PUT admin/feature-flags/gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d/overrides/progress.photos 204
+
+=== A11 first-password switches  (119s)
+[shot 052-security] hala 4612/settings
+   | <<over: The daily copy of the database is switched off
+   | There is no copy yet.>>
+   | AR
+   | EN
+   | The daily copy of the database is switched off
+   | There is no copy yet.
+   | Settings
+   | Platform configuration and administration
+   | Platform Config
+   | Admin Team
+   | Security
+   | Release Automation
+   | PDPL Compliance
+   | First passwords, in every gym
+   | New people start with a password of their own
+   | Off: everybody a gym adds starts with the same first password. On: each one gets a random password, shown to whoever adds them. A new password for somebody who lost theirs is always a random one. For real gyms: on.
+   | The new-password screen can be skipped
+   | On: at the first sign-in people may skip choosing their own password. Off: they choose one before anything else, also those who skipped before. Versions of the phone apps from before this screen existed never show it: those people are asked once they update. For real gyms: off.
+   | Admin sign-in
+   | Admins sign in with an email and a password. Two-factor sign-in and a list of allowed addresses are not built yet, so choose strong passwords and remove admins who left from the Admin Team.
+   server: {"twoFactorRequired":true,"ipWhitelistEnabled":false,"ownFirstPassword":false,"canSkipNewPassword":true}
+
+=== A12 other admins: what support and analyst see  (121s)
+
+===    support  (121s)
+   menu: Dashboard | Gyms | Users | Platform Analytics | Churn Analytics | Reports
+[shot 053-support-home] support 4612/
+   | AR
+   | EN
+   | Dashboard
+   | Platform overview and key metrics
+   | 1
+   | Total Gyms
+   | 0
+   | Total Members
+   | EGP 999
+   | Plan Prices per Month
+   | 0
+   | Total Trainers
+   | Revenue Trend
+   | Not measured yet.
+   | Gym Growth
+   | Total active gyms per month
+   | 2026-08-01
+   | 2026-10-01
+   | 2026-11-01
+   | 2026-12-01
+   | 0
+   | 0.25
+   | 0.5
+   | 0.75
+   | 1
+   | Recent Registrations
+   | جيم النيل
+   | Cairo · عمر الشريف
+   | Active
+   | At-Risk Gyms
+   | Plan Distribution
+   | Pro
+   | 1
+   | 100%
+   | Top Performing Gyms
+   | Gym	Plan	Members	Plan Price	Status
+   | #1
+   | جيم النيل
+   | Cairo
+   | 	Pro	0	EGP 999	
+   | Paid
+[shot 054-support-users] support 4612/users
+   | AR
+   | EN
+   | Users
+   | 5 users across all roles
+   | All Roles
+   | Platform Admin
+   | Gym Owner
+   | Gym Staff
+   | Trainer
+   | Trainee
+   | All Statuses
+   | Active
+   | Inactive
+   | Suspended
+   | Pending
+   | Export
+   | Name
+   | 	
+   | Email
+   | 	
+   | Role
+   | 	
+   | Gym
+   | 	
+   | Status
+   | 	
+   | Joined
+   | 	
+   | Last Login
+   | 	
+   | عا
+   | عمر الشريف
+   | 	owner1715641@qa.test	
+   | Gym Owner
+   | 	
+   | جيم النيل
+   | 	
+   | Active	Dec 28, 2026	Never	
+   | aT
+   | analyst Team
+   | 	analyst1715641@qa.test	
+   | Analyst
+   | 	—	
+   | Active	Dec 28, 2026	Never	
+   | sT
+   | support Team
+   | 	support1715641@qa.test	
+   | Support
+   | 	—	
+   | Active	Dec 28, 2026	Never	
+   | ها
+   | هالة المنصة
+   | 	hala1715641@qa.test	
+   | Super Admin
+   | 	—	
+   | Active	Dec 28, 2026	Never	
+   | DA
+   | Demo Admin
+   | 	admin@demo.local	
+   | Default
+   | 	—	
+   | Active	Dec 28, 2026	Never	
+   | Showing 5 of 5 results
+   | Page 1 of 1
+[shot 055-support-gym-flags] support 4612/gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d
+   | AR
+   | EN
+   | Gyms
+   | جيم النيل
+   | جيم النيل
+   | Cairo | Code: 8DZJJ0 | Owner: عمر الشريف
+   | Status: Active
+   | Plan: Pro
+   | Payment: Paid
+   | Overview
+   | Members
+   | Trainers
+   | Staff
+   | Revenue
+   | Subscription & Features
+   | Settings
+   | Current Plan
+   | Pro
+   | EGP 999/mo
+   | Members
+   | 0/200
+   | Trainers
+   | 0/-1
+   | Staff Limit
+   | 10
+   | Plan Tier
+   | PRO
+   typed /settings -> http://localhost:4612/
+   typed /feature-flags -> http://localhost:4612/
+   typed /users -> http://localhost:4612/users
+   net: GET admin/feature-flags/gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d 403
+
+===    analyst  (131s)
+   menu: Dashboard | Platform Analytics | Churn Analytics
+[shot 056-analyst-home] analyst 4612/
+   | AR
+   | EN
+   | Dashboard
+   | Platform overview and key metrics
+   | 1
+   | Total Gyms
+   | 0
+   | Total Members
+   | EGP 999
+   | Plan Prices per Month
+   | 0
+   | Total Trainers
+   | Revenue Trend
+   | Not measured yet.
+   | Gym Growth
+   | Total active gyms per month
+   | 2026-08-01
+   | 2026-10-01
+   | 2026-11-01
+   | 2026-12-01
+   | 0
+   | 0.25
+   | 0.5
+   | 0.75
+   | 1
+   | Recent Registrations
+   | جيم النيل
+   | Cairo · عمر الشريف
+   | Active
+   | At-Risk Gyms
+   | Plan Distribution
+   | Pro
+   | 1
+   | 100%
+   | Top Performing Gyms
+   | Gym	Plan	Members	Plan Price	Status
+   | #1
+   | جيم النيل
+   | Cairo
+   | 	Pro	0	EGP 999	
+   | Paid
+   typed /settings -> http://localhost:4612/analytics
+   typed /feature-flags -> http://localhost:4612/analytics
+   typed /users -> http://localhost:4612/analytics
+
+=== B1 staff sign-in page; a super admin tries here; the owner signs in the first time  (138s)
+[shot 057-staff-login] owner 4611/login?callbackUrl=%2F
+   | Gym-360 Staff Portal
+   | Sign in to manage your gym
+   | Email address
+   | Password
+   | Sign In
+   | Only authorized gym staff and owners can sign in.
+   | Forgot your password? Reception asks the manager or the owner for a new one, a manager asks the owner, and an owner asks the Gym 360 team.
+[shot 058-staff-login-as-admin] owner 4611/login?callbackUrl=%2F
+   | Gym-360 Staff Portal
+   | Sign in to manage your gym
+   | Email address
+   | Password
+   | Invalid email or password. Please try again.
+   | Sign In
+   | Only authorized gym staff and owners can sign in.
+   | Forgot your password? Reception asks the manager or the owner for a new one, a manager asks the owner, and an owner asks the Gym 360 team.
+[shot 059-owner-new-password] owner 4611/new-password
+   | اختار كلمة مرور جديدة
+   | كلمة المرور اللي دخلت بيها فيه غيرك عارفها. اختار واحدة انت بس اللي عارفها.
+   | كلمة المرور الجديدة
+   | اكتبها تاني
+   | حفظ
+   | تخطي
+   | تقدر تغيّرها بعدين من علامة المفتاح فوق في الصفحة.
+   | تسجيل الخروج
+   now at http://localhost:4611/
+[shot 060-owner-home-first-ar] owner 4611/
+   | جيم النيل
+   | AR
+   | EN
+   | Good evening, عمر الشريف!
+   | Here is what is happening at جيم النيل today.
+   | 0
+   | Active Members
+   | 0
+   | Active Trainers
+   | اليوم في الاستقبال
+   | 0
+   | مهتمون بالباقات
+   | متدربون ضغطوا «مهتم». تواصل معهم ثم بِع الباقة من ملفهم — يُغلق الطلب تلقائيًا.
+   | 0
+   | تجارب لم تتحول
+   | متدربون استخدموا كل حصصهم التجريبية المجانية ولم يشتروا باقة بعد.
+   | 0
+   | حصص معترض عليها
+   | 0%
+   | نسبة التحول · آخر 30 يوم
+   | تجديدات: 0 · حصص مسجلة: 0
+   | Needs Attention
+   | All caught up — nothing needs your attention.
+   menu: Dashboard | Members | Trainers | مهتمون بالباقات | تجارب لم تتحول | حصص معترض عليها | لوحة التدريب الشخصي | قوالب الخطط | My Subscription | Staff | Settings
+[shot 061-owner-home-first-en] owner 4611/
+   | جيم النيل
+   | AR
+   | EN
+   | Good evening, عمر الشريف!
+   | Here is what is happening at جيم النيل today.
+   | 0
+   | Active Members
+   | 0
+   | Active Trainers
+   | Today at the desk
+   | 0
+   | Interested in a package
+   | Trainees who tapped “I’m interested”. Call them, then sell the package from their profile — the lead closes by itself.
+   | 0
+   | Trials not converted
+   | Trainees who used all their free trial sessions and have not bought a package yet.
+   | 0
+   | Disputed sessions
+   | 0%
+   | Trial conversion · Last 30 days
+   | Renewals: 0 · Sessions logged: 0
+   | Needs Attention
+   | All caught up — nothing needs your attention.
+   menu: Dashboard | Members | Trainers | Interested in a package | Trials not converted | Disputed sessions | PT dashboard | Plan templates | My Subscription | Staff | Settings
+   net: POST auth/callback/credentials 401
+        POST select-gym 200
+
+=== B2 every page with nothing in it  (149s)
+[shot 062-empty-staff_] owner 4611/
+   | جيم النيل
+   | AR
+   | EN
+   | Good evening, عمر الشريف!
+   | Here is what is happening at جيم النيل today.
+   | 0
+   | Active Members
+   | 0
+   | Active Trainers
+   | Today at the desk
+   | 0
+   | Interested in a package
+   | Trainees who tapped “I’m interested”. Call them, then sell the package from their profile — the lead closes by itself.
+   | 0
+   | Trials not converted
+   | Trainees who used all their free trial sessions and have not bought a package yet.
+   | 0
+   | Disputed sessions
+   | 0%
+   | Trial conversion · Last 30 days
+   | Renewals: 0 · Sessions logged: 0
+   | Needs Attention
+   | All caught up — nothing needs your attention.
+[shot 063-empty-staff_members] owner 4611/members
+   | جيم النيل
+   | AR
+   | EN
+   | Members
+   | 0 members
+   | Add Member
+   | All Statuses
+   | Active
+   | Inactive
+   | Frozen
+   | All Floors
+   | Men's
+   | Ladies
+   | Mixed
+   | Export this page
+   | Name
+   | 	
+   | Phone
+   | 	
+   | Floor
+   | 	
+   | Status
+   | 	
+   | Joined
+   | No data found.
+   | Showing 0 of 0 results
+   | Page 1 of 1
+[shot 064-empty-staff_trainers] owner 4611/trainers
+   | جيم النيل
+   | AR
+   | EN
+   | Trainers
+   | 0 trainers at جيم النيل
+   | Add Trainer
+[shot 065-empty-staff_pt_interests] owner 4611/pt/interests
+   | جيم النيل
+   | AR
+   | EN
+   | Interested in a package
+   | Trainees who tapped “I’m interested”. Call them, then sell the package from their profile — the lead closes by itself.
+   | No new requests. When a trainee taps “I’m interested”, they show up here.
+[shot 066-empty-staff_pt_trials] owner 4611/pt/trials
+   | جيم النيل
+   | AR
+   | EN
+   | Finished trials, not converted
+   | Trainees who used all their free trial sessions and have not bought a package yet.
+   | No finished trials waiting. Nice work.
+[shot 067-empty-staff_pt_review] owner 4611/pt/review
+   | جيم النيل
+   | AR
+   | EN
+   | Disputed sessions
+   | Sessions the trainee marked "not me". Reverse one to give it back to the package, or keep it if it did happen.
+   | No disputed sessions.
+[shot 068-empty-staff_pt_dashboard] owner 4611/pt/dashboard
+   | جيم النيل
+   | AR
+   | EN
+   | PT dashboard
+   | Packages sold per coach, trial-to-paid conversion, renewals and sessions logged.
+   | Last 7 days
+   | Last 30 days
+   | Last 90 days
+   | 0
+   | Packages sold (Renewals: 0)
+   | 0%
+   | Trial conversion
+   | 0 / 0
+   | Converted / Trials finished
+   | 0
+   | Sessions logged
+   | Per coach
+   | No PT activity in this period.
+   | Packages sold = paid packages under the coach, new + renewals. Free sessions and imported packages are not counted.
+   | Converted = a paid package within 14 days after the trial ended, credited to the trial coach.
+   | Training plans
+   | 0
+   | Members with an active plan
+   | 0
+   | Plan workouts this month
+   | 0
+   | Members training this month
+[shot 069-empty-staff_pt_plan-templates] owner 4611/pt/plan-templates
+   | جيم النيل
+   | AR
+   | EN
+   | Plan templates
+   | Gym templates every coach can give a member in a few taps. Changing a template never changes plans already given.
+   | New template
+   | Follow-up
+   | A member needs a nudge after
+   | days without a workout
+   | Save
+   | Coaches see these members first in "My clients' plans", with a reminder and a WhatsApp button.
+   | Template name	Goal	Weeks	
+   | Upper / lower – 4 daysSample	Muscle gain	4 days a week · 4 weeks	EditDuplicateArchive
+   | Fat loss – 3 daysSample	Fat loss	3 days a week · 4 weeks	EditDuplicateArchive
+   | Beginner full body – 3 daysSample	General fitness	3 days a week · 4 weeks	EditDuplicateArchive
+[shot 070-empty-staff_subscription] owner 4611/subscription
+   | جيم النيل
+   | AR
+   | EN
+   | My Subscription
+   | Active plan, features and renewal status for your gym
+   | CURRENT PLAN
+   | Pro
+   | Code: pro
+   | Active
+   | Paid
+   | Started
+   | Dec 28, 2026
+   | Expires
+   | Dec 28, 2027
+   | Last Payment
+   | —
+   | Next Payment Due
+   | —
+   | 500
+   | Member Limit
+   | Unlimited
+   | Trainer Limit
+   | Unlimited
+   | Staff Limit
+   | Plan Features
+   | 10 features enabled on this plan
+   | Member Management
+   | Unlimited Trainers
+   | Session Logging
+   | Progress Tracking
+   | Progress Photos
+   | Push Notifications
+   | Session Packages
+   | Multi Staff
+   | Nutrition Tracking
+   | Meal Plans
+   | Need to upgrade or change your plan? Contact platform support — plan changes are managed by Gym 360 admin.
+[shot 071-empty-staff_staff] owner 4611/staff
+   | جيم النيل
+   | AR
+   | EN
+   | Staff
+   | 0 staff members at جيم النيل
+   | Add Staff
+   | Name	Role	Email	Phone	Status	
+   | Password
+   | Permission Matrix
+   | Permission
+   | Manage Members
+   | Manage Trainers
+   | Manage Billing
+   | Manage Classes
+   | Manage Staff
+   | Manage Settings
+   | View Analytics
+   | Manage Announcements
+   | Manage Check-ins
+[shot 072-empty-staff_settings] owner 4611/settings
+   | جيم النيل
+   | AR
+   | EN
+   | Settings
+   | Manage your gym profile and preferences
+   | Gym Profile
+   | Gym Name
+   | Phone
+   | Email
+   | Website
+   | Address
+   | City / Area
+   | Description
+   | Save Changes
+   | Operating Hours
+   | No hours saved yet. Set them and press save.
+   | Sunday
+   | 24h
+   | Closed
+   | Monday
+   | 24h
+   | Closed
+   | Tuesday
+   | 24h
+   | Closed
+   | Wednesday
+   | 24h
+   | Closed
+   | Thursday
+   | 24h
+   | Closed
+   | Friday
+   | 24h
+   | Closed
+   | Saturday
+   | 24h
+   | Closed
+   | Save Hours
+   | Amenities
+   | 🅿️
+   | Parking
+   | 🚿
+   | Showers
+   | 🔐
+   | Lockers
+   | 📶
+   | WiFi
+   | 🧖
+   | Sauna
+   | ♨️
+   | Steam Room
+   | 🛁
+   | Jacuzzi
+   | 🏊
+   | Pool
+   | 🧃
+   | Juice Bar
+   | 🛍️
+   | Pro Shop
+   | 👩
+   | Ladies Floor
+   | Add
+   | Save Amenities
+
+=== B3 typed addresses of what is off, and pages that do not exist  (162s)
+   typed /billing -> /
+   typed /classes -> /
+   typed /exercises -> /
+   typed /messages -> /
+   typed /gamification -> /
+   typed /announcements -> /
+   typed /analytics -> /
+   typed /check-ins -> /
+   typed /kiosk-pin -> /
+   typed /data-import -> /
+   typed /pt/challenge -> /
+   typed /stories -> /stories
+[shot 073-typed_stories] owner 4611/stories
+   | 404
+   | Page Not Found
+   | The page you are looking for does not exist or has been moved.
+   | Back to Dashboard
+   typed /pt/stories -> /pt/stories
+   typed /notifications -> /notifications
+   typed /packages -> /packages
+   typed /nope -> /nope
+[shot 074-typed_nope] owner 4611/nope
+   | 404
+   | Page Not Found
+   | The page you are looking for does not exist or has been moved.
+   | Back to Dashboard
+   typed /members/00000000-0000-0000-0000-000000000000 -> /members/00000000-0000-0000-0000-000000000000
+[shot 075-typed_members_00000000-0000-0] owner 4611/members/00000000-0000-0000-0000-000000000000
+   | جيم النيل
+   | AR
+   | EN
+   | Members
+   | Not Found
+   | Member Not Found
+   | No member found with this ID.
+   typed /trainers/00000000-0000-0000-0000-000000000000 -> /trainers/00000000-0000-0000-0000-000000000000
+[shot 076-typed_trainers_00000000-0000-] owner 4611/trainers/00000000-0000-0000-0000-000000000000
+   | جيم النيل
+   | AR
+   | EN
+   | Trainer not found
+   | Back to Trainers
+[shot 077-typed-billing] owner 4611/
+   | جيم النيل
+   | AR
+   | EN
+   | Good evening, عمر الشريف!
+   | Here is what is happening at جيم النيل today.
+   | 0
+   | Active Members
+   | 0
+   | Active Trainers
+   | Today at the desk
+   | 0
+   | Interested in a package
+   | Trainees who tapped “I’m interested”. Call them, then sell the package from their profile — the lead closes by itself.
+   | 0
+   | Trials not converted
+   | Trainees who used all their free trial sessions and have not bought a package yet.
+   | 0
+   | Disputed sessions
+   | 0%
+   | Trial conversion · Last 30 days
+   | Renewals: 0 · Sessions logged: 0
+   | Needs Attention
+   | All caught up — nothing needs your attention.
+   net: GET gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d/members/00000000-0000-0000-0000-000000000000 404 x2
+        GET gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d/trainers/00000000-0000-0000-0000-000000000000 404 x2
+
+=== B4 price packages: is there any door on the site? (then made as the phone app does)  (195s)
+   links on home: ["/","/members","/trainers","/pt/interests","/pt/trials","/pt/review","/pt/dashboard","/pt/plan-templates","/subscription","/staff","/settings","/new-password"]
+   made باقة ٨ حصص 201
+   made باقة ١٠ حصص 201
+   made 12 حصة 201
+
+=== B5 settings: gym details, hours, amenities  (196s)
+   toast: Settings saved successfully!
+[shot 078-settings-empty-name] owner 4611/settings
+   | <<over: Settings saved successfully!>>
+   | جيم النيل
+   | AR
+   | EN
+   | Settings
+   | Manage your gym profile and preferences
+   | Gym Profile
+   | Gym Name
+   | Phone
+   | Email
+   | Website
+   | Address
+   | City / Area
+   | Description
+   | Save Changes
+   | Operating Hours
+   | No hours saved yet. Set them and press save.
+   | Sunday
+   | 24h
+   | Closed
+   | Monday
+   | 24h
+   | Closed
+   | Tuesday
+   | 24h
+   | Closed
+   | Wednesday
+   | 24h
+   | Closed
+   | Thursday
+   | 24h
+   | Closed
+   | Friday
+   | 24h
+   | Closed
+   | Saturday
+   | 24h
+   | Closed
+   | Save Hours
+   | Amenities
+   | 🅿️
+   | Parking
+   | 🚿
+   | Showers
+   | 🔐
+   | Lockers
+   | 📶
+   | WiFi
+   | 🧖
+   | Sauna
+   | ♨️
+   | Steam Room
+   | 🛁
+   | Jacuzzi
+   | 🏊
+   | Pool
+   | 🧃
+   | Juice Bar
+   | 🛍️
+   | Pro Shop
+   | 👩
+   | Ladies Floor
+   | Add
+   | Save Amenities
+   toast: Settings saved successfully! || Settings saved successfully!
+[shot 079-settings-bad-phone] owner 4611/settings
+   | <<over: Settings saved successfully! || Settings saved successfully!>>
+   | جيم النيل
+   | AR
+   | EN
+   | Settings
+   | Manage your gym profile and preferences
+   | Gym Profile
+   | Gym Name
+   | Phone
+   | Email
+   | Website
+   | Address
+   | City / Area
+   | Description
+   | Save Changes
+   | Operating Hours
+   | No hours saved yet. Set them and press save.
+   | Sunday
+   | 24h
+   | Closed
+   | Monday
+   | 24h
+   | Closed
+   | Tuesday
+   | 24h
+   | Closed
+   | Wednesday
+   | 24h
+   | Closed
+   | Thursday
+   | 24h
+   | Closed
+   | Friday
+   | 24h
+   | Closed
+   | Saturday
+   | 24h
+   | Closed
+   | Save Hours
+   | Amenities
+   | 🅿️
+   | Parking
+   | 🚿
+   | Showers
+   | 🔐
+   | Lockers
+   | 📶
+   | WiFi
+   | 🧖
+   | Sauna
+   | ♨️
+   | Steam Room
+   | 🛁
+   | Jacuzzi
+   | 🏊
+   | Pool
+   | 🧃
+   | Juice Bar
+   | 🛍️
+   | Pro Shop
+   | 👩
+   | Ladies Floor
+   | Add
+   | Save Amenities
+   toast: 'Contact Email' is not a valid email address. || Settings saved successfully! || Settings saved successfully!
+   sent 2: PUT gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d, PUT gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d
+   toast: Settings saved successfully! || Settings saved successfully! || 'Contact Email' is not a valid email address.
+[shot 080-settings-saved] owner 4611/settings
+   | <<over: Settings saved successfully! || Settings saved successfully! || 'Contact Email' is not a valid email address.>>
+   | جيم النيل
+   | AR
+   | EN
+   | Settings
+   | Manage your gym profile and preferences
+   | Gym Profile
+   | Gym Name
+   | Phone
+   | Email
+   | Website
+   | Address
+   | City / Area
+   | Description
+   | Save Changes
+   | Operating Hours
+   | No hours saved yet. Set them and press save.
+   | Sunday
+   | 24h
+   | Closed
+   | Monday
+   | 24h
+   | Closed
+   | Tuesday
+   | 24h
+   | Closed
+   | Wednesday
+   | 24h
+   | Closed
+   | Thursday
+   | 24h
+   | Closed
+   | Friday
+   | 24h
+   | Closed
+   | Saturday
+   | 24h
+   | Closed
+   | Save Hours
+   | Amenities
+   | 🅿️
+   | Parking
+   | 🚿
+   | Showers
+   | 🔐
+   | Lockers
+   | 📶
+   | WiFi
+   | 🧖
+   | Sauna
+   | ♨️
+   | Steam Room
+   | 🛁
+   | Jacuzzi
+   | 🏊
+   | Pool
+   | 🧃
+   | Juice Bar
+   | 🛍️
+   | Pro Shop
+   | 👩
+   | Ladies Floor
+   | Add
+   | Save Amenities
+   toast: Operating hours saved. || Settings saved successfully! || Settings saved successfully!
+[shot 081-settings-hours] owner 4611/settings
+   | <<over: Operating hours saved.>>
+   | جيم النيل
+   | AR
+   | EN
+   | Settings
+   | Manage your gym profile and preferences
+   | Gym Profile
+   | Gym Name
+   | Phone
+   | Email
+   | Website
+   | Address
+   | City / Area
+   | Description
+   | Save Changes
+   | Operating Hours
+   | Sunday
+   | 24h
+   | Closed
+   | Monday
+   | 24h
+   | Closed
+   | Tuesday
+   | 24h
+   | Closed
+   | Wednesday
+   | 24h
+   | Closed
+   | Thursday
+   | 24h
+   | Closed
+   | Friday
+   | 24h
+   | Closed
+   | Saturday
+   | 24h
+   | Closed
+   | Save Hours
+   | Amenities
+   | 🅿️
+   | Parking
+   | 🚿
+   | Showers
+   | 🔐
+   | Lockers
+   | 📶
+   | WiFi
+   | 🧖
+   | Sauna
+   | ♨️
+   | Steam Room
+   | 🛁
+   | Jacuzzi
+   | 🏊
+   | Pool
+   | 🧃
+   | Juice Bar
+   | 🛍️
+   | Pro Shop
+   | 👩
+   | Ladies Floor
+   | Add
+   | Save Amenities
+   toast: Amenities saved. || Operating hours saved.
+[shot 082-settings-after-reload] owner 4611/settings
+   | جيم النيل
+   | AR
+   | EN
+   | Settings
+   | Manage your gym profile and preferences
+   | Gym Profile
+   | Gym Name
+   | Phone
+   | Email
+   | Website
+   | Address
+   | City / Area
+   | Description
+   | Save Changes
+   | Operating Hours
+   | Sunday
+   | 24h
+   | Closed
+   | Monday
+   | 24h
+   | Closed
+   | Tuesday
+   | 24h
+   | Closed
+   | Wednesday
+   | 24h
+   | Closed
+   | Thursday
+   | 24h
+   | Closed
+   | Friday
+   | 24h
+   | Closed
+   | Saturday
+   | 24h
+   | Closed
+   | Save Hours
+   | Amenities
+   | 🅿️
+   | Parking
+   | 🚿
+   | Showers
+   | 🔐
+   | Lockers
+   | 📶
+   | WiFi
+   | 🧖
+   | Sauna
+   | ♨️
+   | Steam Room
+   | 🛁
+   | Jacuzzi
+   | 🏊
+   | Pool
+   | 🧃
+   | Juice Bar
+   | 🛍️
+   | Pro Shop
+   | 👩
+   | Ladies Floor
+   | ✨
+   | ساونا
+   | Add
+   | Save Amenities
+   net: PUT gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d 200 x5
+        PUT gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d 400
+        PUT gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d/operating-hours 200
+
+=== B6 adds staff: wrong, right, same email again  (206s)
+[shot 083-staff-empty] owner 4611/staff
+   | <<over: Add Staff Member
+   | First name, last name and email are required.
+   | First Name
+   | Last Name
+   | Email
+   | Phone
+   | Their password for the first sign-in shows after adding them. The app then asks them to choose a new one.
+   | Role
+   | Manager
+   | Receptionist
+   | Cancel
+   | Add Staff>>
+   | جيم النيل
+   | AR
+   | EN
+   | Staff
+   | 0 staff members at جيم النيل
+   | Add Staff
+   | Name	Role	Email	Phone	Status	
+   | Password
+   | Permission Matrix
+   | Permission
+   | Manage Members
+   | Manage Trainers
+   | Manage Billing
+   | Manage Classes
+   | Manage Staff
+   | Manage Settings
+   | View Analytics
+   | Manage Announcements
+   | Manage Check-ins
+   | Add Staff Member
+   | First name, last name and email are required.
+   | First Name
+   | Last Name
+   | Email
+   | Phone
+   | Their password for the first sign-in shows after adding them. The app then asks them to choose a new one.
+   | Role
+   | Manager
+   | Receptionist
+   | Cancel
+   | Add Staff
+[shot 084-staff-bad-email] owner 4611/staff
+   | <<over: Add Staff Member
+   | 'Email' is not a valid email address.
+   | First Name
+   | Last Name
+   | Email
+   | Phone
+   | Their password for the first sign-in shows after adding them. The app then asks them to choose a new one.
+   | Role
+   | Manager
+   | Receptionist
+   | Cancel
+   | Add Staff>>
+   | جيم النيل
+   | AR
+   | EN
+   | Staff
+   | 0 staff members at جيم النيل
+   | Add Staff
+   | Name	Role	Email	Phone	Status	
+   | Password
+   | Permission Matrix
+   | Permission
+   | Manage Members
+   | Manage Trainers
+   | Manage Billing
+   | Manage Classes
+   | Manage Staff
+   | Manage Settings
+   | View Analytics
+   | Manage Announcements
+   | Manage Check-ins
+   | Add Staff Member
+   | 'Email' is not a valid email address.
+   | First Name
+   | Last Name
+   | Email
+   | Phone
+   | Their password for the first sign-in shows after adding them. The app then asks them to choose a new one.
+   | Role
+   | Manager
+   | Receptionist
+   | Cancel
+   | Add Staff
+[shot 085-staff-arabic-phone] owner 4611/staff
+   | <<over: Staff member added
+   | رنا علي
+   | They sign in to the staff app with:
+   | Email: rana1715641@qa.test
+   | Password: •••
+   | Copy it or send it now. If it is lost, the owner can make a new one on the Staff page.
+   | Copy
+   | Done>>
+   | جيم النيل
+   | AR
+   | EN
+   | Staff
+   | 1 staff members at جيم النيل
+   | Add Staff
+   | Name	Role	Email	Phone	Status	
+   | Password
+   | رع
+   | رنا علي
+   | 	Receptionist	rana1715641@qa.test	+201•••9	
+   | Active	
+   | New password
+   | Permission Matrix
+   | Permission	رنا
+   | Manage Members	
+   | Manage Trainers	
+   | Manage Billing	
+   | Manage Classes	
+   | Manage Staff	
+   | Manage Settings	
+   | View Analytics	
+   | Manage Announcements	
+   | Manage Check-ins	
+   | Staff member added
+   | رنا علي
+   | They sign in to the staff app with:
+   | Email: rana1715641@qa.test
+   | Password: •••
+   | Copy it or send it now. If it is lost, the owner can make a new one on the Staff page.
+   | Copy
+   | Done
+   toast: Login details copied.
+   copied text: أهلاً رنا،
+دي بيانات دخولك على تطبيق الإدارة:
+https://mohabmm.github.io/Gym-360/staff/
+البريد الإلكتروني: rana1715641@qa.test
+كلمة المرور: •••
+   whatsapp: 
+[shot 086-staff-same-email] owner 4611/staff
+   | <<over: Add Staff Member
+   | This user already has an active gym membership. Each user may belong to one gym at a time.
+   | First Name
+   | Last Name
+   | Email
+   | Phone
+   | Their password for the first sign-in shows after adding them. The app then asks them to choose a new one.
+   | Role
+   | Manager
+   | Receptionist
+   | Cancel
+   | Add Staff>>
+   | جيم النيل
+   | AR
+   | EN
+   | Staff
+   | 2 staff members at جيم النيل
+   | Add Staff
+   | Name	Role	Email	Phone	Status	
+   | Password
+   | رع
+   | رنا علي
+   | 	Receptionist	rana1715641@qa.test	+201•••9	
+   | Active	
+   | New password
+   | هف
+   | هاني فؤاد
+   | 	Manager	hany1715641@qa.test	+201021715641	
+   | Active	
+   | New password
+   | Permission Matrix
+   | Permission	رنا	هاني
+   | Manage Members	
+   | 	
+   | Manage Trainers	
+   | 	
+   | Manage Billing	
+   | 	
+   | Manage Classes	
+   | 	
+   | Manage Staff	
+   | 	
+   | Manage Settings	
+   | 	
+   | View Analytics	
+   | 	
+   | Manage Announcements	
+   | 	
+   | Manage Check-ins	
+   | 	
+   | Add Staff Member
+   | This user already has an active gym membership. Each user may belong to one gym at a time.
+   | First Name
+   | Last Name
+   | Email
+   | Phone
+   | Their password for the first sign-in shows after adding them. The app then asks them to choose a new one.
+   | Role
+   | Manager
+   | Receptionist
+   | Cancel
+   | Add Staff
+[shot 087-staff-list] owner 4611/staff
+   | جيم النيل
+   | AR
+   | EN
+   | Staff
+   | 2 staff members at جيم النيل
+   | Add Staff
+   | Name	Role	Email	Phone	Status	
+   | Password
+   | رع
+   | رنا علي
+   | 	Receptionist	rana1715641@qa.test	+201•••9	
+   | Active	
+   | New password
+   | هف
+   | هاني فؤاد
+   | 	Manager	hany1715641@qa.test	+201021715641	
+   | Active	
+   | New password
+   | Permission Matrix
+   | Permission	رنا	هاني
+   | Manage Members	
+   | 	
+   | Manage Trainers	
+   | 	
+   | Manage Billing	
+   | 	
+   | Manage Classes	
+   | 	
+   | Manage Staff	
+   | 	
+   | Manage Settings	
+   | 	
+   | View Analytics	
+   | 	
+   | Manage Announcements	
+   | 	
+   | Manage Check-ins	
+   | 	
+   buttons in the list: ["New password","New password"]
+   net: POST gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d/staff/create 400 x2
+        POST gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d/staff/create 201 x2
+
+=== B7 adds coaches: wrong, right, title in the name, same email  (225s)
+[shot 088-trainer-empty] owner 4611/trainers
+   | <<over: Add Trainer
+   | Name is required.
+   | Name
+   | Email (used to sign in) *
+   | Phone
+   | Their password for the first sign-in shows after adding them. The app then asks them to choose a new one. A trainer who already has an account keeps their own password.
+   | Cancel
+   | Add Trainer>>
+   | جيم النيل
+   | AR
+   | EN
+   | Trainers
+   | 0 trainers at جيم النيل
+   | Add Trainer
+   | Add Trainer
+   | Name is required.
+   | Name
+   | Email (used to sign in) *
+   | Phone
+   | Their password for the first sign-in shows after adding them. The app then asks them to choose a new one. A trainer who already has an account keeps their own password.
+   | Cancel
+   | Add Trainer
+[shot 089-trainer-bad-phone] owner 4611/trainers
+   | <<over: Add Trainer
+   | Phone number is too short.
+   | Name
+   | Email (used to sign in) *
+   | Phone
+   | Their password for the first sign-in shows after adding them. The app then asks them to choose a new one. A trainer who already has an account keeps their own password.
+   | Cancel
+   | Add Trainer || Failed to add كابتن كريم سالم.>>
+   | جيم النيل
+   | AR
+   | EN
+   | Trainers
+   | 0 trainers at جيم النيل
+   | Add Trainer
+   | Add Trainer
+   | Phone number is too short.
+   | Name
+   | Email (used to sign in) *
+   | Phone
+   | Their password for the first sign-in shows after adding them. The app then asks them to choose a new one. A trainer who already has an account keeps their own password.
+   | Cancel
+   | Add Trainer
+   sent 2: POST identity/users/staff-create-trainer, POST gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d/trainers
+[shot 090-trainer-added] owner 4611/trainers
+   | <<over: Trainer added
+   | كابتن كريم سالم
+   | They sign in to the coach app with:
+   | Email: karim1715641@qa.test
+   | Password: •••
+   | Copy it or send it now. If it is lost, make a new one from their page.
+   | Copy
+   | Send on WhatsApp
+   | Done || كابتن كريم سالم added.>>
+   | جيم النيل
+   | AR
+   | EN
+   | Trainers
+   | 1 trainers at جيم النيل
+   | Add Trainer
+   | س
+   | كابتن كريم سالم
+   | 0
+   | Rating
+   | 0
+   | Members
+   | 0
+   | Score
+   | Trainer added
+   | كابتن كريم سالم
+   | They sign in to the coach app with:
+   | Email: karim1715641@qa.test
+   | Password: •••
+   | Copy it or send it now. If it is lost, make a new one from their page.
+   | Copy
+   | Send on WhatsApp
+   | Done
+[shot 091-trainers-after-first] owner 4611/trainers
+   | <<over: كابتن كريم سالم added.>>
+   | جيم النيل
+   | AR
+   | EN
+   | Trainers
+   | 1 trainers at جيم النيل
+   | Add Trainer
+   | س
+   | كابتن كريم سالم
+   | 0
+   | Rating
+   | 0
+   | Members
+   | 0
+   | Score
+[shot 092-trainer-same-email] owner 4611/trainers
+   | <<over: Add Trainer
+   | The trainer is already added to this gym.
+   | Name
+   | Email (used to sign in) *
+   | Phone
+   | Their password for the first sign-in shows after adding them. The app then asks them to choose a new one. A trainer who already has an account keeps their own password.
+   | Cancel
+   | Add Trainer || Failed to add كريم تاني. || دينا added.>>
+   | جيم النيل
+   | AR
+   | EN
+   | Trainers
+   | 2 trainers at جيم النيل
+   | Add Trainer
+   | س
+   | كابتن كريم سالم
+   | 0
+   | Rating
+   | 0
+   | Members
+   | 0
+   | Score
+   | د
+   | دينا دينا
+   | 0
+   | Rating
+   | 0
+   | Members
+   | 0
+   | Score
+   | Add Trainer
+   | The trainer is already added to this gym.
+   | Name
+   | Email (used to sign in) *
+   | Phone
+   | Their password for the first sign-in shows after adding them. The app then asks them to choose a new one. A trainer who already has an account keeps their own password.
+   | Cancel
+   | Add Trainer
+   Escape closes the window: false
+   net: POST identity/users/staff-create-trainer 400
+        POST identity/users/staff-create-trainer 201 x3
+        POST gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d/trainers 200 x2
+        POST gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d/trainers 400
+
+=== B8 a coach registers himself: does the site show him waiting?  (235s)
+   register 201
+[shot 093-trainers-list] owner 4611/trainers
+   | جيم النيل
+   | AR
+   | EN
+   | Trainers
+   | 2 trainers at جيم النيل
+   | Add Trainer
+   | س
+   | كابتن كريم سالم
+   | 0
+   | Rating
+   | 0
+   | Members
+   | 0
+   | Score
+   | د
+   | دينا دينا
+   | 0
+   | Rating
+   | 0
+   | Members
+   | 0
+   | Score
+   Tarek on the page: false
+[shot 094-owner-home-coach-waits] owner 4611/
+   | جيم النيل
+   | AR
+   | EN
+   | Good evening, عمر الشريف!
+   | Here is what is happening at جيم النيل today.
+   | 0
+   | Active Members
+   | 2
+   | Active Trainers
+   | Today at the desk
+   | 0
+   | Interested in a package
+   | Trainees who tapped “I’m interested”. Call them, then sell the package from their profile — the lead closes by itself.
+   | 0
+   | Trials not converted
+   | Trainees who used all their free trial sessions and have not bought a package yet.
+   | 0
+   | Disputed sessions
+   | 0%
+   | Trial conversion · Last 30 days
+   | Renewals: 0 · Sessions logged: 0
+   | Needs Attention
+   | All caught up — nothing needs your attention.
+
+=== B9 the coach page  (241s)
+[shot 095-coach-page] owner 4611/trainers/536d8986-6e69-4387-9032-8630ba8df4d4
+   | جيم النيل
+   | AR
+   | EN
+   | Trainers
+   | كابتن كريم سالم
+   | كابتن كريم سالم
+   | New password
+   | Edit Profile
+   | كك
+   | كابتن كريم سالم
+   | Active
+   | karim1715641@qa.test
+   | +201201715641
+   | 0
+   | Active Clients
+   | Profile
+   | Members
+   | Sessions
+   | Trainer Information
+   | Status
+   | Active
+   | Email
+   | karim1715641@qa.test
+   | Phone
+   | +201201715641
+   | Active Clients
+   | 0
+   | Monthly Score
+   | 0.0/5
+   | Rating
+   | 0/5.0
+   | Specializations
+   | None listed.
+   | Bio
+   | No bio provided.
+[shot 096-coach-edit] owner 4611/trainers/536d8986-6e69-4387-9032-8630ba8df4d4
+   | <<over: Edit Trainer Profile
+   | Specializations
+   | Separate them with a comma.
+   | Bio
+   | Cancel
+   | Save Changes>>
+   | جيم النيل
+   | AR
+   | EN
+   | Trainers
+   | كابتن كريم سالم
+   | كابتن كريم سالم
+   | New password
+   | Edit Profile
+   | كك
+   | كابتن كريم سالم
+   | Active
+   | karim1715641@qa.test
+   | +201201715641
+   | 0
+   | Active Clients
+   | Profile
+   | Members
+   | Sessions
+   | Trainer Information
+   | Status
+   | Active
+   | Email
+   | karim1715641@qa.test
+   | Phone
+   | +201201715641
+   | Active Clients
+   | 0
+   | Monthly Score
+   | 0.0/5
+   | Rating
+   | 0/5.0
+   | Specializations
+   | None listed.
+   | Bio
+   | No bio provided.
+   | Edit Trainer Profile
+   | Specializations
+   | Separate them with a comma.
+   | Bio
+   | Cancel
+   | Save Changes
+   toast: Profile saved.
+[shot 097-coach-edited] owner 4611/trainers/536d8986-6e69-4387-9032-8630ba8df4d4
+   | <<over: Profile saved.>>
+   | جيم النيل
+   | AR
+   | EN
+   | Trainers
+   | كابتن كريم سالم
+   | كابتن كريم سالم
+   | New password
+   | Edit Profile
+   | كك
+   | كابتن كريم سالم
+   | Active
+   | karim1715641@qa.test
+   | +201201715641
+   | 0
+   | Active Clients
+   | Profile
+   | Members
+   | Sessions
+   | Trainer Information
+   | Status
+   | Active
+   | Email
+   | karim1715641@qa.test
+   | Phone
+   | +201201715641
+   | Active Clients
+   | 0
+   | Monthly Score
+   | 0.0/5
+   | Rating
+   | 0/5.0
+   | Specializations
+   | None listed.
+   | Bio
+   | مدرب قوة، خبرة ٨ سنين
+   net: PUT gyms/b0c6007c-087c-4a11-bf52-d4ea0ca7594d/trainers/536d8986-6e69-4387-9032-8630ba8df4d4/profile 200
+
+=== C1 the receptionist signs in the first time  (243s)
+[shot 098-desk-new-password] rana 4611/new-password
+   | اختار كلمة مرور جديدة
+   | كلمة المرور اللي دخلت بيها فيه غيرك عارفها. اختار واحدة انت بس اللي عارفها.
+   | كلمة المرور الجديدة
+   | اكتبها تاني
+   | حفظ
+   | تخطي
+   | تقدر تغيّرها بعدين من علامة المفتاح فوق في الصفحة.
+   | تسجيل الخروج
+[shot 099-desk-password-changed] rana 4611/
+   | <<over: كلمة المرور اتغيّرت. أي جهاز تاني كان مفتوح بحسابك هيحتاج يسجّل الدخول بيها.>>
+   | جيم النيل
+   | AR
+   | EN
+   | Good evening, رنا علي!
+   | Here is what is happening at جيم النيل today.
+   | 0
+   | Active Members
+   | 2
+   | Active Trainers
+   | اليوم في الاستقبال
+   | 0
+   | مهتمون بالباقات
+   | متدربون ضغطوا «مهتم». تواصل معهم ثم بِع الباقة من ملفهم — يُغلق الطلب تلقائيًا.
+   | 0
+   | تجارب لم تتحول
+   | متدربون استخدموا كل حصصهم التجريبية المجانية ولم يشتروا باقة بعد.
+   | 0
+   | حصص معترض عليها
+   | Needs Attention
+   | All caught up — nothing needs your attention.
+!! NOT DONE: TimeoutError: locator.click: Timeout 9000ms exceeded. / Call log: /   - waiting for getByRole('button', { name: /^(OK|تمام|حسنا|حسنًا|ماشي)/ }).first() / 
+[shot 100-x-C1-the-receptionist-signs-in-the-first-t] rana 4611/
+   | جيم النيل
+   | AR
+   | EN
+   | Good evening, رنا علي!
+   | Here is what is happening at جيم النيل today.
+   | 0
+   | Active Members
+   | 2
+   | Active Trainers
+   | اليوم في الاستقبال
+   | 0
+   | مهتمون بالباقات
+   | متدربون ضغطوا «مهتم». تواصل معهم ثم بِع الباقة من ملفهم — يُغلق الطلب تلقائيًا.
+   | 0
+   | تجارب لم تتحول
+   | متدربون استخدموا كل حصصهم التجريبية المجانية ولم يشتروا باقة بعد.
+   | 0
+   | حصص معترض عليها
+   | Needs Attention
+   | All caught up — nothing needs your attention.
+   net: POST change-password 200
+
+=== C2 new member: every wrong way  (258s)
+[shot 101-members-empty] rana 4611/members
+   | جيم النيل
+   | AR
+   | EN
+   | Members
+   | 0 members
+   | Add Member
+   | All Statuses
+   | Active
+   | Inactive
+   | Frozen
+   | All Floors
+   | Men's
+   | Ladies
+   | Mixed
+   | Export this page
+   | Name
+   | 	
+   | Phone
+   | 	
+   | Floor
+   | 	
+   | Status
+   | 	
+   | Joined
+   | No data found.
+   | Showing 0 of 0 results
+   | Page 1 of 1
+[shot 102-member-empty] rana 4611/members
+   | <<over: Add Member
+   | Name and phone are required.
+   | Name
+   | Phone
+   | Email (used to sign in) *
+   | National ID
+   | Their password for the first sign-in shows after adding them. The app then asks them to choose a new one.
+   | Floor
+   | Men's
+   | Ladies
+   | Mixed
+   | Cancel
+   | Add Member>>
+   | جيم النيل
+   | AR
+   | EN
+   | Members
+   | 0 members
+   | Add Member
+   | All Statuses
+   | Active
+   | Inactive
+   | Frozen
+   | All Floors
+   | Men's
+   | Ladies
+   | Mixed
+   | Export this page
+   | Name
+   | 	
+   | Phone
+   | 	
+   | Floor
+   | 	
+   | Status
+   | 	
+   | Joined
+   | No data found.
+   | Showing 0 of 0 results
+   | Page 1 of 1
+   | Add Member
+   | Name and phone are required.
+   | Name
+   | Phone
+   | Email (used to sign in) *
+   | National ID
+   | Their password for the first sign-in shows after adding them. The app then asks them to choose a new one.
+   | Floor
+   | Men's
+   | Ladies
+   | Mixed
+   | Cancel
+   | Add Member
+[shot 103-member-bad-email] rana 4611/members
+   | <<over: Add Member
+   | A valid email is required: the member signs in with it.
+   | Name
+   | Phone
+   | Email (used to sign in) *
+   | National ID
+   | Their password for the first sign-in shows after adding them. The app then asks them to choose a new one.
+   | Floor
+   | Men's
+   | Ladies
+   | Mixed
+   | Cancel
+   | Add Member>>
+   | جيم النيل
+   | AR
+   | EN
+   | Members
+   | 0 members
+   | Add Member
+   | All Statuses
+   | Active
+   | Inactive
+   | Frozen
+   | All Floors
+   | Men's
+   | Ladies
+   | Mixed
+   | Export this page
+   | Name
+   | 	
+   | Phone
+   | 	
+   | Floor
+   | 	
+   | Status
+   | 	
+   | Joined
+   | No data found.
+   | Showing 0 of 0 results
+   | Page 1 of 1
+   | Add Member
+   | A valid email is required: the member signs in with it.
+   | Name
+   | Phone
+   | Email (used to sign in) *
+   | National ID
+   | Their password for the first sign-in shows after adding them. The app then asks them to choose a new one.
+   | Floor
+   | Men's
+   | Ladies
+   | Mixed
+   | Cancel
+   | Add Member
+   short id: ["National ID must be exactly 14 digits."]
+[shot 104-member-bad-phone] rana 4611/members
+   | <<over: Add Member
+   | Phone number is too short.
+   | Name
+   | Phone
+   | Email (used to sign in) *
+   | National ID
+   | Their password for the first sign-in shows after adding them. The app then asks them to choose a new one.
+   | Floor
+   | Men's
+   | Ladies
+   | Mixed
+   | Cancel
+   | Add Member>>
+   | جيم النيل
+   | AR
+   | EN
+   | Members
+   | 0 members
+   | Add Member
+   | All Statuses
+   | Active
+   | Inactive
+   | Frozen
+   | All Floors
+   | Men's
+   | Ladies
+   | Mixed
+   | Export this page
+   | Name
+   | 	
+   | Phone
+   | 	
+   | Floor
+   | 	
+   | Status
+   | 	
+   | Joined
+   | No data found.
+   | Showing 0 of 0 results
+   | Page 1 of 1
+   | Add Member
+   | Phone number is too short.
+   | Name
+   | Phone
+   | Email (used to sign in) *
+   | National ID
+   | Their password for the first sign-in shows after adding them. The app then asks them to choose a new one.
+   | Floor
+   | Men's
+   | Ladies
+   | Mixed
+   | Cancel
+   | Add Member
+   Enter key sends the form: false
+[shot 105-member-arabic-digits] rana 4611/members
+   | <<over: Member added
+   | منى السيد
+   | They sign in to the member app with:
+   | Email: mona1715641@qa.test
+   | Password: •••
+   | Copy it or send it now. If it is lost, make a new one from their page.
+   | Member number: 0001
+   | Copy
+   | Done || Member منى السيد added.>>
+   | جيم النيل
+   | AR
+   | EN
+   | Members
+   | 1 members
+   | Add Member
+   | All Statuses
+   | Active
+   | Inactive
+   | Frozen
+   | All Floors
+   | Men's
+   | Ladies
+   | Mixed
+   | Export this page
+   | Name
+   | 	
+   | Phone
+   | 	
+   | Floor
+   | 	
+   | Status
+   | 	
+   | Joined
+   | ما
+   | منى السيد
+   | 	+201501715641	Womens	
+   | Active	Dec 28, 2026
+   | Showing 1 of 1 results
+   | Page 1 of 1
+   | Member added
+   | منى السيد
+   | They sign in to the member app with:
+   | Email: mona1715641@qa.test
+   | Password: •••
+   | Copy it or send it now. If it is lost, make a new one from their page.
+   | Member number: 0001
+   | Copy
+   | Done
+   copied: أهلاً منى،
+دي بيانات دخولك على تطبيق الأعضاء:
+https://mohabmm.github.io/Gym-360/member/
+البريد الإلكتروني: mona1715641@qa.test
+كلمة المرور: •••
+[shot 106-members-one] rana 4611/members
+   | <<over: Login details copied. || Member منى السيد added.>>
+   | جيم النيل
+   | AR
+   | EN
+   | Members
+   | 1 members
+   | Add Member
+   | All Statuses
+   | Active
+   | Inactive
+   | Frozen
+   | All Floors
+   | Men's
+   | Ladies
+   | Mixed
+   | Export this page
+   | Name
+   | 	
+   | Phone
+   | 	
+   | Floor
+   | 	
+   | Status
+   | 	
+   | Joined
+   | ما
+   | منى السيد
+   | 	+201501715641	Womens	
+   | Active	Dec 28, 2026
+   | Showing 1 of 1 results
+   | Page 1 of 1
+   net: POST identity/users/staff-create 400
+        POST identity/users/staff-create 201
+
+=== C3 used phone, used email  (266s)
+[shot 107-member-same-phone] rana 4611/members
+   | <<over: Add Member
+   | منى السيد is already registered
+   | mona1715641@qa.test · +201501715641
+   | This person is already a member of your gym.
+   | Name
+   | Phone
+   | Email (used to sign in) *
+   | National ID
+   | Their password for the first sign-in shows after adding them. The app then asks them to choose a new one.
+   | Floor
+   | Men's
+   | Ladies
+   | Mixed
+   | Cancel
+   | Add existing member || Login details copied.>>
+   | جيم النيل
+   | AR
+   | EN
+   | Members
+   | 1 members
+   | Add Member
+   | All Statuses
+   | Active
+   | Inactive
+   | Frozen
+   | All Floors
+   | Men's
+   | Ladies
+   | Mixed
+   | Export this page
+   | Name
+   | 	
+   | Phone
+   | 	
+   | Floor
+   | 	
+   | Status
+   | 	
+   | Joined
+   | ما
+   | منى السيد
+   | 	+201501715641	Womens	
+   | Active	Dec 28, 2026
+   | Showing 1 of 1 results
+   | Page 1 of 1
+   | Add Member
+   | منى السيد is already registered
+   | mona1715641@qa.test · +201501715641
+   | This person is already a member of your gym.
+   | Name
+   | Phone
+   | Email (used to sign in) *
+   | National ID
+   | Their password for the first sign-in shows after adding them. The app then asks them to choose a new one.
+   | Floor
+   | Men's
+   | Ladies
+   | Mixed
+   | Cancel
+   | Add existing member
+[shot 108-member-same-email] rana 4611/members
+   | <<over: Add Member
+   | A member with this email is already registered. Use "Add existing member" to link them to your gym.
+   | Name
+   | Phone
+   | Email (used to sign in) *
+   | National ID
+   | Their password for the first sign-in shows after adding them. The app then asks them to choose a new one.
+   | Floor
+   | Men's
+   | Ladies
+   | Mixed
+   | Cancel
+   | Add Member>>
+   | جيم النيل
+   | AR
+   | EN
+   | Members
+   | 1 members
+   | Add Member
+   | All Statuses
+   | Active
+   | Inactive
+   | Frozen
+   | All Floors
+   | Men's
+   | Ladies
+   | Mixed
+   | Export this page
+   | Name
+   | 	
+   | Phone
+   | 	
+   | Floor
+   | 	
+   | Status
+   | 	
+   | Joined
+   | ما
+   | منى السيد
+   | 	+201501715641	Womens	
+   | Active	Dec 28, 2026
+   | Showing 1 of 1 results
+   | Page 1 of 1
+   | Add Member
+   | A member with this email is already registered. Use "Add existing member" to link them to your gym.
+   | Name
+   | Phone
+   | Email (used to sign in) *
+   | National ID
+   | Their password for the first sign-in shows after adding them. The app then asks them to choose a new one.
+   | Floor
+   | Men's
+   | Ladies
+   | Mixed
+   | Cancel
+   | Add Member
+   net: POST identity/users/staff-create 409 x2
+        GET identity/users/staff-lookup?phone=01511715641 404
+
+=== C4 more members (double click; slow answer; answer lost)  (271s)
+   sent 1: POST identity/users/staff-create
+[shot 109-member-slow] rana 4611/members
+   | <<over: Add Member
+   | Name
+   | Phone
+   | Email (used to sign in) *
+   | National ID
+   | Their password for the first sign-in shows after adding them. The app then asks them to choose a new one.
+   | Floor
+   | Men's
+   | Ladies
+   | Mixed
+   | Cancel
+   | Adding… || Member سارة محمود added.>>
+   | جيم النيل
+   | AR
+   | EN
+   | Members
+   | 2 members
+   | Add Member
+   | All Statuses
+   | Active
+   | Inactive
+   | Frozen
+   | All Floors
+   | Men's
+   | Ladies
+   | Mixed
+   | Export this page
+   | Name
+   | 	
+   | Phone
+   | 	
+   | Floor
+   | 	
+   | Status
+   | 	
+   | Joined
+   | ما
+   | منى السيد
+   | 	+201501715641	Womens	
+   | Active	Dec 28, 2026
+   | سم
+   | سارة محمود
+   | 	+201011715641	Womens	
+   | Active	Dec 28, 2026
+   | Showing 2 of 2 results
+   | Page 1 of 1
+   | Add Member
+   | Name
+   | Phone
+   | Email (used to sign in) *
+   | National ID
+   | Their password for the first sign-in shows after adding them. The app then asks them to choose a new one.
+   | Floor
+   | Men's
+   | Ladies
+   | Mixed
+   | Cancel
+   | Adding…
+   a click beside the window while saving closes it: true
+[shot 110-member-slow-after] rana 4611/members
+   | <<over: Member added
+   | أحمد عبد العزيز
+   | They sign in to the member app with:
+   | Email: ahmed1715641@qa.test
+   | Password: •••
+   | Copy it or send it now. If it is lost, make a new one from their page.
+   | Member number: 0003
+   | Copy
+   | Send on WhatsApp
+   | Done || Member أحمد عبد العزيز added.>>
+   | جيم النيل
+   | AR
+   | EN
+   | Members
+   | 3 members
+   | Add Member
+   | All Statuses
+   | Active
+   | Inactive
+   | Frozen
+   | All Floors
+   | Men's
+   | Ladies
+   | Mixed
+   | Export this page
+   | Name
+   | 	
+   | Phone
+   | 	
+   | Floor
+   | 	
+   | Status
+   | 	
+   | Joined
+   | ما
+   | منى السيد
+   | 	+201501715641	Womens	
+   | Active	Dec 28, 2026
+   | سم
+   | سارة محمود
+   | 	+201011715641	Womens	
+   | Active	Dec 28, 2026
+   | أع
+   | أحمد عبد العزيز
+   | 	+201061715641	Mens	
+   | Active	Dec 28, 2026
+   | Showing 3 of 3 results
+   | Page 1 of 1
+   | Member added
+   | أحمد عبد العزيز
+   | They sign in to the member app with:
+   | Email: ahmed1715641@qa.test
+   | Password: •••
+   | Copy it or send it now. If it is lost, make a new one from their page.
+   | Member number: 0003
+   | Copy
+   | Send on WhatsApp
+   | Done
+[shot 111-member-lost-1] rana 4611/members
+   | <<over: Add Member
+   | Failed to add member.
+   | Name
+   | Phone
+   | Email (used to sign in) *
+   | National ID
+   | Their password for the first sign-in shows after adding them. The app then asks them to choose a new one.
+   | Floor
+   | Men's
+   | Ladies
+   | Mixed
+   | Cancel
+   | Add Member>>
+   | جيم النيل
+   | AR
+   | EN
+   | Members
+   | 3 members
+   | Add Member
+   | All Statuses
+   | Active
+   | Inactive
+   | Frozen
+   | All Floors
+   | Men's
+   | Ladies
+   | Mixed
+   | Export this page
+   | Name
+   | 	
+   | Phone
+   | 	
+   | Floor
+   | 	
+   | Status
+   | 	
+   | Joined
+   | ما
+   | منى السيد
+   | 	+201501715641	Womens	
+   | Active	Dec 28, 2026
+   | سم
+   | سارة محمود
+   | 	+201011715641	Womens	
+   | Active	Dec 28, 2026
+   | أع
+   | أحمد عبد العزيز
+   | 	+201061715641	Mens	
+   | Active	Dec 28, 2026
+   | Showing 3 of 3 results
+   | Page 1 of 1
+   | Add Member
+   | Failed to add member.
+   | Name
+   | Phone
+   | Email (used to sign in) *
+   | National ID
+   | Their password for the first sign-in shows after adding them. The app then asks them to choose a new one.
+   | Floor
+   | Men's
+   | Ladies
+   | Mixed
+   | Cancel
+   | Add Member
+[shot 112-member-lost-2] rana 4611/members
+   | <<over: Add Member
+   | ياسر جلال is already registered
+   | yasser1715641@qa.test · +201071715641
+   | This person is already a member of your gym.
+   | Name
+   | Phone
+   | Email (used to sign in) *
+   | National ID
+   | Their password for the first sign-in shows after adding them. The app then asks them to choose a new one.
+   | Floor
+   | Men's
+   | Ladies
+   | Mixed
+   | Cancel
+   | Add existing member>>
+   | جيم النيل
+   | AR
+   | EN
+   | Members
+   | 3 members
+   | Add Member
+   | All Statuses
+   | Active
+   | Inactive
+   | Frozen
+   | All Floors
+   | Men's
+   | Ladies
+   | Mixed
+   | Export this page
+   | Name
+   | 	
+   | Phone
+   | 	
+   | Floor
+   | 	
+   | Status
+   | 	
+   | Joined
+   | ما
+   | منى السيد
+   | 	+201501715641	Womens	
+   | Active	Dec 28, 2026
+   | سم
+   | سارة محمود
+   | 	+201011715641	Womens	
+   | Active	Dec 28, 2026
+   | أع
+   | أحمد عبد العزيز
+   | 	+201061715641	Mens	
+   | Active	Dec 28, 2026
+   | Showing 3 of 3 results
+   | Page 1 of 1
+   | Add Member
+   | ياسر جلال is already registered
+   | yasser1715641@qa.test · +201071715641
+   | This person is already a member of your gym.
+   | Name
+   | Phone
+   | Email (used to sign in) *
+   | National ID
+   | Their password for the first sign-in shows after adding them. The app then asks them to choose a new one.
+   | Floor
+   | Men's
+   | Ladies
+   | Mixed
+   | Cancel
+   | Add existing member
+[shot 113-members-seven] rana 4611/members
+   | <<over: Member محمد عبد الرحمن عبد الفتاح أبو المجد السيد إبراهيم المنشاوي 💪 added. || Member خالد منصور added. || Member عبد الرحمن محمد عبد العزيز الشناوي added.>>
+   | جيم النيل
+   | AR
+   | EN
+   | Members
+   | 7 members
+   | Add Member
+   | All Statuses
+   | Active
+   | Inactive
+   | Frozen
+   | All Floors
+   | Men's
+   | Ladies
+   | Mixed
+   | Export this page
+   | Name
+   | 	
+   | Phone
+   | 	
+   | Floor
+   | 	
+   | Status
+   | 	
+   | Joined
+   | ما
+   | منى السيد
+   | 	+201501715641	Womens	
+   | Active	Dec 28, 2026
+   | سم
+   | سارة محمود
+   | 	+201011715641	Womens	
+   | Active	Dec 28, 2026
+   | أع
+   | أحمد عبد العزيز
+   | 	+201061715641	Mens	
+   | Active	Dec 28, 2026
+   | يج
+   | ياسر جلال
+   | 	+201071715641	Mens	
+   | Active	Dec 28, 2026
+   | عا
+   | عبد الرحمن محمد عبد العزيز الشناوي
+   | 	+201081715641	Mens	
+   | Active	Dec 28, 2026
+   | خم
+   | خالد منصور
+   | 	+201091715641	Mens	
+   | Active	Dec 28, 2026
+   | مع
+   | محمد عبد الرحمن عبد الفتاح أبو المجد السيد إبراهيم المنشاوي 💪
+   | 	+201111715641	Mens	
+   | Active	Dec 28, 2026
+   | Showing 7 of 7 results
+   | Page 1 of 1
+   net: POST identity/users/staff-create 201 x5
+        POST identity/users/staff-create 409
