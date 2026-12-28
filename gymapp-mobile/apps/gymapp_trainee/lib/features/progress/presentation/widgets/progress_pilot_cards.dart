@@ -6,6 +6,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/reloads.dart';
 import '../../../../core/router.dart';
+import '../../../home/domain/journey_snapshot.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
 import '../providers/exercise_progress_providers.dart';
 import '../providers/progress_providers.dart';
@@ -107,7 +108,8 @@ class GoalRoadmapCard extends ConsumerWidget {
     final s = GoalRoadmapStrings(_ar(context));
     final packages = ref.watch(activePackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
     final hasPaid = packages.any((p) => !p.isTrial);
-    final roadmap = GoalRoadmap.of(journey, DateTime.now(), trial: !hasPaid);
+    final everBought = PackageBalance.of(ref.watch(allPackagesProvider).valueOrNull ?? const []).trialStageOver;
+    final roadmap = GoalRoadmap.of(journey, DateTime.now(), trial: !hasPaid && !everBought);
     if (roadmap == null) return _SetDatePrompt(strings: s, onTap: onEditGoal);
 
     final text = Theme.of(context).textTheme;

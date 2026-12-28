@@ -21,6 +21,16 @@ void main() {
 }
 
 void _homeTests() {
+  // "0 kg lifted" is a lie to someone who trained: the numbers just did not come.
+  memberTest('while the kilos lifted are not known, home shows a dash and not a zero', (tester, app) async {
+    app.server.refuse(ApiEndpoints.myExerciseProgress, 500);
+    await app.open(tester);
+    final kilos = find.ancestor(of: find.text('كجم اترفعت'), matching: find.byType(Column)).first;
+
+    expect(find.descendant(of: kilos, matching: find.text('—')), findsOneWidget);
+    expect(find.descendant(of: kilos, matching: find.text('0')), findsNothing);
+  });
+
   memberTest('pulling it down asks for everything on it again', (tester, app) async {
     app.server.answers[ApiEndpoints.myPackages] = {
       'items': [

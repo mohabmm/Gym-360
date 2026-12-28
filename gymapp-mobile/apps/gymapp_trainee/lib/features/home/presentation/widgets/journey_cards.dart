@@ -450,9 +450,14 @@ class _StatsRow extends StatelessWidget {
 
   const _StatsRow({required this.journey, required this.strings});
 
+  /// A dash while there is no weight to add up: the coach wrote none, or the numbers did not load.
+  String _lifted(bool heavy) {
+    if (journey.tonnes == 0) return '—';
+    return heavy ? strings.tonnes(journey) : ExerciseProgressStrings(strings.isArabic).thousands(journey.tonnes * 1000);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final progress = ExerciseProgressStrings(strings.isArabic);
     final heavy = journey.tonnes >= 1;
     // A broken streak reads as the best run so far: a number to beat, never a zero.
     final streakNow = journey.streak.current > 0;
@@ -482,7 +487,7 @@ class _StatsRow extends StatelessWidget {
           child: _Stat(
             icon: Icons.fitness_center_rounded,
             iconColor: AppColors.accentGoldLight,
-            value: heavy ? strings.tonnes(journey) : progress.thousands(journey.tonnes * 1000),
+            value: _lifted(heavy),
             label: heavy ? strings.tonnesLabel : strings.kgLabel,
           ),
         ),
