@@ -115,6 +115,22 @@ void _doorTests() {
     expect(app.at, AppRoutes.home);
   });
 
+  // The answer to a sign-in carries no phone, so the profile opened with an empty number.
+  testWidgets('a coach who has just signed in finds their phone number in the profile', (tester) async {
+    await t.storage.clearAll();
+    final auth = Samples.authResponse();
+    (auth['user'] as Map<String, dynamic>).remove('phone');
+    t.adapter.onPost(ApiEndpoints.login, respond: (_) => t.adapter.ok(auth));
+    t.adapter.onGet(ApiEndpoints.profile, respond: (_) => t.adapter.ok(Samples.trainerUser()));
+    final app = await openCoachApp(tester, t);
+    await fillFields(tester, {'Email': 'coach@test.local', 'Password': 'p@ss1234'});
+    await tapAndSettle(tester, find.text('Sign In'));
+
+    await app.go(AppRoutes.profile);
+
+    expect(find.widgetWithText(TextField, '+201000000001'), findsOneWidget);
+  });
+
   testWidgets('a coach no gym has taken in yet waits, whatever they try to open', (tester) async {
     t.adapter.onGet(ApiEndpoints.profile,
         respond: (_) => t.adapter.ok({...Samples.trainerUser(), 'gymId': null, 'gymMemberships': <Object>[]}));

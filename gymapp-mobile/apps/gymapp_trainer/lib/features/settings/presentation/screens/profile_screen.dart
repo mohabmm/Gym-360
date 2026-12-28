@@ -20,6 +20,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   bool _initialized = false;
 
   @override
+  void initState() {
+    super.initState();
+    Future.microtask(_readPhone);
+  }
+
+  /// The answer to a sign-in carries no phone: read the profile, so the coach sees the number the
+  /// gym has. What they typed meanwhile stays.
+  Future<void> _readPhone() async {
+    if (_phoneOf(ref.read(authProvider).user).isNotEmpty) return;
+    await ref.read(authProvider.notifier).refreshProfile();
+    if (!mounted || _phoneController.text.isNotEmpty) return;
+    _phoneController.text = _phoneOf(ref.read(authProvider).user);
+  }
+
+  @override
   void dispose() {
     _firstNameController.dispose();
     _lastNameController.dispose();
