@@ -1,0 +1,14 @@
+# Scratch only: which build numbers a release run used.
+name: logs
+on: {push: {branches: [scratch/logs]}}
+permissions: {contents: write, actions: read}
+jobs:
+  g:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env: {GH_TOKEN: "${{github.token}}", GH_REPO: "${{github.repository}}"}
+    steps:
+      - run: |
+          mkdir res; for j in $(gh api "repos/$GH_REPO/actions/runs/52246988524/jobs?per_page=60" --jq '.jobs[].id'); do gh api repos/$GH_REPO/actions/jobs/$j/logs | grep -oE "(Building [a-z0-9._]+ versionCode [0-9]+|iOS [a-z]+ build [0-9.]+|--build-number=.[0-9.]+)" | sort -u; done > res/builds.txt
+          cd res; git init -q -b tmp .; git config user.name mut; git config user.email mut@users.noreply.github.com; git add -A; git commit -qm "Scratch: builds"
+          git push -qf https://x-access-token:${GH_TOKEN}@github.com/$GH_REPO HEAD:refs/heads/scratch/art-results
