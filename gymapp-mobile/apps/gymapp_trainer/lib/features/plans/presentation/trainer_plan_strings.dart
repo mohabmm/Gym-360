@@ -143,6 +143,9 @@ class TrainerPlanStrings extends PlanStrings {
   String get targetWeight => _t('الوزن المستهدف (اختياري)', 'Target weight (optional)');
   String get rpeLabel => _t('RPE (اختياري)', 'RPE (optional)');
   String get notesLabel => _t('ملاحظات للمتدرب', 'Notes for the trainee');
+  String get videoError => _t('الصق رابط الفيديو أو سيبه فاضي', 'Paste a link, or leave it empty');
+  String timeError(int max) => _t('من ١ لـ $max ثانية', '1 to $max seconds');
+  String weightError(int max) => _t('$max كجم بالكتير', '$max kg at most');
   String get videoLabel => _t('رابط فيديو الأداء (اختياري)', 'How-to video link (optional)');
   String get done => _t('تم', 'Done');
   String get remove => _t('احذف', 'Remove');

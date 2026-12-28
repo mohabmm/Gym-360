@@ -62,6 +62,12 @@ public interface ISessionRepository
         SessionSchedule schedule,
         CancellationToken cancellationToken = default);
 
+    /// <summary>How many quick-logged sessions of this coach and trainee in this very slot the desk reversed.</summary>
+    Task<int> CountReversedQuickLogsAtAsync(
+        SessionParticipants participants,
+        SessionSchedule schedule,
+        CancellationToken cancellationToken = default);
+
     /// <summary>The latest quick-logged, not reversed session for the same coach and client since <paramref name="sinceUtc"/> (double-tap guard).</summary>
     Task<Session?> FindRecentQuickLogAsync(
         Guid trainerId,

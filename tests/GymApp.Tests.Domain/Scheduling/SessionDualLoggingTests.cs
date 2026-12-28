@@ -113,4 +113,19 @@ public sealed class SessionDualLoggingTests
 
         session.MemberConfirmation.Should().Be(MemberConfirmationStatus.Pending);
     }
+
+    [Fact]
+    public void One_slot_has_one_id_until_the_desk_reverses_the_session_recorded_in_it()
+    {
+        var slot = SlotAt(new TimeOnly(18, 0));
+
+        SlotAt(new TimeOnly(18, 0)).SessionId().Should().Be(slot.SessionId());
+        SlotAt(new TimeOnly(18, 15)).SessionId().Should().NotBe(slot.SessionId());
+        (slot with { TimesReversed = 1 }).SessionId().Should().NotBe(slot.SessionId(), "the coach may record it again");
+    }
+
+    private static QuickLogSlot SlotAt(TimeOnly start) => new(
+        new SessionParticipants(Guid.Parse("11111111-1111-1111-1111-111111111111"), Guid.Empty, Guid.Empty),
+        new SessionSchedule(new DateOnly(2026, 11, 12), start, 60),
+        TimesReversed: 0);
 }

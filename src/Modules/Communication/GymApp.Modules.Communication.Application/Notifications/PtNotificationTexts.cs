@@ -25,7 +25,7 @@ internal static class PtNotificationTexts
 
     public static NotificationText RenewalReminderForStaff(string memberName, int remaining) => new(
         "تذكير بالتجديد",
-        $"تبقى لدى {memberName} {remaining.ToString(Inv)} حصة في الباقة.",
+        $"باقي {ArabicSessions.Count(remaining)} في باقة {memberName}.",
         "Renewal reminder",
         $"{memberName} has {remaining.ToString(Inv)} session(s) left in their package.");
 
@@ -52,6 +52,13 @@ internal static class PtNotificationTexts
         "سجّل مدربك حصة تدريبية لك. اضغط للتأكيد.",
         "Confirm your session",
         "Your coach logged a training session. Tap to confirm.");
+
+    /// <summary>The coach has no review list and cannot settle it: the desk does.</summary>
+    public static NotificationText SessionDisputedForCoach(string memberName) => new(
+        "اعتراض على حصة",
+        $"أفاد {memberName} بأن حصة سجلتها لم تتم. سيراجعها الاستقبال.",
+        "Session disputed",
+        $"{memberName} says a session you logged did not happen. The front desk will check it.");
 
     public static NotificationText SessionDisputed(string memberName) => new(
         "اعتراض على حصة",

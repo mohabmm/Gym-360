@@ -104,7 +104,7 @@ internal sealed class MemberDietHandler
 
     public async Task<Result<ClientDietDto>> Handle(GetClientDietQuery request, CancellationToken cancellationToken)
     {
-        var allowed = await _access.EnsureCoachOfAsync(request.Coach, request.ClientId, cancellationToken);
+        var allowed = await _access.EnsureCoachReadsAsync(request.Coach, request.ClientId, cancellationToken);
         if (allowed.IsFailure)
             return Result.Failure<ClientDietDto>(allowed.Error);
         var client = new GymClient(request.ClientId, request.Coach.GymId);

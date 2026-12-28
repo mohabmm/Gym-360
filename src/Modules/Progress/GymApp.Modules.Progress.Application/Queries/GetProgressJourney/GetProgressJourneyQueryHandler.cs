@@ -32,7 +32,9 @@ internal sealed class GetProgressJourneyQueryHandler : IQueryHandler<GetProgress
         GetProgressJourneyQuery request, CancellationToken cancellationToken)
     {
         var subject = new ProgressSubject(request.MemberId, request.GymId, request.TrainerId);
-        var denied = await ProgressAccess.CheckAsync(_planService, _assignments, subject, cancellationToken);
+        var denied = await ProgressAccess.CheckFeatureAsync(_planService, request.GymId, cancellationToken);
+        if (denied == Error.None)
+            denied = await ProgressAccess.CheckReaderAsync(_assignments, subject, cancellationToken);
         if (denied != Error.None)
             return Result.Failure<ProgressJourneyResponse>(denied);
 

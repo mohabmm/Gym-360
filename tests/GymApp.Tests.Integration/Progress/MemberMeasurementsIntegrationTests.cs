@@ -24,8 +24,11 @@ public sealed class MemberMeasurementsIntegrationTests : BaseIntegrationTest
         _memberApp.DefaultRequestHeaders.Add("X-Gym-Id", _gym.ToString());
     }
 
-    public override Task InitializeAsync() =>
-        CoachClientSeed.AssignPackageAsync(Scope.ServiceProvider, new(_gym, _coach, _member));
+    public override async Task InitializeAsync()
+    {
+        await GymSeed.WithMembersAsync(Factory.Services, _gym, _member);
+        await CoachClientSeed.AssignPackageAsync(Scope.ServiceProvider, new(_gym, _coach, _member));
+    }
 
     private Task<HttpResponseMessage> CoachMeasuresAsync(Guid coach, int daysAgo, decimal weight, decimal waist) =>
         CreateTrainerClient(coach, _gym).PostAsJsonAsync($"{Metrics}/client", new

@@ -91,6 +91,8 @@ public sealed class CoachPlanIntegrationTests : BaseIntegrationTest
     private async Task<HttpClient> StartAsync()
     {
         _gymId = await PtTestGym.RegisterAsync(Factory.Services, _quietId);
+        foreach (var member in new[] { _activeId, _noPlanId })
+            await PtTestGym.AddMemberAsync(Factory.Services, _gymId, member);
         var deskId = Guid.NewGuid();
         var desk = Client(CreateStaffClient(deskId, _gymId));
         foreach (var member in new[] { _quietId, _activeId, _noPlanId })

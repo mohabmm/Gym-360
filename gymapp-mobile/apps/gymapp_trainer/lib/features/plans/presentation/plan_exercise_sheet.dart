@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -90,7 +91,8 @@ class _ExerciseSheetState extends State<_ExerciseSheet> {
             initial: '${_draft.seconds}',
             keyboardType: TextInputType.number,
             inputFormatters: const [NumberInputFormatter(digits: 4)],
-            onChanged: (v) => _draft.seconds = parseWholeNumber(v) ?? _draft.seconds,
+            errorText: _draft.isMeasureValid ? null : s.timeError(ExerciseDraft.maxSeconds),
+            onChanged: (v) => setState(() => _draft.seconds = parseWholeNumber(v) ?? _draft.seconds),
           )
         else
           ExerciseTextField(
@@ -116,17 +118,23 @@ class _ExerciseSheetState extends State<_ExerciseSheet> {
             weight: _draft.targetWeightKg,
             isArabic: _isArabic,
             label: s.targetWeight,
-            onChanged: (v) => _draft.targetWeightKg = v),
+            errorText: _draft.isWeightValid ? null : s.weightError(ExerciseDraft.maxWeightKg.toInt()),
+            onChanged: (v) => setState(() => _draft.targetWeightKg = v)),
         const SizedBox(height: 12),
         _RpeChips(value: _draft.rpe, label: s.rpeLabel, onChanged: (v) => setState(() => _draft.rpe = v)),
         const SizedBox(height: 12),
-        ExerciseTextField(label: s.notesLabel, initial: _draft.notes, onChanged: (v) => _draft.notes = v),
+        ExerciseTextField(
+            label: s.notesLabel,
+            initial: _draft.notes,
+            inputFormatters: [LengthLimitingTextInputFormatter(ExerciseDraft.maxNotesLength)],
+            onChanged: (v) => _draft.notes = v),
         const SizedBox(height: 12),
         ExerciseTextField(
             label: s.videoLabel,
             initial: _draft.videoUrl,
             keyboardType: TextInputType.url,
-            onChanged: (v) => _draft.videoUrl = v),
+            errorText: _draft.isVideoValid ? null : s.videoError,
+            onChanged: (v) => setState(() => _draft.videoUrl = v)),
         const SizedBox(height: 20),
         FilledButton(onPressed: _draft.isValid ? () => Navigator.pop(context, _draft) : null, child: Text(s.done)),
       ],

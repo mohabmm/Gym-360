@@ -127,4 +127,13 @@ void main() {
     expect(at(8, status: ChallengeStatusModel.reached, delivered: '2026-12-20').isWorthShowing, isFalse);
     expect(at(3, status: ChallengeStatusModel.ended).isWorthShowing, isFalse);
   });
+
+  test('rest and long times are read the way people say them', () {
+    const s = PlanStrings(true);
+    PlanExerciseModel run(int seconds) => PlanExerciseModel(key: 'e', name: 'Run', sets: 1, seconds: seconds);
+
+    expect([0, 90, 180].map(s.rest), ['من غير راحة', 'راحة 90 ث', 'راحة 3 دقايق']);
+    expect([45, 90, 600, 1200].map((n) => s.prescription(run(n))), ['1 × 45 ث', '1 × 90 ث', '1 × 10 دقايق', '1 × 20 دقيقة']);
+    expect(const PlanStrings(false).prescription(run(600)), '1 × 10 min');
+  });
 }

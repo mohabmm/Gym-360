@@ -72,6 +72,17 @@ void _countTests() {
     expect((await _openHome()).totalClients, 7);
   });
 
+  test('a session the desk took back is not on today', () async {
+    t.adapter.onGet(ApiEndpoints.sessions,
+        respond: (_) => t.adapter.ok({
+              'items': [
+                {...Samples.session(status: 'Completed'), 'memberConfirmation': 'Reversed'},
+              ],
+            }));
+
+    expect((await _openHome()).todaySessions, isEmpty);
+  });
+
   test('sessions done "this month" are counted from the 1st to today', () async {
     t.adapter.onGet(ApiEndpoints.sessionStats, respond: (_) => t.adapter.ok({'completedCount': 58}));
 

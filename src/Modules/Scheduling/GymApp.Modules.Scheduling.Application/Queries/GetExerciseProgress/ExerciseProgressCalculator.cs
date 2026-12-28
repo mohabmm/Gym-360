@@ -28,7 +28,7 @@ internal static class ExerciseProgressCalculator
             .ToList();
 
         var exercises = numbered
-            .SelectMany(ps => ps.Session.ExerciseLogs.Select(log => (Key: KeyOf(log), Log: log, Session: ps)))
+            .SelectMany(ps => ps.Session.ExerciseLogs.OrderBy(l => l.OrderIndex).Select(log => (Key: KeyOf(log), Log: log, Session: ps)))
             .GroupBy(x => x.Key)
             .Select(g => ToHistory(g.Key, g.Select(x => (x.Log, x.Session)).ToList(), muscleGroups))
             .OrderBy(h => h.Entries[0].SessionNumber)
@@ -64,9 +64,14 @@ internal static class ExerciseProgressCalculator
             latest.ExerciseNameAr,
             entries,
             ExerciseTrendCalculator.Calculate(entries),
-            entries[^1].Target,
+            NextTarget(entries),
             MusclesOf(rows, muscleGroups));
     }
+
+    // Set on any of the exercise's rows in the last session: the warm-up's has none.
+    private static ExerciseTarget? NextTarget(IReadOnlyList<ExerciseEntryDto> entries) =>
+        entries.Where(e => e.SessionId == entries[^1].SessionId).Select(e => e.Target).LastOrDefault(t => t is { IsEmpty: false })
+        ?? entries[^1].Target;
 
     // The latest log that points at the library decides; free-text exercises have none.
     private static IReadOnlyList<string> MusclesOf(

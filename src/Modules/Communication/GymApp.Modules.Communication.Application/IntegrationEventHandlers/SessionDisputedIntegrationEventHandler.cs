@@ -37,8 +37,15 @@ internal sealed class SessionDisputedIntegrationEventHandler : INotificationHand
         };
 
         await _notifier.SendAsync(
-            new PtNotification(e.GymId, desk.Append(e.TrainerId).ToList(), NotificationType.SessionDisputed,
+            new PtNotification(e.GymId, desk, NotificationType.SessionDisputed,
                 PtNotificationTexts.SessionDisputed(memberName), data),
             cancellationToken);
+
+        // Someone who is both desk and coach hears it once, as the desk.
+        if (!desk.Contains(e.TrainerId))
+            await _notifier.SendAsync(
+                new PtNotification(e.GymId, new[] { e.TrainerId }, NotificationType.SessionDisputed,
+                    PtNotificationTexts.SessionDisputedForCoach(memberName), data),
+                cancellationToken);
     }
 }
