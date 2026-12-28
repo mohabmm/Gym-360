@@ -69,7 +69,8 @@ internal sealed class SessionPackageMilestoneReachedIntegrationEventHandler
 
         var coachName = await _notifier.DisplayNameAsync(e.TrainerId, cancellationToken);
         await _notifier.SendAsync(
-            new PtNotification(e.GymId, new[] { e.MemberId }, NotificationType.TrialFollowUp, FollowUpText(e.Milestone, coachName), DataOf(e)),
+            new PtNotification(e.GymId, new[] { e.MemberId }, NotificationType.TrialFollowUp, FollowUpText(e.Milestone, coachName),
+                MemberScreens.Opening(MemberScreens.AfterTrial, DataOf(e))),
             cancellationToken);
     }
 
@@ -88,7 +89,7 @@ internal sealed class SessionPackageMilestoneReachedIntegrationEventHandler
         var data = DataOf(e);
         await _notifier.SendAsync(
             new PtNotification(e.GymId, new[] { e.MemberId }, NotificationType.PackageLow,
-                PtNotificationTexts.RenewalReminderForMember(e.Remaining), data),
+                PtNotificationTexts.RenewalReminderForMember(e.Remaining), MemberScreens.Opening(MemberScreens.Packages, data)),
             cancellationToken);
 
         var staff = new List<Guid> { e.TrainerId };
