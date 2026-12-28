@@ -20,7 +20,7 @@ public class NotificationTextsTests
         new object[] { NotificationTexts.SessionCompletedForMember() },
         new object[] { NotificationTexts.SessionBooked(When) },
         new object[] { NotificationTexts.WorkoutAssigned("Push Day") },
-        new object[] { NotificationTexts.StreakMilestone(7, "Workout") },
+        new object[] { NotificationTexts.StreakMilestone(new ReachedStreak(7, "Workout")) },
         new object[] { NotificationTexts.MembershipExpiring(When) },
         new object[] { NotificationTexts.PaymentReceived(150.5m) },
         new object[] { NotificationTexts.TrainerRated(5) },
@@ -116,5 +116,5 @@ public class NotificationTextsTests
     [InlineData("DailyWorkout", "You've reached a 7-day workout streak!")]
     [InlineData("DailyCheckIn", "You've reached a 7-day check-in streak!")]
     public void A_streak_is_named_in_words_and_not_by_its_name_in_the_code(string streakType, string expected) =>
-        NotificationTexts.StreakMilestone(7, streakType).ToString().Should().Contain(expected);
+        NotificationTexts.StreakMilestone(new ReachedStreak(7, streakType)).ToString().Should().Contain(expected);
 }

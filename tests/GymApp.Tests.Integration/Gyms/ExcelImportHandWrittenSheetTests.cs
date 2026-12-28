@@ -20,110 +20,117 @@ public sealed class ExcelImportHandWrittenSheetTests
         return await new ExcelImportParser().ParseAsync(Guid.NewGuid(), Guid.NewGuid(), file);
     }
 
-    private static Task<ParsedImport> PaymentAsync(object? amount, string? method = null, string? purpose = null) =>
-        ParseAsync("Payments", "12", amount, null, method, purpose);
+    private static Task<ParsedImport> PaymentAsync(PaymentRow row) =>
+        ParseAsync("Payments", "12", row.Amount, null, row.Method, row.Purpose);
+
+    /// <summary>What a gym wrote in one cell, and what it means.</summary>
+    public sealed record Cell(string? Written, object? Means = null);
+
+    private sealed record PaymentRow(object? Amount)
+    {
+        public string? Method { get; init; }
+        public string? Purpose { get; init; }
+
+        public static PaymentRow PaidBy(Cell way) => new(500) { Method = way.Written };
+    }
+
+    public static TheoryData<Cell> WaysToPay => new()
+    {
+        new("كاش", "Cash"), new("نقدي", "Cash"), new("نقدًا", "Cash"), new("Cash", "Cash"), new("فيزا", "Card"),
+        new("Visa", "Card"), new("card", "Card"), new("credit card", "Card"), new("Debit Card", "Card"),
+        new("MasterCard", "Card"), new("بطاقة", "Card"), new("بطاقة بنكية", "Card"), new("كارت", "Card"),
+        new("كريدت", "Card"), new("تحويل بنكي", "BankTransfer"), new("bank transfer", "BankTransfer"),
+        new("transfer", "BankTransfer"), new("BankTransfer", "BankTransfer"), new("بنك", "BankTransfer"),
+        new("online", "Online"), new("اونلاين", "Online"), new("أونلاين", "Online"), new(null, "Cash"),
+        new("-", "Cash"),
+    };
 
     [Theory]
-    [InlineData("كاش", "Cash")]
-    [InlineData("نقدي", "Cash")]
-    [InlineData("نقدًا", "Cash")]
-    [InlineData("Cash", "Cash")]
-    [InlineData("فيزا", "Card")]
-    [InlineData("Visa", "Card")]
-    [InlineData("card", "Card")]
-    [InlineData("credit card", "Card")]
-    [InlineData("Debit Card", "Card")]
-    [InlineData("MasterCard", "Card")]
-    [InlineData("بطاقة", "Card")]
-    [InlineData("بطاقة بنكية", "Card")]
-    [InlineData("كارت", "Card")]
-    [InlineData("كريدت", "Card")]
-    [InlineData("تحويل بنكي", "BankTransfer")]
-    [InlineData("bank transfer", "BankTransfer")]
-    [InlineData("transfer", "BankTransfer")]
-    [InlineData("BankTransfer", "BankTransfer")]
-    [InlineData("بنك", "BankTransfer")]
-    [InlineData("online", "Online")]
-    [InlineData("اونلاين", "Online")]
-    [InlineData("أونلاين", "Online")]
-    [InlineData(null, "Cash")]
-    [InlineData("-", "Cash")]
-    public async Task How_it_was_paid_is_read_in_the_words_the_gym_uses(string? written, string method) =>
-        (await PaymentAsync(500, written)).Payments.Single().PaymentMethod.Should().Be(method);
+    [MemberData(nameof(WaysToPay))]
+    public async Task How_it_was_paid_is_read_in_the_words_the_gym_uses(Cell cell) =>
+        (await PaymentAsync(PaymentRow.PaidBy(cell))).Payments.Single().PaymentMethod.Should().Be((string)cell.Means!);
+
+    public static TheoryData<Cell> PhoneWallets => new()
+    {
+        new("wallet"), new("محفظة"), new("محفظة إلكترونية"), new("Vodafone Cash"), new("فودافون كاش"),
+        new("Orange Cash"), new("اتصالات كاش"), new("انستاباي"), new("InstaPay"), new("تحويل على انستا باي"),
+    };
 
     // Money on a phone wallet is not in the drawer, though its name says "cash". The desk records InstaPay with the wallets too.
     [Theory]
-    [InlineData("wallet")]
-    [InlineData("محفظة")]
-    [InlineData("محفظة إلكترونية")]
-    [InlineData("Vodafone Cash")]
-    [InlineData("فودافون كاش")]
-    [InlineData("Orange Cash")]
-    [InlineData("اتصالات كاش")]
-    [InlineData("انستاباي")]
-    [InlineData("InstaPay")]
-    [InlineData("تحويل على انستا باي")]
-    public async Task Money_paid_from_a_phone_wallet_is_not_counted_as_cash(string written) =>
-        (await PaymentAsync(500, written)).Payments.Single().PaymentMethod.Should().Be("Online");
+    [MemberData(nameof(PhoneWallets))]
+    public async Task Money_paid_from_a_phone_wallet_is_not_counted_as_cash(Cell cell) =>
+        (await PaymentAsync(PaymentRow.PaidBy(cell))).Payments.Single().PaymentMethod.Should().Be("Online");
+
+    public static TheoryData<Cell> UnknownWaysToPay => new()
+    {
+        new("شيك"), new("99"), new("?"),
+    };
 
     // "فيزا" and anything else the server did not know used to be counted as cash in the drawer.
     [Theory]
-    [InlineData("شيك")]
-    [InlineData("99")]
-    [InlineData("?")]
-    public async Task A_way_of_paying_nobody_knows_is_reported_and_not_called_cash(string written)
+    [MemberData(nameof(UnknownWaysToPay))]
+    public async Task A_way_of_paying_nobody_knows_is_reported_and_not_called_cash(Cell cell)
     {
-        var parsed = await PaymentAsync(500, written);
+        var parsed = await PaymentAsync(PaymentRow.PaidBy(cell));
 
         parsed.Payments.Should().BeEmpty();
         parsed.Errors.Single().Should().BeEquivalentTo(new { Sheet = "Payments", RowNumber = 2, Column = "PaymentMethod" });
-        parsed.Errors.Single().Message.Should().Contain(written).And.Contain("Cash, Card, BankTransfer, Online");
+        parsed.Errors.Single().Message.Should().Contain(cell.Written!).And.Contain("Cash, Card, BankTransfer, Online");
     }
 
-    [Theory]
-    [InlineData("500 جنيه", 500)]
-    [InlineData("1,500 ج.م", 1500)]
-    [InlineData("٧٥٠٫٥", 750.5)]
-    [InlineData("٢٬٠٠٠", 2000)]
-    [InlineData("EGP 300", 300)]
-    public async Task Money_written_with_its_currency_or_in_Arabic_digits_is_read(string written, decimal amount)
+    public static TheoryData<Cell> AmountsOfMoney => new()
     {
-        (await PaymentAsync(written)).Payments.Single().Amount.Should().Be(amount);
-    }
+        new("500 جنيه", 500m), new("1,500 ج.م", 1500m), new("٧٥٠٫٥", 750.5m), new("٢٬٠٠٠", 2000m),
+        new("EGP 300", 300m),
+    };
 
     [Theory]
-    [InlineData("خمسمية")]
-    [InlineData("500+200")]
-    [InlineData(null)]
-    public async Task An_amount_that_is_not_a_number_says_which_cell_and_what_is_in_it(string? written)
+    [MemberData(nameof(AmountsOfMoney))]
+    public async Task Money_written_with_its_currency_or_in_Arabic_digits_is_read(Cell cell)
     {
-        var parsed = await PaymentAsync(written);
+        (await PaymentAsync(new(cell.Written))).Payments.Single().Amount.Should().Be((decimal)cell.Means!);
+    }
+
+    public static TheoryData<Cell> NotAmounts => new()
+    {
+        new("خمسمية"), new("500+200"), new(null),
+    };
+
+    [Theory]
+    [MemberData(nameof(NotAmounts))]
+    public async Task An_amount_that_is_not_a_number_says_which_cell_and_what_is_in_it(Cell cell)
+    {
+        var parsed = await PaymentAsync(new(cell.Written));
 
         parsed.Payments.Should().BeEmpty();
-        parsed.Errors.Single().Message.Should().Be($"Amount '{written}' is not a number");
+        parsed.Errors.Single().Message.Should().Be($"Amount '{cell.Written}' is not a number");
     }
 
-    [Theory]
-    [InlineData("باقة", "SessionPackage")]
-    [InlineData("برايفت", "SessionPackage")]
-    [InlineData("منتج", "Product")]
-    [InlineData("اشتراك", "Membership")]
-    [InlineData("Product", "Product")]
-    public async Task What_was_paid_for_is_read_in_Arabic_too(string written, string purpose)
+    public static TheoryData<Cell> WhatFor => new()
     {
-        (await PaymentAsync(500, "Cash", written)).Payments.Single().Purpose.Should().Be(purpose);
-    }
+        new("باقة", "SessionPackage"), new("برايفت", "SessionPackage"), new("منتج", "Product"),
+        new("اشتراك", "Membership"), new("Product", "Product"),
+    };
 
     [Theory]
-    [InlineData("سيدات", "Womens")]
-    [InlineData("حريمي", "Womens")]
-    [InlineData("Ladies", "Womens")]
-    [InlineData("رجال", "Mens")]
-    [InlineData("مختلط", "Mixed")]
-    [InlineData("Studio B", "Studio B")]
-    public async Task The_members_section_is_read_in_Arabic(string written, string section) =>
-        (await ParseAsync("Members", "12", "سارة", "علي", null, "01012345678", null, "أنثى", null, written))
-            .Members.Single().Section.Should().Be(section);
+    [MemberData(nameof(WhatFor))]
+    public async Task What_was_paid_for_is_read_in_Arabic_too(Cell cell)
+    {
+        (await PaymentAsync(new(500) { Method = "Cash", Purpose = cell.Written })).Payments.Single().Purpose.Should().Be((string)cell.Means!);
+    }
+
+    public static TheoryData<Cell> Sections => new()
+    {
+        new("سيدات", "Womens"), new("حريمي", "Womens"), new("Ladies", "Womens"), new("رجال", "Mens"),
+        new("مختلط", "Mixed"), new("Studio B", "Studio B"),
+    };
+
+    [Theory]
+    [MemberData(nameof(Sections))]
+    public async Task The_members_section_is_read_in_Arabic(Cell cell) =>
+        (await ParseAsync("Members", "12", "سارة", "علي", null, "01012345678", null, "أنثى", null, cell.Written))
+            .Members.Single().Section.Should().Be((string)cell.Means!);
 
     // It said "Completed" with nothing in it, and the owner thought the members were there.
     [Fact]

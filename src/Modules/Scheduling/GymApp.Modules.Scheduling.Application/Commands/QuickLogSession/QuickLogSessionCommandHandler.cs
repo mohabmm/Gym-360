@@ -55,11 +55,11 @@ internal sealed class QuickLogSessionCommandHandler : ICommandHandler<QuickLogSe
         if (remaining <= 0)
             return Result.Failure<QuickLogSessionResult>(SchedulingErrors.NoSessionsRemaining);
 
-        var session = Session.LogCompleted(
-            QuickLogStateLoader.ParticipantsOf(request),
-            schedule,
-            string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim(),
-            await _state.SessionIdAsync(request, schedule, cancellationToken));
+        var notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim();
+        var session = Session.LogCompleted(new QuickLog(QuickLogStateLoader.ParticipantsOf(request), schedule, notes)
+        {
+            Id = await _state.SessionIdAsync(request, schedule, cancellationToken),
+        });
 
         await _sessions.AddAsync(session, cancellationToken);
 

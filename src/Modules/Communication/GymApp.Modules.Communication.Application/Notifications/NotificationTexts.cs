@@ -36,11 +36,11 @@ internal static class NotificationTexts
         "New Workout Assigned",
         $"Your trainer assigned a new workout: {workoutName}");
 
-    public static NotificationText StreakMilestone(int milestoneDay, string streakType) => new(
+    public static NotificationText StreakMilestone(ReachedStreak streak) => new(
         "إنجاز جديد!",
-        $"مبروك! بقالك {ArabicCount.Days(milestoneDay)} ورا بعض {(streakType == "DailyCheckIn" ? "بتيجي الجيم" : "بتتمرن")}.",
+        $"مبروك! بقالك {ArabicCount.Days(streak.Days)} ورا بعض {(streak.IsOfCheckIns ? "بتيجي الجيم" : "بتتمرن")}.",
         "Streak Milestone!",
-        $"Congratulations! You've reached a {milestoneDay.ToString(Inv)}-day {(streakType == "DailyCheckIn" ? "check-in" : "workout")} streak!");
+        $"Congratulations! You've reached a {streak.Days.ToString(Inv)}-day {(streak.IsOfCheckIns ? "check-in" : "workout")} streak!");
 
     public static NotificationText MembershipExpiring(DateTime expiresAt) => new(
         "اشتراكك على وشك الانتهاء",

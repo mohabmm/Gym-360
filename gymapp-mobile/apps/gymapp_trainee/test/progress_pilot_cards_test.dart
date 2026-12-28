@@ -80,6 +80,13 @@ Future<void> _pump(WidgetTester tester, Widget child, [_Member member = const _M
   await tester.pumpAndSettle();
 }
 
+/// Each of these is on the screen, once.
+void _shows(List<String> texts) {
+  for (final text in texts) {
+    expect(find.text(text), findsOneWidget, reason: text);
+  }
+}
+
 void main() {
   setUpAll(() async {
     await initializeDateFormatting('ar');
@@ -104,10 +111,7 @@ void _coachNoteTests() {
           ]),
         ),
       );
-      expect(find.text('Coach Ahmed'), findsOneWidget);
-      expect(find.text('After session 2'), findsOneWidget);
-      expect(find.text('«Squat form is solid»'), findsOneWidget);
-      expect(find.text('Next session: Legs'), findsOneWidget);
+      _shows(['Coach Ahmed', 'After session 2', '«Squat form is solid»', 'Next session: Legs']);
     });
 
     testWidgets('says the coach is writing until the first note, and hides before any session', (tester) async {
@@ -175,13 +179,15 @@ void _roadmapWithADateTests() {
         ),
       ),
     );
-    expect(find.text("Lose 8 kg before my sister's wedding"), findsOneWidget);
-    expect(find.text('Trial'), findsOneWidget);
-    expect(find.text('Final shape'), findsOneWidget);
+    _shows([
+      "Lose 8 kg before my sister's wedding",
+      'Trial',
+      'Final shape',
+      'An estimate, not a promise.',
+      'The other weeks open with a package',
+    ]);
     expect(find.textContaining("Coach Ahmed's estimate: 6 – 8 kg loss"), findsOneWidget);
-    expect(find.text('An estimate, not a promise.'), findsOneWidget);
     expect(find.byKey(const Key('roadmap_cta')), findsOneWidget);
-    expect(find.text('The other weeks open with a package'), findsOneWidget);
   });
 
   testWidgets('a paying member sees no lock and no packages button; Arabic renders', (tester) async {
@@ -239,10 +245,7 @@ void _peopleLikeYouTests() {
           ),
         ]),
       );
-      expect(find.text('People like you at this gym'), findsOneWidget);
-      expect(find.text('−9 kg in 12 weeks'), findsOneWidget);
-      expect(find.text('Mohamed A. · Fat loss'), findsOneWidget);
-      expect(find.text('Same coach'), findsOneWidget);
+      _shows(['People like you at this gym', '−9 kg in 12 weeks', 'Mohamed A. · Fat loss', 'Same coach']);
     });
   }
 }
