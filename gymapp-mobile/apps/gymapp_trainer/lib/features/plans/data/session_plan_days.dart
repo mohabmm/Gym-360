@@ -11,7 +11,10 @@ class SessionPlanDays {
   final List<PlanSlot> slots;
   final String? suggestedKey;
 
-  const SessionPlanDays({required this.planId, required this.slots, this.suggestedKey});
+  /// The plan day already counted for a session, by the session's id.
+  final Map<String, String> countedFor;
+
+  const SessionPlanDays({required this.planId, required this.slots, this.suggestedKey, this.countedFor = const {}});
 
   /// The days shown: the week of the suggested day (week 1 when there is none).
   List<PlanSlot> get shown {
@@ -31,20 +34,25 @@ final sessionPlanDaysProvider = FutureProvider.autoDispose.family<SessionPlanDay
   final plans = await ref.watch(traineePlansProvider(clientId).future);
   final active = plans.active;
   if (active == null) return null;
+  final progress = await _progressOf(ref, clientId);
   return SessionPlanDays(
     planId: active.summary.id,
     slots: PlanSlot.of(active.document),
-    suggestedKey: await _nextDayKey(ref, clientId),
+    suggestedKey: progress?.cursor?.nextDayKey,
+    // The server keeps a workout done with the coach under the id of its session.
+    countedFor: {
+      for (final done in progress?.history ?? const <PlanWorkoutModel>[])
+        if (done.fromCoachSession && !done.isVoided) done.clientId: done.dayKey,
+    },
   );
 });
 
-Future<String?> _nextDayKey(Ref ref, String clientId) async {
+Future<PlanProgressModel?> _progressOf(Ref ref, String clientId) async {
   try {
-    final progress = await ref.read(apiClientProvider).get<PlanProgressModel>(
+    return await ref.read(apiClientProvider).get<PlanProgressModel>(
           ApiEndpoints.traineePlanProgress(clientId),
           parser: (data) => PlanProgressModel.fromJson(Map<String, dynamic>.from(data as Map)),
         );
-    return progress.cursor?.nextDayKey;
   } on ApiException {
     return null;
   }

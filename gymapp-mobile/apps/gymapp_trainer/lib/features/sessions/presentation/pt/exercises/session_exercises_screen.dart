@@ -98,13 +98,17 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
     _planOffered = true;
     if (!_draft.rows.every((r) => r.isUntouched)) return;
     final keys = days.slots.map((s) => s.day.key).toList();
-    final key = [widget.planDayKey, days.suggestedKey].whereType<String>().where(keys.contains).firstOrNull ?? keys.first;
+    final key = _dayOnOpening(days).where(keys.contains).firstOrNull ?? keys.first;
     setState(() {
       _draft.pickPlanDay(_slot(days, key).day, isArabic: _isArabic);
       _source = ExerciseSource.plan;
       _planKey = key;
     });
   }
+
+  /// The day picked when recording, else the one counted for this session, else the member's next.
+  Iterable<String> _dayOnOpening(SessionPlanDays days) =>
+      [widget.planDayKey, days.countedFor[widget.sessionId], days.suggestedKey].whereType<String>();
 
   static PlanSlot _slot(SessionPlanDays days, String key) => days.slots.firstWhere((s) => s.day.key == key);
 
