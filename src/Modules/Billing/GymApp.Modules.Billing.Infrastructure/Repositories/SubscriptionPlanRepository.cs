@@ -27,11 +27,10 @@ internal sealed class SubscriptionPlanRepository : ISubscriptionPlanRepository
             .FirstOrDefaultAsync(sp => sp.Code == code, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<SubscriptionPlan>> GetAllActiveAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<SubscriptionPlan>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         return await _dbContext.SubscriptionPlans
             .AsNoTracking()
-            .Where(sp => sp.IsActive)
             .OrderBy(sp => sp.SortOrder)
             .ToListAsync(cancellationToken);
     }

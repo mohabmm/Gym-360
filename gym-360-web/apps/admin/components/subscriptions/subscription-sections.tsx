@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { StatusBadge, CardSkeleton, formatCurrency, type GymListItem, type SubscriptionPlan } from '@gym360/ui';
 import { PlanBadge } from '@/components/plan-badge';
+import { SwitchedOff } from '@/components/plans/plans-sections';
 import { Edit } from 'lucide-react';
 import { tierOf } from '@/lib/plans';
 
@@ -52,6 +53,7 @@ function SubscriptionPlanCard({ plan, onEdit }: { plan: PlanWithGymStats; onEdit
         </button>
       </div>
       <h3 className="text-xl font-bold">{plan.name}</h3>
+      <SwitchedOff plan={plan} />
       <PlanPrice monthlyPriceEgp={plan.monthlyPriceEgp} />
       <div className="mt-4 space-y-2 text-sm">
         <StatRow label="Gyms" value={plan.gymCount ?? '—'} />

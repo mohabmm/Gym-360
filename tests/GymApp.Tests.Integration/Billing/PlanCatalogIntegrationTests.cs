@@ -54,7 +54,9 @@ public sealed class PlanCatalogIntegrationTests : BaseIntegrationTest
         }
 
         await _admin.DeleteAsync(url).ShouldBeAsync(HttpStatusCode.NoContent);
-        (await _admin.GetDataAsync(Plans)).Column<string>("code").Should().NotContain(code);
+        expected["isActive"] = Written(false);
+        (await PlanAsync(code)).Should().BeEquivalentTo(expected, "its gyms are still on it, and it is switched on again from this list");
+        expected["isActive"] = Written(true);
         await _admin.PutAsJsonAsync(url, new { isActive = true }).ShouldBeAsync(HttpStatusCode.NoContent);
         (await PlanAsync(code)).Should().BeEquivalentTo(expected);
         await _admin.DeleteAsync($"{Plans}/{Guid.NewGuid()}").ShouldBeAsync(HttpStatusCode.NotFound);

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using ClosedXML.Excel;
 
 namespace GymApp.Modules.Gyms.Infrastructure.Services;
@@ -46,17 +47,20 @@ internal static class ExcelCellReader
 
     /// <summary>The number of a cell that must have one; the gym reads which cell it is, not "cast is not valid".</summary>
     public static double RequiredNumber(this ImportRow row, int column, string name) =>
-        row.Cell(column).TryGetValue<double>(out var number)
-            ? number
+        row.Cell(column).DecimalOrNull() is { } number
+            ? (double)number
             : throw new FormatException($"{name} '{row.Cell(column).OptionalString()}' is not a number");
 
     public static decimal? DecimalOrNull(this IXLCell cell)
     {
         if (cell.IsEmpty()) return null;
         if (cell.DataType == XLDataType.Number) return (decimal)cell.GetDouble();
-        if (decimal.TryParse(cell.GetString(), NumberStyles.Any, CultureInfo.InvariantCulture, out var d)) return d;
-        return null;
+        var text = DecimalComma.Replace(cell.GetString().Trim(), "$1.$2");
+        return decimal.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out var d) ? d : null;
     }
+
+    // "68,5" is 68.5 kilos, not 685. A comma before three digits stays what it is in "1,200".
+    private static readonly Regex DecimalComma = new(@"^(-?\d+),(\d{1,2}|\d{4,})$");
 
     // National IDs are long digit strings. When a user types one into Excel it is
     // often stored as a NUMBER, and GetString() then yields scientific notation

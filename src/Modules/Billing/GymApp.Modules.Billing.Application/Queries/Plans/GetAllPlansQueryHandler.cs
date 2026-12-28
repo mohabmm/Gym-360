@@ -16,7 +16,7 @@ internal sealed class GetAllPlansQueryHandler : IQueryHandler<GetAllPlansQuery, 
 
     public async Task<Result<List<SubscriptionPlanDto>>> Handle(GetAllPlansQuery request, CancellationToken cancellationToken)
     {
-        var plans = await _planRepository.GetAllActiveAsync(cancellationToken);
+        var plans = await _planRepository.GetAllAsync(cancellationToken);
 
         var dtos = plans.Select(p => new SubscriptionPlanDto(
             p.Id,

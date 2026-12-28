@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { ConfirmModal, Modal, formatCurrency, type Gym, type SubscriptionPlan } from '@gym360/ui';
 import { AlertCircle } from 'lucide-react';
 import { confirmsGymName } from '@/lib/gym-detail';
+import { plansOnOffer } from '@/lib/plans';
 import type { GymDetailActions } from './use-gym-detail-actions';
 
 const CANCEL_CLASS = 'rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted';
@@ -232,7 +233,7 @@ export function ChangePlanModal({ actions, plans, currentPlanId, onClose }: Chan
             className="w-full h-9 rounded-lg border border-input bg-background px-3 text-sm"
           >
             {!currentPlanId && <option value="">Choose a plan</option>}
-            {plans.map((p) => (
+            {plansOnOffer(plans, currentPlanId).map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name} — {formatCurrency(p.monthlyPriceEgp)}/mo
               </option>

@@ -85,6 +85,10 @@ function SectionHeader({ title, actionLabel, onAction }: SectionHeaderProps) {
   );
 }
 
+/** Its gyms keep it; no other gym can be put on it. Edit, then Active, switches it on again. */
+export const SwitchedOff = ({ plan }: { plan: SubscriptionPlan }) =>
+  plan.isActive ? null : <p className="text-xs font-medium text-amber-600 dark:text-amber-400">Switched off: no new gyms</p>;
+
 interface PlanCardProps {
   plan: SubscriptionPlan;
   onEdit: (plan: SubscriptionPlan) => void;
@@ -114,6 +118,7 @@ function PlanCard({ plan, onEdit, onDelete }: PlanCardProps) {
         </div>
       </div>
       <p className="text-xl font-bold">{plan.name}</p>
+      <SwitchedOff plan={plan} />
       <p className="text-sm text-muted-foreground mt-1">
         {plan.monthlyPriceEgp === 0 ? 'Free' : `EGP ${plan.monthlyPriceEgp}/mo`}
       </p>

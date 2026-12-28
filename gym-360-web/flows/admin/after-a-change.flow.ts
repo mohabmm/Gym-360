@@ -89,9 +89,26 @@ test('plans, features and their switches show what was just saved', async ({ pag
   await expect(starterHasIt).toHaveAttribute('aria-pressed', 'true');
 
   await button(page, 'Delete Pro').click();
-  await room.answers(matrix([STARTER], [FEATURE], true));
+  await room.answers(matrix([STARTER, { ...PRO, isActive: false }], [FEATURE], true));
   await button(dialog(page, 'Delete Plan'), 'Delete').click();
-  await expect(button(page, 'Edit Pro')).toHaveCount(0);
+  await expect(page.getByText('Switched off: no new gyms')).toBeVisible();
+});
+
+test('a plan switched off is not offered to another gym, and can be switched on again', async ({ page, room, enter }) => {
+  const off = { ...STARTER, isActive: false };
+  await room.answers({ ...goldHousePage(), 'GET /admin/plans': [off, PRO], 'GET /admin/plans/feature-matrix': { plans: [off, PRO], features: [FEATURE], matrix: [] }, 'PUT /admin/plans/starter': {} });
+  await enter('/gyms');
+  await row(page, 'Gold House').click();
+  await button(page, 'Subscription & Features').click();
+  await button(page, 'Change Plan').click();
+  await expect(dialog(page, 'Change Plan').getByRole('option')).toHaveText([/Pro/]);
+  await button(dialog(page, 'Change Plan'), 'Cancel').click();
+
+  await goTo(page, 'Plans & Features');
+  await button(page, 'Edit Starter').click();
+  await dialog(page, 'Edit Plan').getByLabel('Active').check();
+  await button(dialog(page, 'Edit Plan'), 'Save Changes').click();
+  expect((await room.sent('PUT /admin/plans/starter')).body).toMatchObject({ isActive: true });
 });
 
 test('a person suspended or deleted is shown so at once', async ({ page, room, enter }) => {
