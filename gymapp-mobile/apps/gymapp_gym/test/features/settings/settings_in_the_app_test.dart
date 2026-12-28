@@ -16,7 +16,7 @@ const _tiles = {
   'العلامة التجارية': RoutePaths.branding,
   'مرافق الجيم': RoutePaths.amenities,
   'سياسات الحصص': RoutePaths.sessionPolicies,
-  'اقسام الجيم': RoutePaths.gymSections,
+  'أقسام الجيم': RoutePaths.gymSections,
   'ساعات موسمية': RoutePaths.seasonalHours,
   'إعدادات الإشعارات': RoutePaths.notificationSettings,
   'رقم PIN الكيوسك': RoutePaths.kioskPin,
@@ -67,7 +67,7 @@ void _tilesTests() {
     await app.open(RoutePaths.gymProfile);
 
     expect(_tiles.keys.where((row) => find.text(row).evaluate().isNotEmpty),
-        ['مرافق الجيم', 'اقسام الجيم', 'ساعات موسمية', 'إعدادات الإشعارات']);
+        ['مرافق الجيم', 'أقسام الجيم', 'ساعات موسمية', 'إعدادات الإشعارات']);
     await app.close();
   });
 }

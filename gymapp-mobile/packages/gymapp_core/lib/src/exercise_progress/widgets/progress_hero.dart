@@ -165,7 +165,7 @@ class _Tile extends StatelessWidget {
           Row(
             children: [
               if (icon != null) ...[Icon(icon, size: 14, color: AppColors.warning), const SizedBox(width: 4)],
-              Flexible(child: Text(label, style: text.labelMedium?.copyWith(color: ProgressHero._muted), overflow: TextOverflow.ellipsis)),
+              Flexible(child: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: text.labelMedium?.copyWith(color: ProgressHero._muted))),
             ],
           ),
           const SizedBox(height: 4),
@@ -181,7 +181,7 @@ class _Tile extends StatelessWidget {
           ),
           if (note != null) ...[
             const SizedBox(height: 2),
-            Text(note!, style: text.labelSmall?.copyWith(color: noteColor, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(note!, style: text.labelSmall?.copyWith(color: noteColor, fontWeight: FontWeight.w600), maxLines: 2, overflow: TextOverflow.ellipsis),
           ],
         ],
       ),

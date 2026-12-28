@@ -128,7 +128,7 @@ class GymProfileScreen extends ConsumerWidget {
               if (can(StaffPermission.editSections))
                 _SettingsTile(
                   icon: Icons.meeting_room_outlined,
-                  title: isArabic ? 'اقسام الجيم' : 'Gym Sections',
+                  title: isArabic ? 'أقسام الجيم' : 'Gym Sections',
                   onTap: () => context.push(RoutePaths.gymSections),
                 ),
               if (can(StaffPermission.editSeasonalHours))
