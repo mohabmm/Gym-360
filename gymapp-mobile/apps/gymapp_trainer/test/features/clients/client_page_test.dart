@@ -49,7 +49,6 @@ void main() {
   setUp(() {
     t = buildTestApiClient();
     t.adapter.onGet(ApiEndpoints.gymMemberById(kGym, kClientMember), respond: (_) => t.adapter.ok(Samples.clientUser()));
-    t.adapter.onGet(ApiEndpoints.sessionPackages, respond: (_) => t.adapter.ok([Samples.sessionPackage()]));
     t.adapter.onGet(ApiEndpoints.myClientPackages, respond: (_) => t.adapter.ok([Samples.sessionPackage()]));
   });
   _sessionsTests();

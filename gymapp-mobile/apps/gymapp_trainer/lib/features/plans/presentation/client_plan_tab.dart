@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../core/coach_lists.dart';
 import '../data/coach_overview.dart';
 import '../data/plan_access.dart';
 import '../data/plan_api.dart';
@@ -28,7 +29,7 @@ class ClientPlanTab extends ConsumerWidget {
         ref.invalidate(coachPlanAccessProvider(clientId));
         return ref.refresh(traineePlansProvider(clientId).future);
       },
-      child: plans.when(
+      child: plans.whenLastData(
         loading: () => const Center(child: CircularProgressIndicator()),
         // Was a bare "could not save" line: say the plan did not load and offer a retry.
         error: (_, __) => ListView(children: [

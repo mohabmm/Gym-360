@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainer/core/providers.dart';
+import 'package:gymapp_trainer/features/clients/data/coach_package.dart';
 import 'package:gymapp_trainer/features/clients/presentation/providers/client_providers.dart';
+import 'package:gymapp_trainer/features/revenue/presentation/providers/revenue_providers.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import '../phone/phone_harness.dart';
@@ -44,8 +46,8 @@ void main() {
     await dir.delete(recursive: true);
   });
 
-  /// The client's page data for the signed-in coach ([kTrainerId]).
-  Future<ClientDetailData> load() async {
+  /// The app of the signed-in coach ([kTrainerId]).
+  Future<ProviderContainer> signedIn() async {
     final container = ProviderContainer(overrides: [
       secureStorageProvider.overrideWithValue(t.storage),
       apiClientProvider.overrideWithValue(t.apiClient),
@@ -57,35 +59,41 @@ void main() {
     for (var i = 0; i < 200 && container.read(authProvider).status == AuthStatus.initial; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
-    return container.read(clientDetailProvider(kClientId).future);
+    return container;
   }
 
+  /// The client's page data.
+  Future<ClientDetailData> load() async => (await signedIn()).read(clientDetailProvider(kClientId).future);
+
   group('the active package card', () {
-    Future<ClientDetailData> loadWith(List<Map<String, dynamic>> packages) {
-      t.adapter.onGet(ApiEndpoints.sessionPackages, respond: (_) => t.adapter.ok(packages));
-      return load();
+    Future<CoachPackage?> loadWith(List<Map<String, dynamic>> packages) async {
+      t.adapter.onGet(ApiEndpoints.myClientPackages, respond: (_) => t.adapter.ok(packages));
+      final container = await signedIn();
+      final shown = container.listen(clientPackageProvider(kClientId), (_, __) {});
+      await container.read(allClientPackagesProvider.future);
+      return shown.read().requireValue;
     }
 
     test("shows this coach's package, never another coach's that comes first", () async {
-      final data = await loadWith([_package('theirs', trainerId: 'trainer-2', total: 20, left: 18), _package('mine')]);
-      expect((data.activePackage?.id, data.activePackage?.remainingSessions, data.runningPackages), ('mine', 7, 1));
+      final running = await loadWith([_package('theirs', trainerId: 'trainer-2', total: 20, left: 18), _package('mine')]);
+      expect((running?.package.id, running?.package.remainingSessions, running?.count), ('mine', 7, 1));
     });
 
     test('adds up what is left across the running packages with this coach', () async {
-      final data = await loadWith([
+      final running = await loadWith([
         _package('mine-1', total: 10, left: 2),
         _package('theirs', trainerId: 'trainer-2', total: 20, left: 18),
         _package('mine-2', total: 12, left: 12),
         _package('mine-finished', total: 8, left: 0),
       ]);
-      final shown = data.activePackage!;
+      final shown = running!.package;
       expect((shown.remainingSessions, shown.totalSessions, shown.usedSessions), (14, 22, 8));
-      expect(data.runningPackages, 2);
+      expect(running.count, 2);
     });
 
     test('is not shown when the coach has nothing running with the client', () async {
-      final data = await loadWith([_package('theirs', trainerId: 'trainer-2'), _package('mine-finished', left: 0)]);
-      expect(data.activePackage, isNull);
+      final running = await loadWith([_package('theirs', trainerId: 'trainer-2'), _package('mine-finished', left: 0)]);
+      expect(running, isNull);
     });
   });
 

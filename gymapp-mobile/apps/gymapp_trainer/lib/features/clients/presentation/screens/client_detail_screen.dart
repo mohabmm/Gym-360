@@ -4,9 +4,11 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
+import '../../../../core/coach_lists.dart';
 import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../../../communication/presentation/providers/communication_providers.dart';
+import '../../../revenue/presentation/providers/revenue_providers.dart';
 import '../providers/client_providers.dart';
 import '../../../sessions/presentation/pt/client_tile.dart';
 import '../../../sessions/presentation/pt/finished_packages.dart';
@@ -123,11 +125,10 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
       child: Scaffold(
         bottomNavigationBar: TabletBar(child: _PtActionBar(clientId: widget.clientId)),
         appBar: AppBar(
-          title: clientAsync.whenOrNull(
-            data: (data) => Text(
-              '${data.user.firstName} ${data.user.lastName}',
-            ),
-          ),
+          title: switch (clientAsync.valueOrNull?.user) {
+            final user? => Text('${user.firstName} ${user.lastName}'),
+            null => null,
+          },
           actions: [
             ClientWhatsAppButton(phone: clientAsync.valueOrNull?.user.phone),
             if (on(FeatureFlagKeys.communicationChat))
@@ -171,7 +172,7 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
           ],
           bottom: _tabBar([for (final t in tabs) isArabic ? t.$1 : t.$2]),
         ),
-        body: TabletBody(child: clientAsync.when(
+        body: TabletBody(child: clientAsync.whenLastData(
           data: (data) => TabBarView(
             children: [for (final t in tabs) t.$3(data)],
           ),
@@ -235,22 +236,31 @@ class _PartFailed extends ConsumerWidget {
       );
 }
 
-/// In place of the package card: with nothing there, the client would look like one with no package.
-class _PackageFailed extends ConsumerWidget {
+/// The package card, or why it is not there: with nothing in its place, a client whose packages
+/// could not load would look like one with no package.
+class _PackagePart extends ConsumerWidget {
   final String clientId;
+  final bool isArabic;
 
-  const _PackageFailed({required this.clientId});
+  const _PackagePart({required this.clientId, required this.isArabic});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Padding(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: AppErrorWidget(
-          compact: true,
-          message: "Couldn't load the package. Try again.",
-          messageAr: 'ماقدرناش نحمّل الباقة. جرّب تاني.',
-          onRetry: () => ref.invalidate(clientDetailProvider(clientId)),
-        ),
-      );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final running = ref.watch(clientPackageProvider(clientId));
+    final part = running.whenLastData<Widget?>(
+      data: (running) => running == null
+          ? null
+          : _ActivePackageCard(package: running.package, count: running.count, isArabic: isArabic),
+      loading: () => null,
+      error: (_, __) => AppErrorWidget(
+        compact: true,
+        message: "Couldn't load the package. Try again.",
+        messageAr: 'ماقدرناش نحمّل الباقة. جرّب تاني.',
+        onRetry: () => ref.invalidate(allClientPackagesProvider),
+      ),
+    );
+    return part == null ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.only(bottom: 16), child: part);
+  }
 }
 
 /// In place of the intake form: with nothing there, the coach would think the client has no injuries.
@@ -285,11 +295,7 @@ class _OverviewTab extends StatelessWidget {
           PackageFinishedNotice(memberId: data.user.id),
           _ClientHeaderCard(user: data.user, fitnessLevel: data.intake?.fitnessLevel, isArabic: isArabic),
           const SizedBox(height: 16),
-          if (data.activePackage case final package?) ...[
-            _ActivePackageCard(package: package, count: data.runningPackages, isArabic: isArabic),
-            const SizedBox(height: 16),
-          ],
-          if (data.packageFailed) _PackageFailed(clientId: data.user.id),
+          _PackagePart(clientId: data.user.id, isArabic: isArabic),
           if (data.intake case final intake?) ClientIntakeCard(form: intake, isArabic: isArabic),
           if (data.intakeFailed) _IntakeFailed(clientId: data.user.id),
         ],
@@ -410,7 +416,7 @@ class _ProgressTab extends ConsumerWidget {
     final coachId = ref.watch(authProvider).user?.id ?? '';
     return RefreshIndicator(
       onRefresh: () => ref.refresh(clientJourneyProvider(clientId).future),
-      child: ref.watch(clientJourneyProvider(clientId)).when(
+      child: ref.watch(clientJourneyProvider(clientId)).whenLastData(
             data: (journey) => ListView(
               padding: const EdgeInsets.all(16),
               children: [

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../core/coach_lists.dart';
 import 'client_diet_strings.dart';
 import 'diet_api.dart';
 import 'diet_draft.dart';
@@ -27,7 +28,7 @@ class ClientDietTab extends ConsumerWidget {
       onRefresh: () => ref.refresh(clientDietProvider(clientId).future),
       child: ListView(
         padding: const EdgeInsets.all(16),
-        children: diet.when(
+        children: diet.whenLastData(
           loading: () => const [Center(child: CircularProgressIndicator())],
           error: (_, __) => [
             DietLoadFailed(s: s, onRetry: () => ref.invalidate(clientDietProvider(clientId))),

@@ -420,7 +420,7 @@ void _overviewTests() {
 
   testWidgets('a package that cannot load is never shown as no package', (tester) async {
     var broken = true;
-    t.adapter.onGet(ApiEndpoints.sessionPackages,
+    t.adapter.onGet(ApiEndpoints.myClientPackages,
         respond: (_) => broken ? t.adapter.error(500) : t.adapter.ok([Samples.sessionPackage()]));
     await _open(tester);
     expect(find.text("Couldn't load the package. Try again."), findsOneWidget);
