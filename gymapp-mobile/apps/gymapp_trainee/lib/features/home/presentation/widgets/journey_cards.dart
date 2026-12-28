@@ -147,7 +147,7 @@ class _ActiveHero extends StatelessWidget {
                         child: CoachLink(
                           trainerId: journey.coachId,
                           name: Text(strings.withCoach(journey.balance),
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: text.labelLarge?.copyWith(color: _muted, fontWeight: FontWeight.w600)),
                         ),
@@ -542,7 +542,7 @@ class _Stat extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: text.labelSmall?.copyWith(color: _muted)),
+          Text(label, style: text.labelSmall?.copyWith(color: _muted)),
         ],
       ),
     );

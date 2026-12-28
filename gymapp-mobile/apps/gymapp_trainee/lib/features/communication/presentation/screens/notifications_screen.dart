@@ -31,6 +31,16 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     });
   }
 
+  Future<void> _markAllRead() async {
+    final app = appOf(context);
+    try {
+      await app.read(notificationsRepositoryProvider).markAllNotificationsRead();
+    } catch (e) {
+      if (mounted) showFriendlyError(context, e);
+    }
+    _readAgain(app);
+  }
+
   @override
   Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
@@ -44,20 +54,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'الإشعارات' : 'Notifications'),
+        title: FittedBox(fit: BoxFit.scaleDown, child: Text(isArabic ? 'الإشعارات' : 'Notifications')),
         actions: [
-          TextButton(
-            onPressed: () async {
-              final app = appOf(context);
-              try {
-                await app.read(notificationsRepositoryProvider).markAllNotificationsRead();
-              } catch (e) {
-                if (context.mounted) showFriendlyError(context, e);
-              }
-              _readAgain(app);
-            },
-            child: Text(isArabic ? 'تعليم الكل كمقروء' : 'Mark all read'),
-          ),
+          _MarkAllRead(isArabic: isArabic, onPressed: _markAllRead),
         ],
       ),
       body: TabletBody(child: RefreshIndicator(
@@ -274,4 +273,21 @@ class _NotificationTile extends StatelessWidget {
   }
 
   Color _iconColor(ThemeData theme) => theme.colorScheme.primary;
+}
+
+/// In words, or as an icon where big letters would leave no room for the name of the page.
+class _MarkAllRead extends StatelessWidget {
+  final bool isArabic;
+  final VoidCallback onPressed;
+
+  const _MarkAllRead({required this.isArabic, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    final words = isArabic ? 'تعليم الكل كمقروء' : 'Mark all read';
+    final bigLetters = MediaQuery.textScalerOf(context).scale(10) > 12;
+    return bigLetters
+        ? IconButton(icon: const Icon(Icons.done_all), tooltip: words, onPressed: onPressed)
+        : TextButton(onPressed: onPressed, child: Text(words));
+  }
 }
