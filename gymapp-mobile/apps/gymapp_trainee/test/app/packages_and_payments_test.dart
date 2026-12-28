@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainee/core/router.dart';
+import 'package:gymapp_trainee/features/scheduling/presentation/widgets/pt_conversion_widgets.dart';
 
 import '../integration/helpers/mock_http_adapter.dart';
 import 'languages.dart';
@@ -90,6 +91,21 @@ void _longHistoryTests() {
 }
 
 void _finishedTests() {
+  memberTest('and a request already sent: the packages page has the one the member asked for ticked', (tester, app) async {
+    app.server.answers
+      ..[ApiEndpoints.myPackages] = {'items': finishedPackagesJson()}
+      ..[ApiEndpoints.packageInterestMine] = {'pending': true, 'requestedPackageName': '10 Sessions', 'requestedSessions': 10};
+    await app.open(tester);
+
+    await app.go(tester, AppRoutes.trialComplete);
+
+    final ticked = [
+      for (final option in tester.widgetList<GymPackageOption>(find.byType(GymPackageOption)))
+        if (option.selected) option.template.id,
+    ];
+    expect(ticked, ['t10']);
+  });
+
   memberTestInBothLanguages('that ran out of time with sessions left says so, not that they were all used', given: (app) {
     app.server.answers[ApiEndpoints.myPackages] = {
       'items': [
