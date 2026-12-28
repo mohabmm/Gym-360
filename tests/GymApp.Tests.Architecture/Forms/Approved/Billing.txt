@@ -90,7 +90,7 @@ SendTrialRecapCommand
   PackageId: needed, a real one
   TrainerId: needed, a real one
   Note: needed, not blank, up to 500 letters
-  RecommendedSessions: a number, one of 4 8 12 16 20 24 28 32 36 40
+  RecommendedSessions: a number, from 1, up to 1000
 SetGymFeatureOverrideCommand
   GymId: needed, a real one
   FeatureId: optional

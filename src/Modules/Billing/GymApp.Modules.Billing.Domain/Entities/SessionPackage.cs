@@ -128,7 +128,8 @@ public sealed class SessionPackage : Entity
     }
 
     /// <summary>
-    /// pt.trial_recap: the trial's coach sends (or re-sends; the latest wins) the trainee a plan.
+    /// pt.trial_recap: the trial's coach sends the trainee a plan. Sent again, it is the
+    /// same plan corrected: the latest words win and it stays the plan of the day it was first sent.
     /// </summary>
     public Result SendRecap(Guid trainerId, TrialRecap recap)
     {
@@ -140,7 +141,7 @@ public sealed class SessionPackage : Entity
 
         RecapNote = recap.Note;
         RecommendedSessions = recap.RecommendedSessions;
-        RecapSentAt = recap.SentAtUtc;
+        RecapSentAt ??= recap.SentAtUtc;
         return Result.Success();
     }
 

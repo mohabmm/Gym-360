@@ -374,6 +374,8 @@ class ApiEndpoints {
   static const String ptDashboard = '$basePrefix/billing/pt-dashboard';
   /// pt.trial_recap — coach POSTs { note, recommendedSessions }; trainee GETs their latest plan.
   static String trialRecap(String packageId) => '$basePrefix/billing/trials/$packageId/recap';
+  /// The plans the coach already sent after a trial.
+  static const String sentTrialRecaps = '$basePrefix/billing/trials/recaps';
   static const String myTrialRecap = '$basePrefix/billing/trials/my-recap';
   /// pt.package_interest — trainee POSTs { sourcePackageId }; desk GETs ?state=pending|converted|dismissed|all.
   static const String packageInterest = '$basePrefix/billing/package-interest';

@@ -15,5 +15,5 @@ final List<ProviderOrFamily> accountScopedProviders = [
   testModeProvider,
   recordedBalancesProvider,
   unansweredSessionsProvider,
-  sentTrialPlansProvider,
+  plansSentNowProvider,
 ];

@@ -6,6 +6,7 @@ import 'package:gymapp_trainer/features/home/presentation/providers/trainer_dash
 import 'package:gymapp_trainer/features/plans/data/coach_overview.dart';
 import 'package:gymapp_trainer/features/revenue/presentation/providers/revenue_providers.dart';
 import 'package:gymapp_trainer/features/scheduling/presentation/providers/scheduling_providers.dart';
+import 'package:gymapp_trainer/features/sessions/presentation/pt/sent_trial_plans.dart';
 
 import 'test_api_client.dart';
 
@@ -36,7 +37,7 @@ class CoachListsServer {
   final Map<String, int> loads = {};
 
   /// Every list asked for once more after it was first shown.
-  static const everyListTwice = {'dashboard': 2, 'packages': 2, 'roster': 2, 'plan overview': 2, 'upcoming': 2, 'unread': 2};
+  static const everyListTwice = {'dashboard': 2, 'packages': 2, 'roster': 2, 'plan overview': 2, 'upcoming': 2, 'unread': 2, 'sent plans': 2};
 
   Future<T> _answer<T>(String list, T value) async {
     loads[list] = (loads[list] ?? 0) + 1;
@@ -54,6 +55,7 @@ class CoachListsServer {
         trainerDashboardProvider.overrideWith((ref) => _answer('dashboard', _dashboard)),
         coachPlanOverviewProvider.overrideWith((ref) => _answer('plan overview', _overview)),
         upcomingSessionsProvider.overrideWith((ref) => _answer('upcoming', [monasSession()])),
+        sentTrialPlansProvider.overrideWith((ref) => _answer('sent plans', const {})),
         unreadNotificationCountProvider.overrideWith((ref) => _answer('unread', 0)),
       ];
 }

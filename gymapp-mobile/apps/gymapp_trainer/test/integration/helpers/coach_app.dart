@@ -172,6 +172,8 @@ void _answerTheRest(TestApiClient t, Set<String> features) {
   answer(ApiEndpoints.gymMemberNotes(kGym, kClientMember), <Object>[]);
   answer(ApiEndpoints.sessionPackages, [Samples.sessionPackage()]);
   answer(ApiEndpoints.myClientPackages, [Samples.sessionPackage()]);
+  answer(ApiEndpoints.sentTrialRecaps, <Object>[]);
+  answer(ApiEndpoints.packageTemplates, <Object>[]);
   answer(ApiEndpoints.sessions, {'items': <Object>[], 'totalCount': 0});
   answer(ApiEndpoints.upcomingSessions, <Object>[]);
   answer(ApiEndpoints.sessionStats, {'completedCount': 0});

@@ -41,20 +41,20 @@ public sealed class TrialConversionDomainTests
     // ---- Trial recap ----
 
     [Theory]
-    [InlineData(4)]
+    [InlineData(1)]
+    [InlineData(7)]
     [InlineData(12)]
     [InlineData(40)]
-    public void Recap_accepts_package_sizes_in_steps_of_four(int sessions)
+    public void Recap_accepts_any_size_a_gym_sells(int sessions)
     {
         TrialRecap.Create("Plan", sessions, Now).IsSuccess.Should().BeTrue();
     }
 
     [Theory]
+    [InlineData(-4)]
     [InlineData(0)]
-    [InlineData(3)]
-    [InlineData(10)]
-    [InlineData(44)]
-    public void Recap_rejects_other_sizes(int sessions)
+    [InlineData(1001)]
+    public void Recap_rejects_a_size_nobody_can_sell(int sessions)
     {
         TrialRecap.Create("Plan", sessions, Now).Error.Should().Be(BillingErrors.TrialRecapInvalidSessions);
     }
@@ -85,6 +85,17 @@ public sealed class TrialConversionDomainTests
         trial.RecommendedSessions.Should().Be(16);
         trial.RecapNote.Should().StartWith("Strong start");
         trial.RecapSentAt.Should().Be(Now);
+    }
+
+    [Fact]
+    public void A_corrected_recap_keeps_the_day_it_was_first_sent()
+    {
+        var trial = Package(2, isTrial: true);
+        trial.SendRecap(trial.TrainerId, Recap(8));
+
+        trial.SendRecap(trial.TrainerId, TrialRecap.Create("Better words", 8, Now.AddDays(1)).Value);
+
+        (trial.RecapNote, trial.RecapSentAt).Should().Be(("Better words", (DateTime?)Now));
     }
 
     [Fact]

@@ -46,13 +46,20 @@ internal sealed class SendTrialRecapCommandHandler : ICommandHandler<SendTrialRe
         if (recap.IsFailure)
             return recap;
 
+        var isFirst = package.RecapSentAt is null;
         var sent = package.SendRecap(request.TrainerId, recap.Value);
         if (sent.IsFailure)
             return sent;
 
         _packages.Update(package);
-        _integrationEvents.Enqueue(new TrialRecapSentIntegrationEvent(
-            package.Id, package.GymId, package.MemberId, package.TrainerId, recap.Value.RecommendedSessions));
+        // The trainee is told once. A plan sent again is the same plan corrected: they read the new words
+        // on the same page, without a second "your plan is ready".
+        if (isFirst)
+        {
+            _integrationEvents.Enqueue(new TrialRecapSentIntegrationEvent(
+                package.Id, package.GymId, package.MemberId, package.TrainerId, recap.Value.RecommendedSessions));
+        }
+
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success();
