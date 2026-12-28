@@ -126,7 +126,8 @@ internal sealed class OwnerDashboardService : IOwnerDashboardService
         command.Parameters.Add(parameter);
     }
 
-    // The gym's roster is the MemberIds list on its own row; gym_members only holds extra details
+    // The gym's roster is the MemberIds list on its own row (TrainerIds for its coaches: a coach the gym
+    // removed still has the account's old membership); gym_members only holds extra details
     // (section, number, frozen) and has no row for many members. MemberConfirmation 4 = Reversed.
     private const string RollupSql = @"
 SELECT
@@ -134,8 +135,7 @@ SELECT
      WHERE g.Id = @gymId AND NOT EXISTS (
          SELECT 1 FROM [{prefix}_gyms].gym_members d
          WHERE d.MemberId = TRY_CAST(m.value AS UNIQUEIDENTIFIER) AND d.IsFrozen = 1)) AS ActiveMembers,
-    (SELECT COUNT(DISTINCT m.UserId) FROM [identity].user_gym_memberships m
-     WHERE m.is_active = 1 AND m.role = 'Trainer' AND m.gym_id = @gymId) AS Trainers,
+    (SELECT COUNT(*) FROM [{prefix}_gyms].gyms g CROSS APPLY OPENJSON(g.TrainerIds) t WHERE g.Id = @gymId) AS Trainers,
     ISNULL((SELECT SUM(p.amount) FROM [{prefix}_billing].payments p
             WHERE p.Status = 'Completed' AND p.PaidAt >= @fromUtc), 0) AS Revenue,
     (SELECT COUNT(*) FROM [{prefix}_scheduling].sessions s

@@ -10,11 +10,22 @@ namespace GymApp.Modules.Gyms.Application.Queries.CanJoinGym;
 internal sealed class CanAddMemberQueryHandler : IQueryHandler<CanAddMemberQuery, bool>
 {
     private readonly GymSeatLimitChecker _seatLimits;
+    private readonly IGymRepository _gyms;
 
-    public CanAddMemberQueryHandler(GymSeatLimitChecker seatLimits) => _seatLimits = seatLimits;
+    public CanAddMemberQueryHandler(GymSeatLimitChecker seatLimits, IGymRepository gyms) =>
+        (_seatLimits, _gyms) = (seatLimits, gyms);
 
-    public async Task<Result<bool>> Handle(CanAddMemberQuery request, CancellationToken cancellationToken) =>
-        (await _seatLimits.EnsureMemberSeatAsync(request.GymId, cancellationToken)).AsYes();
+    public async Task<Result<bool>> Handle(CanAddMemberQuery request, CancellationToken cancellationToken)
+    {
+        var gym = await _gyms.GetByIdAsync(request.GymId, cancellationToken);
+        if (gym is null)
+            return Result.Failure<bool>(GymErrors.NotFound);
+
+        var open = gym.EnsureOpen();
+        return open.IsFailure
+            ? Result.Failure<bool>(open.Error)
+            : (await _seatLimits.EnsureMemberSeatAsync(request.GymId, cancellationToken)).AsYes();
+    }
 }
 
 internal sealed class CanAddStaffQueryHandler : IQueryHandler<CanAddStaffQuery, bool>

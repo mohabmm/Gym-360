@@ -42,13 +42,15 @@ public sealed class OwnerDashboardTests : HardTenancyTest
         await scheduling.SaveChangesAsync();
     }
 
-    private async Task AddMembersAsync(GymRegistration gym, int count)
+    private async Task AddPeopleAsync(GymRegistration gym, int members, int coaches)
     {
         using var scope = Factory.ScopeFor(gym);
         var gyms = scope.ServiceProvider.GetRequiredService<GymsDbContext>();
         var row = await gyms.Gyms.SingleAsync(g => g.Id == gym.GymId);
-        for (var i = 0; i < count; i++)
+        for (var i = 0; i < members; i++)
             row.AddMember(new MemberId(Guid.NewGuid()));
+        for (var i = 0; i < coaches; i++)
+            row.AddTrainer(new TrainerId(Guid.NewGuid()));
         await gyms.SaveChangesAsync();
     }
 
@@ -61,14 +63,17 @@ public sealed class OwnerDashboardTests : HardTenancyTest
         await Factory.SaveAsync(second, BillingRecords.Payment(second, 50m));
         await Factory.SaveAsync(second, BillingRecords.Payment(second, 9000m, DateTime.UtcNow.AddDays(-40)));
         await SaveSessionsAsync(first, LoggedSession(first, 1), LoggedSession(first, 2), LoggedSession(first, 40));
-        await AddMembersAsync(first, 3);
+        await SaveSessionsAsync(second, LoggedSession(second, 1));
+        await AddPeopleAsync(first, members: 3, coaches: 2);
+        await AddPeopleAsync(second, members: 1, coaches: 1);
 
         var dashboard = await DashboardAsync();
 
         dashboard.GetProperty("totalGyms").GetInt32().Should().Be(2);
         dashboard.GetProperty("totalRevenueLast30Days").GetDecimal().Should().Be(1050m);
-        dashboard.GetProperty("totalSessionsLast30Days").GetInt32().Should().Be(2);
-        dashboard.GetProperty("totalActiveMembers").GetInt32().Should().Be(3);
+        dashboard.GetProperty("totalSessionsLast30Days").GetInt32().Should().Be(3);
+        dashboard.GetProperty("totalActiveMembers").GetInt32().Should().Be(4);
+        dashboard.GetProperty("totalTrainers").GetInt32().Should().Be(3);
         var gyms = dashboard.GetProperty("byGym").EnumerateArray().ToList();
         gyms.Select(g => g.GetProperty("gymName").GetString()).Should().Equal("O'Hara Gym", "Second");
         gyms.Select(g => g.GetProperty("revenueLast30Days").GetDecimal()).Should().Equal(1000m, 50m);
