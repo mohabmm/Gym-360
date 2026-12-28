@@ -65,12 +65,12 @@ ProgressJourney _journey(List<BodyMetricEntryModel> entries, {double target = 82
       goal: ProgressGoalModel(goal: ProgressGoalType.loseFat, targetWeight: target),
     ));
 
-Future<void> _pump(WidgetTester tester, Widget child) async {
+Future<void> _pump(WidgetTester tester, Widget child, {String locale = 'en'}) async {
   tester.view.physicalSize = const Size(1080, 4000);
   tester.view.devicePixelRatio = 2.5;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(MaterialApp(
-    locale: const Locale('en'),
+    locale: Locale(locale),
     supportedLocales: const [Locale('ar'), Locale('en')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     home: Scaffold(body: ColoredBox(color: Colors.black, child: child)),
@@ -107,6 +107,14 @@ void main() {
     expect(find.text('Session 1 · 10×25 · 10×25 · 10×20 kg'), findsNWidgets(2));
     expect(find.text('timed — not counted'), findsOneWidget);
     expect(_text(tester, 'lifted_breakdown_total'), '1,900 kg');
+  });
+
+  testWidgets('the word under the number of sessions agrees with it', (tester) async {
+    for (final (attended, word) in const [(1, 'حصة'), (5, 'حصص'), (12, 'حصة')]) {
+      await _pump(tester, OverviewTotals(board: _firstSessionBoard(), attendedSessions: attended), locale: 'ar');
+
+      expect(find.text(word), findsOneWidget, reason: '$attended');
+    }
   });
 
   testWidgets('after an exercise is repeated the personal-best count shows', (tester) async {

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../home/presentation/widgets/journey_strings.dart';
+
 /// One exercise's share of the "kg moved" total: what the coach logged and reps × kg added up.
 class LiftedLine {
   final ExerciseHistoryModel exercise;
@@ -46,7 +48,7 @@ class OverviewTotals extends StatelessWidget {
     // Three tiles of one height, edge to edge with the cards around them.
     return IntrinsicHeight(
       child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _Tile(label: strings.sessionsTile, value: '$_sessions', valueKey: const Key('overview_sessions')),
+        _Tile(label: strings.sessionsTile(_sessions), value: '$_sessions', valueKey: const Key('overview_sessions')),
         const SizedBox(width: 8),
         _Tile(
           label: strings.kgMovedTile,
@@ -206,7 +208,7 @@ class OverviewGoalBadge extends StatelessWidget {
 extension on ExerciseProgressStrings {
   String _o(String ar, String en) => isArabic ? ar : en;
 
-  String get sessionsTile => _o('حصص', 'Sessions');
+  String sessionsTile(int n) => _o(ArabicCount.sessions.noun(n), n == 1 ? 'Session' : 'Sessions');
   String get kgMovedTile => _o('كجم اترفعت (عدات × وزن)', 'kg moved (reps × kg)');
   String get kgMovedExplained => _o(
         'كل جولة: العدات × الوزن، ومجموعهم لكل التمارين اللي سجلها مدربك. تمارين الوقت (زي البلانك) مش محسوبة.',
