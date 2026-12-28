@@ -6,7 +6,10 @@ using System.Text.Json;
 using GymApp.Common.Application.Tenancy;
 using GymApp.Modules.Identity.Domain.Entities;
 using GymApp.Modules.Identity.Domain.Enums;
+using GymApp.Modules.Identity.Domain.Repositories;
+using GymApp.Modules.Identity.Domain.ValueObjects;
 using GymApp.Tests.Integration.Abstractions;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace GymApp.Tests.Integration.HardTenancy;
 
@@ -119,7 +122,7 @@ public sealed class PeopleJoiningGymsTests : HardTenancyTest
     private Task<HttpResponseMessage> AddDeskAsync(GymRegistration gym, Guid owner, Person person) =>
         OwnerClient(owner).PostAsJsonAsync($"api/v1/gyms/{gym.GymId}/staff/create", new
         {
-            email = person.Email, password = person.Password, firstName = "Mona", lastName = "Desk", phone = person.Phone,
+            email = person.Email, password = AccountSeed.Password, firstName = "Mona", lastName = "Desk", phone = person.Phone,
         });
 
     private Task<HttpResponseMessage> CreateCoachAsync(GymRegistration gym, Person person) =>
@@ -132,8 +135,9 @@ public sealed class PeopleJoiningGymsTests : HardTenancyTest
     {
         refused.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await refused.Content.ReadAsStringAsync()).Should().Contain("PLAN.LIMIT_EXCEEDED");
-        var signIn = await Factory.CreateClient().PostAsJsonAsync("api/v1/identity/login", new { email = person.Email, password = person.Password });
-        signIn.StatusCode.Should().Be(HttpStatusCode.Unauthorized, "somebody the plan has no room for gets no way into the gym");
+        using var scope = Factory.Services.CreateScope();
+        (await scope.ServiceProvider.GetRequiredService<IUserRepository>().GetByEmailAsync(Email.Create(person.Email).Value))
+            .Should().BeNull("somebody the plan has no room for gets no way into the gym");
     }
 
     // The refusal came after the account was made: a desk account nobody could see in the staff list
