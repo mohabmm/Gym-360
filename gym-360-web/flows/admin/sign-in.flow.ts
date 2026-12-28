@@ -25,7 +25,7 @@ test('the super admin signs in and sees the platform', async ({ page, room }) =>
 
 test('signing out leaves nobody signed in on that computer', async ({ page, enter }) => {
   await enter('/gyms');
-  await expect(page.getByText('Gold House')).toBeVisible();
+  await expect(page.getByText('Gold House').first()).toBeVisible();
   await page.locator('aside').getByRole('button', { name: /sign out|log ?out/i }).click();
   await expect(page).toHaveURL(/\/login/);
   await page.goto('/gyms');
