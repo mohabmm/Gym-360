@@ -58,12 +58,32 @@ internal sealed record MemberRosterFilter
             : memberIds.Where(id => !IsFrozen(directory, id));
     }
 
+    /// <summary>
+    /// The member whose own number was typed («3», «0003», «#0003», «٣») comes first: a digit is in
+    /// everybody's phone, so with a hundred members the number on the card found no one.
+    /// </summary>
+    public IEnumerable<Guid> WithTypedNumberFirst(
+        IEnumerable<Guid> memberIds, IReadOnlyDictionary<Guid, MemberDirectoryEntry> directory)
+    {
+        var typed = PlainNumber(Search);
+        return typed.Length == 0
+            ? memberIds
+            : memberIds.OrderBy(id => PlainNumber(directory.GetValueOrDefault(id)?.MemberNumber) == typed ? 0 : 1);
+    }
+
+    /// <summary>A member number without its # and leading zeros; empty when it is not a plain number.</summary>
+    private static string PlainNumber(string? text)
+    {
+        var number = WesternDigits.In(text ?? string.Empty).TrimStart('#').Trim();
+        return number.All(char.IsAsciiDigit) ? number.TrimStart('0') : string.Empty;
+    }
+
     // Member number lives in the Gyms directory, not the Identity profile, so the
     // search term is matched against it here.
     public List<Guid> MatchMemberNumbers(
         IEnumerable<Guid> memberIds, IReadOnlyDictionary<Guid, MemberDirectoryEntry> directory)
     {
-        var term = WesternDigits.In(Search!);
+        var term = WesternDigits.In(Search!).TrimStart('#');
         return memberIds
             .Where(id => directory.TryGetValue(id, out var d) &&
                          d.MemberNumber is not null &&

@@ -188,7 +188,7 @@ internal sealed class GymQueryService : IGymQueryService
             allowed.UnionWith(await RestrictToProfileStatusAsync(numberMatches, filter.ProfileStatus, cancellationToken));
         }
 
-        return candidates.Where(allowed.Contains).ToList();
+        return filter.WithTypedNumberFirst(candidates.Where(allowed.Contains), directory).ToList();
     }
 
     // When a profile-status filter is set, re-check member-number matches against it

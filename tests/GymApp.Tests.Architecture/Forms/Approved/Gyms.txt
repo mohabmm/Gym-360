@@ -172,6 +172,8 @@ UpdateMemberCommand
   Name: optional, up to 100 letters
   Phone: optional, any length
   Section: optional, up to 60 letters
+  FirstName: optional, up to 100 letters
+  LastName: optional, up to 100 letters
 UpdateOperatingHoursCommand
   GymId: needed, a real one
   Hours: needed

@@ -2,6 +2,16 @@ using FluentValidation;
 
 namespace GymApp.Modules.Billing.Application.Commands.PackagePayments;
 
+internal sealed class PackageAtTheDeskValidator : AbstractValidator<PackageAtTheDesk>
+{
+    public PackageAtTheDeskValidator()
+    {
+        RuleFor(x => x.GymId).NotEmpty();
+        RuleFor(x => x.PackageId).NotEmpty();
+        RuleFor(x => x.StaffId).NotEmpty();
+    }
+}
+
 internal sealed class MoneyReceivedValidator : AbstractValidator<MoneyReceived>
 {
     public MoneyReceivedValidator()
@@ -16,8 +26,8 @@ internal sealed class ReceivePackageMoneyCommandValidator : AbstractValidator<Re
 {
     public ReceivePackageMoneyCommandValidator()
     {
-        RuleFor(x => x.Package.PackageId).NotEmpty();
-        RuleFor(x => x.Money).SetValidator(new MoneyReceivedValidator());
+        RuleFor(x => x.Package).NotNull().SetValidator(new PackageAtTheDeskValidator());
+        RuleFor(x => x.Money).NotNull().SetValidator(new MoneyReceivedValidator());
     }
 }
 
@@ -27,6 +37,7 @@ internal sealed class CorrectPackagePaymentCommandValidator : AbstractValidator<
 
     public CorrectPackagePaymentCommandValidator()
     {
+        RuleFor(x => x.Package).NotNull().SetValidator(new PackageAtTheDeskValidator());
         RuleFor(x => x.PaymentId).NotEmpty();
         RuleFor(x => x.Reason).NotEmpty().MaximumLength(LongestReason);
         RuleFor(x => x.Instead!).SetValidator(new MoneyReceivedValidator()).When(x => x.Instead is not null);
