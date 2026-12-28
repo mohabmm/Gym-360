@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import { Modal, extractApiErrors } from '@gym360/ui';
 import { AlertCircle } from 'lucide-react';
+import { LoginToPassOn, type PersonLogin } from '@/components/login-to-pass-on';
 import { useCreateGymStaff, type CreateGymStaffPayload } from '@/lib/hooks';
 
 const EMPTY_STAFF_FORM: CreateGymStaffPayload = {
@@ -86,35 +87,6 @@ function StaffFormFields({ form, update }: { form: CreateGymStaffPayload; update
   );
 }
 
-interface StaffLogin { name: string; email: string; password: string | null }
-
-/** What to pass on to the person just added. */
-function StaffLoginModal({ login, onClose }: { login: StaffLogin | null; onClose: () => void }) {
-  if (!login) return null;
-  return (
-    <Modal
-      open
-      onClose={onClose}
-      closeOnBackdrop={false}
-      title={`${login.name} was added`}
-      size="sm"
-      footer={<button type="button" onClick={onClose} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90">Done</button>}
-    >
-      <div className="space-y-2 text-sm">
-        <p>They sign in with <span className="select-all font-mono font-semibold" dir="ltr">{login.email}</span></p>
-        {login.password ? (
-          <>
-            <p>Password: <span className="select-all font-mono font-semibold" dir="ltr">{login.password}</span></p>
-            <p className="font-medium text-amber-800">Send it to them now. The app then asks them to choose a new one.</p>
-          </>
-        ) : (
-          <p>They had an account already and keep their own password.</p>
-        )}
-      </div>
-    </Modal>
-  );
-}
-
 interface AddStaffModalProps {
   gymId: string;
   gymName: string;
@@ -126,7 +98,7 @@ export function AddStaffModal({ gymId, gymName, open, onClose }: AddStaffModalPr
   const createStaffMutation = useCreateGymStaff(gymId);
   const [staffForm, setStaffForm] = useState<CreateGymStaffPayload>(EMPTY_STAFF_FORM);
   const [staffError, setStaffError] = useState<string | null>(null);
-  const [login, setLogin] = useState<StaffLogin | null>(null);
+  const [login, setLogin] = useState<PersonLogin | null>(null);
   const isPending = createStaffMutation.isPending;
 
   const updateStaffField = <K extends keyof CreateGymStaffPayload>(key: K, value: CreateGymStaffPayload[K]) => {
@@ -154,7 +126,7 @@ export function AddStaffModal({ gymId, gymName, open, onClose }: AddStaffModalPr
     setStaffError(null);
   };
 
-  if (login) return <StaffLoginModal login={login} onClose={() => setLogin(null)} />;
+  if (login) return <LoginToPassOn title={`${login.name} was added`} login={login} onClose={() => setLogin(null)} />;
 
   return (
     <Modal

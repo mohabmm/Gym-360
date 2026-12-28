@@ -1,7 +1,9 @@
 'use client';
 
-import { Pause, Play, Trash2 } from 'lucide-react';
+import { KeyRound, Pause, Play, Trash2 } from 'lucide-react';
+import { useSession } from 'next-auth/react';
 import type { AdminUser } from '@gym360/ui';
+import { mayGetNewPassword } from '@/lib/owner-password';
 import type { UserActions } from './use-user-actions';
 
 const BUTTON = 'inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-medium disabled:opacity-50';
@@ -30,12 +32,24 @@ function StatusButton({ user, actions, busy }: { user: AdminUser; actions: UserA
   return null;
 }
 
+function PasswordButton({ user, actions, busy }: { user: AdminUser; actions: UserActions; busy: boolean }) {
+  const { data: session } = useSession();
+  if (!mayGetNewPassword(user, session?.user?.adminRole)) return null;
+  return (
+    <button onClick={() => actions.requestPassword(user)} disabled={busy} aria-label={`New password for ${user.firstName} ${user.lastName}`} className={`${BUTTON} hover:bg-muted`}>
+      <KeyRound className="h-3 w-3" />
+      New password
+    </button>
+  );
+}
+
 /** Row actions for the Users table. Hidden on the signed-in admin's own row. */
 export function UserRowActions({ user, actions }: { user: AdminUser; actions: UserActions }) {
   if (user.isYou) return null;
   const busy = actions.busyUserId === user.id;
   return (
     <div className="flex items-center justify-end gap-2">
+      <PasswordButton user={user} actions={actions} busy={busy} />
       <StatusButton user={user} actions={actions} busy={busy} />
       <button
         onClick={() => actions.requestDelete(user)}
