@@ -12,6 +12,9 @@ jobs:
       - uses: actions/download-artifact@v4
         continue-on-error: true
         with: {path: res, run-id: 52229818241, github-token: "${{github.token}}"}
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: {path: res, run-id: 52242024384, github-token: "${{github.token}}"}
       - run: |
           cd res; find . -name '*.json*' -size +200k -exec gzip -9 {} +; ls; git init -q -b tmp .; git config user.name mut; git config user.email mut@users.noreply.github.com
           git add -A; git commit -qm "Scratch: phone results so far"
