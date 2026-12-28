@@ -83,8 +83,8 @@ public sealed class PeopleJoiningGymsTests : HardTenancyTest
     public async Task A_member_who_comes_back_to_the_same_gym_starts_fresh_with_their_old_number()
     {
         var owner = Guid.NewGuid();
-        var (gym, person) = (await OpenGymAsync(ownerUserId: owner), Person.New());
-        var member = await AddMemberAsync(gym, person);
+        var gym = await OpenGymAsync(ownerUserId: owner);
+        var (member, person) = await AddMemberAsync(gym, Person.New());
         var url = $"api/v1/gyms/{gym.GymId}/members";
         var before = (await GetDataAsync(StaffClient(gym), $"{url}?page=1&pageSize=50")).GetProperty("items")[0];
         (await StaffClient(gym).PostAsync($"{url}/{member}/freeze", null)).EnsureSuccessStatusCode();
