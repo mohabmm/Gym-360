@@ -1,6 +1,7 @@
 using GymApp.Modules.Billing.Shared;
 using GymApp.Modules.Scheduling.Application.DTOs;
 using GymApp.Modules.Scheduling.Domain.Entities;
+using GymApp.Modules.Scheduling.Domain.ValueObjects;
 
 namespace GymApp.Modules.Scheduling.Application.Queries.GetExerciseProgress;
 
@@ -16,11 +17,14 @@ internal static class ExerciseProgressCalculator
     public static ExerciseProgressDto Build(
         IReadOnlyList<Session> sessions,
         PtProgressScope scope,
-        IReadOnlyDictionary<Guid, IReadOnlyList<string>>? muscleGroups = null)
+        IReadOnlyDictionary<Guid, IReadOnlyList<string>>? muscleGroups = null,
+        IReadOnlyList<AttendedSession>? attended = null)
     {
         muscleGroups ??= NoMuscleGroups;
+        attended ??= sessions.Select(s => new AttendedSession(s.Id, s.ScheduledDate)).ToList();
+        var numbers = attended.Select((s, i) => (s.Id, Number: i + 1)).ToDictionary(s => s.Id, s => s.Number);
         var numbered = sessions
-            .Select((s, i) => new ProgressSession(s, i + 1, scope.TrialSessionIds.Contains(s.Id)))
+            .Select((s, i) => new ProgressSession(s, numbers.GetValueOrDefault(s.Id, i + 1), scope.TrialSessionIds.Contains(s.Id)))
             .ToList();
 
         var exercises = numbered
@@ -30,7 +34,7 @@ internal static class ExerciseProgressCalculator
             .OrderBy(h => h.Entries[0].SessionNumber)
             .ToList();
 
-        return new ExerciseProgressDto(Summarize(numbered, scope), Days(numbered), exercises, numbered.Select(ToSummary).ToList());
+        return new ExerciseProgressDto(Summarize(numbered, scope, attended), Days(numbered), exercises, numbered.Select(ToSummary).ToList());
     }
 
     /// <summary>Same exercise across sessions: the library id, else the name ignoring case and spacing.</summary>
@@ -108,13 +112,16 @@ internal static class ExerciseProgressCalculator
             .Distinct()
             .ToList();
 
-    private static ExerciseProgressSummaryDto Summarize(IReadOnlyList<ProgressSession> sessions, PtProgressScope scope) =>
+    private static ExerciseProgressSummaryDto Summarize(
+        IReadOnlyList<ProgressSession> sessions,
+        PtProgressScope scope,
+        IReadOnlyList<AttendedSession> attended) =>
         new(
             sessions.Count,
             scope.TrialSessionIds.Count,
             scope.TrialSessionsTotal,
             scope.HasPaidPackage,
             !scope.HasPaidPackage,
-            sessions.Count == 0 ? null : sessions[0].Session.ScheduledDate,
-            sessions.Count == 0 ? null : sessions[^1].Session.ScheduledDate);
+            attended.Count == 0 ? null : attended[0].Date,
+            attended.Count == 0 ? null : attended[^1].Date);
 }

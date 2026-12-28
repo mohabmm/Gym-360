@@ -30,6 +30,14 @@ public interface ISessionRepository
         MemberInGym member,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Every session the member had in a gym, oldest first, with or without its exercises written
+    /// down: "session 7" is the seventh the member came to. Reversed ones did not happen.
+    /// </summary>
+    Task<IReadOnlyList<AttendedSession>> GetAttendedByMemberAsync(
+        MemberInGym member,
+        CancellationToken cancellationToken = default);
+
     /// <summary>True when the trainer has at least one session with the member in this gym.</summary>
     Task<bool> HasSessionWithMemberAsync(
         SessionParticipants participants,

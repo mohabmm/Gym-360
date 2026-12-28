@@ -68,6 +68,18 @@ internal sealed class SessionRepository : ISessionRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<AttendedSession>> GetAttendedByMemberAsync(
+        MemberInGym member,
+        CancellationToken cancellationToken = default) =>
+        await InChronologicalOrder(_dbContext.Sessions
+                .AsNoTracking()
+                .Where(s => s.MemberId == member.MemberId
+                    && s.GymId == member.GymId
+                    && s.Status == SessionStatus.Completed
+                    && s.MemberConfirmation != MemberConfirmationStatus.Reversed))
+            .Select(s => new AttendedSession(s.Id, s.ScheduledDate))
+            .ToListAsync(cancellationToken);
+
     public Task<bool> HasSessionWithMemberAsync(
         SessionParticipants participants,
         CancellationToken cancellationToken = default) =>

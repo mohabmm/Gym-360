@@ -10,7 +10,7 @@ public sealed record ExerciseProgressDto(
     IReadOnlyList<ExerciseHistoryDto> Exercises,
     IReadOnlyList<SessionSummaryDto> Sessions);
 
-/// <param name="SessionNumber">1-based position of the session on the member's board.</param>
+/// <param name="SessionNumber">Which session of the member's this was in the gym (1 = the first), counting the ones with no exercises written down too.</param>
 /// <param name="ExerciseKeys">Keys into <see cref="ExerciseProgressDto.Exercises"/>, in the coach's order.</param>
 /// <param name="CoachRecap">The coach's post-session log; null until they write one.</param>
 /// <param name="DurationMinutes">How long the session was booked for.</param>
@@ -58,7 +58,7 @@ public sealed record ExerciseHistoryDto(
     ExerciseTarget? NextTarget,
     IReadOnlyList<string> MuscleGroups);
 
-/// <param name="SessionNumber">1-based position of the session on the member's board.</param>
+/// <param name="SessionNumber">Which session of the member's this was in the gym (1 = the first), counting the ones with no exercises written down too.</param>
 /// <param name="Weight">Top-set weight (kg); null for timed exercises.</param>
 /// <param name="Volume">Σ reps × kg over the sets; null when no weight was recorded or the exercise is timed.</param>
 /// <param name="EstimatedOneRepMax">Best Epley estimate over the weighted sets; null without a weight.</param>
