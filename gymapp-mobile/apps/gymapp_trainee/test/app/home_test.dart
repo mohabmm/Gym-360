@@ -21,6 +21,25 @@ void main() {
 }
 
 void _homeTests() {
+  // They were told "once the desk sets your coach…", as if they had just joined.
+  memberTest('a member the gym removed is told so, and whom to ask', (tester, app) async {
+    final before = member();
+    app.server.answers[ApiEndpoints.profile] = {
+      ...before,
+      'gymMemberships': [
+        {...(before['gymMemberships'] as List).first as Map<String, dynamic>, 'isActive': false},
+      ],
+    };
+    app.server.refuse(ApiEndpoints.myPackages, 403, 'NOT_A_MEMBER_OF_GYM');
+    app.server.answers[ApiEndpoints.sessions] = <Object>[];
+    app.server.refuse(ApiEndpoints.myExerciseProgress, 400, 'GYM_CONTEXT_REQUIRED');
+    await app.open(tester);
+
+    expect(find.text('عضويتك في الجيم مش شغالة دلوقتي'), findsOneWidget);
+    expect(find.textContaining('كلّم الاستقبال'), findsOneWidget);
+    expect(find.textContaining('أول ما الاستقبال يحدد مدربك'), findsNothing);
+  });
+
   // "0 kg lifted" is a lie to someone who trained: the numbers just did not come.
   memberTest('while the kilos lifted are not known, home shows a dash and not a zero', (tester, app) async {
     app.server.refuse(ApiEndpoints.myExerciseProgress, 500);

@@ -103,6 +103,11 @@ class JourneyStrings {
         'Once the desk sets your coach and package, your sessions, numbers and progress show up here.',
       );
 
+  // A member the gym removed, who can still sign in.
+  String get leftTitle => _t('عضويتك في الجيم مش شغالة دلوقتي', 'Your gym membership is not active');
+  String get leftBody => _t('لو ده غلط، أو عايز ترجع تتمرّن، كلّم الاستقبال.',
+      'If this is a mistake, or you want to come back, ask reception.');
+
   // Lifetime numbers.
   String get streakLabel => _t('سلسلة الأسابيع', 'week streak');
   String get bestStreakLabel => _t('أفضل سلسلة', 'best streak');

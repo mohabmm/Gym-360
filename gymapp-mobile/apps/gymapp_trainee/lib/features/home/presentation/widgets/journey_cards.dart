@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/providers.dart';
 import '../../../../core/last_data.dart';
 import '../../../../core/router.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
@@ -259,13 +260,15 @@ class _FinishedHero extends StatelessWidget {
   }
 }
 
-class _FreshHero extends StatelessWidget {
+/// Nothing to show yet: a new member is welcomed, one the gym removed is told whom to ask.
+class _FreshHero extends ConsumerWidget {
   final JourneyStrings strings;
 
   const _FreshHero({required this.strings});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final left = ref.watch(authProvider).valueOrNull?.user?.hasLeftTheGym ?? false;
     final text = Theme.of(context).textTheme;
     final accent = Theme.of(context).colorScheme.primary;
     return Row(
@@ -282,9 +285,10 @@ class _FreshHero extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(strings.welcomeTitle, style: text.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+              Text(left ? strings.leftTitle : strings.welcomeTitle,
+                  style: text.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),
-              Text(strings.welcomeBody, style: text.bodyMedium?.copyWith(color: _soft)),
+              Text(left ? strings.leftBody : strings.welcomeBody, style: text.bodyMedium?.copyWith(color: _soft)),
             ],
           ),
         ),

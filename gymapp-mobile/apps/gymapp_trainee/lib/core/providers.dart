@@ -431,6 +431,14 @@ final themeModeProvider = StateProvider<ThemeMode>((ref) {
   }
 });
 
+extension GymStanding on UserModel {
+  /// The gym removed them: they were a member, and are one of no gym now.
+  bool get hasLeftTheGym {
+    final memberships = gymMemberships ?? const <GymMembershipModel>[];
+    return memberships.isNotEmpty && memberships.every((m) => m.isActive == false);
+  }
+}
+
 extension on UserModel {
   /// The scalar `gymId`, falling back to the first membership when blank.
   String? get loginGymId {
