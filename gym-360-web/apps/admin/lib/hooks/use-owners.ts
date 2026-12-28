@@ -25,6 +25,7 @@ export function useCreateGymOwner() {
     {
       onSuccess: () => {
         invalidate(['admin-users']);
+        invalidate(['gyms']); // the owner's first gym opens by itself
       },
     },
   );

@@ -61,11 +61,15 @@ const cors = (req) => ({
   'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE',
 });
 
+/** Like the real server, which gives no minute of grace: a token past its end is refused. */
+const hasRunOut = (req) => claims((req.headers.authorization ?? '').replace('Bearer ', '')).exp * 1000 < Date.now();
+
 function answer(req, res, url, body) {
   const headers = cors(req);
   const { answers, calls } = room(roomOf(req, body));
   const path = url.pathname.replace('/api/v1', '');
   const key = `${req.method} ${path}`;
+  if (hasRunOut(req)) return json(res, 401, { data: null, errors: [{ code: 'UNAUTHORIZED', message: 'The token has run out' }] }, headers);
   const reply = answers[key];
   calls.push({ key, query: Object.fromEntries(url.searchParams), body, gym: req.headers['x-gym-id'], known: reply !== undefined });
   if (reply === undefined) return json(res, 404, { data: null, errors: [{ code: 'NOT_STUBBED', message: `No answer set for ${key}` }] }, headers);

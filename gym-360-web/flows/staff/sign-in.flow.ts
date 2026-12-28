@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { accessToken, type Room } from '../support/room';
+import { accessToken, ranOutToken, type Room } from '../support/room';
+import { openedAnHourAgo } from '../support/site';
 import { GOLD_HOUSE, expect, test } from '../support/staff';
 import { button } from '../support/page';
 
@@ -84,4 +85,13 @@ test('signing out closes the session', async ({ page, enter }) => {
   await expect(page).toHaveURL(/\/login/);
   await page.goto('/members');
   await expect(page).toHaveURL(/\/login/);
+});
+
+// The features are read again every few minutes; the first time after an hour threw the desk out to sign in.
+test('a desk screen left open for an hour stays signed in', async ({ page, room, enter }) => {
+  await openedAnHourAgo(page, ranOutToken(room.name));
+  await enter('receptionist', '/members');
+  await room.sent('GET /feature-flags/me');
+  await expect(page.getByRole('heading', { level: 1, name: 'Members' })).toBeVisible();
+  await expect(page).toHaveURL(/\/members$/);
 });

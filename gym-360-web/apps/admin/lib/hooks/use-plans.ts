@@ -52,6 +52,12 @@ export function useGymSubscription(gymId: string) {
   );
 }
 
+/** A plan's name and price are also shown on every gym that is on it: those are read again too. */
+export function useInvalidatePlans() {
+  const { invalidate } = useInvalidateQueries();
+  return () => [['plans'], ['plan-features'], ['gyms'], ['subscriptions']].forEach(invalidate);
+}
+
 export function useTogglePlanFeature() {
   const { invalidate } = useInvalidateQueries();
   return useMutation<

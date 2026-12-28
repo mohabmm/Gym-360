@@ -77,8 +77,10 @@ export function FlagToast({ message, error }: { message: string | null; error?: 
 export function useFlash() {
   const [toast, setToast] = useState<{ message: string; error: boolean } | null>(null);
   const flash = useCallback((message: string, error = false) => {
-    setToast({ message, error });
-    window.setTimeout(() => setToast(null), 5000);
+    const next = { message, error };
+    setToast(next);
+    // Only this one goes away, not a newer one.
+    window.setTimeout(() => setToast((now) => (now === next ? null : now)), 5000);
   }, []);
   return { toast, flash };
 }
