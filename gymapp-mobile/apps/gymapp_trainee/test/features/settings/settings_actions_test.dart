@@ -50,6 +50,7 @@ SwitchListTile _switch(WidgetTester tester, String title) =>
 
 void main() {
   group('signing out', _signOutTests);
+  group('changing the password', _passwordTests);
   group('deleting the account', _deleteTests);
   group('notification choices', _notificationTests);
   group('privacy choices', _consentTests);
@@ -67,6 +68,23 @@ void _signOutTests() {
       expect(settings.member.signedOut, signedOut);
     });
   }
+}
+
+void _passwordTests() {
+  testWidgets('is in the settings, and the server gets what the member typed', (tester) async {
+    final settings = _Settings();
+    settings.server.onPost(ApiEndpoints.changePassword, respond: (_) => settings.server.ok(null));
+    await settings.open(tester);
+
+    await settings.tapRow(tester, 'تغيير كلمة المرور');
+    await tester.enterText(find.byType(TextFormField).first, 'first-pass1');
+    await tester.enterText(find.byType(TextFormField).last, 'mine-now-9');
+    await _answer(tester, 'حفظ');
+
+    final sent = settings.sent('POST').single.bodyAsMap;
+    expect((sent?['currentPassword'], sent?['newPassword']), ('first-pass1', 'mine-now-9'));
+    expect(find.textContaining('كلمة المرور اتغيّرت'), findsOneWidget);
+  });
 }
 
 void _deleteTests() {

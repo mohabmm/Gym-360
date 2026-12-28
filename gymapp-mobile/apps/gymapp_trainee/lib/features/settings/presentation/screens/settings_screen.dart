@@ -86,7 +86,12 @@ class SettingsScreen extends ConsumerWidget {
           // PDPL Data Privacy
           _SectionHeader(
               label: isArabic ? 'الخصوصية والبيانات' : 'Privacy & Data'),
-
+          ListTile(
+            leading: const Icon(Icons.lock_outline),
+            title: Text(changePasswordTitle(isArabic: isArabic)),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => changeMyPassword(context, ref.read(apiClientProvider).changePassword),
+          ),
           ListTile(
             leading: const Icon(Icons.privacy_tip_outlined),
             title: Text(isArabic ? 'إعدادات الموافقة' : 'Consent Settings'),

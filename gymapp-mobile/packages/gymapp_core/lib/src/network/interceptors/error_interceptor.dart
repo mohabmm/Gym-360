@@ -154,7 +154,7 @@ class ErrorInterceptor extends Interceptor {
           code: parsed.errorCode,
         );
       case 401:
-        return UnauthorizedException(message: parsed.message);
+        return UnauthorizedException(message: parsed.message, code: parsed.errorCode);
       case 403:
         return ForbiddenException(message: parsed.message, code: parsed.errorCode);
       case 404:

@@ -10,6 +10,9 @@ class ApiException implements Exception {
   /// is: `AppErrorWidget` and the apps' error-text helpers swap it for a localised line.
   static const String genericMessage = 'Something went wrong.';
 
+  /// The server's code for a wrong email or password, and for a wrong current password.
+  static const String wrongPasswordCode = 'User.InvalidCredentials';
+
   const ApiException({
     required this.message,
     this.statusCode,
@@ -22,9 +25,11 @@ class ApiException implements Exception {
 }
 
 class UnauthorizedException extends ApiException {
+  /// [code] keeps the server's reason, e.g. `User.InvalidCredentials` for a wrong password.
   const UnauthorizedException({
     String message = 'Authentication required',
-  }) : super(message: message, statusCode: 401, errorCode: 'UNAUTHORIZED');
+    String? code,
+  }) : super(message: message, statusCode: 401, errorCode: code ?? 'UNAUTHORIZED');
 }
 
 /// A 403 for this caller. [code] keeps the server's error code (e.g. `Training.StarterPlan.Forbidden`)

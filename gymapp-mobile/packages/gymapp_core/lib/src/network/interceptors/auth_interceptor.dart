@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import '../../constants/api_endpoints.dart';
 import '../../services/secure_storage_service.dart';
 import '../../types/auth_tokens.dart';
+import '../api_exceptions.dart';
 
 /// How an attempt to renew the session ended.
 sealed class _Renewal {
@@ -43,6 +44,10 @@ class AuthInterceptor extends Interceptor {
   /// had, e.g. `GET /api/v1/identity/profile 401 · refresh 401 Auth.RefreshTokenRevoked`.
   /// Null while no session has ended. The login screen shows it as a small support line.
   String? lastSessionEnd;
+
+  /// The field in which a request names this phone's own login ("sign out all but this one").
+  /// Renewing the session uses that login up, so the retry has to name the new one.
+  static const _ownLoginField = 'refreshToken';
 
   /// Marks a request that was already retried with a fresh token, so it is not retried again.
   static const _retriedKey = 'auth_retried';
@@ -182,6 +187,7 @@ class AuthInterceptor extends Interceptor {
     // one again throws. A copy carries the same fields and files (a voice report, a photo).
     final body = opts.data;
     if (body is FormData) opts.data = body.clone();
+    if (body is Map && body.containsKey(_ownLoginField)) opts.data = {...body, _ownLoginField: await _readOrNull(_storage.getRefreshToken)};
     try {
       return handler.resolve(await _dio.fetch(opts));
     } on DioException catch (retryError) {
@@ -196,8 +202,13 @@ class AuthInterceptor extends Interceptor {
     final opts = err.requestOptions;
     final isPublic = _publicPaths.contains(opts.path);
     final alreadyRetried = opts.extra[_retriedKey] == true;
-    return _needsFreshToken(err) && !isPublic && !alreadyRetried;
+    return _needsFreshToken(err) && !isPublic && !alreadyRetried && !_refusesTheTypedPassword(err);
   }
+
+  /// The 401 to a change of password with the wrong current one: the login itself is fine.
+  static bool _refusesTheTypedPassword(DioException err) =>
+      err.requestOptions.path == ApiEndpoints.changePassword &&
+      _errorCode(err.response?.data) == ApiException.wrongPasswordCode;
 
   static bool _needsFreshToken(DioException err) {
     final status = err.response?.statusCode;

@@ -128,6 +128,11 @@ class SettingsScreen extends ConsumerWidget {
             title: isArabic ? 'الخصوصية والبيانات' : 'Privacy & Data',
             children: [
               _SettingsTile(
+                icon: Icons.lock_outline,
+                title: changePasswordTitle(isArabic: isArabic),
+                onTap: () => changeMyPassword(context, ref.read(apiClientProvider).changePassword),
+              ),
+              _SettingsTile(
                 icon: Icons.download_outlined,
                 title: isArabic ? 'تنزيل بياناتي' : 'Download My Data',
                 subtitle: isArabic

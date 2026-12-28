@@ -16,6 +16,10 @@ export 'src/types/auth_tokens.dart';
 export 'src/types/entity_ids.dart';
 export 'src/types/measurements.dart';
 
+// The person's own account
+export 'src/account/change_password_dialog.dart';
+export 'src/account/password_change.dart';
+
 // Models
 export 'src/models/user_model.dart';
 export 'src/models/gym_model.dart';
