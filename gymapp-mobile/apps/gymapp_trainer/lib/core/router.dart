@@ -479,7 +479,7 @@ class MoreMenuScreen extends ConsumerWidget {
           _MoreMenuItem(
             icon: Icons.settings_outlined,
             title: isArabic ? 'الإعدادات' : 'Settings',
-            subtitle: isArabic ? 'اللغة والإشعارات' : 'Language & notifications',
+            subtitle: isArabic ? 'اللغة والمظهر وكلمة السر' : 'Language, look and password',
             onTap: () => context.push(AppRoutes.settings),
           ),
         ],

@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
+import '../../../../core/unsaved_guard.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -19,6 +21,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   bool _isSaving = false;
   bool _initialized = false;
 
+  /// What the server has, to know what leaving the page would lose.
+  List<String> _saved = const ['', '', ''];
+
+  List<String> get _typed =>
+      [for (final c in [_firstNameController, _lastNameController, _phoneController]) c.text.trim()];
+
+  void _markSaved() => setState(() => _saved = _typed);
+
   @override
   void initState() {
     super.initState();
@@ -31,7 +41,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     if (_phoneOf(ref.read(authProvider).user).isNotEmpty) return;
     await ref.read(authProvider.notifier).refreshProfile();
     if (!mounted || _phoneController.text.isNotEmpty) return;
-    _phoneController.text = _phoneOf(ref.read(authProvider).user);
+    final phone = _phoneOf(ref.read(authProvider).user);
+    _saved = [..._saved.take(2), phone];
+    _phoneController.text = phone;
   }
 
   @override
@@ -54,6 +66,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     _firstNameController.text = user.firstName;
     _lastNameController.text = user.lastName;
     _phoneController.text = _phoneOf(user);
+    _saved = _typed;
   }
 
   /// What the coach can put right, in Arabic (the server's own sentences are English).
@@ -101,6 +114,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               : _phoneController.text.trim(),
         },
       );
+      if (mounted) _markSaved();
       await ref.read(authProvider.notifier).refreshProfile();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -133,7 +147,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
     if (user != null) _initFromUser(user);
 
-    return Scaffold(
+    return _asksBeforeLeaving(isArabic, Scaffold(
       appBar: AppBar(
         title: Text(isArabic ? 'الملف الشخصي' : 'Profile'),
         actions: [
@@ -229,8 +243,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ),
         ],
       )),
-    );
+    ));
   }
+
+  Widget _asksBeforeLeaving(bool isArabic, Widget page) => ListenableBuilder(
+        listenable: Listenable.merge([_firstNameController, _lastNameController, _phoneController]),
+        builder: (_, child) => UnsavedGuard(
+          hasUnsaved: !listEquals(_typed, _saved),
+          body: isArabic ? 'اللي غيّرته في بياناتك لسه ماتحفظش.' : 'Your changes are not saved yet.',
+          isArabic: isArabic,
+          child: child!,
+        ),
+        child: page,
+      );
 }
 
 String _localizedRole(String role, bool isArabic) {
