@@ -49,7 +49,8 @@ for m,x in ms.items():
     mod=m.split(':')[0].split('.'); mod=mod[2] if mod[1]=='Modules' else None
     unit=[t for t in sec if t[0] in'DA' and mod and '.%s.'%mod in t]
     near=[t for t in smoke if mod and '.%s.'%mod in t]
-    plan['fresh'].append({'m':m,'t':(unit if m.split(':')[0].endswith(('Domain','Application')) else [])+list(dict.fromkeys(own(x['f'])+near[:15]+smoke[:15]))})
+    tables=[t for t in sec if '.Tables.' in t] if 'Configuration' in x['f'] or 'DbContext' in x['f'] else []
+    plan['fresh'].append({'m':m,'t':tables+(unit if m.split(':')[0].endswith(('Domain','Application')) else [])+list(dict.fromkeys(own(x['f'])+near[:15]+smoke[:15]))})
 json.dump(ms,open(D+'ms.json','w'))
 print(len(ms),cnt,'start/static',sum(1 for x in ms.values() if x.get('start')),'worst hours',tot/3600)
 w=[len(p['t']) for p in plan['I']+plan['F']+plan['H']]; print('test runs if none caught',sum(w))
