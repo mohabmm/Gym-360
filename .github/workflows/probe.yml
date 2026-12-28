@@ -1,0 +1,16 @@
+# Scratch only: looks at the public addresses of our own test server to see which code it runs.
+name: probe
+on: {push: {branches: [scratch/probe]}}
+permissions: {contents: write}
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          mkdir out; cd out; A=https://staging-api.gym-365.com
+          { date -u; for u in health/live health/ready health/backup; do echo "== $u"; curl -sS -m 20 -w '\n%{http_code}\n' $A/$u | head -c 400; echo; done; echo "== media"; curl -sSI -m 20 "$A/media/exercises/plank.webp" | grep -iE '^HTTP|last-modified'; } > api.txt 2>&1
+          curl -sS -m 30 -o swagger.json -w '%{http_code}' $A/swagger/v1/swagger.json > swagger.code 2>&1 || true
+          for s in admin staff; do H=https://staging-$s.gym-365.com; curl -sSL -m 30 -D $s.head $H/login -o $s.html || true; { echo "== $s"; grep -iE '^HTTP|last-mod' $s.head; for j in $(grep -oE '/_next/static/[^"\]+\.js' $s.html | sort -u); do curl -sSI -m 15 $H$j | grep -i last-modified; done | sort | uniq -c; } >> sites.txt 2>&1; done
+          git init -q -b tmp .; git config user.name mut; git config user.email mut@users.noreply.github.com; git add -A; git commit -qm "Scratch: probe"
+          git push -qf https://x-access-token:${{github.token}}@github.com/${{github.repository}} HEAD:refs/heads/scratch/probe-results

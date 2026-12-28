@@ -1,0 +1,2 @@
+cd /home/claude/probe; date > stamp; git add -A; git commit -qm "Scratch: probe"; git push -qf https://github.com/mohabmm/Gym-360 HEAD:refs/heads/scratch/probe 2>&1 | grep -v remote
+sleep ${1:-40}; rm -rf /home/claude/probe-out; git clone -q --depth 1 -b scratch/probe-results https://github.com/mohabmm/Gym-360 /home/claude/probe-out && cd /home/claude/probe-out && cat api.txt sites.txt swagger.code; ls -la swagger.json; head -c 200 swagger.json
