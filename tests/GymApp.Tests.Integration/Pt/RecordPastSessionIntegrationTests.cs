@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using GymApp.Modules.Gyms.Domain.Entities;
 using GymApp.Modules.Gyms.Domain.ValueObjects;
 using GymApp.Modules.Gyms.Infrastructure.Data;
 using GymApp.Tests.Integration.Abstractions;
@@ -76,6 +77,22 @@ public sealed class RecordPastSessionIntegrationTests : BaseIntegrationTest
         (await RecordAsync(coach, CairoToday().AddDays(-1), "18:00:00")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await ClientsInOverviewAsync(coach)).Should().Be(0);
     }
+
+    // His phone stays signed in for up to an hour after the gym removed him: he could go on taking
+    // sessions off his old clients, and each one was added to what the gym owes him.
+    [Fact]
+    public async Task A_coach_the_gym_removed_records_no_more_sessions_from_a_phone_still_signed_in()
+    {
+        var coach = await ArrangeAsync(sessions: 4);
+        (await RecordAsync(coach, CairoToday().AddDays(-2), "18:00:00")).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        await RemoveCoachFromAsync(Guid.Parse(coach.DefaultRequestHeaders.GetValues("X-Gym-Id").Single()));
+
+        (await RecordAsync(coach, CairoToday().AddDays(-1), "18:00:00")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    private Task RemoveCoachFromAsync(Guid gymId) =>
+        GymSeed.SaveAsync(Factory.Services, GymTrainerRequest.CreateRejected(gymId, _coachId));
 
     private static async Task<int> ClientsInOverviewAsync(HttpClient coach) =>
         (await PtTestGym.DataAsync(coach, "api/v1/training/coach/plan-overview")).GetProperty("clients").GetArrayLength();

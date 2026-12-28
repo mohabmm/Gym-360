@@ -1,5 +1,6 @@
 using System.Text.Json;
 using GymApp.Modules.Billing.Shared;
+using GymApp.Modules.Gyms.Shared;
 using GymApp.Modules.Scheduling.Application.Contracts;
 using GymApp.Modules.Scheduling.Domain.Enums;
 using GymApp.Modules.Scheduling.Domain.ValueObjects;
@@ -20,11 +21,14 @@ internal sealed class SessionPackageService : ISessionPackageService
 
     private readonly SchedulingDbContext _dbContext;
     private readonly ITrainerAssignmentLookup _clients;
+    private readonly IRemovedTrainerLookup _removedCoaches;
 
-    public SessionPackageService(SchedulingDbContext dbContext, ITrainerAssignmentLookup clients)
+    public SessionPackageService(
+        SchedulingDbContext dbContext, ITrainerAssignmentLookup clients, IRemovedTrainerLookup removedCoaches)
     {
         _dbContext = dbContext;
         _clients = clients;
+        _removedCoaches = removedCoaches;
     }
 
     public async Task<SessionPackageStatusDto?> GetPackageStatusAsync(
@@ -82,15 +86,17 @@ internal sealed class SessionPackageService : ISessionPackageService
             .Select(p => p.RemainingSessions)
             .ToListAsync(cancellationToken);
 
-        if (remaining.Count == 0 || !await IsStillInTheGymAsync(pair, cancellationToken))
+        if (remaining.Count == 0 || !await AreStillInTheGymAsync(pair, cancellationToken))
             return null;
 
         var waiting = await CountRecordedNotYetTakenOffAsync(pair, cancellationToken);
         return Math.Max(0, remaining.Sum() - waiting);
     }
 
-    // The gym may remove a member who still has sessions left.
-    private async Task<bool> IsStillInTheGymAsync(SessionParticipants pair, CancellationToken cancellationToken) =>
+    // The gym may remove a member who still has sessions left, or the coach, whose phone stays signed in
+    // for up to an hour.
+    private async Task<bool> AreStillInTheGymAsync(SessionParticipants pair, CancellationToken cancellationToken) =>
+        !await _removedCoaches.IsRemovedAsync(pair.GymId, pair.TrainerId, cancellationToken) &&
         (await _clients.GetClientsForTrainerAsync(pair.TrainerId, pair.GymId, cancellationToken)).Contains(pair.MemberId);
 
     /// <summary>
