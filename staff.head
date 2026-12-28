@@ -1,0 +1,13 @@
+HTTP/2 200 
+alt-svc: h3=":443"; ma=86400
+cache-control: private, no-cache, no-store, max-age=0, must-revalidate
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=QyUuW4Jfg9QJcQEbr7Aayoqgl87G2M3BEs%2FtCDuwO4FcHW7advwpP0lF4wejE4umQBnaxMDsGKHltOvkWLHDQIkZXZC4PHjRjEhMtsk4bVNYWHTpGZwiyize%2FPVrr%2Fg2YTATPTAKrVYOTfFD"}]}
+content-type: text/html; charset=utf-8
+date: Mon, 28 Dec 2026 11:07:06 GMT
+vary: RSC, Next-Router-State-Tree, Next-Router-Prefetch, Accept-Encoding
+x-powered-by: Next.js
+cf-cache-status: DYNAMIC
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+server: cloudflare
+cf-ray: a71019709babb1c7-SEA
+
