@@ -70,7 +70,7 @@ END
 
 DECLARE @planId uniqueidentifier;
 DECLARE @ownerTier nvarchar(50) = (SELECT TOP 1 PlanTier FROM [identity].contracts WHERE OwnerId = (SELECT TOP 1 Id FROM [identity].owners WHERE UserId = @ownerUserId));
-DECLARE @tierCode nvarchar(50) = LOWER(ISNULL(@ownerTier, N'free'));
+DECLARE @tierCode nvarchar(50) = LOWER(ISNULL(@ownerTier, N'pro'));
 -- Legacy admin DTOs expose ""Enterprise"" as a tier label. The actual plan
 -- catalog uses ""business"" for the top tier; alias them so a gym whose owner
 -- contract says ""Enterprise"" still resolves to the Business plan instead of
@@ -83,6 +83,11 @@ IF @planId IS NULL
 DECLARE @now datetime2 = SYSUTCDATETIME();
 IF @planId IS NOT NULL
 BEGIN
+    -- Dates this script used to make up: a payment nobody made, due again a month later.
+    UPDATE [{prefix}_billing].gym_subscriptions
+    SET    LastPaymentAt = NULL, NextPaymentDue = NULL
+    WHERE  GymId = @gymId AND NextPaymentDue = DATEADD(MONTH, 1, LastPaymentAt);
+
     IF EXISTS (SELECT 1 FROM [{prefix}_billing].gym_subscriptions WHERE GymId = @gymId)
     BEGIN
         -- Repair orphan subscriptions: PlanId points to a wiped plan, sub is inactive,
@@ -95,8 +100,6 @@ BEGIN
                IsActive      = 1,
                PaymentStatus = N'Paid',
                ExpiresAt     = DATEADD(YEAR, 1, @now),
-               LastPaymentAt = @now,
-               NextPaymentDue= DATEADD(MONTH, 1, @now),
                OverdueSince  = NULL,
                GracePeriodEndsAt = NULL
         FROM   [{prefix}_billing].gym_subscriptions s
@@ -105,16 +108,15 @@ BEGIN
                 OR s.IsActive = 0
                 OR s.ExpiresAt < @now);
     END
-    ELSE IF @ownerTier IS NOT NULL
+    ELSE
     BEGIN
-        -- Only seed a default subscription when the owner contract dictates a tier.
-        -- For admin-registered gyms with no contract, leave the gym subscription-less
-        -- so GymApprovedIntegrationEventHandler can subscribe it to the default Pro
-        -- plan; otherwise this insert wins the race and locks the gym to Free.
+        -- The owner contract's tier, or Pro without one: from its first second the gym has a
+        -- plan the admin can see and change. No payment dates: gyms pay outside the system, and
+        -- a made-up due date turned every gym ""overdue"" a month later.
         INSERT INTO [{prefix}_billing].gym_subscriptions
           (Id, GymId, PlanId, StartedAt, ExpiresAt, IsActive, IsTrial, TrialExpiresAt, PaymentStatus, LastPaymentAt, NextPaymentDue, OverdueSince, GracePeriodEndsAt)
         VALUES
-          (NEWID(), @gymId, @planId, @now, DATEADD(YEAR, 1, @now), 1, 0, NULL, N'Paid', @now, DATEADD(MONTH, 1, @now), NULL, NULL);
+          (NEWID(), @gymId, @planId, @now, DATEADD(YEAR, 1, @now), 1, 0, NULL, N'Paid', NULL, NULL, NULL, NULL);
     END
 END
 

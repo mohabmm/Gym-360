@@ -54,7 +54,7 @@ const columns: ColumnDef<GymListItem, unknown>[] = [
   },
   {
     accessorKey: 'monthlyRevenue',
-    header: 'Revenue',
+    header: 'Plan Price',
     cell: ({ row }) => <span className="font-medium">{formatCurrency(row.original.monthlyRevenue)}</span>,
   },
   {

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowLeft, RotateCcw } from 'lucide-react';
 import type { GymFlagDetail, GymFlagRow } from '@gym360/ui';
 import { useClearOverride, useFlagPresets, useGymFlags, useSetGymPreset, useSetOverride } from '@/lib/hooks';
+import { useMayChange } from '@/components/changes-only';
 import { useFlagsText } from '@/lib/feature-flags-text';
 import { FLAGS_BASE, OnOffBadge, SourceBadge, Toggle, useConfirmedAction } from './flags-shell';
 import { PresetSelect } from './gyms-table';
@@ -22,18 +23,29 @@ function groupByModule(rows: GymFlagRow[]): [string, GymFlagRow[]][] {
 
 export function GymFlagsPanel({ gymId }: { gymId: string }) {
   const { t } = useFlagsText();
-  const { data, isLoading, isError } = useGymFlags(gymId);
-  const detail = data?.data;
-
   return (
     <div className="space-y-5">
       <Link href={FLAGS_BASE} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="h-4 w-4 rtl:rotate-180" /> {t.backToGyms}
       </Link>
+      <GymFlags gymId={gymId} />
+    </div>
+  );
+}
+
+/** What this gym's apps show, switch by switch; look-only for support and analysts. */
+export function GymFlags({ gymId }: { gymId: string }) {
+  const { t } = useFlagsText();
+  const mayChange = useMayChange();
+  const { data, isLoading, isError } = useGymFlags(gymId);
+  const detail = data?.data;
+
+  return (
+    <fieldset disabled={!mayChange} className="min-w-0 space-y-5">
       {isError && <p className="text-sm text-red-600">{t.loadError}</p>}
       {isLoading && <div className="h-40 animate-pulse rounded-xl bg-muted" />}
       {detail && <GymFlagsBody detail={detail} />}
-    </div>
+    </fieldset>
   );
 }
 

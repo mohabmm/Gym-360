@@ -89,6 +89,18 @@ void _doorTests() {
     expect(app.at, AppRoutes.login);
   });
 
+  // The coach app had no word about a lost password: the desk makes a new one from the coach's page.
+  testWidgets('a coach who forgot the password is told to ask reception for a new one', (tester) async {
+    await t.storage.clearAll();
+    await openCoachApp(tester, t);
+    await tester.ensureVisible(find.text('Forgot your password?'));
+    await tapAndSettle(tester, find.text('Forgot your password?'));
+    expect(find.text('Ask reception at your gym for a new password: they make one from your page.'), findsOneWidget);
+    await tapAndSettle(tester, find.text('OK'));
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+  });
+
   testWidgets('a coach who signs in lands on Home and cannot go back to the login', (tester) async {
     await t.storage.clearAll();
     t.adapter.onPost(ApiEndpoints.login, respond: (_) => t.adapter.ok(Samples.authResponse()));

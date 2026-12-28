@@ -830,8 +830,8 @@ test.describe('Admin Bug Hunt — Settings', () => {
     await page.waitForTimeout(2000);
   });
 
-  // BUG-23: Add Admin modal password field — intentionally optional (system generates if blank)
-  test('BUG-23: Add Admin button is enabled when required fields are filled (password is optional)', async ({ page }) => {
+  // BUG-23: Add Admin modal password field — needed: nobody is told a made-up one
+  test('BUG-23: Add Admin button is enabled when the names, email and password are filled', async ({ page }) => {
     await page.locator('button:has-text("Admin Team")').click();
     await page.waitForTimeout(2000);
 
@@ -844,18 +844,17 @@ test.describe('Admin Bug Hunt — Settings', () => {
     await addAdminBtn.click();
     await page.waitForTimeout(500);
 
-    // Fill required fields (first, last, email) — leave password empty (it is OPTIONAL)
+    // Fill required fields (first, last, email)
     await page.locator('label:has-text("First Name")').first().locator('~ input, + input').fill('Test');
     await page.locator('label:has-text("Last Name")').first().locator('~ input, + input').fill('Admin');
     await page.locator('label:has-text("Email")').first().locator('~ input, + input').fill('test@admin.com');
 
     const saveBtn = page.locator('button:has-text("Add Admin"), button:has-text("Save"), button:has-text("Create")').last();
 
-    // INTENTIONAL DESIGN: password is "Temporary Password (optional)" — button enabled without it
-    expect(
-      await saveBtn.isEnabled(),
-      'Add Admin button must be enabled when name + email are filled (password is optional)',
-    ).toBe(true);
+    // Without a password nobody could tell the new admin theirs.
+    await expect(saveBtn).toBeDisabled();
+    await page.locator('label:has-text("First Password")').locator('~ input, + input').fill('for-the-test-1');
+    await expect(saveBtn).toBeEnabled();
 
     await page.locator('button:has-text("Cancel")').click();
   });

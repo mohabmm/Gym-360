@@ -42,16 +42,6 @@ public sealed class OwnerDashboardTests : HardTenancyTest
         await scheduling.SaveChangesAsync();
     }
 
-    private async Task AddMembersAsync(GymRegistration gym, int count)
-    {
-        using var scope = Factory.ScopeFor(gym);
-        var gyms = scope.ServiceProvider.GetRequiredService<GymsDbContext>();
-        var row = await gyms.Gyms.SingleAsync(g => g.Id == gym.GymId);
-        for (var i = 0; i < count; i++)
-            row.AddMember(new MemberId(Guid.NewGuid()));
-        await gyms.SaveChangesAsync();
-    }
-
     [Fact]
     public async Task The_owner_sees_each_gyms_last_30_days_and_their_total()
     {

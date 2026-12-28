@@ -58,7 +58,7 @@ test('a click on a member opens their page', async ({ page, room, enter }) => {
 });
 
 test('a new member is added with the name split and the section the desk picked', async ({ page, room, enter }) => {
-  await room.answers({ [CREATE]: { userId: 'm9' } });
+  await room.answers({ [CREATE]: { userId: 'm9', initialPassword: 'first-pass', memberNumber: '0042' } });
   await enter('receptionist', '/members');
   await fillNewMember(page, { ...SARA, 'National ID': '29001011234567' });
   await field(dialog(page, 'Add Member'), 'Floor').selectOption('Womens');
@@ -66,6 +66,13 @@ test('a new member is added with the name split and the section the desk picked'
   await expect(page.getByText('Member Sara Magdy Nabil added.')).toBeVisible();
   await expect(dialog(page, 'Add Member')).toHaveCount(0);
   expect(await room.bodySent(CREATE)).toMatchObject({ firstName: 'Sara', lastName: 'Magdy Nabil', phone: SARA.Phone, email: 'sara@x.com', section: 'Womens', nationalId: '29001011234567' });
+  // Their own password, said once: a click beside the window must not lose it.
+  const login = dialog(page, 'Member added');
+  await page.mouse.click(5, 5);
+  for (const text of ['sara@x.com', 'first-pass', '0042', 'it is not shown again']) await expect(login).toContainText(text);
+  await expect(login.getByRole('link', { name: /Send on WhatsApp/ })).toHaveAttribute('href', /^https:\/\/wa\.me\/201005556667\?text=/);
+  await button(login, 'Done').click();
+  await expect(login).toHaveCount(0);
 });
 
 test('a new member with no email or a short national ID is not sent', async ({ page, room, enter }) => {
@@ -94,6 +101,7 @@ test('someone who used to train elsewhere is offered to be added, not made twice
   await expect(dialog(page, 'Add Member')).toContainText('Sara Magdy is already registered');
   await button(page, 'Add existing member').click();
   await expect(page.getByText('Sara Magdy added to your gym.')).toBeVisible();
+  await expect(dialog(page, 'Member added')).toContainText('Their current password.');
   expect((await room.sent(LOOKUP)).query).toEqual({ phone: SARA.Phone });
   expect(await room.bodySent(LINK)).toEqual({ phone: SARA.Phone, section: 'Mens' });
 });

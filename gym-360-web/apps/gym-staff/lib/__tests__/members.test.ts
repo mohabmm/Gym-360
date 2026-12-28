@@ -113,6 +113,11 @@ test('adding a member is not called a success when the server gives no account b
   await expect(runMutation(useCreateMember, MONA)).resolves.toBeTruthy();
 });
 
+test("the desk is handed the new member's own first password and number", async () => {
+  fakeNetwork(apiClient, { [CREATE]: { userId: 'u1', initialPassword: 'own-pass', memberNumber: '0042' } });
+  expect((await runMutation(useCreateMember, MONA)).data).toEqual({ userId: 'u1', initialPassword: 'own-pass', memberNumber: '0042' });
+});
+
 test('a phone already registered is looked up and that person is linked, not created twice', async () => {
   const sent = fakeNetwork(apiClient, {
     [CREATE]: new ApiFailure(409, { errors: [{ code: 'DUPLICATE', message: 'Phone already registered.' }] }),

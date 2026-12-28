@@ -3,8 +3,11 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using GymApp.Common.Application.Tenancy;
 using GymApp.Common.Infrastructure.Authentication;
+using GymApp.Modules.Gyms.Domain.ValueObjects;
+using GymApp.Modules.Gyms.Infrastructure.Data;
 using GymApp.Tests.Integration.Abstractions;
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace GymApp.Tests.Integration.HardTenancy;
@@ -25,6 +28,18 @@ public abstract class HardTenancyTest
 
     protected Task<GymRegistration> OpenGymAsync(string name = "Hard Gym", Guid? ownerUserId = null) =>
         OpenGymAsync(new NewGym(name) { OwnerId = ownerUserId ?? Guid.NewGuid() });
+
+    /// <summary>New members on the gym's list; answers their ids.</summary>
+    protected async Task<List<Guid>> AddMembersAsync(GymRegistration gym, int count)
+    {
+        using var scope = Factory.ScopeFor(gym);
+        var gyms = scope.ServiceProvider.GetRequiredService<GymsDbContext>();
+        var row = await gyms.Gyms.SingleAsync(g => g.Id == gym.GymId);
+        var members = Enumerable.Range(0, count).Select(_ => Guid.NewGuid()).ToList();
+        members.ForEach(id => row.AddMember(new MemberId(id)));
+        await gyms.SaveChangesAsync();
+        return members;
+    }
 
     /// <summary>A platform admin registers the gym; its subscription arrives with the next outbox run.</summary>
     protected async Task<GymRegistration> OpenGymAsync(NewGym gym)

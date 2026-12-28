@@ -12,11 +12,11 @@ internal static class NotificationTexts
 {
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-    public static NotificationText SessionCompletedForTrainer() => new(
+    public static NotificationText SessionCompletedForTrainer(string memberName) => new(
         "اكتملت الجلسة",
-        "تم تسجيل جلسة تدريبية كمكتملة.",
+        $"سجّلت حصة لـ {memberName}.",
         "Session Completed",
-        "A training session has been marked as completed.");
+        $"You recorded a session for {memberName}.");
 
     public static NotificationText SessionCompletedForMember() => new(
         "اكتملت الجلسة",

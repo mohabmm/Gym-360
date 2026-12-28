@@ -7,6 +7,7 @@ using GymApp.Modules.Billing.Application.Commands.SessionPackages;
 using GymApp.Modules.Billing.Domain.Entities;
 using GymApp.Modules.Billing.Domain.Errors;
 using GymApp.Modules.Billing.Domain.Repositories;
+using GymApp.Tests.Application.Billing;
 
 namespace GymApp.Tests.Application.Pt;
 
@@ -25,7 +26,8 @@ public class QuickAssignTrialTests
     {
         _flags.IsEnabledAsync(GymId, Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(ci => ci.ArgAt<string>(1) != FeatureKeys.PtAutoExpiry);
-        _sut = new QuickAssignSessionPackageCommandHandler(_packages, _payments, _flags, _uow, _events);
+        var desk = new SaleDesk(_packages, _payments, _events);
+        _sut = new QuickAssignSessionPackageCommandHandler(desk.Rules, desk.Book, _flags, _uow);
     }
 
     private static QuickAssignSessionPackageCommand Trial(int sessions = 2, DateTime? expires = null) =>

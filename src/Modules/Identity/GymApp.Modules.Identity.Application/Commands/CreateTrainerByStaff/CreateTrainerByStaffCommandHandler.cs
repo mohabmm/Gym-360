@@ -1,5 +1,6 @@
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
+using GymApp.Modules.Gyms.Shared;
 using GymApp.Modules.Identity.Application.Abstractions;
 using GymApp.Modules.Identity.Application.Common;
 using GymApp.Modules.Identity.Application.Contracts;
@@ -17,22 +18,24 @@ namespace GymApp.Modules.Identity.Application.Commands.CreateTrainerByStaff;
 /// </summary>
 internal sealed class CreateTrainerByStaffCommandHandler : ICommandHandler<CreateTrainerByStaffCommand, CreateTrainerByStaffResult>
 {
-    // New staff-created trainers log in with StaffCreatedAccount.DefaultPassword.
-    // Existing trainers are never reset to it: anyone who knows it could take over
-    // the account of a coach from another gym just by entering their phone.
+    // Only a new account gets a first password. An existing trainer's is never reset here:
+    // any gym could take over a coach of another gym just by entering their phone.
 
     private readonly IUserRepository _userRepository;
     private readonly IIdentityUnitOfWork _unitOfWork;
     private readonly IPasswordHasher _passwordHasher;
+    private readonly IGymSeats _seats;
 
     public CreateTrainerByStaffCommandHandler(
         IUserRepository userRepository,
         IIdentityUnitOfWork unitOfWork,
-        IPasswordHasher passwordHasher)
+        IPasswordHasher passwordHasher,
+        IGymSeats seats)
     {
         _userRepository = userRepository;
         _unitOfWork = unitOfWork;
         _passwordHasher = passwordHasher;
+        _seats = seats;
     }
 
     public async Task<Result<CreateTrainerByStaffResult>> Handle(CreateTrainerByStaffCommand request, CancellationToken cancellationToken)
@@ -57,14 +60,18 @@ internal sealed class CreateTrainerByStaffCommandHandler : ICommandHandler<Creat
         if (existingByEmail is not null)
             return await ReuseExistingAsync(existingByEmail, UserErrors.EmailReservedForOtherRole, request.GymId, cancellationToken);
 
-        var passwordHash = _passwordHasher.Hash(StaffCreatedAccount.DefaultPassword);
+        var seat = await _seats.EnsureFreeAsync(request.GymId, GymSeat.Trainer, cancellationToken);
+        if (seat.IsFailure)
+            return Result.Failure<CreateTrainerByStaffResult>(seat.Error);
+
+        var firstPassword = FirstPassword.New();
 
         var user = DomainEntities.User.Create(
             new NewUserDetails
             {
                 Email = emailResult.Value,
                 PhoneNumber = phoneResult.Value,
-                PasswordHash = passwordHash,
+                PasswordHash = _passwordHasher.Hash(firstPassword),
                 FirstName = request.FirstName.Trim(),
                 LastName = request.LastName.Trim(),
                 Gender = Gender.Male
@@ -80,7 +87,7 @@ internal sealed class CreateTrainerByStaffCommandHandler : ICommandHandler<Creat
         await _userRepository.AddAsync(user, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return Result.Success(new CreateTrainerByStaffResult(user.Id, StaffCreatedAccount.DefaultPassword));
+        return Result.Success(new CreateTrainerByStaffResult(user.Id, firstPassword));
     }
 
     private async Task<Result<CreateTrainerByStaffResult>> ReuseExistingAsync(
@@ -97,6 +104,10 @@ internal sealed class CreateTrainerByStaffCommandHandler : ICommandHandler<Creat
         var existing = new CreateTrainerByStaffResult(user.Id, InitialPassword: null);
         if (IsActiveTrainerAt(user, gymId))
             return Result.Success(existing);
+
+        var seat = await _seats.EnsureFreeAsync(gymId, GymSeat.Trainer, ct);
+        if (seat.IsFailure)
+            return Result.Failure<CreateTrainerByStaffResult>(seat.Error);
 
         var link = user.LinkToGym(gymId, UserRole.Trainer, section: null, memberNumber: null);
         if (link.IsFailure)

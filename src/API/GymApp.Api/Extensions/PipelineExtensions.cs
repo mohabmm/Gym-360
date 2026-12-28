@@ -61,6 +61,9 @@ public static class PipelineExtensions
         // --- Tenant resolution (no-op when Tenancy:Mode=Soft) ---
         app.UseMiddleware<TenantResolutionMiddleware>();
 
+        // --- Suspended gyms and support accounts look, but change nothing ---
+        app.UseMiddleware<LookOnlyMiddleware>();
+
         // --- Feature flags: 403 FEATURE_DISABLED:<key> for features off in the caller's gym ---
         app.UseMiddleware<FeatureFlagEnforcementMiddleware>();
 

@@ -13,7 +13,7 @@ const topPaying = (gyms: GymListItem[]) =>
 
 function exportCsv(gyms: GymListItem[]) {
   downloadCsv(`gym-report-${toIsoDay(new Date())}.csv`, [
-    ['Gym', 'City', 'Plan', 'Members', 'Trainers', 'Monthly Revenue (EGP)', 'Payment', 'Status'],
+    ['Gym', 'City', 'Plan', 'Members', 'Trainers', 'Plan Price per Month (EGP)', 'Payment', 'Status'],
     ...gyms.map((g) => [g.name, g.city, g.planName, g.activeMemberCount, g.activeTrainerCount, g.monthlyRevenue, g.paymentStatus, g.status]),
   ]);
 }
@@ -56,7 +56,7 @@ export default function ReportsPage() {
                   <th className="pb-2 font-medium">Plan</th>
                   <th className="pb-2 font-medium text-right">Members</th>
                   <th className="pb-2 font-medium text-right">Trainers</th>
-                  <th className="pb-2 font-medium text-right">Monthly Revenue</th>
+                  <th className="pb-2 font-medium text-right">Plan Price per Month</th>
                   <th className="pb-2 font-medium">Payment</th>
                   <th className="pb-2 font-medium">Status</th>
                 </tr>

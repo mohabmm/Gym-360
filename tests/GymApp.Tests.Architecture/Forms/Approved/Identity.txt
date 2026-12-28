@@ -48,6 +48,11 @@ ExportMyDataCommand
   UserId: needed, a real one
 ForgotPasswordCommand
   Email: needed, not blank, at least 6 letters, only in its own form, any length
+GiveFirstPasswordCommand
+  GymId: optional
+  UserId: optional
+  GivenBy: optional
+  Email: optional, any length
 LinkMemberToGymCommand
   UserId: optional
   GymId: optional

@@ -41,14 +41,12 @@ const creds = {
   },
   trainer: {
     email: 'mohabTrainer_31_8@hotmail.com',
-    password: '12345678',
     firstName: 'Mohab',
     lastName: 'Trainer',
     phone: '+201000000003',
   },
   trainee: {
     email: 'mohabTrainee_31_8@hotmail.com',
-    password: '12345678',
     firstName: 'Mohab',
     lastName: 'Trainee',
     phone: '+201000000004',

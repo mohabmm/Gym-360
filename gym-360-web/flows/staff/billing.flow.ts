@@ -36,7 +36,23 @@ test('a payment is recorded for the member the desk picked', async ({ page, room
   await field(window, 'Payment Method').selectOption('BankTransfer');
   await button(window, 'Record Payment').click();
   await expect(page.getByText(/Payment of .*800 recorded for Ali Hassan\./)).toBeVisible();
-  expect(await room.bodySent(PAY)).toEqual({ gymId: 'gym-1', memberId: 'm1', amount: 800, paymentMethod: 'BankTransfer', purpose: 'Membership', recordedBy: 'desk-1' });
+  expect(await room.bodySent(PAY)).toEqual({ paymentId: expect.any(String), gymId: 'gym-1', memberId: 'm1', amount: 800, paymentMethod: 'BankTransfer', purpose: 'Membership', recordedBy: 'desk-1' });
+});
+
+test('money for a package is recorded on the package the desk picked', async ({ page, room, enter }) => {
+  await room.answers({ [PAY]: 'pay9' });
+  await enter('receptionist', '/billing');
+  await button(page, /Record Payment/).click();
+  const window = dialog(page, 'Record Payment');
+  await field(window, 'Member').selectOption('m1');
+  await field(window, 'Amount').fill('900');
+  await field(window, 'Payment Type').selectOption('SessionPackage');
+  await button(window, 'Record Payment').click();
+  await expect(page.getByText('Select the package this payment is for.')).toBeVisible();
+  await field(window, 'For package').selectOption({ index: 1 });
+  await button(window, 'Record Payment').click();
+  await expect(page.getByText(/Payment of .*900 recorded for Ali Hassan\./)).toBeVisible();
+  expect(await room.bodySent(PAY)).toMatchObject({ purpose: 'SessionPackage', referenceId: expect.any(String), amount: 900 });
 });
 
 test('a double click on "Record Payment" takes the money once', async ({ page, room, enter }) => {
@@ -119,9 +135,10 @@ test('a package is sold with the member, the coach and the template', async ({ p
   await field(window, 'Member').selectOption('m1');
   await field(window, 'Trainer').selectOption('t1');
   await field(window, 'Template').selectOption('tpl1');
+  await field(window, 'Paid by').selectOption('Card');
   await button(window, 'Assign').click();
   await expect(page.getByText('Package assigned.')).toBeVisible();
-  expect(await room.bodySent(SELL)).toEqual({ gymId: 'gym-1', memberId: 'm1', trainerId: 't1', templateId: 'tpl1' });
+  expect(await room.bodySent(SELL)).toEqual({ gymId: 'gym-1', memberId: 'm1', trainerId: 't1', templateId: 'tpl1', paymentMethod: 'Card' });
 });
 
 test('in Arabic the desk reads how many sessions are left, not a bare 5/12', async ({ page, enter }) => {

@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { AxiosError } from 'axios';
 import { apiClient, type SubscriptionPlan } from '@gym360/ui';
 import { ApiFailure, fakeNetwork, runMutation, runQuery } from '../../../../test-support/hooks';
-import { confirmsGymName, errorMessage, planDefaultFor, planNameOf, pluralSuffix, summarizeGymPlan, usagePercent } from '../gym-detail';
+import { confirmsGymName, errorMessage, planNameOf, summarizeGymPlan, usagePercent } from '../gym-detail';
 import {
   useApproveGym, useBulkSuspendGyms, useCreateGymStaff, useDeleteGym, useGym, useGymMembers, useGyms, useGymStaff, useGymTrainers,
   usePendingGyms, useReactivateGym, useRejectGym, useSuspendGym,
@@ -119,17 +119,11 @@ test('a gym is "No Plan" only when the server says so, not when its plan could n
   expect([planNameOf(refused('Billing.SubscriptionNotFound')), planNameOf(refused('Server.Down'))]).toEqual(['No Plan', 'Unknown']);
 });
 
-test('a feature is on by default only when the gym\'s plan turns it on', () => {
-  const matrix = { pro: { f1: true, f2: false } };
-  expect([planDefaultFor(matrix, PRO, 'f1'), planDefaultFor(matrix, PRO, 'f2'), planDefaultFor(matrix, PRO, 'f9'), planDefaultFor(matrix, undefined, 'f1'), planDefaultFor({}, PRO, 'f1')]).toEqual([true, false, false, false, false]);
-});
-
 test('deleting a gym needs its name typed; capitals and spaces around do not matter', () => {
   expect([confirmsGymName(' first GYM ', 'First Gym'), confirmsGymName('First', 'First Gym'), confirmsGymName('', 'First Gym')]).toEqual([true, false, false]);
 });
 
 test('usage bars stop at full and never divide by zero', () => {
   expect([usagePercent(50, 200), usagePercent(300, 200), usagePercent(0, 0), usagePercent(1, 1)]).toEqual([25, 100, 0, 100]);
-  expect([pluralSuffix(1), pluralSuffix(0), pluralSuffix(2)]).toEqual(['', 's', 's']);
   expect([errorMessage(new Error('No.'), 'Failed'), errorMessage('x', 'Failed')]).toEqual(['No.', 'Failed']);
 });

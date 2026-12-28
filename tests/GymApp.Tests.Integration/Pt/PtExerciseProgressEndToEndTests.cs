@@ -128,6 +128,33 @@ public sealed class PtExerciseProgressEndToEndTests : BaseIntegrationTest
         (await RecapNotificationsAsync(trainee, session)).Should().HaveCount(1);
     }
 
+    // The member said the session never happened and the desk agreed: its session went back to the
+    // package, but its weights stayed on the member's progress as their best lift.
+    [Fact]
+    public async Task A_session_the_desk_reversed_leaves_the_progress_board()
+    {
+        var (desk, coach, trainee) = await StartAsync();
+        (await QuickAssignAsync(desk, new Sale(Sessions: 2, IsTrial: true))).StatusCode.Should().Be(HttpStatusCode.Created);
+        var session = await QuickLogAsync(coach);
+        await LogExercisesAsync(coach, new SessionLog(session, "Push Day", Bench(new Lift("8", 200m))));
+
+        await PostAsync(trainee, $"api/v1/scheduling/sessions/{session}/member-dispute", new { reason = "I was not there" });
+        await PostAsync(desk, $"api/v1/scheduling/sessions/{session}/reverse", new { });
+
+        foreach (var url in new[] { "me", $"clients/{_traineeId}" })
+        {
+            var board = await DataAsync(url == "me" ? trainee : coach, $"api/v1/scheduling/{url}/exercise-progress");
+            board.GetProperty("exercises").GetArrayLength().Should().Be(0);
+            board.GetProperty("summary").GetProperty("sessionsLogged").GetInt32().Should().Be(0);
+        }
+    }
+
+    private static async Task PostAsync(HttpClient client, string url, object body)
+    {
+        var response = await client.PostAsJsonAsync(url, body);
+        response.IsSuccessStatusCode.Should().BeTrue(await response.Content.ReadAsStringAsync());
+    }
+
     private static async Task<List<JsonElement>> RecapNotificationsAsync(HttpClient member, Guid sessionId)
     {
         var data = await DataAsync(member, "api/v1/communication/notifications?page=1&pageSize=100");

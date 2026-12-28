@@ -29,14 +29,20 @@ internal sealed class PaymentRepository : IPaymentRepository
         int pageSize,
         CancellationToken cancellationToken = default)
     {
-        return await _dbContext.Payments
-            .AsNoTracking()
-            .Where(p => p.GymId == gymId && (p.PaidAt ?? p.CreatedAt) >= from && (p.PaidAt ?? p.CreatedAt) <= to)
+        return await PaidBetween(gymId, from, to)
             .OrderByDescending(p => p.PaidAt ?? p.CreatedAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(cancellationToken);
     }
+
+    public Task<int> CountByGymIdAsync(Guid gymId, DateTime from, DateTime to, CancellationToken cancellationToken = default) =>
+        PaidBetween(gymId, from, to).CountAsync(cancellationToken);
+
+    private IQueryable<Payment> PaidBetween(Guid gymId, DateTime from, DateTime to) =>
+        _dbContext.Payments
+            .AsNoTracking()
+            .Where(p => p.GymId == gymId && (p.PaidAt ?? p.CreatedAt) >= from && (p.PaidAt ?? p.CreatedAt) <= to);
 
     public async Task<IReadOnlyList<Payment>> GetByMemberAsync(
         Guid gymId,

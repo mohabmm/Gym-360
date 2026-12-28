@@ -64,6 +64,8 @@ internal sealed class SessionRepository : ISessionRepository
                 .Where(s => s.MemberId == member.MemberId
                     && s.GymId == member.GymId
                     && s.Status == SessionStatus.Completed
+                    // A session the desk reversed did not happen: neither did its weights.
+                    && s.MemberConfirmation != MemberConfirmationStatus.Reversed
                     && s.ExerciseLogs.Any()))
             .ToListAsync(cancellationToken);
     }
@@ -109,6 +111,17 @@ internal sealed class SessionRepository : ISessionRepository
         SessionParticipants participants,
         SessionSchedule schedule,
         CancellationToken cancellationToken = default) =>
+        QuickLogsAt(participants, schedule)
+            .FirstOrDefaultAsync(s => s.MemberConfirmation != MemberConfirmationStatus.Reversed, cancellationToken);
+
+    public Task<int> CountReversedQuickLogsAtAsync(
+        SessionParticipants participants,
+        SessionSchedule schedule,
+        CancellationToken cancellationToken = default) =>
+        QuickLogsAt(participants, schedule)
+            .CountAsync(s => s.MemberConfirmation == MemberConfirmationStatus.Reversed, cancellationToken);
+
+    private IQueryable<Session> QuickLogsAt(SessionParticipants participants, SessionSchedule schedule) =>
         _dbContext.Sessions
             .AsNoTracking()
             .Where(s => s.GymId == participants.GymId
@@ -116,9 +129,7 @@ internal sealed class SessionRepository : ISessionRepository
                         && s.MemberId == participants.MemberId
                         && s.IsQuickLog
                         && s.ScheduledDate == schedule.Date
-                        && s.ScheduledTime == schedule.Time
-                        && s.MemberConfirmation != MemberConfirmationStatus.Reversed)
-            .FirstOrDefaultAsync(cancellationToken);
+                        && s.ScheduledTime == schedule.Time);
 
     public Task<Session?> FindRecentQuickLogAsync(
         Guid trainerId,

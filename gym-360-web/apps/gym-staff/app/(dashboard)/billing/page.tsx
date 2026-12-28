@@ -15,6 +15,7 @@ import { useRunsTheGym } from '@/lib/hooks/query-helpers';
 import { apiErrorMessage } from '@/lib/api-error';
 import { usePtText } from '@/lib/pt-text';
 import { revenueStats } from '@/lib/dashboard-stats';
+import { PaidPackagePicker } from '@/components/billing/PaidPackagePicker';
 import { AssignPackageModal } from '@/components/billing/AssignPackageModal';
 
 type MembershipPlan = {
@@ -76,6 +77,8 @@ function saveEntity<T extends { id: string; name: string }>(entity: T | null, op
   else opts.create(entity, cbs);
 }
 
+const EMPTY_PAYMENT = { memberId: '', amount: '', type: 'Membership', method: 'Cash', packageId: '' };
+
 export default function BillingPage() {
   const pt = usePtText();
   const [activeTab, setActiveTab] = useState<(typeof tabs)[number]>('Payments');
@@ -85,7 +88,8 @@ export default function BillingPage() {
   const [showTemplateModal, setShowTemplateModal] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<SessionPackageTemplate | null>(null);
   const [showAssignModal, setShowAssignModal] = useState(false);
-  const [paymentForm, setPaymentForm] = useState({ memberId: '', amount: '', type: 'Membership', method: 'Cash' });
+  const [paymentForm, setPaymentForm] = useState(EMPTY_PAYMENT);
+  const isForPackage = paymentForm.type === 'SessionPackage';
 
   const { data: plans = [] } = useMembershipPlans();
   const { data: templates = [] } = useSessionPackageTemplates();
@@ -115,13 +119,17 @@ export default function BillingPage() {
       toast.error('Enter a valid amount.');
       return;
     }
+    if (isForPackage && !paymentForm.packageId) {
+      toast.error('Select the package this payment is for.');
+      return;
+    }
     const member = members.find((m) => m.id === paymentForm.memberId);
     createPayment.mutate(
-      { memberId: paymentForm.memberId, amount, method: paymentForm.method, type: paymentForm.type },
+      { memberId: paymentForm.memberId, amount, method: paymentForm.method, type: paymentForm.type, packageId: isForPackage ? paymentForm.packageId : undefined },
       {
         onSuccess: () => {
           toast.success(`Payment of ${formatCurrency(amount)} recorded for ${member?.name}.`);
-          setPaymentForm({ memberId: '', amount: '', type: 'Membership', method: 'Cash' });
+          setPaymentForm(EMPTY_PAYMENT);
           setShowRecordPayment(false);
         },
         onError: (err) => showApiError(err, 'Failed to record payment.'),
@@ -564,7 +572,7 @@ export default function BillingPage() {
         <div className="space-y-4">
           <div>
             <label className="block text-sm font-medium mb-1.5">Member</label>
-            <select value={paymentForm.memberId} onChange={(e) => setPaymentForm({ ...paymentForm, memberId: e.target.value })} className="w-full h-9 rounded-lg border border-input bg-background px-3 text-sm">
+            <select value={paymentForm.memberId} onChange={(e) => setPaymentForm({ ...paymentForm, memberId: e.target.value, packageId: '' })} className="w-full h-9 rounded-lg border border-input bg-background px-3 text-sm">
               <option value="">Select member...</option>
               {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>
@@ -581,6 +589,9 @@ export default function BillingPage() {
               <option value="Product">Product</option>
             </select>
           </div>
+          {isForPackage && (
+            <PaidPackagePicker memberId={paymentForm.memberId} value={paymentForm.packageId} onPick={(packageId) => setPaymentForm({ ...paymentForm, packageId })} />
+          )}
           <div>
             <label className="block text-sm font-medium mb-1.5">Payment Method</label>
             <select value={paymentForm.method} onChange={(e) => setPaymentForm({ ...paymentForm, method: e.target.value })} className="w-full h-9 rounded-lg border border-input bg-background px-3 text-sm">

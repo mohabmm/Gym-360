@@ -4,12 +4,16 @@ using GymApp.Common.Infrastructure.Outbox;
 using GymApp.Modules.Scheduling.Application.Abstractions;
 using GymApp.Modules.Scheduling.Domain.Entities;
 using GymApp.Modules.Scheduling.Infrastructure.Persistence.ReadModels;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace GymApp.Modules.Scheduling.Infrastructure.Persistence;
 
 public sealed class SchedulingDbContext : DbContext, ISchedulingUnitOfWork
 {
+    /// <summary>SQL Server: "Violation of PRIMARY KEY constraint".</summary>
+    private const int DuplicatePrimaryKey = 2627;
+
     private readonly ITenantContext _tenantContext;
 
     public SchedulingDbContext(DbContextOptions<SchedulingDbContext> options, ITenantContext tenantContext)
@@ -39,6 +43,25 @@ public sealed class SchedulingDbContext : DbContext, ISchedulingUnitOfWork
     /// Used to validate session package expiry at booking time.
     /// </summary>
     internal DbSet<SessionPackageReadModel> SessionPackages => Set<SessionPackageReadModel>();
+
+    internal DbSet<PackageUsageReadModel> PackageUsages => Set<PackageUsageReadModel>();
+
+    public override async Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+        catch (DbUpdateException ex) when (IsSessionSavedTwice(ex))
+        {
+            throw new SessionAlreadySavedException(ex);
+        }
+    }
+
+    private static bool IsSessionSavedTwice(DbUpdateException ex) =>
+        ex.InnerException is SqlException { Number: DuplicatePrimaryKey }
+        && ex.Entries.Any(e => e.Entity is Session && e.State == EntityState.Added);
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -90,6 +113,13 @@ public sealed class SchedulingDbContext : DbContext, ISchedulingUnitOfWork
             entity.Property(e => e.TotalSessions).IsRequired();
             entity.Property(e => e.RemainingSessions).IsRequired();
             entity.Property(e => e.ExpiresAt);
+        });
+
+        modelBuilder.Entity<PackageUsageReadModel>(entity =>
+        {
+            entity.ToTable("package_usage", billingSchema, t => t.ExcludeFromMigrations());
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.SessionId).IsRequired();
         });
     }
 }

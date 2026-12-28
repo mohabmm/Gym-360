@@ -15,6 +15,8 @@ internal sealed class GymProvisioningService : IGymProvisioningService, IGymProv
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<GymProvisioningService> _logger;
 
+    private const string GymsTable = TenantRegistryDbContext.SchemaName + ".gyms";
+
     public GymProvisioningService(
         TenantRegistryDbContext registry,
         SchemaCreator schemaCreator,
@@ -113,15 +115,17 @@ internal sealed class GymProvisioningService : IGymProvisioningService, IGymProv
     }
 
     // SequentialNumber is an IDENTITY column on gyms_registry.gyms; SQL Server
-    // assigns it on insert. Compute the prospective prefix from MAX()+1 (or 1)
+    // assigns it on insert. Compute the prospective prefix from the last number it gave out
     // and create schemas first so EF migrations can target them, then insert.
+    // Never from the gyms still there: a deleted gym's number would be used again, and the
+    // tokens of its people, which name the tables, would open the new gym.
     private async Task<string> AllocateSchemasAsync(CancellationToken cancellationToken)
     {
-        var nextSeq = await _registry.Gyms.AnyAsync(cancellationToken)
-            ? await _registry.Gyms.MaxAsync(g => g.SequentialNumber, cancellationToken) + 1
-            : 1;
+        var lastNumber = await _registry.Database
+            .SqlQuery<int>($"SELECT CAST(ISNULL(last_value, 0) AS int) AS Value FROM sys.identity_columns WHERE object_id = OBJECT_ID({GymsTable})")
+            .SingleAsync(cancellationToken);
 
-        var prefix = $"g{nextSeq}";
+        var prefix = $"g{lastNumber + 1}";
         SchemaCreator.ValidatePrefix(prefix);
 
         await _schemaCreator.CreateSchemasAsync(_registry, prefix, cancellationToken);

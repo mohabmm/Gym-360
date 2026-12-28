@@ -39,15 +39,22 @@ internal sealed class AddTrainerCommandHandler : ICommandHandler<AddTrainerComma
         if (gym is null)
             return Result.Failure(GymErrors.NotFound);
 
-        var seat = await _seatLimits.EnsureTrainerSeatAsync(request.GymId, cancellationToken);
-        if (seat.IsFailure)
-            return seat;
+        var joinRequest = await _trainerRequestRepository.GetAsync(
+            request.GymId, request.TrainerId, cancellationToken);
 
-        var result = gym.AddTrainer(new TrainerId(request.TrainerId));
-        if (result.IsFailure)
-            return result;
+        // A new coach's account puts them on the list by itself (UserLinkedToGymIntegrationEventHandler),
+        // sometimes before this call: with no join request yet, this is still their first adding. An
+        // error here would hide the coach's first password from the desk for good.
+        var trainerId = new TrainerId(request.TrainerId);
+        var listedByTheirAccount = joinRequest is null && gym.TrainerIds.Contains(trainerId);
+        if (!listedByTheirAccount)
+        {
+            var listed = await PutOnListAsync(gym, trainerId, cancellationToken);
+            if (listed.IsFailure)
+                return listed;
+        }
 
-        await ApproveTrainerRequestAsync(request, cancellationToken);
+        await ApproveTrainerRequestAsync(joinRequest, request, cancellationToken);
 
         _gymRepository.Update(gym);
 
@@ -59,13 +66,17 @@ internal sealed class AddTrainerCommandHandler : ICommandHandler<AddTrainerComma
         return Result.Success();
     }
 
+    private async Task<Result> PutOnListAsync(Gym gym, TrainerId trainerId, CancellationToken cancellationToken)
+    {
+        var seat = await _seatLimits.EnsureTrainerSeatAsync(gym.Id, cancellationToken);
+        return seat.IsFailure ? seat : gym.AddTrainer(trainerId);
+    }
+
     // Adding a trainer directly also approves (or creates an approved) join request,
     // carrying over any bio/specializations supplied with the command.
-    private async Task ApproveTrainerRequestAsync(AddTrainerCommand request, CancellationToken cancellationToken)
+    private async Task ApproveTrainerRequestAsync(
+        GymTrainerRequest? existingRequest, AddTrainerCommand request, CancellationToken cancellationToken)
     {
-        var existingRequest = await _trainerRequestRepository.GetAsync(
-            request.GymId, request.TrainerId, cancellationToken);
-
         if (existingRequest is null)
         {
             var approvedRequest = GymTrainerRequest.CreateApproved(request.GymId, request.TrainerId);

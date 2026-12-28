@@ -40,13 +40,14 @@ public sealed class BillingRolesIntegrationTests : GymRolesIntegrationTest
     }
 
     [Fact]
-    public async Task TrainerEarnings_OwnOrStaffOnly()
+    public async Task TrainerEarnings_OwnOrTheGymsManagersOnly()
     {
         var url = $"api/v1/billing/trainers/{CoachId}/earnings?gymId={GymId}";
 
         (await Status(Member.GetAsync(url))).Should().Be(HttpStatusCode.Forbidden);
         (await Status(OtherCoach.GetAsync(url))).Should().Be(HttpStatusCode.Forbidden);
         (await Status(Coach.GetAsync(url))).Should().NotBe(HttpStatusCode.Forbidden);
-        (await Status(Receptionist.GetAsync(url))).Should().NotBe(HttpStatusCode.Forbidden);
+        (await Status(Receptionist.GetAsync(url))).Should().Be(HttpStatusCode.Forbidden);
+        (await Status(Manager.GetAsync(url))).Should().NotBe(HttpStatusCode.Forbidden);
     }
 }

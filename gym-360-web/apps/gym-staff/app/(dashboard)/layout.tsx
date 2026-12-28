@@ -10,6 +10,7 @@ import { staffNavSections } from '@/components/StaffNav';
 import { FeatureRouteGuard } from '@/components/FeatureRouteGuard';
 import { useStaffFlags } from '@/lib/feature-flags';
 import { usePtText } from '@/lib/pt-text';
+import { openGym } from '@/lib/select-gym';
 
 function logoWords(gymName: string): { top: string; bottom: string } {
   const words = (gymName || 'Gym').trim().split(/\s+/).filter(Boolean);
@@ -86,23 +87,14 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     if (!isOwner) return;
 
     try {
-      const res = await fetch('/api/select-gym', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ gymId }),
-      });
-      if (!res.ok) throw new Error('Switch failed');
-
-      const { accessToken, refreshToken, gymId: newGymId, gymName, schemaPrefix } = await res.json();
-      await update({ accessToken, refreshToken, gymId: newGymId, gymName, schemaPrefix });
-
-      if (typeof document !== 'undefined') {
-        document.cookie = `x-gym-id=${newGymId}; path=/; SameSite=Lax`;
-      }
+      const opened = await openGym(gymId);
+      await update({ ...opened });
+      document.cookie = `x-gym-id=${opened.gymId}; path=/; SameSite=Lax`;
+      // The page on screen may be about a member or coach of the gym just left.
+      router.push('/');
       router.refresh();
     } catch (e) {
-      console.error('Failed to switch gym', e);
-      toast.error('Could not open that gym. Try again in a moment.');
+      toast.error((e as Error).message);
     }
   };
 

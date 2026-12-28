@@ -48,6 +48,7 @@ internal sealed class LookupTraineeByPhoneQueryHandler
             user.LastName,
             user.Email.Value,
             user.PhoneNumber.Value,
-            activeGymId));
+            activeGymId,
+            user.GymMemberships.Select(m => m.GymId).ToList()));
     }
 }
