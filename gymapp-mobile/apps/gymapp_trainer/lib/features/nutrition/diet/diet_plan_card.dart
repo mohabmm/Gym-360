@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../core/stop_plan.dart';
 import 'client_diet_strings.dart';
 import 'diet_draft.dart';
 
@@ -16,6 +17,9 @@ class DietPlanCard extends StatelessWidget {
   /// Keeps its meals as a template of the coach's own.
   final VoidCallback onKeepAsTemplate;
 
+  /// Takes it off the client with none in its place.
+  final VoidCallback onStop;
+
   const DietPlanCard({
     super.key,
     required this.plan,
@@ -23,6 +27,7 @@ class DietPlanCard extends StatelessWidget {
     required this.onEdit,
     required this.onReplace,
     required this.onKeepAsTemplate,
+    required this.onStop,
   });
 
   @override
@@ -63,6 +68,7 @@ class DietPlanCard extends StatelessWidget {
         itemBuilder: (_) => [
           PopupMenuItem(value: onReplace, child: Text(s.newDiet)),
           PopupMenuItem(value: onKeepAsTemplate, child: Text(s.keepAsTemplate)),
+          PopupMenuItem(value: onStop, child: Text(StopPlanStrings.food(s.isArabic).stop)),
         ],
       ),
     ]);

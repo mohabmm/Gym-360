@@ -124,11 +124,13 @@ internal sealed class MemberDietHandler
     /// <summary>
     /// The plans the client had during <paramref name="date"/>: the one the day started with and the
     /// ones given that day. A changed plan must not rewrite the days before it, and days before the
-    /// first plan had no meals to tick.
+    /// first plan, or after a stopped one, had no meals to tick.
     /// </summary>
     private static IEnumerable<MealPlan> PlansOn(IReadOnlyList<MealPlan> versions, DateOnly date)
     {
         var before = versions.LastOrDefault(p => DietCalendar.DateOf(p.CreatedAt) < date);
+        if (before?.StoppedAt is { } stopped && DietCalendar.DateOf(stopped) < date)
+            before = null;
         var given = versions.Where(p => DietCalendar.DateOf(p.CreatedAt) == date);
         return before is null ? given : given.Prepend(before);
     }

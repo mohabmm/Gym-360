@@ -67,6 +67,12 @@ class DietApi {
     await _ref.read(apiClientProvider).putVoid(ApiEndpoints.clientDiet(clientId), data: draft.toJson());
     _ref.invalidate(clientDietProvider(clientId));
   }
+
+  /// Takes the plan off [clientId] with none in its place; no notification.
+  Future<void> stop(String clientId) async {
+    await _ref.read(apiClientProvider).delete(ApiEndpoints.clientDiet(clientId));
+    _ref.invalidate(clientDietProvider(clientId));
+  }
 }
 
 final dietApiProvider = Provider<DietApi>(DietApi.new);

@@ -34,13 +34,17 @@ internal sealed class MealPlanRepository : IMealPlanRepository
         CancellationToken cancellationToken = default) =>
         ListRecentlyUpdatedAsync(m => m.ClientId == clientId && m.GymId == gymId, cancellationToken);
 
-    public Task<MealPlan?> GetCurrentForClientAsync(
+    public async Task<MealPlan?> GetCurrentForClientAsync(
         GymClient client,
-        CancellationToken cancellationToken = default) =>
-        PlansOf(client)
+        CancellationToken cancellationToken = default)
+    {
+        var newest = await PlansOf(client)
             .OrderByDescending(m => m.UpdatedAt)
             .ThenByDescending(m => m.CreatedAt)
             .FirstOrDefaultAsync(cancellationToken);
+        // The one before a stopped plan does not come back to life.
+        return newest is { StoppedAt: null } ? newest : null;
+    }
 
     public async Task<List<MealPlan>> GetForClientSinceAsync(
         GymClient client,
@@ -70,9 +74,9 @@ internal sealed class MealPlanRepository : IMealPlanRepository
             .Where(m => m.GymId == gymId && !m.IsTemplate && m.ClientId != null && clientIds.Contains(m.ClientId.Value))
             .OrderByDescending(m => m.UpdatedAt)
             .ThenByDescending(m => m.CreatedAt)
-            .Select(m => new CurrentPlan(m.ClientId!.Value, m.Name, m.Description, m.DailyCalorieTarget))
+            .Select(m => new { m.StoppedAt, Plan = new CurrentPlan(m.ClientId!.Value, m.Name, m.Description, m.DailyCalorieTarget) })
             .ToListAsync(cancellationToken);
-        return plans.DistinctBy(p => p.ClientId).ToList();
+        return plans.DistinctBy(p => p.Plan.ClientId).Where(p => p.StoppedAt is null).Select(p => p.Plan).ToList();
     }
 
     public Task<List<MealPlan>> GetTemplatesAsync(GymCoach coach, CancellationToken cancellationToken = default) =>

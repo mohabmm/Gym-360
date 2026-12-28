@@ -147,6 +147,22 @@ public sealed class TrainingPlanIntegrationTests : BaseIntegrationTest
         logged.StatusCode.Should().Be(HttpStatusCode.OK, "session-by-session logging does not depend on plans");
     }
 
+    /// <summary>C-21: a plan given to the wrong client could only be covered with another one.</summary>
+    [Fact]
+    public async Task A_stopped_plan_leaves_the_client_with_none_and_stays_in_the_history()
+    {
+        var (_, coach, trainee) = await StartWithFreeSessionsAsync();
+        var plan = await AssignAsync(coach, new { traineeId = _traineeId, content = Content("P", weeks: 1) });
+        var url = $"{Plans}/{plan.GetProperty("summary").GetProperty("id").GetGuid()}";
+
+        (await trainee.DeleteAsync(url)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await coach.DeleteAsync(url)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var plans = await PtTestGym.DataAsync(coach, $"api/v1/training/trainees/{_traineeId}/plans");
+        plans.GetProperty("active").ValueKind.Should().Be(JsonValueKind.Null);
+        plans.GetProperty("history").GetArrayLength().Should().Be(1);
+    }
+
     [Fact]
     public async Task Plan_builder_finds_library_exercises_by_their_arabic_name()
     {

@@ -115,6 +115,32 @@ void _shownTests() {
     expect(find.text('Bench press، Dips'), findsOneWidget, reason: 'what is in the push day');
   });
 
+  testWidgets('a plan given to the wrong client can be stopped, after a question', (tester) async {
+    Map<String, dynamic>? active = _summary('plan-1', 'Push & legs');
+    t.adapter
+      ..onGet(ApiEndpoints.traineePlans(kClientId), respond: (_) => t.adapter.ok({
+            'active': active == null ? null : {'summary': active, 'document': planBodyJson()},
+            'history': [if (active == null) _summary('plan-1', 'Push & legs')],
+          }))
+      ..onDelete(ApiEndpoints.trainingPlanById('plan-1'), respond: (_) {
+        active = null;
+        return t.adapter.ok('plan-1');
+      });
+    _serverHas();
+    await _open(tester);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('client-plan-stop')));
+    await tester.tap(find.byKey(const ValueKey('client-plan-stop')));
+    await tester.pumpAndSettle();
+    expect(active, isNotNull, reason: 'it asks first');
+    await tester.tap(find.byKey(const ValueKey('stop-plan-yes')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('The plan is stopped'), findsOneWidget);
+    expect(find.byKey(const ValueKey('client-plan-stop')), findsNothing);
+    expect(find.text('Push & legs'), findsOneWidget, reason: 'it moves to the earlier plans');
+  });
+
   testWidgets('a plan that is still running says its last day; earlier plans are listed under it', (tester) async {
     _serverHas(active: _summary('plan-1', 'Push & legs', limit: 'WeekPlan', endsOn: '2099-12-08'), history: [_summary('old', 'First steps')]);
     await _open(tester);

@@ -36,7 +36,7 @@ enum _Screen {
   const _Screen(this.width, this.textScale, this.brightness);
 }
 
-Future<void> _pump(WidgetTester tester, Map<String, dynamic> diet, {_Screen on = _Screen.phone}) async {
+Future<TestApiClient> _pump(WidgetTester tester, Map<String, dynamic> diet, {_Screen on = _Screen.phone}) async {
   final t = buildTestApiClient();
   t.adapter.onGet(ApiEndpoints.clientDiet('c1'), respond: (_) => t.adapter.ok(diet));
   tester.view.physicalSize = Size(on.width, 1200);
@@ -57,6 +57,7 @@ Future<void> _pump(WidgetTester tester, Map<String, dynamic> diet, {_Screen on =
     ),
   ));
   await tester.pumpAndSettle();
+  return t;
 }
 
 void main() {
@@ -94,6 +95,31 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('أكتبها بنفسي'), findsOneWidget);
+  });
+
+  testWidgets('a plan given to the wrong client can be stopped, after a question', (tester) async {
+    final diet = <String, dynamic>{'plan': _threeMeals(), 'lastWeek': []};
+    final t = await _pump(tester, diet);
+    t.adapter.onDelete(ApiEndpoints.clientDiet('c1'), respond: (_) {
+      diet['plan'] = null;
+      return t.adapter.ok('plan-1');
+    });
+
+    Future<void> stop(Finder answer) async {
+      await tester.tap(find.byKey(const Key('client-diet-more')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('وقّف الخطة'));
+      await tester.pumpAndSettle();
+      await tester.tap(answer);
+      await tester.pumpAndSettle();
+    }
+
+    await stop(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextButton)));
+    expect(find.byKey(const Key('client-diet-more')), findsOneWidget, reason: 'nothing happens without a yes');
+
+    await stop(find.byKey(const ValueKey('stop-plan-yes')));
+    expect(find.text('الخطة وقفت'), findsOneWidget);
+    expect(find.byKey(const Key('client-diet-give')), findsOneWidget, reason: 'the client has no plan now');
   });
 
   testWidgets('a client with no plan: one card with one button', (tester) async {

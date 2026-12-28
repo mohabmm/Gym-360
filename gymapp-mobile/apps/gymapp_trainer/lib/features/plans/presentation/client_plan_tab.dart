@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../core/coach_lists.dart';
+import '../../../core/stop_plan.dart';
 import '../data/coach_overview.dart';
 import '../data/plan_access.dart';
 import '../data/plan_api.dart';
@@ -109,6 +110,12 @@ class _ActivePlan extends ConsumerWidget {
     }
   }
 
+  Future<void> _stop(BuildContext context, WidgetRef ref) => askToStopPlan(
+        context,
+        StopPlanStrings.training(strings.isArabic),
+        () => ref.read(planApiProvider).stop(plan.summary),
+      );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = strings;
@@ -147,6 +154,12 @@ class _ActivePlan extends ConsumerWidget {
               onPressed: () => _saveAsTemplate(context, ref),
               icon: const Icon(Icons.bookmark_add_outlined),
               label: Text(s.saveAsTemplate),
+            ),
+            TextButton.icon(
+              key: const ValueKey('client-plan-stop'),
+              onPressed: () => _stop(context, ref),
+              icon: const Icon(Icons.stop_circle_outlined),
+              label: Text(StopPlanStrings.training(s.isArabic).stop),
             ),
           ]),
         ]),

@@ -224,6 +224,9 @@ namespace GymApp.Modules.Nutrition.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<DateTime?>("StoppedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<Guid>("TrainerId")
                         .HasColumnType("uniqueidentifier");
 
