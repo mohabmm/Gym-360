@@ -81,6 +81,28 @@ void _ratingTests() {
 void _feelTests() {
   const recap = '/more/exercise-progress/session/s3';
 
+  // One tap on a face hid the only way to rate the coach for that session.
+  memberTest('sent with one tap still lets the member rate the coach, until they have', (tester, app) async {
+    app.server.answers[ApiEndpoints.sessionById(const SessionId('s3'))] = {
+      ...sessionDetailJson('s3'),
+      'memberLog': {'id': 'm1', 'perceivedExertion': 5},
+    };
+    await app.open(tester);
+    await app.go(tester, recap);
+    await app.tap(tester, find.text('قيّم مدربك'));
+    expect(app.at, '/schedule/feedback/s3');
+
+    app.server.answers[ApiEndpoints.sessionById(const SessionId('s3'))] = {
+      ...sessionDetailJson('s3'),
+      'memberLog': {'id': 'm1', 'perceivedExertion': 5, 'rating': 5},
+    };
+    await app.restart(tester);
+    await app.go(tester, recap);
+
+    expect(find.byKey(const Key('feel_thanks')), findsOneWidget);
+    expect(find.text('قيّم مدربك'), findsNothing);
+  });
+
   memberTestInBothLanguages('that did not go says so, and can be tapped again', (tester, app, isArabic) async {
     app.server.refuse(ApiEndpoints.sessionMemberLog(const SessionId('s3')), 500);
     await app.go(tester, recap);

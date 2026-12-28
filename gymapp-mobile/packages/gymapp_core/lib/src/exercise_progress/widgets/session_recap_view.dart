@@ -133,7 +133,10 @@ class _Header extends StatelessWidget {
               child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _HeaderStat(label: strings.wentUp, value: strings.ofTotal(highlights.recap.improved, rows.length)),
+              if (highlights.recap.comparable > 0)
+                _HeaderStat(label: strings.wentUp, value: strings.ofTotal(highlights.recap.improved, highlights.recap.comparable))
+              else
+                _HeaderStat(label: strings.tabExercises, value: '${rows.length}'),
               _HeaderStat(label: strings.sets, value: '${highlights.totals.sets}'),
               _HeaderStat(label: strings.effort, value: effort > 0 ? strings.effortOutOf(effort) : '-', note: effort > 0 ? strings.byCoach : null),
             ],

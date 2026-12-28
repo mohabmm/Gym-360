@@ -5,12 +5,12 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'board_fixtures.dart';
 import 'exercise_progress_view_test.dart' show pump;
 
-SessionRecapView _recap({VoidCallback? onShare, String? coach = 'Ahmed Samir', bool arabic = false, bool forMember = false}) {
+SessionRecapView _recap({VoidCallback? onShare, String? coach = 'Ahmed Samir', bool arabic = false, bool forMember = false, String session = 's3'}) {
   final board = trialBoard();
-  final session = board.sessions.firstWhere((s) => s.sessionId == 's3');
+  final shown = board.sessions.firstWhere((s) => s.sessionId == session);
   return SessionRecapView(
     board: board,
-    session: session,
+    session: shown,
     strings: ExerciseProgressStrings(arabic),
     coachName: coach,
     onShare: onShare,
@@ -26,6 +26,14 @@ void main() {
     expect(find.text('kg lifted this session'), findsOneWidget);
     expect(find.text('Went up'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the very first session is not read back as "0 went up"', (tester) async {
+    await pump(tester, _recap(session: 's1', forMember: true, arabic: true));
+
+    expect(find.text('اتحسنت'), findsNothing);
+    expect(find.textContaining('0 من'), findsNothing);
+    expect(find.text('التمارين'), findsOneWidget);
   });
 
   testWidgets('a member opening a session of weeks ago is never told it was today', (tester) async {

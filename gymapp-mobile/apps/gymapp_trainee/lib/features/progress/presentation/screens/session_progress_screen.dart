@@ -24,7 +24,7 @@ class SessionProgressScreen extends ConsumerWidget {
     final boardAsync = ref.watch(myExerciseProgressProvider);
     final board = boardAsync.valueOrNull;
     final session = board?.sessions.where((s) => s.sessionId == sessionId).firstOrNull;
-    final feedbackSent = ref.watch(sessionDetailProvider(sessionId)).valueOrNull?.memberLog != null;
+    final feedback = ref.watch(sessionDetailProvider(sessionId)).valueOrNull?.memberLog;
     return RtlScaffold(
       isArabic: isArabic,
       appBar: AppBar(
@@ -60,7 +60,7 @@ class SessionProgressScreen extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              MemberSessionRecap(board: board, session: session, strings: strings, feedbackSent: feedbackSent),
+              MemberSessionRecap(board: board, session: session, strings: strings, feedback: feedback),
             ],
           );
         },

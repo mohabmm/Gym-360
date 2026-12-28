@@ -90,7 +90,7 @@ class _RecapOrDetail extends ConsumerWidget {
                   board: board,
                   session: summary,
                   strings: strings,
-                  feedbackSent: session.memberLog != null,
+                  feedback: session.memberLog,
                 ),
                 if (_hasExtraNotes(session.trainerLog)) ...[
                   const SizedBox(height: 12),
