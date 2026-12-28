@@ -65,6 +65,7 @@ void main() {
   setUp(() => t = buildTestApiClient());
   _exerciseTests();
   _dayTests();
+  _nameTests();
 }
 
 void _exerciseTests() {
@@ -151,6 +152,25 @@ void _dayTests() {
     expect((push.key, push.displayTitle(true)), ('push', 'صدر وكتف'));
   });
 
+  testWidgets('separate weeks: a change in week 2 stays in week 2', (tester) async {
+    await _edit(tester);
+
+    await tapAndSettle(tester, find.byIcon(Icons.add_circle_outline).first);
+    await tapAndSettle(tester, find.text('Same days every week'));
+    await tapAndSettle(tester, find.widgetWithText(ChoiceChip, 'Week 2'));
+    await tapAndSettle(tester, find.byTooltip('Remove').first);
+    await tapAndSettle(tester, find.text('Save changes'));
+
+    final body = t.adapter.recorded.lastWhere((r) => r.method == 'PUT').bodyAsMap!['content'] as Map;
+    final weeks = PlanDocumentModel.fromJson(Map<String, dynamic>.from(body['document'] as Map)).weeks;
+    expect([for (final w in weeks) _names(w.days.first)], [
+      ['Bench press', 'Dips'],
+      ['Dips'],
+    ]);
+  });
+}
+
+void _nameTests() {
   testWidgets('a day and a plan renamed by a coach who reads English do not keep their old Arabic names', (tester) async {
     await _edit(tester, arabicNames: true);
 
@@ -186,22 +206,5 @@ void _dayTests() {
     await tapAndSettle(tester, find.text('Done'));
 
     expect(_names((await _saved(tester)).first), ['Bench press', 'Dips', 'Sled']);
-  });
-
-  testWidgets('separate weeks: a change in week 2 stays in week 2', (tester) async {
-    await _edit(tester);
-
-    await tapAndSettle(tester, find.byIcon(Icons.add_circle_outline).first);
-    await tapAndSettle(tester, find.text('Same days every week'));
-    await tapAndSettle(tester, find.widgetWithText(ChoiceChip, 'Week 2'));
-    await tapAndSettle(tester, find.byTooltip('Remove').first);
-    await tapAndSettle(tester, find.text('Save changes'));
-
-    final body = t.adapter.recorded.lastWhere((r) => r.method == 'PUT').bodyAsMap!['content'] as Map;
-    final weeks = PlanDocumentModel.fromJson(Map<String, dynamic>.from(body['document'] as Map)).weeks;
-    expect([for (final w in weeks) _names(w.days.first)], [
-      ['Bench press', 'Dips'],
-      ['Dips'],
-    ]);
   });
 }

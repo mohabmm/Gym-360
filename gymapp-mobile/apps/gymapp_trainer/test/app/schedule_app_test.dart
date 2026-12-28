@@ -48,6 +48,7 @@ void main() {
   group('working hours', _hoursTests);
   group('days off', _daysOffTests);
   group('the calendar', _calendarTests);
+  group('a busy month', _busyMonthTests);
 }
 
 void _hoursTests() {
@@ -169,15 +170,15 @@ void _daysOffTests() {
   }
 }
 
-void _calendarTests() {
-  Map<String, dynamic> session(String id, DateTime day, String status) =>
-      {...Samples.session(id: id, status: status), 'scheduledAt': day.add(const Duration(hours: 9)).toIso8601String()};
+Map<String, dynamic> _session(String id, DateTime day, String status) =>
+    {...Samples.session(id: id, status: status), 'scheduledAt': day.add(const Duration(hours: 9)).toIso8601String()};
 
+void _calendarTests() {
   testWidgets('each day shows its own sessions; one still to do opens live, one done opens the client', (tester) async {
     t.adapter
-      ..onGet(ApiEndpoints.upcomingSessions, respond: (_) => t.adapter.ok([session('today', _today, 'Confirmed')]))
+      ..onGet(ApiEndpoints.upcomingSessions, respond: (_) => t.adapter.ok([_session('today', _today, 'Confirmed')]))
       ..onGet(ApiEndpoints.sessions,
-          respond: (r) => t.adapter.ok({'items': [if (r.q('status') == null) session('done', _today, 'Completed')], 'totalCount': 1}));
+          respond: (r) => t.adapter.ok({'items': [if (r.q('status') == null) _session('done', _today, 'Completed')], 'totalCount': 1}));
     final app = await _open(tester, AppRoutes.schedule);
     expect(find.text('Mona Ali'), findsNWidgets(2));
 
@@ -192,25 +193,6 @@ void _calendarTests() {
     final other = _today.weekday == DateTime.saturday ? DateUtils.addDaysToDate(_today, 1) : DateUtils.addDaysToDate(_today, -1);
     await tapAndSettle(tester, find.text('${other.day}').first);
     expect(find.text('No sessions on this day'), findsOneWidget);
-  });
-
-  testWidgets("a busy coach's latest sessions are on the calendar too, not only the month's first hundred", (tester) async {
-    final early = DateUtils.addDaysToDate(_today, -20);
-    final month = [
-      for (var i = 0; i < 100; i++) session('early-$i', early, 'Completed'),
-      session('today', _today, 'Completed'),
-    ];
-    t.adapter
-      ..onGet(ApiEndpoints.upcomingSessions, respond: (_) => t.adapter.ok(<Object>[]))
-      ..onGet(ApiEndpoints.sessions, respond: (r) {
-        final skipped = (int.parse('${r.q('page')}') - 1) * int.parse('${r.q('pageSize')}');
-        final items = r.q('status') == null ? month.skip(skipped).take(int.parse('${r.q('pageSize')}')).toList() : <Object>[];
-        return t.adapter.ok({'items': items, 'totalCount': month.length});
-      });
-
-    await _open(tester, AppRoutes.schedule);
-
-    expect(find.text('Mona Ali'), findsOneWidget);
   });
 
   testWidgets('its buttons open the hours, the requests, weekly sessions and time off', (tester) async {
@@ -234,12 +216,33 @@ void _calendarTests() {
   testWidgets('a schedule that cannot load is never shown as an empty day', (tester) async {
     var broken = true;
     t.adapter.onGet(ApiEndpoints.upcomingSessions,
-        respond: (_) => broken ? t.adapter.error(500) : t.adapter.ok([session('today', _today, 'Confirmed')]));
+        respond: (_) => broken ? t.adapter.error(500) : t.adapter.ok([_session('today', _today, 'Confirmed')]));
     await _open(tester, AppRoutes.schedule);
     expect(find.text('No sessions'), findsNothing);
 
     broken = false;
     await tapAndSettle(tester, find.text('Retry'));
+    expect(find.text('Mona Ali'), findsOneWidget);
+  });
+}
+
+void _busyMonthTests() {
+  testWidgets("a busy coach's latest sessions are on the calendar too, not only the month's first hundred", (tester) async {
+    final early = DateUtils.addDaysToDate(_today, -20);
+    final month = [
+      for (var i = 0; i < 100; i++) _session('early-$i', early, 'Completed'),
+      _session('today', _today, 'Completed'),
+    ];
+    t.adapter
+      ..onGet(ApiEndpoints.upcomingSessions, respond: (_) => t.adapter.ok(<Object>[]))
+      ..onGet(ApiEndpoints.sessions, respond: (r) {
+        final skipped = (int.parse('${r.q('page')}') - 1) * int.parse('${r.q('pageSize')}');
+        final items = r.q('status') == null ? month.skip(skipped).take(int.parse('${r.q('pageSize')}')).toList() : <Object>[];
+        return t.adapter.ok({'items': items, 'totalCount': month.length});
+      });
+
+    await _open(tester, AppRoutes.schedule);
+
     expect(find.text('Mona Ali'), findsOneWidget);
   });
 }

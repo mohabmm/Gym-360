@@ -71,6 +71,7 @@ Future<void> _openTemplates(WidgetTester tester) async {
 void main() {
   group('picking', _pickingTests);
   group('switching', _switchingTests);
+  group('a second template', _secondTemplateTests);
 }
 
 void _pickingTests() {
@@ -157,6 +158,30 @@ void _switchingTests() {
     expect(_name('Bench press'), findsNothing);
   });
 
+  testWidgets("exercises the coach typed are replaced by a template only after asking", (tester) async {
+    await _pump(tester);
+    await tester.enterText(find.byType(TextFormField).first, 'My own lift');
+    await tester.pumpAndSettle();
+    await _openTemplates(tester);
+    await tester.tap(find.text('Upper / lower'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('keep-mine')));
+    await tester.pumpAndSettle();
+    expect(_name('My own lift'), findsOneWidget);
+  });
+
+  testWidgets('backing out of the sheet changes nothing', (tester) async {
+    await _pump(tester);
+    await _openTemplates(tester);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    expect(_selected(tester), ExerciseSource.scratch);
+  });
+}
+
+void _secondTemplateTests() {
   testWidgets('Undo after changing the template goes back to the first template, not only its exercises', (tester) async {
     await _pump(tester);
     await _openTemplates(tester);
@@ -191,27 +216,5 @@ void _switchingTests() {
     expect(_name('Incline press'), findsOneWidget);
     expect(find.text('Upper / lower'), findsOneWidget);
     expect(find.text('Full body'), findsNothing);
-  });
-
-  testWidgets("exercises the coach typed are replaced by a template only after asking", (tester) async {
-    await _pump(tester);
-    await tester.enterText(find.byType(TextFormField).first, 'My own lift');
-    await tester.pumpAndSettle();
-    await _openTemplates(tester);
-    await tester.tap(find.text('Upper / lower'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const ValueKey('keep-mine')));
-    await tester.pumpAndSettle();
-    expect(_name('My own lift'), findsOneWidget);
-  });
-
-  testWidgets('backing out of the sheet changes nothing', (tester) async {
-    await _pump(tester);
-    await _openTemplates(tester);
-    await tester.tapAt(const Offset(10, 10));
-    await tester.pumpAndSettle();
-
-    expect(_selected(tester), ExerciseSource.scratch);
   });
 }
