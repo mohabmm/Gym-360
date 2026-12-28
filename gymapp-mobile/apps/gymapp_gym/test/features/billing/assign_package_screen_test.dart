@@ -205,6 +205,7 @@ void main() {
   });
   _findingTheMember();
   _coachAndPackage();
+  _confirmedSale();
   _renewalWithTheSameCoach();
   _gymWithNoCoaches();
   _secondTryAfterALostAnswer();
@@ -495,7 +496,9 @@ void _coachAndPackage() {
 
     expect(find.text('Session Packages'), findsOneWidget);
   });
+}
 
+void _confirmedSale() {
   // The package was sold and its 1,800 never reached the owner's income: nobody was asked.
   testWidgets('the sale says how the member paid, and "not paid yet" records no money', (tester) async {
     for (final (choice, confirm, sent) in [('Card', 'Paid: Card', 'Card'), ('Not paid yet', 'Paid: not yet', null)]) {

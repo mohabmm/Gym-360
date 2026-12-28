@@ -100,32 +100,21 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _loading = true);
-    final phone = PackageNumbers.western(_phoneController.text);
-    final email = _emailController.text.trim();
+    final coach = NewTrainer(
+      firstName: _firstNameController.text.trim(),
+      lastName: _lastNameController.text.trim(),
+      phone: PackageNumbers.western(_phoneController.text),
+      email: _emailController.text.trim(),
+    );
     try {
       final created = await createTrainerForGym(
         ref.read(apiClientProvider),
         gymId: ref.read(currentGymIdProvider),
-        trainer: NewTrainer(
-          firstName: _firstNameController.text.trim(),
-          lastName: _lastNameController.text.trim(),
-          phone: phone,
-          email: email,
-        ),
+        trainer: coach,
       );
       ref.invalidate(trainersProvider);
       if (!mounted) return;
-      await showFirstLoginDialog(
-        context,
-        FirstLogin(
-          name: '${_firstNameController.text.trim()} ${_lastNameController.text.trim()}',
-          email: email,
-          phone: phone,
-          initialPassword: created.initialPassword,
-          reason: created.initialPassword == null ? LoginReason.linkedExisting : LoginReason.added,
-          app: LoginApp.coach,
-        ),
-      );
+      await showFirstLoginDialog(context, _loginOf(coach, created.initialPassword));
       if (mounted && created.listError != null) _showError(created.listError!);
       // Hand the id back so a caller (e.g. Add Member) can select the new coach.
       if (mounted) closeScreen(context, fallback: RoutePaths.trainers, result: created.userId);
@@ -135,6 +124,16 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
       if (mounted) setState(() => _loading = false);
     }
   }
+
+  /// Without a password the coach had an account already, and keeps signing in with their own.
+  FirstLogin _loginOf(NewTrainer coach, String? initialPassword) => FirstLogin(
+        name: '${coach.firstName} ${coach.lastName}',
+        email: coach.email,
+        phone: coach.phone,
+        initialPassword: initialPassword,
+        reason: initialPassword == null ? LoginReason.linkedExisting : LoginReason.added,
+        app: LoginApp.coach,
+      );
 
   void _showError(Object error) {
     final alreadyAdded =

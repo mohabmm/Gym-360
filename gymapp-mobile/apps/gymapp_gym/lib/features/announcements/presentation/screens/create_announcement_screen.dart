@@ -72,7 +72,7 @@ class _CreateAnnouncementScreenState
           SnackBar(
             content: Text(
               Localizations.localeOf(context).languageCode == 'ar'
-                  ? 'تم إرسال الاعلان'
+                  ? 'تم إرسال الإعلان'
                   : 'Announcement sent',
             ),
           ),
@@ -112,7 +112,7 @@ class _CreateAnnouncementScreenState
                   AppTextField(
                     controller: _titleController,
                     label: isArabic ? 'العنوان' : 'Title',
-                    hint: isArabic ? 'أدخل عنوان الاعلان' : 'Enter announcement title',
+                    hint: isArabic ? 'أدخل عنوان الإعلان' : 'Enter announcement title',
                     validator: (v) =>
                         v == null || v.trim().isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
                   ),
@@ -120,7 +120,7 @@ class _CreateAnnouncementScreenState
                   AppTextField(
                     controller: _bodyController,
                     label: isArabic ? 'المحتوى' : 'Content',
-                    hint: isArabic ? 'أدخل محتوى الاعلان' : 'Enter announcement content',
+                    hint: isArabic ? 'أدخل محتوى الإعلان' : 'Enter announcement content',
                     maxLines: 5,
                     validator: (v) =>
                         v == null || v.trim().isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
@@ -194,7 +194,7 @@ class _CreateAnnouncementScreenState
           Padding(
             padding: const EdgeInsets.all(16),
             child: AppButton(
-              text: isArabic ? 'إرسال الاعلان' : 'Send Announcement',
+              text: isArabic ? 'إرسال الإعلان' : 'Send Announcement',
               isLoading: _loading,
               onPressed: _submit,
             ),

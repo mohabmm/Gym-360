@@ -113,8 +113,8 @@ void _existingPackageTests() {
   testWidgets('a package used up before it was paid can still be paid, and free sessions are not offered', (tester) async {
     final app = DeskApp(tester)..server.accepts(_payments);
     app.server.answersGet(ApiEndpoints.sessionPackages, [
-      {...packageJson(app.words, id: 'pkg-done', left: 0), 'status': 'Exhausted'},
-      {...packageJson(app.words, id: 'pkg-free'), 'totalPrice': 0},
+      {...packageJson(app.words), 'id': 'pkg-done', 'remainingSessions': 0, 'status': 'Exhausted'},
+      {...packageJson(app.words), 'id': 'pkg-free', 'totalPrice': 0},
     ]);
     await app.openAndPickMember(tester);
     await app.typeAmount(tester, '900');

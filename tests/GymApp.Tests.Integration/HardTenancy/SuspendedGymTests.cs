@@ -17,10 +17,10 @@ public sealed class SuspendedGymTests : HardTenancyTest
     private Task<HttpResponseMessage> AsAdminAsync(GymRegistration gym, string what) =>
         AdminClient().PostAsJsonAsync($"api/v1/admin/gyms/{gym.GymId}/{what}", new { reason = "Not paid" });
 
-    private static Task<HttpResponseMessage> TakePaymentAsync(HttpClient desk, GymRegistration gym) =>
-        desk.PostAsJsonAsync("api/v1/billing/payments", new
+    private async Task<HttpResponseMessage> TakePaymentAsync(HttpClient desk, GymRegistration gym) =>
+        await desk.PostAsJsonAsync("api/v1/billing/payments", new
         {
-            gymId = gym.GymId, memberId = Guid.NewGuid(), amount = 500, paymentMethod = "Cash", purpose = "Membership",
+            gymId = gym.GymId, memberId = (await AddMembersAsync(gym, 1))[0], amount = 500, paymentMethod = "Cash", purpose = "Membership",
         });
 
     private static Task<HttpResponseMessage> AddMemberAsync(HttpClient desk) =>
