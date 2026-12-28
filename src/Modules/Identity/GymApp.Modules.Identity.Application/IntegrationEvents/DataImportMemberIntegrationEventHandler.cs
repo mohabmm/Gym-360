@@ -1,4 +1,3 @@
-using GymApp.Common.Application.Text;
 using GymApp.Modules.Identity.Application.Common;
 using GymApp.Modules.Gyms.IntegrationEvents;
 using GymApp.Modules.Identity.Application.Abstractions;
@@ -73,7 +72,9 @@ internal sealed class DataImportMemberIntegrationEventHandler : INotificationHan
                 PasswordHash = string.Empty,
                 FirstName = n.FirstName,
                 LastName = n.LastName,
-                Gender = ParseGenderOrDefault(n.Gender),
+                // An account must say one of the two; the import check has told the gym about a word we don't know.
+                Gender = WrittenGender.Read(n.Gender) ?? Gender.Male,
+                DateOfBirth = n.DateOfBirth,
                 NationalId = n.NationalId
             },
             UserRole.Trainee);
@@ -101,11 +102,4 @@ internal sealed class DataImportMemberIntegrationEventHandler : INotificationHan
         var emailResult = Email.Create(raw);
         return emailResult.IsSuccess ? emailResult.Value : null;
     }
-
-    // As written after SearchText.Fold: «أنثى» is "انثي" and «سيدة» is "سيده".
-    private static readonly HashSet<string> Woman = ["female", "f", "انثي", "سيده", "بنت"];
-
-    // A gym's own sheet says it in Arabic or with one letter as often as "Female"; anything else is a man.
-    private static Gender ParseGenderOrDefault(string? raw) =>
-        Woman.Contains(SearchText.Fold(raw)) ? Gender.Female : Gender.Male;
 }

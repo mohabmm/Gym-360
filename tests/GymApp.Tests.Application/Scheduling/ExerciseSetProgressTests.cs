@@ -137,15 +137,15 @@ public sealed class ExerciseSetProgressTests
     {
         new("pyramid", ExerciseMeasure.Reps, [Lift(12, 60m), Lift(10, 70m)], true),
         new("reps set without reps", ExerciseMeasure.Reps, [Lift(12, 60m), Hold(30)], false),
-        new("heavier than any bar", ExerciseMeasure.Reps, [Lift(1, ExerciseSetEntry.MaxWeightKg + 1)], false),
-        new("a note too long to keep", ExerciseMeasure.Reps, [Lift(1, 60m) with { Note = new string('n', ExerciseSetEntry.MaxNoteLength + 1) }], false),
+        new("heavier than any bar", ExerciseMeasure.Reps, [Lift(1, 501m)], false),
+        new("a note too long to keep", ExerciseMeasure.Reps, [Lift(1, 60m) with { Note = new string('n', 201) }], false),
         new("plank", ExerciseMeasure.Time, [Hold(45), Hold(40, 10m)], true),
         new("timed set without seconds", ExerciseMeasure.Time, [Lift(12, null)], false),
-        new("hold too long", ExerciseMeasure.Time, [Hold(ExerciseSetEntry.MaxSeconds + 1)], false),
+        new("hold too long", ExerciseMeasure.Time, [Hold(1000)], false),
         new("negative kg", ExerciseMeasure.Reps, [Lift(10, -5m)], false),
         new("coach note on a set", ExerciseMeasure.Reps, [Lift(12, 60m) with { Note = "آخر عدتين بمساعدة" }, Lift(10, 70m)], true),
-        new("set note too long", ExerciseMeasure.Time, [Hold(45) with { Note = new string('x', ExerciseSetEntry.MaxNoteLength + 1) }], false),
-        new("too many sets", ExerciseMeasure.Reps, Enumerable.Repeat(Lift(10, 20m), ExerciseSetEntry.MaxSets + 1).ToArray(), false),
+        new("set note too long", ExerciseMeasure.Time, [Hold(45) with { Note = new string('x', 201) }], false),
+        new("too many sets", ExerciseMeasure.Reps, Enumerable.Repeat(Lift(10, 20m), 11).ToArray(), false),
     };
 
     [Theory]

@@ -151,6 +151,28 @@ public sealed class DataImportIntegrationTests : BaseIntegrationTest
         (await _desk.GetDataAsync($"api/v1/billing/members/{taken.Id}/payments")).GetArrayLength().Should().Be(0);
     }
 
+    // Every word we could not read was kept as "man" without telling anybody.
+    [Fact]
+    public async Task A_member_with_an_unclear_cell_still_arrives_and_the_cell_is_in_the_error_file()
+    {
+        var known = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainee, _ => { });
+        var sheet = new ImportSheet()
+            .Member(new("1", "Sara", AccountSeed.NewPhone()) { Gender = "إناث", Born = "٢٠/٥/١٩٩٨" })
+            .Member(new("2", "Noor", AccountSeed.NewPhone()) { Gender = "kids" })
+            .Member(new("3", "Hoda", AccountSeed.NewPhone(), JoinedAt: "last summer") { Gender = null })
+            .Member(new("4", "Has an account", known.PhoneNumber.Value) { Gender = "kids" });
+
+        var job = await ImportAsync(sheet.AsUpload());
+
+        Outcome(job).Should().Be(("CompletedWithErrors", 4, 2));
+        var errors = await ErrorLinesAsync(job);
+        errors.Should().Contain(e => e.StartsWith("\"Members\",3,\"Gender\"") && e.Contains("kids"));
+        errors.Should().Contain(e => e.StartsWith("\"Members\",4,\"JoinedAt\"") && e.Contains("last summer"));
+        var roster = await RosterOfAsync(4);
+        var sara = await AccountSeed.FindAsync(Factory.Services, roster["1"].GetProperty("memberId").GetGuid());
+        (sara!.Gender, sara.DateOfBirth).Should().Be((Gender.Female, new DateTime(1998, 5, 20)));
+    }
+
     // "Sold last week" passed for today, so an old package showed as sold on the day of the upload.
     [Fact]
     public async Task Money_and_session_rows_with_a_hole_in_them_are_in_the_error_file_not_guessed()

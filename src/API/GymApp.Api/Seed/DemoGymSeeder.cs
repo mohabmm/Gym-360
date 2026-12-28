@@ -202,7 +202,7 @@ public static class DemoGymSeeder
             if (traineeId is null) continue;
 
             var assigned = await memberDirectory.RegisterAsync(
-                new GymMemberRegistration(gym.Id, traineeId.Value, PreferredNumber: null, section), ct);
+                new GymMemberRegistration(gym.Id, traineeId.Value) { Section = section }, ct);
             traineeNumbers[email] = assigned;
 
             // Mirror member into the Gym.MemberIds JSON so IsActiveMemberAsync
