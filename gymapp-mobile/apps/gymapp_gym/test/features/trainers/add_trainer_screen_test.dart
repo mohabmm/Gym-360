@@ -114,21 +114,21 @@ void main() {
     expect(find.text('Invalid email address'), findsOneWidget);
   });
 
-  testWidgets('the form says each coach gets a password of their own', (tester) async {
+  testWidgets('the form says where the first password shows, and that the coach then chooses a new one', (tester) async {
     await tester.pumpWidget(_app(const Locale('ar')));
-    expect(find.text('المدرب بياخد كلمة مرور خاصة بيه، وهتظهر لك مرة واحدة بعد الإضافة.'), findsOneWidget);
+    expect(find.text('كلمة المرور اللي هيدخل بيها أول مرة هتظهر لك بعد الإضافة. التطبيق بعدها بيطلب منه يختار واحدة جديدة.'), findsOneWidget);
   });
 
   group('the login details of a new coach', _loginDetailsTests);
 }
 
 void _loginDetailsTests() {
-  testWidgets('a new coach: their email and own password, to copy or send, and that it is not shown again', (tester) async {
+  testWidgets('a new coach: their email and password, to copy or send now, and where to make another', (tester) async {
     await _add(tester, _FakeApi());
 
     expect(find.text('تمت إضافة المدرب'), findsOneWidget);
     expect(find.text('كلمة المرور: coach-pass'), findsOneWidget);
-    expect(find.text('انسخها أو ابعتها دلوقتي، مش هتظهر تاني.'), findsOneWidget);
+    expect(find.text('انسخها أو ابعتها دلوقتي. لو ضاعت، اعمل واحدة جديدة من صفحته.'), findsOneWidget);
     expect(find.byKey(const ValueKey('first-login-copy')), findsOneWidget);
     expect(find.byKey(const ValueKey('first-login-whatsapp')), findsOneWidget);
   });

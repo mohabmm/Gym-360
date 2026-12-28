@@ -8,7 +8,8 @@ import '../features/pt/presentation/screens/package_interests_screen.dart' show 
 /// phone link).
 enum LoginApp {
   member('https://mohabmm.github.io/Gym-360/member/', ar: 'تطبيق الأعضاء', en: 'member app'),
-  coach('https://mohabmm.github.io/Gym-360/trainer/', ar: 'تطبيق المدرب', en: 'coach app');
+  coach('https://mohabmm.github.io/Gym-360/trainer/', ar: 'تطبيق المدرب', en: 'coach app'),
+  staff('https://mohabmm.github.io/Gym-360/staff/', ar: 'تطبيق الإدارة', en: 'staff app');
 
   const LoginApp(this.link, {required this.ar, required this.en});
 
@@ -16,6 +17,11 @@ enum LoginApp {
   final String ar;
   final String en;
 }
+
+/// Said on the form before somebody is added.
+String firstPasswordHint({required bool isArabic}) => isArabic
+    ? 'كلمة المرور اللي هيدخل بيها أول مرة هتظهر لك بعد الإضافة. التطبيق بعدها بيطلب منه يختار واحدة جديدة.'
+    : 'Their password for the first sign-in shows after adding them. The app then asks them to choose a new one.';
 
 /// Why the desk is looking at somebody's login details.
 enum LoginReason {
@@ -40,8 +46,8 @@ class FirstLogin {
   final String email;
   final String phone;
 
-  /// The password as the API made it, for this person alone. The API says it once; the app never
-  /// stores or logs it. Null when they keep their own.
+  /// The password the API answered: one of their own, or the one everybody starts with. The app
+  /// never stores or logs it. Null when they keep their own.
   final String? initialPassword;
   final LoginReason reason;
   final LoginApp app;
@@ -65,15 +71,20 @@ class FirstLogin {
     return switch (app) {
       LoginApp.member => isArabic ? 'تمت إضافة العضو' : 'Member added',
       LoginApp.coach => isArabic ? 'تمت إضافة المدرب' : 'Trainer added',
+      LoginApp.staff => isArabic ? 'تمت إضافة الموظف' : 'Staff member added',
     };
   }
 
   /// The password line the desk reads out or copies.
   String passwordText(bool isArabic) {
     if (_keepsTheirs) {
+      final keeps = isArabic
+          ? 'عنده حساب من قبل، هيدخل بكلمة المرور القديمة بتاعته.'
+          : 'They already had an account. Their old password still applies.';
+      if (!_canGetAnother) return keeps;
       return isArabic
-          ? 'عنده حساب من قبل، هيدخل بكلمة المرور القديمة بتاعته. لو ناسيها، اديله واحدة جديدة من صفحته.'
-          : 'They already had an account. Their old password still applies. If they forgot it, give them a new one from their page.';
+          ? '$keeps لو ناسيها، اديله واحدة جديدة من صفحته.'
+          : '$keeps If they forgot it, give them a new one from their page.';
     }
     if (!_hasPassword) {
       return isArabic ? 'كلمة المرور: اللي بيحددها الجيم' : 'Password: the one the gym sets';
@@ -81,10 +92,15 @@ class FirstLogin {
     return isArabic ? 'كلمة المرور: $initialPassword' : 'Password: $initialPassword';
   }
 
-  /// Said next to a password: the API does not give it a second time.
-  String? onceText(bool isArabic) {
+  /// "New password" is on a member's and a coach's page, not on a colleague's.
+  bool get _canGetAnother => app != LoginApp.staff;
+
+  /// Said next to a password: this window is where the desk has it.
+  String? sendNowText(bool isArabic) {
     if (!_hasPassword) return null;
-    return isArabic ? 'انسخها أو ابعتها دلوقتي، مش هتظهر تاني.' : 'Copy it or send it now: it is not shown again.';
+    final sendIt = isArabic ? 'انسخها أو ابعتها دلوقتي.' : 'Copy it or send it now.';
+    if (!_canGetAnother) return sendIt;
+    return isArabic ? '$sendIt لو ضاعت، اعمل واحدة جديدة من صفحته.' : '$sendIt If it is lost, make a new one from their page.';
   }
 
   /// Everything they need, for the Copy button.
@@ -119,7 +135,7 @@ class FirstLogin {
 }
 
 /// Shows somebody's login details, with Copy and WhatsApp. It closes only on its Done button: a
-/// tap beside it would lose a password that is not shown again.
+/// tap beside it would lose a password before it is passed on.
 /// [launch] opens the WhatsApp link (the real launcher unless a test replaces it).
 Future<void> showFirstLoginDialog(BuildContext context, FirstLogin login,
         {Future<bool> Function(Uri link)? launch}) =>
@@ -162,7 +178,7 @@ class _FirstLoginDialog extends StatelessWidget {
   Widget _details(BuildContext context, bool isArabic) {
     final theme = Theme.of(context);
     final number = login.memberNumber?.trim() ?? '';
-    final once = login.onceText(isArabic);
+    final sendNow = login.sendNowText(isArabic);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -175,9 +191,9 @@ class _FirstLoginDialog extends StatelessWidget {
         _line(isArabic ? 'البريد الإلكتروني' : 'Email', login.email),
         const SizedBox(height: 4),
         SelectableText(login.passwordText(isArabic), key: const ValueKey('first-login-password')),
-        if (once != null) ...[
+        if (sendNow != null) ...[
           const SizedBox(height: 4),
-          Text(once, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700)),
+          Text(sendNow, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700)),
         ],
         const SizedBox(height: 16),
         _actions(context, isArabic),

@@ -72,6 +72,7 @@ class _GiveFirstPasswordButtonState extends ConsumerState<GiveFirstPasswordButto
     final mayAdd = switch (widget.app) {
       LoginApp.member => StaffPermission.addMember,
       LoginApp.coach => StaffPermission.addTrainer,
+      LoginApp.staff => StaffPermission.addStaff,
     };
     if (!(ref.watch(authProvider).valueOrNull?.hasPermission(mayAdd) ?? false)) return const SizedBox.shrink();
 

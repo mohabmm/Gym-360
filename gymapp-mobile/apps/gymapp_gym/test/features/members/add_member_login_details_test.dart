@@ -234,7 +234,7 @@ void main() {
       expect(find.text('1042'), findsOneWidget);
       expect(_inDialog(find.text('mona@mail.eg')), findsOneWidget);
       expect(find.text('كلمة المرور: first-pass-77'), findsOneWidget);
-      expect(_inDialog(find.text('انسخها أو ابعتها دلوقتي، مش هتظهر تاني.')), findsOneWidget);
+      expect(_inDialog(find.text('انسخها أو ابعتها دلوقتي. لو ضاعت، اعمل واحدة جديدة من صفحته.')), findsOneWidget);
       expect(find.byKey(const ValueKey('first-login-copy')), findsOneWidget);
       expect(find.byKey(const ValueKey('first-login-whatsapp')), findsOneWidget);
 
@@ -254,7 +254,7 @@ void main() {
       expect(find.text('0031'), findsOneWidget);
       expect(find.textContaining('old password still applies'), findsOneWidget);
       expect(find.textContaining('first-pass'), findsNothing);
-      expect(find.textContaining('not shown again'), findsNothing);
+      expect(find.textContaining('Copy it or send it now'), findsNothing);
       expect(find.textContaining('give them a new one from their page'), findsOneWidget);
     });
   });

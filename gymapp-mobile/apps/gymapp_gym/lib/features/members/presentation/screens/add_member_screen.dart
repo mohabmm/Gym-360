@@ -378,9 +378,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
         ),
         const SizedBox(height: 12),
         Text(
-          isArabic
-              ? 'العضو بياخد كلمة مرور خاصة بيه، وهتظهر لك مرة واحدة بعد الإضافة.'
-              : 'The member gets a password of their own. You see it once, after adding them.',
+          firstPasswordHint(isArabic: isArabic),
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ];
