@@ -15,4 +15,7 @@ public sealed record RecordPaymentCommand(
     // and link the resulting payment.ReferenceId to it. Lets the staff
     // "Record Payment" screen double as an "Assign Trainer + Charge" flow.
     Guid? TrainerId = null,
-    int? SessionCount = null) : ICommand<Guid>;
+    int? SessionCount = null,
+    // The payment's number, given by the app before it sends it: the same number sent again after a
+    // lost answer is the same payment. Older apps send none.
+    Guid? PaymentId = null) : ICommand<Guid>;

@@ -4,6 +4,8 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
 import '../providers/billing_provider.dart';
+import '../../../members/presentation/widgets/assign_trainer_form.dart';
+import '../../../members/presentation/widgets/current_coach.dart';
 import '../../../members/presentation/widgets/member_picker.dart';
 import '../../../trainers/presentation/providers/trainers_provider.dart';
 import '../../../../core/error_text.dart';
@@ -45,6 +47,11 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
   static const _sessionCountOptions = [4, 8, 12, 16, 20, 24];
   String? _trainerId;
   int _sessionCount = _sessionCountOptions.first;
+
+  /// Which package the money is for: one the member already has, or [_newPackage]. Null until
+  /// the desk says: money for a package the member had used to give them a second one.
+  String? _paidFor;
+  static const _newPackage = 'new';
   bool _loading = false;
 
   @override
@@ -59,12 +66,24 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
 
   bool get _isPackage => _purpose == 'SessionPackage';
 
+  /// The packages sold to the member, used up ones too (some pay at the end); none until they load.
+  List<SessionPackageModel> get _bought {
+    final id = _member?.id;
+    final packages = id == null || !_isPackage ? null : ref.watch(memberBoughtPackagesProvider(id)).valueOrNull;
+    return packages ?? const [];
+  }
+
+  bool get _isNewPackage => _isPackage && (_paidFor == _newPackage || _bought.isEmpty);
+
   void _tell(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
   /// What is still missing besides the amount; null when the payment can be sent.
   String? _missing(bool isArabic) {
     if (_member == null) return isArabic ? 'اختر العضو أولاً' : 'Pick the member first';
-    if (_isPackage && _trainerId == null) {
+    if (_isPackage && !_isNewPackage && _paidFor == null) {
+      return isArabic ? 'اختر الدفعة دي لأنهي باقة' : 'Pick which package this payment is for';
+    }
+    if (_isNewPackage && _trainerId == null) {
       return isArabic ? 'اختر المدرب لباقة الحصص' : 'Pick the trainer for this session package';
     }
     return null;
@@ -78,8 +97,9 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
       'amount': PackageNumbers.price(_amountController.text) ?? 0,
       'paymentMethod': _method,
       'purpose': _purpose,
-      if (_isPackage) 'trainerId': _trainerId,
-      if (_isPackage) 'sessionCount': _sessionCount,
+      if (_isNewPackage) 'trainerId': _trainerId,
+      if (_isNewPackage) 'sessionCount': _sessionCount,
+      if (_isPackage && !_isNewPackage) 'referenceId': _paidFor,
     };
     return () => api.post<void>(ApiEndpoints.payments, data: payment, parser: (_) {});
   }
@@ -118,10 +138,39 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
             : 'The first try was already recorded. It was not recorded again.',
       };
 
+  /// "The one they have (12 sessions, 5 left)" or a new package.
+  Widget _paidForChoice(List<SessionPackageModel> bought, bool isArabic) {
+    String left(SessionPackageModel p) => switch ((p.remainingSessions, isArabic)) {
+          (0, true) => 'خلصت',
+          (0, false) => 'used up',
+          (final n, true) => 'باقي ${sessionsAr(n)}',
+          (final n, false) => '$n left',
+        };
+    String label(SessionPackageModel p) => '${packageDisplayName(p.name, isArabic)} (${left(p)})';
+    ChoiceChip chip(String id, String text) => ChoiceChip(
+          label: Text(text),
+          selected: _paidFor == id,
+          onSelected: (_) => setState(() => _paidFor = id),
+        );
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(isArabic ? 'الدفعة دي لأنهي باقة؟' : 'Which package is this payment for?',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, children: [
+          for (final p in bought) chip(p.id, label(p)),
+          chip(_newPackage, isArabic ? 'باقة جديدة' : 'A new package'),
+        ]),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final theme = Theme.of(context);
+    final bought = _bought;
     final trainers = (ref.watch(trainersProvider).valueOrNull ?? const [])
         .where((t) => (t.status ?? '').toLowerCase() == 'approved')
         .toList();
@@ -144,7 +193,10 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                   const SizedBox(height: 8),
                   MemberPicker(
                     selected: _member,
-                    onChanged: (m) => setState(() => _member = m),
+                    onChanged: (m) => setState(() {
+                      _member = m;
+                      _paidFor = null;
+                    }),
                     isArabic: isArabic,
                   ),
                   const SizedBox(height: 16),
@@ -160,18 +212,14 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
-                    children: ['Cash', 'Card', 'BankTransfer'].map((m) {
-                      final labels = {
-                        'Cash': isArabic ? 'نقدي' : 'Cash',
-                        'Card': isArabic ? 'بطاقة' : 'Card',
-                        'BankTransfer': isArabic ? 'تحويل بنكي' : 'Bank Transfer',
-                      };
-                      return ChoiceChip(
-                        label: Text(labels[m] ?? m),
-                        selected: _method == m,
-                        onSelected: (_) => setState(() => _method = m),
-                      );
-                    }).toList(),
+                    children: [
+                      for (final MapEntry(key: m, value: (ar, en)) in kAssignPaymentMethods.entries)
+                        ChoiceChip(
+                          label: Text(isArabic ? ar : en),
+                          selected: _method == m,
+                          onSelected: (_) => setState(() => _method = m),
+                        ),
+                    ],
                   ),
                   const SizedBox(height: 16),
                   Text(isArabic ? 'نوع الدفع' : 'Payment Type',
@@ -192,7 +240,8 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                       );
                     }).toList(),
                   ),
-                  if (_isPackage) ...[
+                  if (_isPackage && bought.isNotEmpty) _paidForChoice(bought, isArabic),
+                  if (_isNewPackage) ...[
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
                       initialValue: _trainerId,

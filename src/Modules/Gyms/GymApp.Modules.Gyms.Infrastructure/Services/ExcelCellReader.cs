@@ -44,6 +44,35 @@ internal static class ExcelCellReader
             : date;
     }
 
+    /// <summary>A number typed as a number or as text: "500 جنيه", "1,500", "٧٥٠٫٥". Anything else refuses the row, saying what is there.</summary>
+    public static decimal RequiredNumber(this ImportRow row, int column, string name)
+    {
+        var cell = row.Cell(column);
+        if (cell.DataType == XLDataType.Number) return (decimal)cell.GetDouble();
+
+        var text = cell.TrimmedString();
+        return decimal.TryParse(WithoutCurrency(text), NumberStyles.AllowDecimalPoint | NumberStyles.AllowThousands | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number)
+            ? number
+            : throw new FormatException($"{name} '{text}' is not a number");
+    }
+
+    private static readonly string[] Currencies = ["ج.م.", "ج.م", "جنيها", "جنيه", "EGP", "LE", "L.E."];
+
+    private static string WithoutCurrency(string text)
+    {
+        var currency = Currencies.FirstOrDefault(c => text.EndsWith(c, StringComparison.OrdinalIgnoreCase) || text.StartsWith(c, StringComparison.OrdinalIgnoreCase));
+        var number = currency is null ? text : text.Replace(currency, string.Empty, StringComparison.OrdinalIgnoreCase);
+        return string.Concat(number.Trim().Select(Western));
+    }
+
+    // An Arabic keyboard types ٥٠٠, with ٫ for the point and ٬ between the thousands.
+    private static char Western(char c) => c switch
+    {
+        '٫' => '.',
+        '٬' => ',',
+        _ => char.IsDigit(c) ? (char)('0' + (int)char.GetNumericValue(c)) : c,
+    };
+
     public static decimal? DecimalOrNull(this IXLCell cell)
     {
         if (cell.IsEmpty()) return null;

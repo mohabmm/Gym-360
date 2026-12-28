@@ -35,6 +35,7 @@ public sealed class SuccessStoriesIntegrationTests : BaseIntegrationTest
     public async Task Shared_story_shows_to_members_after_approval_and_disappears_when_withdrawn()
     {
         _gymId = await PtTestGym.RegisterAsync(Factory.Services, _authorId);
+        await PtTestGym.AddMemberAsync(Factory.Services, _gymId, _viewerId);
         var desk = CreateStaffClient(_deskId, _gymId);
         var author = CreateTraineeClient(_authorId, _gymId);
         var viewer = CreateTraineeClient(_viewerId, _gymId);

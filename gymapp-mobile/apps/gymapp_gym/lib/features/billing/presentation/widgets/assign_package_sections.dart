@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/desk_ui.dart';
+import '../../../members/presentation/widgets/assign_trainer_form.dart';
 import '../../data/package_sale_guard.dart';
 
 /// What the desk is told once a sale counts as done. When it was an earlier try that got
@@ -144,6 +145,35 @@ class TemplateCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "Paid: Cash", or that the package is not paid yet, for the confirm question.
+String paidByText(String? method, {required bool isArabic}) {
+  final (ar, en) = kAssignPaymentMethods[method] ?? ('لسه ما دفعش', 'not yet');
+  return isArabic ? 'الدفع: $ar' : 'Paid: $en';
+}
+
+/// How the member paid for the package, or "not yet": then no money is recorded with the sale.
+class PaidByField extends StatelessWidget {
+  final String? value;
+  final bool isArabic;
+  final ValueChanged<String?> onChanged;
+
+  const PaidByField({super.key, required this.value, required this.isArabic, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) => DropdownButtonFormField<String?>(
+        key: const ValueKey('paid-by'),
+        initialValue: value,
+        isExpanded: true,
+        decoration: InputDecoration(labelText: isArabic ? 'طريقة الدفع' : 'Payment method'),
+        items: [
+          for (final MapEntry(key: method, value: (ar, en)) in kAssignPaymentMethods.entries)
+            DropdownMenuItem(value: method, child: Text(isArabic ? ar : en)),
+          DropdownMenuItem(child: Text(isArabic ? 'لسه ما دفعش' : 'Not paid yet')),
+        ],
+        onChanged: onChanged,
+      );
 }
 
 /// Grey hint shown in a step that can't be filled yet.

@@ -1,14 +1,11 @@
-using GymApp.Modules.Billing.Application.IntegrationEvents;
 using GymApp.Modules.Billing.Domain.Errors;
 using GymApp.Common.Application.FeatureFlags;
-using GymApp.Modules.Billing.Shared;
 using GymApp.Common.Application.Errors;
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Billing.Application.Abstractions;
+using GymApp.Modules.Billing.Application.Services;
 using GymApp.Modules.Billing.Domain.Entities;
-using GymApp.Modules.Billing.Domain.Enums;
-using GymApp.Modules.Billing.Domain.Repositories;
 using GymApp.Modules.Billing.Domain.ValueObjects;
 
 namespace GymApp.Modules.Billing.Application.Commands.SessionPackages;
@@ -16,24 +13,21 @@ namespace GymApp.Modules.Billing.Application.Commands.SessionPackages;
 internal sealed class QuickAssignSessionPackageCommandHandler
     : ICommandHandler<QuickAssignSessionPackageCommand, Guid>
 {
-    private readonly ISessionPackageRepository _packageRepository;
-    private readonly IPaymentRepository _paymentRepository;
+    private readonly PackageSaleRules _rules;
+    private readonly SaleBook _book;
     private readonly IFeatureFlagService _featureFlags;
     private readonly IBillingUnitOfWork _unitOfWork;
-    private readonly IIntegrationEventPublisher _integrationEvents;
 
     public QuickAssignSessionPackageCommandHandler(
-        ISessionPackageRepository packageRepository,
-        IPaymentRepository paymentRepository,
+        PackageSaleRules rules,
+        SaleBook book,
         IFeatureFlagService featureFlags,
-        IBillingUnitOfWork unitOfWork,
-        IIntegrationEventPublisher integrationEvents)
+        IBillingUnitOfWork unitOfWork)
     {
-        _packageRepository = packageRepository;
-        _paymentRepository = paymentRepository;
+        _rules = rules;
+        _book = book;
         _featureFlags = featureFlags;
         _unitOfWork = unitOfWork;
-        _integrationEvents = integrationEvents;
     }
 
     public async Task<Result<Guid>> Handle(QuickAssignSessionPackageCommand request, CancellationToken cancellationToken)
@@ -41,6 +35,10 @@ internal sealed class QuickAssignSessionPackageCommandHandler
         var gate = await CheckFeaturesAsync(request, cancellationToken);
         if (gate.IsFailure)
             return Result.Failure<Guid>(gate.Error);
+
+        var people = await _rules.CheckPeopleAsync(ParticipantsOf(request), cancellationToken);
+        if (people.IsFailure)
+            return Result.Failure<Guid>(people.Error);
 
         var alreadySold = await FindRepeatedSaleAsync(request, cancellationToken);
         if (alreadySold is not null)
@@ -79,13 +77,13 @@ internal sealed class QuickAssignSessionPackageCommandHandler
             IsTrial = request.IsTrial
         });
 
-        await _packageRepository.AddAsync(package, cancellationToken);
+        // The money is written with the package, so revenue dashboards, member payment history and
+        // trainer earnings reflect the sale in the same transaction.
+        var paid = await _book.AddMoneyForAsync(package, request.PaymentMethod, cancellationToken);
+        if (paid.IsFailure)
+            return Result.Failure<Guid>(paid.Error);
 
-        var paymentResult = await RecordPaymentAsync(request, package, cancellationToken);
-        if (paymentResult.IsFailure)
-            return Result.Failure<Guid>(paymentResult.Error);
-
-        PackageAssignedPublisher.Enqueue(_integrationEvents, package);
+        await _book.AddPackageAsync(package, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success(package.Id);
@@ -98,7 +96,7 @@ internal sealed class QuickAssignSessionPackageCommandHandler
     private sealed record SaleTerms(int SessionCount, bool IsTrial, decimal TotalPrice)
     {
         public static SaleTerms Of(QuickAssignSessionPackageCommand request) =>
-            new(request.SessionCount, request.IsTrial, request.TotalPrice ?? 0m);
+            new(request.SessionCount, request.IsTrial, decimal.Round(request.TotalPrice ?? 0m, 2));
 
         public static SaleTerms Of(SessionPackage package) =>
             new(package.TotalSessions, package.IsTrial, package.TotalPrice.Amount);
@@ -113,9 +111,8 @@ internal sealed class QuickAssignSessionPackageCommandHandler
         QuickAssignSessionPackageCommand request, CancellationToken cancellationToken)
     {
         var asked = SaleTerms.Of(request);
-        return RepeatedSale.FindAsync(
-            _packageRepository,
-            new PackageParticipants(request.GymId, request.MemberId, request.TrainerId),
+        return _rules.FindRepeatAsync(
+            ParticipantsOf(request),
             // A package sold from a template is another kind of sale, whatever its size and price.
             sold => sold.TemplateId == Guid.Empty && SaleTerms.Of(sold) == asked,
             cancellationToken);
@@ -136,7 +133,7 @@ internal sealed class QuickAssignSessionPackageCommandHandler
     private async Task<bool> HasUsedTrialAsync(
         QuickAssignSessionPackageCommand request, CancellationToken cancellationToken) =>
         request.IsTrial
-        && await _packageRepository.HasTrialAsync(new PackageOwner(request.GymId, request.MemberId), cancellationToken);
+        && await _rules.HasUsedTrialAsync(ParticipantsOf(request), cancellationToken);
 
     /// <summary>
     /// One coach at a time: a member whose current package still has sessions left can renew with
@@ -146,11 +143,14 @@ internal sealed class QuickAssignSessionPackageCommandHandler
     private Task<bool> IsBlockedByCurrentPackageAsync(
         QuickAssignSessionPackageCommand request, CancellationToken cancellationToken)
     {
-        var asked = new PackageParticipants(request.GymId, request.MemberId, request.TrainerId);
+        var asked = ParticipantsOf(request);
         return request.IsTrial
-            ? OneCoachAtATime.HasSessionsLeftAsync(_packageRepository, asked, cancellationToken)
-            : OneCoachAtATime.HasOtherCoachAsync(_packageRepository, asked, cancellationToken);
+            ? _rules.HasSessionsLeftAsync(asked, cancellationToken)
+            : _rules.HasOtherCoachAsync(asked, cancellationToken);
     }
+
+    private static PackageParticipants ParticipantsOf(QuickAssignSessionPackageCommand request) =>
+        new(request.GymId, request.MemberId, request.TrainerId);
 
     // Free desk-assigned sessions are labelled as such so staff and the coach can tell them apart.
     private static string PackageName(QuickAssignSessionPackageCommand request, decimal totalAmount) =>
@@ -167,38 +167,6 @@ internal sealed class QuickAssignSessionPackageCommandHandler
     /// </summary>
     private static Money PricePerSession(decimal totalAmount, int sessionCount) =>
         Money.Create(sessionCount > 0 ? totalAmount / sessionCount : 0m);
-
-    /// <summary>
-    /// Mirrors the assignment in the payments table so revenue dashboards, member payment
-    /// history, and trainer earnings reflect the sale in the same transaction. Skips the payment
-    /// row when price is zero (free assignment) or when the caller didn't supply a payment method.
-    /// </summary>
-    private async Task<Result> RecordPaymentAsync(
-        QuickAssignSessionPackageCommand request, SessionPackage package, CancellationToken cancellationToken)
-    {
-        var totalAmount = request.TotalPrice ?? 0m;
-        if (totalAmount <= 0m || string.IsNullOrWhiteSpace(request.PaymentMethod))
-            return Result.Success();
-
-        if (!Enum.TryParse<PaymentMethod>(request.PaymentMethod, true, out var method) || !Enum.IsDefined(method))
-            return Result.Failure(new Error("Billing.InvalidPaymentMethod", "Invalid payment method."));
-
-        var receiptNumber = $"RCP-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid().ToString()[..8].ToUpper()}";
-        var payment = Payment.Create(new PaymentDetails
-        {
-            GymId = request.GymId,
-            MemberId = request.MemberId,
-            Amount = Money.Create(totalAmount),
-            PaymentMethod = method,
-            Purpose = PaymentPurpose.SessionPackage,
-            ReceiptNumber = receiptNumber,
-            RecordedBy = request.AssignedBy,
-            ReferenceId = package.Id
-        });
-        await _paymentRepository.AddAsync(payment, cancellationToken);
-        PaymentReceivedPublisher.Enqueue(_integrationEvents, payment);
-        return Result.Success();
-    }
 
     private async Task<Result> CheckFeaturesAsync(QuickAssignSessionPackageCommand request, CancellationToken cancellationToken)
     {

@@ -114,6 +114,10 @@ const Map<int, _Wording> _byStatus = {
 /// The server's error codes (src/Modules/*/Domain/*Errors.cs) the desk meets day to day,
 /// and the codes the app raises itself.
 const Map<String, _Wording> _byCode = {
+  'Billing.CoachNotInGym': (
+    ar: 'المدرب ده مابقاش في الجيم. اختر مدرب تاني.',
+    en: 'This coach left the gym. Pick another coach.',
+  ),
   'User.Email.AlreadyExists': _emailTaken,
   'User.EmailAlreadyExists': _emailTaken,
   'User.Phone.AlreadyExists': (

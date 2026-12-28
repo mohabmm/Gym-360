@@ -22,7 +22,8 @@ public class RecordPaymentCommandHandlerTests
 
     public RecordPaymentCommandHandlerTests()
     {
-        _sut = new RecordPaymentCommandHandler(_paymentRepository, _sessionPackageRepository, _gymPlanService, _unitOfWork, _events);
+        var desk = new SaleDesk(_sessionPackageRepository, _paymentRepository, _events);
+        _sut = new RecordPaymentCommandHandler(desk.Rules, desk.Book, _gymPlanService, _unitOfWork);
     }
 
     private static RecordPaymentCommand CreateValidCommand(Guid? gymId = null) =>
@@ -82,13 +83,14 @@ public class RecordPaymentCommandHandlerTests
     [Fact]
     public async Task Paying_for_a_package_the_member_already_has_does_not_create_a_second_one()
     {
-        var existing = Guid.NewGuid();
-        var command = CreateValidCommand() with
+        var existing = BillingSamples.PaidPackage(sessions: 12);
+        _sessionPackageRepository.GetByIdAsync(existing.Id, Arg.Any<CancellationToken>()).Returns(existing);
+        var command = CreateValidCommand(BillingSamples.Gym) with
         {
-            Purpose = "SessionPackage", ReferenceId = existing, TrainerId = Guid.NewGuid(), SessionCount = 12,
+            MemberId = BillingSamples.Member, Purpose = "SessionPackage", ReferenceId = existing.Id, TrainerId = Guid.NewGuid(), SessionCount = 12,
         };
 
-        (await RecordAsync(command))!.ReferenceId.Should().Be(existing);
+        (await RecordAsync(command))!.ReferenceId.Should().Be(existing.Id);
 
         await NoPackageShouldBeCreatedAsync();
     }

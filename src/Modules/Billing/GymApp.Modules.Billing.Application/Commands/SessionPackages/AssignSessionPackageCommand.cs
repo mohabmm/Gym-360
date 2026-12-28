@@ -8,4 +8,6 @@ public sealed record AssignSessionPackageCommand(
     Guid MemberId,
     Guid TemplateId,
     Guid AssignedBy,
-    DateTime? ExpiresAt) : ICommand<Guid>;
+    DateTime? ExpiresAt,
+    // How the member paid (Cash, Card, BankTransfer, Online). Null: not said, so no money is written.
+    string? PaymentMethod = null) : ICommand<Guid>;

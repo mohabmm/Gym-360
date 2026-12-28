@@ -196,7 +196,7 @@ public sealed class FeatureFlagFunctionalTests : BaseFunctionalTest
             OwnerId = Guid.NewGuid(),
             Name = $"FF Gym {suffix}",
             Slug = $"ff-{suffix}",
-            SchemaPrefix = $"g{Random.Shared.Next(100000, 999999)}",
+            SchemaPrefix = $"g{Random.Shared.Next(100_000_000, 999_999_999)}",
             Status = "Active",
             CreatedAt = DateTime.UtcNow,
         });

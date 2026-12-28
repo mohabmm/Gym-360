@@ -41,6 +41,6 @@ internal sealed class UpdateBrandingEndpoint : IEndpoint
         .Produces<ApiResponse<object>>(404)
         // Any gym staff role (owner, manager, receptionist) can update branding.
         // Plan-level access is enforced by the gym_branding feature gate in the handler.
-        .RequireAuthorization("gym_staff");
+        .RequireAuthorization("gym_owner_or_manager");
     }
 }
