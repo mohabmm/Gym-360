@@ -58,7 +58,13 @@ internal sealed class AddImportedMemberToRosterHandler : INotificationHandler<Da
 
         _gymRepository.Update(gym);
         await _memberDirectory.RegisterAsync(
-            new GymMemberRegistration(n.GymId, memberId, n.MemberNumber, n.Section, n.JoinedAt) { IsJoiningNow = added.IsSuccess }, ct);
+            new GymMemberRegistration(n.GymId, memberId)
+            {
+                PreferredNumber = n.MemberNumber,
+                Section = n.Section,
+                JoinedAt = n.JoinedAt,
+                IsJoiningNow = added.IsSuccess,
+            }, ct);
         await _unitOfWork.SaveChangesAsync(ct);
     }
 }

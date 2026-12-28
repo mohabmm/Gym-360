@@ -8,6 +8,7 @@ using GymApp.Modules.Communication.Infrastructure.Data;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 
 namespace GymApp.Tests.Integration.HardTenancy;
 
@@ -32,13 +33,16 @@ public sealed class ChatListeningTests : HardTenancyTest
     private async Task<List<string>> ListenAsync(Guid conversation, params Claim[] token)
     {
         using var scope = Factory.Services.CreateScope();
-        var groups = new JoinedGroups();
+        var groups = Substitute.For<IGroupManager>();
         using var hub = ActivatorUtilities.CreateInstance<ChatHub>(scope.ServiceProvider);
         hub.Context = new Connection(new ClaimsPrincipal(new ClaimsIdentity(token, "test")));
         hub.Groups = groups;
         await hub.OnConnectedAsync();
         await hub.JoinConversation(conversation);
-        return groups.Names;
+        return groups.ReceivedCalls()
+            .Where(call => call.GetMethodInfo().Name == nameof(IGroupManager.AddToGroupAsync))
+            .Select(call => (string)call.GetArguments()[1]!)
+            .ToList();
     }
 
     private static Claim[] TokenOf(Guid user, GymRegistration gym) => new[]
@@ -84,16 +88,32 @@ public sealed class ChatListeningTests : HardTenancyTest
             [Person.MemberElsewhereInTheApp] = [ChatHub.UserGroup(_member)],
             [Person.Stranger] = [ChatHub.UserGroup(Guid.NewGuid())],
         };
-        var hub = new SpeakingHub();
+        var hub = Substitute.For<IHubContext<ChatHub>>();
         using var scope = Factory.Services.CreateScope();
         var server = (IChatNotifier)ActivatorUtilities.CreateInstance(
             scope.ServiceProvider, scope.ServiceProvider.GetRequiredService<IChatNotifier>().GetType(), hub);
         return (server, () =>
         {
-            var heard = hub.Said.SelectMany(said => apps.Where(app => app.Value.Contains(said.Group)).Select(app => (app.Key, said.What))).Distinct().ToList();
-            hub.Said.Clear();
+            var heard = SaidBy(hub).SelectMany(said => apps.Where(app => app.Value.Contains(said.Group)).Select(app => (app.Key, said.What))).Distinct().ToList();
+            hub.Clients.ClearReceivedCalls();
             return heard;
         });
+    }
+
+    /// <summary>What the server said since the last look, and to which group; it may never speak to everybody at once.</summary>
+    private static List<(string Group, string What)> SaidBy(IHubContext<ChatHub> hub)
+    {
+        var spoken = hub.Clients.ReceivedCalls().ToList();
+        spoken.Should().OnlyContain(call => call.GetMethodInfo().Name == nameof(IHubClients.Group), "a chat is told to its own people only");
+        var groups = spoken.Select(call => (string)call.GetArguments()[0]!).Distinct().ToList();
+        return groups.SelectMany(group => EventsSentTo(hub.Clients.Group(group)).Select(what => (group, what))).ToList();
+    }
+
+    private static List<string> EventsSentTo(IClientProxy group)
+    {
+        var events = group.ReceivedCalls().Select(call => (string)call.GetArguments()[0]!).ToList();
+        group.ClearReceivedCalls();
+        return events;
     }
 
     [Fact]
@@ -122,46 +142,6 @@ public sealed class ChatListeningTests : HardTenancyTest
             ConversationId = conversation, InitiatorId = _coach, OtherParticipantId = _member, GymId = gym.GymId,
         });
         heard().Select(h => h.Item1).Should().BeEquivalentTo(new[] { Person.Coach, Person.MemberInTheChat, Person.MemberElsewhereInTheApp });
-    }
-
-    private sealed class SpeakingHub : IHubContext<ChatHub>, IHubClients
-    {
-        public List<(string Group, string What)> Said { get; } = new();
-
-        IHubClients IHubContext<ChatHub>.Clients => this;
-        IGroupManager IHubContext<ChatHub>.Groups => throw new NotSupportedException();
-        public IClientProxy Group(string groupName) => new Speaker(groupName, Said);
-        public IClientProxy All => throw new NotSupportedException("a chat is never told to everybody");
-        public IClientProxy AllExcept(IReadOnlyList<string> excludedConnectionIds) => All;
-        public IClientProxy Client(string connectionId) => All;
-        public IClientProxy Clients(IReadOnlyList<string> connectionIds) => All;
-        public IClientProxy GroupExcept(string groupName, IReadOnlyList<string> excludedConnectionIds) => All;
-        public IClientProxy Groups(IReadOnlyList<string> groupNames) => All;
-        public IClientProxy User(string userId) => All;
-        public IClientProxy Users(IReadOnlyList<string> userIds) => All;
-    }
-
-    private sealed class Speaker(string group, List<(string, string)> said) : IClientProxy
-    {
-        public Task SendCoreAsync(string method, object?[] args, CancellationToken cancellationToken = default)
-        {
-            said.Add((group, method));
-            return Task.CompletedTask;
-        }
-    }
-
-    private sealed class JoinedGroups : IGroupManager
-    {
-        public List<string> Names { get; } = new();
-
-        public Task AddToGroupAsync(string connectionId, string groupName, CancellationToken cancellationToken = default)
-        {
-            Names.Add(groupName);
-            return Task.CompletedTask;
-        }
-
-        public Task RemoveFromGroupAsync(string connectionId, string groupName, CancellationToken cancellationToken = default) =>
-            Task.CompletedTask;
     }
 
     private sealed class Connection(ClaimsPrincipal user) : HubCallerContext

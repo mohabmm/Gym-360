@@ -28,8 +28,14 @@ internal sealed class ImportedMemberCheck : IImportedMemberCheck
         var problem = ProblemWithPerson(person, row)
                       ?? await ProblemWithNumberAsync(row, person, cancellationToken);
 
-        return new ImportedMemberVerdict(phone.Value.Value, problem);
+        return new ImportedMemberVerdict(phone.Value.Value, problem) { Remark = person is null ? RemarkOnGender(row.Gender) : null };
     }
+
+    // An account says man or woman and nothing else, so a word we don't know becomes a man: the gym must hear it.
+    private static ImportedMemberProblem? RemarkOnGender(string? written) =>
+        string.IsNullOrWhiteSpace(written) || WrittenGender.Read(written) is not null
+            ? null
+            : new("Gender", $"'{written}' is not understood as Male or Female (Male is used)");
 
     private static ImportedMemberProblem? ProblemWithPerson(User? person, ImportedMemberRow row)
     {

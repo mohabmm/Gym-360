@@ -46,18 +46,21 @@ internal sealed class DataImportRowCheck
         var usable = new List<DataImportMemberIntegrationEvent>();
         foreach (var row in rows)
         {
-            var verdict = await _memberCheck.CheckAsync(new(sheet.GymId, row.MemberNumber, row.Phone), ct);
+            var verdict = await _memberCheck.CheckAsync(new(sheet.GymId, row.MemberNumber, row.Phone) { Gender = row.Gender }, ct);
             var member = new SheetMember(row.MemberNumber, verdict.Phone);
             var problem = verdict.Problem ?? sheet.Members.RepeatedIn(member);
             if (problem is null)
             {
                 sheet.Members.Take(member);
                 usable.Add(row);
-                continue;
+            }
+            else
+            {
+                sheet.Members.Refuse(member);
             }
 
-            sheet.Members.Refuse(member);
-            sheet.Errors.Add(new ImportRowError("Members", row.RowNumber, problem.Column, problem.Message));
+            if ((problem ?? verdict.Remark) is { } told)
+                sheet.Errors.Add(new ImportRowError("Members", row.RowNumber, told.Column, told.Message));
         }
 
         return usable;

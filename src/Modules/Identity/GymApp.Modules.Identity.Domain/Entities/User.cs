@@ -53,6 +53,7 @@ public sealed class User : Entity
             FirstName = details.FirstName,
             LastName = details.LastName,
             Gender = details.Gender,
+            DateOfBirth = details.DateOfBirth,
             NationalId = NormalizeNationalId(details.NationalId),
             Role = role,
             Status = UserStatus.PendingVerification,

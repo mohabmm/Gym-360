@@ -21,7 +21,8 @@ internal static class ExcelCellReader
     // invariant culture alone read it as 12 May, and could not read "25/12/2026" at all.
     private static readonly string[] DayFirstFormats =
     {
-        "d/M/yyyy", "d-M-yyyy", "d.M.yyyy", "d/M/yyyy H:mm", "d-M-yyyy H:mm", "d/M/yyyy H:mm:ss"
+        "d/M/yyyy", "d-M-yyyy", "d.M.yyyy", "d/M/yyyy H:mm", "d-M-yyyy H:mm", "d/M/yyyy H:mm:ss",
+        "d/M/yy", "d-M-yy", "d.M.yy", "d/M/yyyy h:mm tt", "d/M/yyyy h:mm:ss tt"
     };
 
     public static DateTime? DateTimeOrNull(this IXLCell cell)
@@ -29,33 +30,17 @@ internal static class ExcelCellReader
         if (cell.IsEmpty()) return null;
         if (cell.DataType == XLDataType.DateTime) return cell.GetDateTime();
 
-        var text = cell.GetString().Trim();
+        var text = WesternDigits(cell.GetString());
         if (DateTime.TryParseExact(text, DayFirstFormats, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var dayFirst))
             return dayFirst;
         return DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var d) ? d : null;
     }
 
-    /// <summary>The date of an optional cell; an unreadable one refuses the row instead of passing for today.</summary>
-    public static DateTime? OptionalDate(this ImportRow row, int column, string name)
-    {
-        var cell = row.Cell(column);
-        var date = cell.DateTimeOrNull();
-        return date is null && cell.OptionalString() is { } text
-            ? throw new FormatException($"{name} '{text}' is not a date")
-            : date;
-    }
-
-    /// <summary>The number of a cell that must have one; the gym reads which cell it is, not "cast is not valid".</summary>
-    public static double RequiredNumber(this ImportRow row, int column, string name) =>
-        row.Cell(column).DecimalOrNull() is { } number
-            ? (double)number
-            : throw new FormatException($"{name} '{row.Cell(column).OptionalString()}' is not a number");
-
     public static decimal? DecimalOrNull(this IXLCell cell)
     {
         if (cell.IsEmpty()) return null;
         if (cell.DataType == XLDataType.Number) return (decimal)cell.GetDouble();
-        var text = DecimalComma.Replace(cell.GetString().Trim(), "$1.$2");
+        var text = DecimalComma.Replace(WesternDigits(cell.GetString()), "$1.$2");
         return decimal.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out var d) ? d : null;
     }
 
@@ -71,6 +56,25 @@ internal static class ExcelCellReader
         if (cell.IsEmpty()) return null;
         if (cell.DataType == XLDataType.Number)
             return ((long)Math.Round(cell.GetDouble())).ToString(CultureInfo.InvariantCulture);
-        return cell.OptionalString();
+        return cell.OptionalString() is { } typed ? WesternDigits(typed) : null;
     }
+
+    /// <summary>A member's number: «٧٨٢٤» and "7824" are one member.</summary>
+    public static string MemberNumber(this IXLCell cell) => WesternDigits(cell.GetString());
+
+    /// <summary>What somebody typed in the cell; a lone dash is how many people leave a cell empty.</summary>
+    public static string? WrittenOrNull(this IXLCell cell) =>
+        cell.OptionalString() is { } text && text.Trim('-', '–', '—', ' ').Length > 0 ? text : null;
+
+    // Arabic keyboards type «٦٨٫٥» and «١٬٢٠٠»; right-to-left sheets also carry invisible direction marks.
+    private static string WesternDigits(string text) =>
+        string.Concat(text.Where(c => !char.IsControl(c) && char.GetUnicodeCategory(c) != UnicodeCategory.Format).Select(Western)).Trim();
+
+    private static char Western(char c) => c switch
+    {
+        '٫' => '.',
+        '٬' or '،' => ',',
+        _ when char.IsDigit(c) => (char)('0' + (int)char.GetNumericValue(c)),
+        _ => c,
+    };
 }
