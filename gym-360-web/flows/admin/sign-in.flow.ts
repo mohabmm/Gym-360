@@ -32,17 +32,18 @@ test('signing out leaves nobody signed in on that computer', async ({ page, ente
   await expect(page).toHaveURL(/\/login/);
 });
 
+// A browser that never chose a language opens in Arabic.
 test('a new admin chooses their own password before the dashboard, and is told it is saved', async ({ page, room }) => {
   await account(room, 'admin', 'super_admin', { onFirstPassword: true, canSkipNewPassword: false });
   await room.answers({ 'POST /identity/change-password': null, 'GET /identity/me': { onFirstPassword: false } });
   await signIn(page, room);
-  await expect(page.getByRole('heading', { name: 'Choose a new password' })).toBeVisible();
-  await expect(button(page, 'Skip')).toHaveCount(0);
-  await page.getByLabel('New password').fill('mine-now-9');
-  await page.getByLabel('Type it again').fill('mine-now-9');
-  await button(page, 'Save').click();
-  await expect(page.getByRole('status')).toContainText('Your password is changed.');
-  await button(page, 'OK').click();
+  await expect(page.getByRole('heading', { name: 'اختار كلمة مرور جديدة' })).toBeVisible();
+  await expect(button(page, 'تخطي')).toHaveCount(0);
+  await page.getByLabel('كلمة المرور الجديدة').fill('mine-now-9');
+  await page.getByLabel('اكتبها تاني').fill('mine-now-9');
+  await button(page, 'حفظ').click();
+  await expect(page.getByRole('status')).toContainText('كلمة المرور اتغيّرت.');
+  await button(page, 'تمام').click();
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   expect(await room.bodySent('POST /identity/change-password')).toEqual({ currentPassword: 'right-password', newPassword: 'mine-now-9', refreshToken: 'r1' });
 });

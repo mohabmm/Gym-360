@@ -56,6 +56,25 @@ function normaliseTrainer(t: any): TrainerListItem {
   };
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const clientRow = (m: any): TrainerClientItem => ({
+  id: m.memberId,
+  name: fullName(m) || '—',
+  email: realEmail(m.email),
+  phone: m.phoneNumber ?? undefined,
+  memberNumber: m.memberNumber ?? undefined,
+  joinedAt: m.joinedAt,
+});
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const sessionRow = (s: any): TrainerSessionItem => ({
+  id: s.id,
+  memberId: s.memberId,
+  scheduledStart: s.scheduledAt,
+  status: s.status,
+  type: s.sessionType,
+});
+
 export function useTrainers() {
   const { gymId } = useGymScope();
   return useQuery<TrainerListItem[]>({
@@ -139,15 +158,7 @@ export function useTrainerClients(trainerId: string) {
     enabled: !!gymId && !!trainerId,
     queryFn: async () => {
       const res = await apiClient.get(`/gyms/${gymId}/trainers/${trainerId}/clients`);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      return listData<any>(res).map((m) => ({
-        id: m.memberId,
-        name: fullName(m) || '—',
-        email: realEmail(m.email),
-        phone: m.phoneNumber ?? undefined,
-        memberNumber: m.memberNumber ?? undefined,
-        joinedAt: m.joinedAt,
-      }));
+      return listData(res).map(clientRow);
     },
   });
 }
@@ -162,14 +173,7 @@ export function useTrainerSessions(trainerId: string) {
         params: { gymId, trainerId, page: 1, pageSize: 50 },
         headers: { 'X-Gym-Id': gymId },
       });
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      return listData<any>(res).map((s) => ({
-        id: s.id,
-        memberId: s.memberId,
-        scheduledStart: s.scheduledAt,
-        status: s.status,
-        type: s.sessionType,
-      }));
+      return listData(res).map(sessionRow);
     },
   });
 }

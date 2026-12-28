@@ -27,8 +27,8 @@ export const cookieValue = (cookies: string, name: string) =>
   cookies.split('; ').find((c) => c.startsWith(`${name}=`))?.slice(name.length + 1);
 
 /** The `document.cookie` to write so this person is not asked again in this browser. */
-export function skippedCookie(cookies: string, userId: string): string {
-  const ids = [...new Set([...skippedIds(cookieValue(cookies, SKIPPED_COOKIE)), userId])];
+export function skippedCookie(cookies: string, person: { id: string }): string {
+  const ids = [...new Set([...skippedIds(cookieValue(cookies, SKIPPED_COOKIE)), person.id])];
   return `${SKIPPED_COOKIE}=${ids.join('.')}; path=/; max-age=${ONE_YEAR_SECONDS}; SameSite=Lax`;
 }
 

@@ -9,16 +9,16 @@ namespace GymApp.Modules.Billing.Presentation.Endpoints.SessionPackages;
 
 internal sealed class QuickAssignSessionPackageEndpoint : IEndpoint
 {
-    internal sealed record Request(
-        Guid GymId,
-        Guid TrainerId,
-        Guid MemberId,
-        int SessionCount,
-        decimal? TotalPrice,
-        string? PaymentMethod,
-        DateTime? ExpiresAt,
-        bool? IsTrial)
+    internal sealed record Request
     {
+        public Guid GymId { get; init; }
+        public Guid TrainerId { get; init; }
+        public Guid MemberId { get; init; }
+        public int SessionCount { get; init; }
+        public decimal? TotalPrice { get; init; }
+        public string? PaymentMethod { get; init; }
+        public DateTime? ExpiresAt { get; init; }
+        public bool? IsTrial { get; init; }
         public bool? NotPaidYet { get; init; }
     }
 

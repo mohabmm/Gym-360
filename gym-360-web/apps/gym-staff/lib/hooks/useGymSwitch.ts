@@ -16,6 +16,11 @@ export function gymsOf(person: Person | undefined): GymOption[] {
   return person?.gymId ? [option(person.gymId, person.gymName ?? '', 'Staff')] : [];
 }
 
+/** The gym on screen; an owner who has not opened one yet is shown the first of theirs. */
+const onScreen = (person: Person | undefined, gyms: GymOption[]) => ({
+  gymId: person?.gymId ?? '', gymName: person?.gymName || (gyms[0]?.name ?? ''),
+});
+
 /** The gym on screen, the ones to choose from, and opening another one. */
 export function useGymSwitch() {
   const router = useRouter();
@@ -38,5 +43,5 @@ export function useGymSwitch() {
     }
   };
 
-  return { gyms, gymId: person?.gymId ?? '', gymName: person?.gymName || (gyms[0]?.name ?? ''), openAnother };
+  return { gyms, ...onScreen(person, gyms), openAnother };
 }

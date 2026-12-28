@@ -39,7 +39,7 @@ internal sealed class GetPtDashboardQueryHandler : IQueryHandler<GetPtDashboardQ
 
         var packages = await _packages.GetByGymWithUsageAsync(request.GymId, cancellationToken);
         var facts = PtFacts.Packages(packages);
-        var coaches = PtMetricsCalculator.ByCoach(facts, PtFacts.Usages(packages), request.FromUtc, request.ToUtc);
+        var coaches = PtMetricsCalculator.ByCoach(facts, PtFacts.Usages(packages), new PtPeriod(request.FromUtc, request.ToUtc));
         var names = await _users.GetDisplayNamesAsync(coaches.Select(c => c.TrainerId), cancellationToken);
 
         var finished = coaches.Sum(c => c.TrialsFinished);

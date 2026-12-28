@@ -115,7 +115,7 @@ export function NewPasswordCard({ person = { id: '' }, job, site }: NewPasswordC
     await site.onSaved(text.done);
   });
   const leave = () => {
-    if (isFirst) document.cookie = skippedCookie(document.cookie, person.id);
+    if (isFirst) document.cookie = skippedCookie(document.cookie, person);
     forgetTypedPassword();
     site.onLeave();
   };

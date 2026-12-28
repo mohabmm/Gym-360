@@ -40,13 +40,12 @@ test('a report that could not be read is not an empty one', async ({ page, room,
   await expect(page.getByText('No gyms to report on yet.')).toHaveCount(0);
 });
 
-test('churn: what is not measured yet is a dash, not a zero', async ({ page, room, enter }) => {
+test('churn: what is not measured yet is left out, not shown as a zero', async ({ page, room, enter }) => {
   const nothing = { churnRate: 0, churnRateChange: 0, atRiskCount: 0, atRiskChange: 0, avgLifetimeValue: 0, lifetimeValueChange: 0 };
   await room.answers({ 'GET /admin/analytics/churn': { metrics: nothing, churnByPlan: [], churnOverTime: [], atRiskGyms: [], cohortData: [] } });
   await enter('/analytics/churn');
   await expect(card(page, 'Gyms whose subscription ended')).toContainText('0%');
-  await expect(card(page, 'Avg. Lifetime Value')).toContainText('—');
-  await expect(page.locator('main')).toContainText('Which gyms are at risk is not measured yet.');
+  for (const unmeasured of [/Lifetime Value/, /At-Risk/]) await expect(page.locator('main').getByText(unmeasured)).toHaveCount(0);
 });
 
 test('the exercise library lists the shared exercises and filters by muscle', async ({ page, room, enter }) => {

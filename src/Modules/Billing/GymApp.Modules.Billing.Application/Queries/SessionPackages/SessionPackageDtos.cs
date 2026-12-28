@@ -17,28 +17,30 @@ internal static class SessionPackageDtos
         return packages.Select(p => ToDto(p, id => names.GetValueOrDefault(id)?.FullName)).ToList();
     }
 
-    private static SessionPackageDto ToDto(SessionPackage p, Func<Guid, string?> nameOf) => new(
-        p.Id,
-        p.GymId,
-        p.TrainerId,
-        p.MemberId,
-        p.TemplateId,
-        p.Name,
-        p.TotalSessions,
-        p.RemainingSessions,
-        p.PricePerSession.Amount,
-        p.TotalPrice.Amount,
-        p.PricePerSession.Currency,
-        p.Status.ToString(),
-        p.ExpiresAt,
-        p.UsageHistory.Select(u => new PackageUsageDto(
+    private static SessionPackageDto ToDto(SessionPackage p, Func<Guid, string?> nameOf) => new()
+    {
+        Id = p.Id,
+        GymId = p.GymId,
+        TrainerId = p.TrainerId,
+        MemberId = p.MemberId,
+        TemplateId = p.TemplateId,
+        Name = p.Name,
+        TotalSessions = p.TotalSessions,
+        RemainingSessions = p.RemainingSessions,
+        PricePerSession = p.PricePerSession.Amount,
+        TotalPrice = p.TotalPrice.Amount,
+        Currency = p.PricePerSession.Currency,
+        Status = p.Status.ToString(),
+        ExpiresAt = p.ExpiresAt,
+        UsageHistory = p.UsageHistory.Select(u => new PackageUsageDto(
             u.Id,
             u.SessionId,
             u.UsedAt,
             u.UsageType.ToString())).ToList(),
-        p.AssignedBy,
-        p.CreatedAt,
-        p.IsTrial,
-        nameOf(p.MemberId),
-        nameOf(p.TrainerId));
+        AssignedBy = p.AssignedBy,
+        CreatedAt = p.CreatedAt,
+        IsTrial = p.IsTrial,
+        MemberName = nameOf(p.MemberId),
+        TrainerName = nameOf(p.TrainerId),
+    };
 }

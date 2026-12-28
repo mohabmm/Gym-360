@@ -92,7 +92,7 @@ test("the gym's list refuses a new coach: the desk still gets their password, an
   await enter('receptionist', '/trainers');
   await button(page, /Add Trainer/).click();
   const window = dialog(page, 'Add Trainer');
-  for (const [label, value] of [['Name (English)', 'Hany Salah'], ['Email', 'hany@x.com'], ['Phone', '01000000001']]) await field(window, label).fill(value);
+  for (const [label, value] of [['Name', 'Hany Salah'], ['Email', 'hany@x.com'], ['Phone', '01000000001']]) await field(window, label).fill(value);
   await button(window, 'Add Trainer').click();
   await expect(dialog(page, 'Trainer added')).toContainText('first-pass');
   await expect(page.getByText('Please try again.')).toBeVisible();

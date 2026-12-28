@@ -17,7 +17,7 @@ function answers(status: number, body: unknown) {
 }
 
 const FIRST = { onFirstPassword: true, canSkipNewPassword: true };
-const skipped = (...ids: string[]) => ids.reduce((cookies, id) => skippedCookie(cookies, id).split(';')[0], '');
+const skipped = (...ids: string[]) => ids.reduce((cookies, id) => skippedCookie(cookies, { id }).split(';')[0], '');
 const inBrowser = (cookies: string) => cookieValue(cookies, SKIPPED_COOKIE);
 
 test('someone on a first password must choose one; someone with their own is left alone', () => {

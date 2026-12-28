@@ -15,17 +15,26 @@ public sealed class WhoStillOwesIntegrationTests : DeskSalesTest
 
     public WhoStillOwesIntegrationTests(IntegrationTestWebAppFactory factory) : base(factory) { }
 
-    private async Task<Guid> SellAsync(decimal? totalPrice = 3000m, string? paymentMethod = null, bool? notPaidYet = null, int sessionCount = 12) =>
+    /// <summary>Twelve sessions for 3,000, unless said otherwise.</summary>
+    public sealed record Sale
+    {
+        public int SessionCount { get; init; } = 12;
+        public decimal? TotalPrice { get; init; } = 3000m;
+        public string? PaymentMethod { get; init; }
+        public bool? NotPaidYet { get; init; }
+    }
+
+    private async Task<Guid> SellAsync(Sale sale) =>
         (await Desk.CreateAsync(AnySize, new
         {
-            gymId = GymId, trainerId = Coach, memberId = Member, sessionCount, totalPrice, paymentMethod, notPaidYet,
+            gymId = GymId, trainerId = Coach, memberId = Member, sale.SessionCount, sale.TotalPrice, sale.PaymentMethod, sale.NotPaidYet,
         })).GetGuid();
 
-    private async Task<Guid> PayForAsync(Guid package, decimal amount) =>
-        (await Desk.CreateAsync("api/v1/billing/payments", new
+    private Task<JsonElement> PayForAsync(Guid package, decimal amount) =>
+        Desk.CreateAsync("api/v1/billing/payments", new
         {
             gymId = GymId, memberId = Member, amount, paymentMethod = "Cash", purpose = "SessionPackage", referenceId = package,
-        })).GetGuid();
+        });
 
     private async Task<(string? State, decimal Paid)> MoneyAsync() => MoneyOf((await PackagesAsync()).Single());
 
@@ -35,7 +44,7 @@ public sealed class WhoStillOwesIntegrationTests : DeskSalesTest
     [Fact]
     public async Task A_package_shows_what_was_paid_of_its_price_until_it_is_all_paid()
     {
-        var package = await SellAsync(notPaidYet: true);
+        var package = await SellAsync(new Sale { NotPaidYet = true });
         (await MoneyAsync()).Should().Be(("NotPaid", 0m));
 
         await PayForAsync(package, 1000m);
@@ -46,22 +55,27 @@ public sealed class WhoStillOwesIntegrationTests : DeskSalesTest
     }
 
     // Phones not updated yet, and every sale before today, say nothing about the money.
-    [Theory]
-    [InlineData(3000, null, "NotRecorded", 0)]
-    [InlineData(3000, "Cash", "Paid", 3000)]
-    [InlineData(null, null, "Free", 0)]
-    public async Task Only_what_is_known_is_said_about_the_money(int? price, string? method, string state, int paid)
+    public static readonly TheoryData<Sale, (string?, decimal)> Known = new()
     {
-        await SellAsync(price, method);
+        { new Sale(), ("NotRecorded", 0m) },
+        { new Sale { PaymentMethod = "Cash" }, ("Paid", 3000m) },
+        { new Sale { TotalPrice = null }, ("Free", 0m) },
+    };
 
-        (await MoneyAsync()).Should().Be((state, paid));
+    [Theory]
+    [MemberData(nameof(Known))]
+    public async Task Only_what_is_known_is_said_about_the_money(Sale sale, (string?, decimal) money)
+    {
+        await SellAsync(sale);
+
+        (await MoneyAsync()).Should().Be(money);
         (await Desk.ReadAsync(WhoOwes)).GetArrayLength().Should().Be(0);
     }
 
     [Fact]
     public async Task A_payment_the_owner_cancelled_is_owed_again()
     {
-        await SellAsync(paymentMethod: "Cash");
+        await SellAsync(new Sale { PaymentMethod = "Cash" });
         var payment = (await Desk.ReadAsync($"api/v1/billing/members/{Member}/payments"))[0].GetProperty("id").GetGuid();
 
         await Owner.PostAsync($"api/v1/billing/payments/{payment}/void", new { reason = "Typed twice" })
@@ -74,9 +88,9 @@ public sealed class WhoStillOwesIntegrationTests : DeskSalesTest
     [Fact]
     public async Task Who_still_owes_is_listed_also_after_the_last_session()
     {
-        var owed = await SellAsync(notPaidYet: true, sessionCount: 1);
-        await SellAsync(totalPrice: 500m, paymentMethod: "Cash");
-        await UseAsync(owed);
+        var owed = await SellAsync(new Sale { NotPaidYet = true, SessionCount = 1 });
+        await SellAsync(new Sale { TotalPrice = 500m, PaymentMethod = "Cash" });
+        await EditPackageAsync(owed, p => p.UseSession(Guid.NewGuid()));
 
         var debts = await Desk.ReadAsync(WhoOwes);
 
@@ -87,7 +101,7 @@ public sealed class WhoStillOwesIntegrationTests : DeskSalesTest
     [Fact]
     public async Task A_coach_is_not_told_what_the_client_paid()
     {
-        await SellAsync(paymentMethod: "Cash");
+        await SellAsync(new Sale { PaymentMethod = "Cash" });
         var coach = InTheGym(CreateTrainerClient(Coach, GymId));
 
         foreach (var url in new[] { "api/v1/billing/packages", WhoOwes, "api/v1/billing/packages/my-clients" })
@@ -97,6 +111,4 @@ public sealed class WhoStillOwesIntegrationTests : DeskSalesTest
             package.GetProperty("paidAmount").ValueKind.Should().Be(JsonValueKind.Null, url);
         }
     }
-
-    private Task UseAsync(Guid package) => EditPackageAsync(package, p => p.UseSession(Guid.NewGuid()));
 }

@@ -6,6 +6,7 @@ public class PtMetricsCalculatorTests
 {
     private static readonly DateTime From = new(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime To = new(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
+    private static readonly PtPeriod November = new(From, To);
     private static readonly Guid CoachA = Guid.NewGuid();
     private static readonly Guid CoachB = Guid.NewGuid();
 
@@ -24,7 +25,7 @@ public class PtMetricsCalculatorTests
         var trial = Trial(member, CoachA, From.AddDays(1), From.AddDays(5));
         var packages = new[] { trial, Paid(member, CoachB, From.AddDays(10)) };
 
-        var rows = PtMetricsCalculator.ByCoach(packages, Array.Empty<PtUsageFact>(), From, To);
+        var rows = PtMetricsCalculator.ByCoach(packages, Array.Empty<PtUsageFact>(), November);
 
         For(rows, CoachA).TrialsFinished.Should().Be(1);
         For(rows, CoachA).TrialsConverted.Should().Be(1);
@@ -40,7 +41,7 @@ public class PtMetricsCalculatorTests
         var finished = From.AddDays(2);
         var packages = new[] { Trial(member, CoachA, From, finished), Paid(member, CoachA, finished.AddDays(15)) };
 
-        var rows = PtMetricsCalculator.ByCoach(packages, Array.Empty<PtUsageFact>(), From, To);
+        var rows = PtMetricsCalculator.ByCoach(packages, Array.Empty<PtUsageFact>(), November);
 
         For(rows, CoachA).TrialsConverted.Should().Be(0);
         For(rows, CoachA).ConversionRate.Should().Be(0m);
@@ -52,7 +53,7 @@ public class PtMetricsCalculatorTests
         var member = Guid.NewGuid();
         var packages = new[] { Trial(member, CoachA, From, From.AddDays(6)), Paid(member, CoachA, From.AddDays(3)) };
 
-        For(PtMetricsCalculator.ByCoach(packages, Array.Empty<PtUsageFact>(), From, To), CoachA)
+        For(PtMetricsCalculator.ByCoach(packages, Array.Empty<PtUsageFact>(), November), CoachA)
             .TrialsConverted.Should().Be(1);
     }
 
@@ -70,7 +71,7 @@ public class PtMetricsCalculatorTests
             Trial(lost2, CoachA, From, From.AddDays(1)),
         };
 
-        For(PtMetricsCalculator.ByCoach(packages, Array.Empty<PtUsageFact>(), From, To), CoachA)
+        For(PtMetricsCalculator.ByCoach(packages, Array.Empty<PtUsageFact>(), November), CoachA)
             .ConversionRate.Should().Be(33.3m);
     }
 
@@ -80,7 +81,7 @@ public class PtMetricsCalculatorTests
         var member = Guid.NewGuid();
         var packages = new[] { Paid(member, CoachA, From.AddDays(-20)), Paid(member, CoachA, From.AddDays(4)) };
 
-        var row = For(PtMetricsCalculator.ByCoach(packages, Array.Empty<PtUsageFact>(), From, To), CoachA);
+        var row = For(PtMetricsCalculator.ByCoach(packages, Array.Empty<PtUsageFact>(), November), CoachA);
 
         row.Renewals.Should().Be(1);
         row.NewPaidPackages.Should().Be(0);
@@ -100,7 +101,7 @@ public class PtMetricsCalculatorTests
             Paid(Guid.NewGuid(), CoachB, From.AddDays(2)),
         };
 
-        var rows = PtMetricsCalculator.ByCoach(packages, Array.Empty<PtUsageFact>(), From, To);
+        var rows = PtMetricsCalculator.ByCoach(packages, Array.Empty<PtUsageFact>(), November);
 
         var a = For(rows, CoachA);
         (a.NewPaidPackages + a.Renewals).Should().Be(2);
@@ -122,7 +123,7 @@ public class PtMetricsCalculatorTests
         var earlier = Paid(member, CoachA, From.AddDays(1)) with { Kind = earlierKind };
         var packages = new[] { earlier, Paid(member, CoachA, From.AddDays(6)) };
 
-        var row = For(PtMetricsCalculator.ByCoach(packages, Array.Empty<PtUsageFact>(), From, To), CoachA);
+        var row = For(PtMetricsCalculator.ByCoach(packages, Array.Empty<PtUsageFact>(), November), CoachA);
 
         row.NewPaidPackages.Should().Be(expectedNew);
         row.Renewals.Should().Be(expectedRenewals);
@@ -133,7 +134,7 @@ public class PtMetricsCalculatorTests
     {
         var gift = Paid(Guid.NewGuid(), CoachA, From.AddDays(1)) with { Kind = PtPackageKind.Free };
 
-        PtMetricsCalculator.ByCoach(new[] { gift }, Array.Empty<PtUsageFact>(), From, To).Should().BeEmpty();
+        PtMetricsCalculator.ByCoach(new[] { gift }, Array.Empty<PtUsageFact>(), November).Should().BeEmpty();
     }
 
     [Fact]
@@ -156,7 +157,7 @@ public class PtMetricsCalculatorTests
             new PtUsageFact(packages[3].PackageId, Guid.NewGuid(), From.AddDays(1), false),
         };
 
-        var rows = PtMetricsCalculator.ByCoach(packages, usages, From, To);
+        var rows = PtMetricsCalculator.ByCoach(packages, usages, November);
 
         rows.Select(r => r.TrainerId).Should().Equal(CoachB, CoachA, coachC);
     }
@@ -175,7 +176,7 @@ public class PtMetricsCalculatorTests
             new PtUsageFact(package.PackageId, Guid.NewGuid(), From.AddDays(4), false),
         };
 
-        For(PtMetricsCalculator.ByCoach(new[] { package }, usages, From, To), CoachA).SessionsLogged.Should().Be(2);
+        For(PtMetricsCalculator.ByCoach(new[] { package }, usages, November), CoachA).SessionsLogged.Should().Be(2);
     }
 
     [Fact]
@@ -222,7 +223,7 @@ public class PtMetricsCalculatorTests
         var gift = Paid(member, CoachA, From.AddDays(3)) with { Kind = PtPackageKind.Free };
         var packages = new[] { Trial(member, CoachA, From, From.AddDays(2)), gift };
 
-        For(PtMetricsCalculator.ByCoach(packages, Array.Empty<PtUsageFact>(), From, To), CoachA)
+        For(PtMetricsCalculator.ByCoach(packages, Array.Empty<PtUsageFact>(), November), CoachA)
             .TrialsConverted.Should().Be(0);
         PtMetricsCalculator.NotConverted(packages, From.AddDays(5)).Should().ContainSingle(t => t.MemberId == member);
     }
@@ -246,12 +247,12 @@ public class PtMetricsCalculatorTests
         var trial = Trial(Guid.NewGuid(), CoachA, From.AddDays(-5), finished: From);
         var usage = new PtUsageFact(sold.PackageId, Guid.NewGuid(), From, IsReversal: false);
 
-        var november = PtMetricsCalculator.ByCoach(new[] { sold, trial }, new[] { usage }, From, To);
-        var october = PtMetricsCalculator.ByCoach(new[] { sold, trial }, new[] { usage }, From.AddMonths(-1), From);
+        var thisMonth = PtMetricsCalculator.ByCoach(new[] { sold, trial }, new[] { usage }, November);
+        var monthBefore = PtMetricsCalculator.ByCoach(new[] { sold, trial }, new[] { usage }, new PtPeriod(From.AddMonths(-1), From));
 
-        var row = For(november, CoachA);
+        var row = For(thisMonth, CoachA);
         (row.NewPaidPackages, row.TrialsFinished, row.SessionsLogged).Should().Be((1, 1, 1));
-        october.Should().BeEmpty();
+        monthBefore.Should().BeEmpty();
     }
 
     [Fact]
@@ -266,7 +267,7 @@ public class PtMetricsCalculatorTests
             Paid(Guid.NewGuid(), CoachB, From.AddDays(1)),      // CoachB: one new
         };
 
-        var rows = PtMetricsCalculator.ByCoach(packages, Array.Empty<PtUsageFact>(), From, To);
+        var rows = PtMetricsCalculator.ByCoach(packages, Array.Empty<PtUsageFact>(), November);
 
         rows.Select(r => r.TrainerId).Should().Equal(CoachA, CoachB);
     }
@@ -283,7 +284,7 @@ public class PtMetricsCalculatorTests
             Paid(member, CoachA, From.AddDays(2) + PtMetricsCalculator.ConversionWindow), // the last moment
         };
 
-        For(PtMetricsCalculator.ByCoach(packages, Array.Empty<PtUsageFact>(), From, To), CoachA)
+        For(PtMetricsCalculator.ByCoach(packages, Array.Empty<PtUsageFact>(), November), CoachA)
             .TrialsConverted.Should().Be(1);
     }
 
