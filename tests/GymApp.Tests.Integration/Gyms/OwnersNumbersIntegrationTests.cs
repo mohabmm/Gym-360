@@ -78,4 +78,20 @@ public sealed class OwnersNumbersIntegrationTests : BaseIntegrationTest
 
         classes.Column<string>("name").Should().Equal("Yoga");
     }
+
+    [Fact]
+    public async Task The_member_list_says_how_many_pages_there_are()
+    {
+        var gym = await GymWithAsync(members: 5);
+        var owner = CreateGymOwnerClient(gymId: gym.Id);
+
+        async Task<(int Rows, int Count, int Pages)> PageAsync(int page)
+        {
+            var list = await owner.GetDataAsync($"api/v1/gyms/{gym.Id}/members?page={page}&pageSize=2");
+            return (list.GetProperty("items").GetArrayLength(), list.GetProperty("totalCount").GetInt32(), list.GetProperty("totalPages").GetInt32());
+        }
+
+        (await PageAsync(1)).Should().Be((2, 5, 3));
+        (await PageAsync(3)).Should().Be((1, 5, 3));
+    }
 }
