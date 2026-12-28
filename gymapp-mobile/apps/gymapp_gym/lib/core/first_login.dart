@@ -188,9 +188,8 @@ class _FirstLoginDialog extends StatelessWidget {
   Widget _actions(BuildContext context, bool isArabic) {
     final link = login.whatsApp(isArabic);
     final messenger = ScaffoldMessenger.of(context);
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         OutlinedButton.icon(
           key: const ValueKey('first-login-copy'),
@@ -201,13 +200,15 @@ class _FirstLoginDialog extends StatelessWidget {
             messenger.showSnackBar(SnackBar(content: Text(isArabic ? 'اتنسخت البيانات' : 'Login details copied')));
           },
         ),
-        if (link != null)
+        if (link != null) ...[
+          const SizedBox(height: 8),
           FilledButton.tonalIcon(
             key: const ValueKey('first-login-whatsapp'),
             icon: const Icon(Icons.chat_outlined, size: 18),
             label: Text(isArabic ? 'إرسال واتساب' : 'Send on WhatsApp'),
             onPressed: () => launch(link),
           ),
+        ],
       ],
     );
   }
