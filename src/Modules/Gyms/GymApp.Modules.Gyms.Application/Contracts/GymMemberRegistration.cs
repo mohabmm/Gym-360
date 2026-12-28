@@ -8,4 +8,8 @@ public sealed record GymMemberRegistration(
     Guid MemberId,
     string? PreferredNumber,
     string? Section,
-    DateTime? JoinedAt = null);
+    DateTime? JoinedAt = null)
+{
+    /// <summary>They were not on the member list a moment ago: a freeze from an earlier time here is over.</summary>
+    public bool IsJoiningNow { get; init; }
+}
