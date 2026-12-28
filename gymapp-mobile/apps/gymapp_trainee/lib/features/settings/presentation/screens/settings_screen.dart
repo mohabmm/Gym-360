@@ -716,17 +716,6 @@ class _ConsentSettingsSheetState extends ConsumerState<_ConsentSettingsSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey[300],
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
             Text(
               isArabic ? 'إعدادات الموافقة' : 'Consent Settings',
               style: Theme.of(context)
@@ -796,12 +785,15 @@ class _ProfileSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    String fmtDate(DateTime? d) {
-      if (d == null) return '—';
+    String? fmtDate(DateTime? d) {
+      if (d == null) return null;
       return '${d.year.toString().padLeft(4, '0')}-'
           '${d.month.toString().padLeft(2, '0')}-'
           '${d.day.toString().padLeft(2, '0')}';
     }
+
+    String? measured(double? number, String unit, {required int decimals}) =>
+        number == null ? null : '${number.toStringAsFixed(decimals)} $unit';
 
     final primaryMembership = user.gymMemberships?.firstOrNull;
 
@@ -817,17 +809,6 @@ class _ProfileSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey[300],
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
             Row(
               children: [
                 AvatarWidget(
@@ -855,37 +836,15 @@ class _ProfileSheet extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
-            _ProfileRow(
-              label: isArabic ? 'رقم الهاتف' : 'Phone',
-              value: user.phone ?? '—',
-              leftToRight: true,
-            ),
-            _ProfileRow(
-              label: isArabic ? 'الجنس' : 'Gender',
-              value: genderLabel(user.gender, isArabic),
-            ),
-            _ProfileRow(
-              label: isArabic ? 'تاريخ الميلاد' : 'Date of birth',
-              value: fmtDate(user.dateOfBirth),
-            ),
-            _ProfileRow(
-              label: isArabic ? 'الطول' : 'Height',
-              value: user.height != null
-                  ? '${user.height!.toStringAsFixed(0)} ${isArabic ? 'سم' : 'cm'}'
-                  : '—',
-            ),
-            _ProfileRow(
-              label: isArabic ? 'الوزن' : 'Weight',
-              value: user.weight != null
-                  ? '${user.weight!.toStringAsFixed(1)} ${isArabic ? 'كجم' : 'kg'}'
-                  : '—',
-            ),
-            if (primaryMembership?.memberNumber != null)
-              _ProfileRow(
-                label: isArabic ? 'رقم العضوية' : 'Member number',
-                value: primaryMembership!.memberNumber!,
-                leftToRight: true,
-              ),
+            for (final (label, value, leftToRight) in <(String, String?, bool)>[
+              (isArabic ? 'رقم الهاتف' : 'Phone', user.phone, true),
+              (isArabic ? 'الجنس' : 'Gender', genderLabel(user.gender, isArabic), false),
+              (isArabic ? 'تاريخ الميلاد' : 'Date of birth', fmtDate(user.dateOfBirth), false),
+              (isArabic ? 'الطول' : 'Height', measured(user.height, isArabic ? 'سم' : 'cm', decimals: 0), false),
+              (isArabic ? 'الوزن' : 'Weight', measured(user.weight, isArabic ? 'كجم' : 'kg', decimals: 1), false),
+              (isArabic ? 'رقم العضوية' : 'Member number', primaryMembership?.memberNumber, true),
+            ])
+              if (value != null && value.isNotEmpty) _ProfileRow(label: label, value: value, leftToRight: leftToRight),
             const SizedBox(height: 8),
           ],
         ),
@@ -935,11 +894,11 @@ class _ProfileRow extends StatelessWidget {
   }
 }
 
-/// The profile's gender in the member's language; a dash when it was never set.
+/// The profile's gender in the member's language; null when it is not known. The server keeps "Male"
+/// for everyone who never said, so only "Female" was ever chosen for certain.
 @visibleForTesting
-String genderLabel(String? gender, bool isArabic) => switch (gender?.trim().toLowerCase()) {
-      'male' => isArabic ? 'ذكر' : 'Male',
+String? genderLabel(String? gender, bool isArabic) => switch (gender?.trim().toLowerCase()) {
       'female' => isArabic ? 'أنثى' : 'Female',
-      null || '' => '—',
-      _ => gender!,
+      null || '' || 'male' => null,
+      _ => gender,
     };
