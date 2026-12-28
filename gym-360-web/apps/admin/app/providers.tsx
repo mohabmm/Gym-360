@@ -13,10 +13,8 @@ function isTokenlessSession(status: SessionStatus, sessionReady: boolean, token:
 }
 
 /**
- * Registers the access token with the shared axios client. The token is read through
- * a ref so every request gets the latest value even if React hasn't re-rendered, which
- * avoids a race where queries fire before next-auth has hydrated the session and get
- * a spurious 401 → forced sign-out.
+ * Registers the access token with the shared axios client, which waits for the session: a query
+ * fired before next-auth has hydrated it would otherwise get a spurious 401 → forced sign-out.
  */
 function useApiClientRegistration(
   tokenRef: MutableRefObject<string | null>,
@@ -24,8 +22,9 @@ function useApiClientRegistration(
 ) {
   useEffect(() => {
     configureApiClient({
-      getAccessToken: () => tokenRef.current,
-      renewToken: async () => (tokenRef.current = (await getSession())?.accessToken || tokenRef.current),
+      // Asked anew each time: the page's own copy is not renewed while its tab stays open, so an hour later
+      // the next call was refused and the admin thrown out. That copy serves while the site itself is away.
+      getAccessToken: async () => (await getSession())?.accessToken || tokenRef.current,
       onUnauthorized: () => {
         // Only bounce to /login if we actually had a session to begin with. If the
         // session is still loading (or never existed), the request races ahead of
@@ -41,14 +40,11 @@ function useApiClientRegistration(
 function ApiClientConfigurator({ children }: { children: ReactNode }) {
   const { data: session, status } = useSession();
   const tokenRef = useRef<string | null>(null);
-  const sessionTokenRef = useRef<string>();
   const sessionReadyRef = useRef(false);
   const queryClient = useQueryClient();
   const accessToken = session?.accessToken;
 
-  // A token renewed since is newer than the one the session still shows.
-  if (accessToken !== sessionTokenRef.current) tokenRef.current = accessToken ?? null;
-  sessionTokenRef.current = accessToken;
+  tokenRef.current = accessToken ?? null;
   if (status !== 'loading') sessionReadyRef.current = true;
 
   useApiClientRegistration(tokenRef, sessionReadyRef);

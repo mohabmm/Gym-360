@@ -128,6 +128,7 @@ test('a failure right after a success stays long enough to be read', async ({ pa
   await press();
   await expect(said).toContainText('Down');
   await page.clock.runFor(3000);
+  await page.waitForTimeout(300); // the page draws what the clock changed
   await expect(said).toContainText('Down');
   await page.clock.runFor(3000);
   await expect(said).toHaveCount(0);

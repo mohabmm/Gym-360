@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, type MutableRefObject, type ReactNode } from 'react';
 import { QueryCache, QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
-import { SessionProvider, getSession, useSession, signOut } from 'next-auth/react';
+import { SessionProvider, useSession, signOut } from 'next-auth/react';
 import type { Session } from 'next-auth';
 import { useSignalR, useInvalidateQueries, SuspensionOverlay, configureApiClient, FEATURE_FLAGS_QUERY_KEY } from '@gym360/ui';
 import { Toaster, toast } from 'sonner';
@@ -22,7 +22,6 @@ function useConfigureApiClient(
   useEffect(() => {
     configureApiClient({
       getAccessToken: () => tokenRef.current,
-      renewToken: async () => (tokenRef.current = accessTokenOf(await getSession()) || tokenRef.current),
       getActiveGymId: () => gymIdRef.current,
       onUnauthorized: () => {
         if (sessionReadyRef.current && tokenRef.current) {
@@ -70,14 +69,10 @@ function useSignOutWhenTokenLost(
 function ApiClientConfigurator({ children }: { children: ReactNode }) {
   const { data: session, status } = useSession();
   const tokenRef = useRef<string | null>(null);
-  const sessionTokenRef = useRef<string | null>(null);
   const gymIdRef = useRef<string | null>(null);
   const sessionReadyRef = useRef(false);
 
-  // A token renewed since is newer than the one the session still shows.
-  const sessionToken = accessTokenOf(session);
-  if (sessionToken !== sessionTokenRef.current) tokenRef.current = sessionToken;
-  sessionTokenRef.current = sessionToken;
+  tokenRef.current = accessTokenOf(session);
   gymIdRef.current = session?.user?.gymId ?? null;
   if (status !== 'loading') sessionReadyRef.current = true;
 

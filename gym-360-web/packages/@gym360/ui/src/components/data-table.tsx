@@ -10,7 +10,6 @@ import {
   type ColumnDef,
   type SortingState,
   type ColumnFiltersState,
-  type VisibilityState,
   type PaginationState,
 } from '@tanstack/react-table';
 import { cn } from '../lib/utils';
@@ -24,7 +23,6 @@ interface DataTableProps<TData> {
   searchColumn?: string;
   pageSize?: number;
   enableExport?: boolean;
-  enableColumnVisibility?: boolean;
   onRowClick?: (row: TData) => void;
   emptyMessage?: string;
   className?: string;
@@ -33,7 +31,6 @@ interface DataTableProps<TData> {
   totalCount?: number;
   serverSidePagination?: boolean;
   onPageChange?: (page: number) => void;
-  onSortChange?: (sortBy: string, direction: 'asc' | 'desc') => void;
   /**
    * Server-side search. When provided, the search box becomes controlled and
    * reports the term to the parent (which fetches + debounces) instead of
@@ -47,12 +44,6 @@ interface DataTableProps<TData> {
    * own paging so changing search/filters can reset to page 1 without remounting.
    */
   page?: number;
-  /**
-   * Render a custom mobile card for each row below the md breakpoint.
-   * When omitted, the default mobile layout stacks visible columns as
-   * label/value pairs.
-   */
-  renderMobileRow?: (row: TData, index: number) => ReactNode;
 }
 
 interface TableStateOptions<TData> {
@@ -62,7 +53,6 @@ interface TableStateOptions<TData> {
   totalCount?: number;
   serverSidePagination: boolean;
   onPageChange?: (page: number) => void;
-  onSortChange?: (sortBy: string, direction: 'asc' | 'desc') => void;
   page?: number;
 }
 
@@ -89,12 +79,10 @@ function useDataTableState<TData>({
   totalCount,
   serverSidePagination,
   onPageChange,
-  onSortChange,
   page,
 }: TableStateOptions<TData>) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize });
   const [globalFilter, setGlobalFilter] = useState('');
 
@@ -108,18 +96,13 @@ function useDataTableState<TData>({
     state: {
       sorting,
       columnFilters,
-      columnVisibility,
       pagination,
       globalFilter,
     },
-    onSortingChange: (updater) => {
-      setSorting(updater);
-      if (!onSortChange || typeof updater !== 'function') return;
-      const first = updater(sorting)[0];
-      if (first) onSortChange(first.id, first.desc ? 'desc' : 'asc');
-    },
+    // One page of a longer list cannot be sorted here, so its headings do not offer to.
+    enableSorting: !serverSidePagination,
+    onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
-    onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: (updater) => {
       setPagination(updater);
       if (onPageChange && typeof updater === 'function') {
@@ -145,7 +128,6 @@ export function DataTable<TData>({
   searchColumn,
   pageSize = 10,
   enableExport = false,
-  enableColumnVisibility = false,
   onRowClick,
   emptyMessage = 'No data found.',
   className,
@@ -154,11 +136,9 @@ export function DataTable<TData>({
   totalCount,
   serverSidePagination = false,
   onPageChange,
-  onSortChange,
   onSearchChange,
   searchValue,
   page,
-  renderMobileRow,
 }: DataTableProps<TData>) {
   const { table, ...filters } = useDataTableState({
     data,
@@ -167,7 +147,6 @@ export function DataTable<TData>({
     totalCount,
     serverSidePagination,
     onPageChange,
-    onSortChange,
     page,
   });
   const rows = table.getRowModel().rows;
@@ -182,7 +161,6 @@ export function DataTable<TData>({
         searchPlaceholder={searchPlaceholder}
         search={search}
         toolbar={toolbar}
-        enableColumnVisibility={enableColumnVisibility}
         enableExport={enableExport}
         exportLabel={serverSidePagination ? 'Export this page' : 'Export'}
         onExport={() => exportRowsToCsv(table)}
@@ -190,7 +168,7 @@ export function DataTable<TData>({
 
       <DesktopTable table={table} columnCount={columns.length} {...bodyProps} />
 
-      <MobileCards table={table} renderMobileRow={renderMobileRow} {...bodyProps} />
+      <MobileCards table={table} {...bodyProps} />
 
       {/* Pagination */}
       <DataTablePagination

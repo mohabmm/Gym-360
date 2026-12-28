@@ -2,25 +2,21 @@ import axios, { type AxiosInstance, type AxiosError, type InternalAxiosRequestCo
 import type { ApiResponse, ApiError } from '../types/api-response';
 import { handleFeatureDisabledError } from './feature-flags/errors';
 
-/** A call sent a second time, with the token that replaced the one that had run out. */
-type Call = InternalAxiosRequestConfig & { renewedToken?: string };
+/** A promise when the session has to be asked first: a token kept by the page is dead an hour after it was given. */
+type AccessTokenGetter = () => string | null | Promise<string | null>;
 
-let getAccessToken: (() => string | null) | undefined;
+let getAccessToken: AccessTokenGetter | undefined;
 let getActiveGymId: (() => string | null) | undefined;
 let onUnauthorized: (() => void) | undefined;
-let renewToken: (() => Promise<string | null>) | undefined;
 
 export function configureApiClient(config: {
-  getAccessToken: () => string | null;
+  getAccessToken: AccessTokenGetter;
   getActiveGymId?: () => string | null;
   onUnauthorized?: () => void;
-  /** The token the session has now: a new one when the old one had run out. */
-  renewToken?: () => Promise<string | null>;
 }): void {
   getAccessToken = config.getAccessToken;
   getActiveGymId = config.getActiveGymId;
   onUnauthorized = config.onUnauthorized;
-  renewToken = config.renewToken;
 }
 
 export const apiClient: AxiosInstance = axios.create({
@@ -32,8 +28,8 @@ export const apiClient: AxiosInstance = axios.create({
   },
 });
 
-apiClient.interceptors.request.use((config: Call) => {
-  const token = config.renewedToken ?? getAccessToken?.();
+apiClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
+  const token = await getAccessToken?.();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -44,19 +40,9 @@ apiClient.interceptors.request.use((config: Call) => {
   return config;
 });
 
-/**
- * A token runs out while the page is left open. The call it was refused for is sent once more with a new one;
- * null when there is no new one, and the person really has to sign in again.
- */
-async function withNewToken(call: Call | undefined): Promise<Call | null> {
-  if (!call || call.renewedToken) return null;
-  const token = await renewToken?.().catch(() => null);
-  return token && call.headers.Authorization !== `Bearer ${token}` ? { ...call, renewedToken: token } : null;
-}
-
 apiClient.interceptors.response.use(
   (response) => response,
-  async (error) => {
+  (error) => {
     // Surface the backend's real error message (errors[0].message) on error.message
     // so toasts show the API error instead of axios's generic
     // "Request failed with status code 400".
@@ -67,8 +53,6 @@ apiClient.interceptors.response.use(
         error.message = apiMsg;
       }
       if (error.response?.status === 401) {
-        const again = await withNewToken(error.config);
-        if (again) return apiClient(again);
         onUnauthorized?.();
       }
       if (error.response?.status === 403) {

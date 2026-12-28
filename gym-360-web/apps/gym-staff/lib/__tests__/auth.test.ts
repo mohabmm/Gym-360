@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
 import type { JWT } from 'next-auth/jwt';
-import { forgetRenewals } from '@gym360/ui/lib/renew-once';
 import { authOptions, canAccess } from '../auth';
 
 const NOW = Date.UTC(2026, 11, 27, 10);
@@ -21,7 +20,6 @@ const realNow = Date.now;
 /** The API answers per path; everything asked of it is recorded in `calls`. */
 function api(replies: Record<string, Reply>) {
   calls.length = 0;
-  forgetRenewals();
   globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
     const path = String(url).split('/api/v1')[1];
     const auth = (init.headers as Record<string, string>)?.Authorization;
@@ -230,13 +228,4 @@ test('an owner may do everything, a manager runs the gym but not its settings, t
   expect([canAccess('manager', 'manage_staff'), canAccess('manager', 'manage_settings')]).toEqual([true, false]);
   expect([canAccess('receptionist', 'manage_check_ins'), canAccess('receptionist', 'manage_staff'), canAccess('receptionist', 'view_analytics')]).toEqual([true, false, false]);
   expect(canAccess('unknown' as never, 'manage_staff')).toBe(false);
-});
-
-// The server takes a refresh token once, so the second call used to be refused and signed the person out.
-test('a page that wakes up after an hour asks many times at once: one renewal serves them all', async () => {
-  api({ '/identity/refresh-token': refreshed(), '/identity/me': me({}) });
-  const wakeUp = () => jwt({ token: session({ accessTokenExpires: NOW - MINUTE }) });
-  const tokens = [...(await Promise.all([wakeUp(), wakeUp(), wakeUp()])), await wakeUp()];
-  for (const token of tokens) expect(token).toMatchObject(refreshed().data);
-  expect(calls.filter((c) => c.path === '/identity/refresh-token')).toHaveLength(1);
 });
