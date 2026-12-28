@@ -20,7 +20,7 @@ async function requestGymToken(gymId: string) {
 
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new Error(data.error ?? `Failed (${res.status})`);
+    throw new Error(data.error ?? 'This gym could not be opened. Try again in a moment.');
   }
 
   return res.json();

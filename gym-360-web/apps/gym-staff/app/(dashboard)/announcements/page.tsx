@@ -37,7 +37,8 @@ export default function AnnouncementsPage() {
   function save(publish: boolean) {
     if (draft.id) {
       updateAnn.mutate(
-        { id: draft.id, ...draft, isActive: publish ? true : draft.isActive },
+        // "Save as draft" on one that is out takes it back from the members, as the button says.
+        { ...draft, id: draft.id, isActive: publish },
         { onSuccess: () => setModalOpen(false), onError: showSaveError },
       );
     } else {

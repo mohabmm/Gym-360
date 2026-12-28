@@ -4,17 +4,14 @@ import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader, StatusBadge, Modal, ConfirmModal, formatTime, DAY_NAMES } from '@gym360/ui';
 import { Plus, CalendarDays, Edit, Trash2 } from 'lucide-react';
-import { useClasses, useCreateClass, useUpdateClass, useDeleteClass } from '@/lib/hooks/useClasses';
+import { type ClassMutationInput, useClasses, useCreateClass, useUpdateClass, useDeleteClass } from '@/lib/hooks/useClasses';
 import { useTrainers } from '@/lib/hooks/useTrainers';
 import { apiErrorMessage } from '@/lib/api-error';
 import type { GymClass } from '@gym360/ui';
 import { classCoach, groupByDay } from '@/lib/class-form';
 import { useGymName } from '@/lib/hooks/query-helpers';
 
-type Draft = Omit<GymClass, 'id'> & { id?: string };
-
-const SECTIONS: GymClass['section'][] = ['Mens', 'Womens', 'Mixed'];
-const COLORS = ['#C41E3A', '#8B5CF6', '#EF4444', '#F59E0B', '#10B981', '#3B82F6', '#EC4899'];
+type Draft = ClassMutationInput & { id?: string };
 
 export default function ClassesPage() {
   const gymName = useGymName();
@@ -27,19 +24,12 @@ export default function ClassesPage() {
   function blankDraft(): Draft {
     return {
       name: '',
-      nameAr: '',
       trainerId: '',
-      trainerName: '',
-      gymId: 'g1',
-      section: 'Mixed',
       capacity: 20,
-      enrolledCount: 0,
       dayOfWeek: 0,
       startTime: '18:00',
       endTime: '19:00',
       isRecurring: true,
-      status: 'active',
-      color: COLORS[0],
     };
   }
 
@@ -57,33 +47,23 @@ export default function ClassesPage() {
   }
 
   function openEdit(c: GymClass) {
-    setDraft({ ...c });
+    const { id, name, description, capacity, dayOfWeek, startTime, endTime, isRecurring } = c;
+    setDraft({ id, name, description, trainerId: c.trainerId, capacity, dayOfWeek, startTime, endTime, isRecurring });
     setModalOpen(true);
   }
 
   function save() {
-    const payload = {
-      name: draft.name,
-      nameAr: draft.nameAr,
-      description: draft.description,
-      trainerId,
-      section: draft.section,
-      capacity: draft.capacity,
-      dayOfWeek: draft.dayOfWeek,
-      startTime: draft.startTime,
-      endTime: draft.endTime,
-      isRecurring: draft.isRecurring,
-      color: draft.color,
-    };
+    const { id, ...typed } = draft;
+    const payload = { ...typed, trainerId };
     const onSuccess = () => {
-      toast.success(draft.id ? 'Class updated.' : 'Class created.');
+      toast.success(id ? 'Class updated.' : 'Class created.');
       setModalOpen(false);
     };
     const onError = (err: unknown) => {
       toast.error(apiErrorMessage(err, 'Failed to save class.'));
     };
-    if (draft.id) {
-      updateClass.mutate({ id: draft.id, ...payload }, { onSuccess, onError });
+    if (id) {
+      updateClass.mutate({ id, ...payload }, { onSuccess, onError });
     } else {
       createClass.mutate(payload, { onSuccess, onError });
     }
@@ -93,7 +73,7 @@ export default function ClassesPage() {
     if (!confirmDelete) return;
     deleteClass.mutate(confirmDelete.id, {
       onSuccess: () => toast.success('Class deleted.'),
-      onError: () => toast.error('Failed to delete class.'),
+      onError: (err) => toast.error(apiErrorMessage(err, 'Failed to delete class.')),
     });
     setConfirmDelete(null);
   }
@@ -142,14 +122,14 @@ export default function ClassesPage() {
               <div className="p-4 space-y-3">
                 {dayClasses.map((cls) => (
                   <div key={cls.id} className="flex items-center gap-4 py-2 px-3 rounded-lg hover:bg-muted/50 transition-colors">
-                    <div className="w-1.5 h-12 rounded-full" style={{ backgroundColor: cls.color ?? '#C41E3A' }} />
+                    <div className="w-1.5 h-12 rounded-full bg-[#C41E3A]" />
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
                         <p className="font-medium">{cls.name}</p>
                         <StatusBadge variant={cls.status === 'full' ? 'warning' : 'active'} label={cls.status} />
                       </div>
                       <p className="text-sm text-muted-foreground">
-                        {formatTime(cls.startTime)} - {formatTime(cls.endTime)} · {cls.trainerName} · {cls.section}
+                        {formatTime(cls.startTime)} - {formatTime(cls.endTime)} · {cls.trainerName}
                       </p>
                     </div>
                     <div className="text-right mr-2">
@@ -204,18 +184,13 @@ export default function ClassesPage() {
         }
       >
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block">
-              <span className="text-sm font-medium">Name</span>
-              <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className="mt-1 w-full h-9 rounded-lg border px-3 text-sm" placeholder="e.g., Morning Yoga" />
-            </label>
-            <div className="block">
-              <span className="text-sm font-medium">Arabic</span>
-              <input value={draft.nameAr ?? ''} onChange={(e) => setDraft({ ...draft, nameAr: e.target.value })} dir="rtl" className="mt-1 w-full h-9 rounded-lg border px-3 text-sm" placeholder="يوجا صباحية" />
-            </div>
-          </div>
+          {/* The server keeps no Arabic name, floor or colour for a class: asking for them threw the answers away. */}
+          <label className="block">
+            <span className="text-sm font-medium">Name</span>
+            <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className="mt-1 w-full h-9 rounded-lg border px-3 text-sm" placeholder="e.g., Morning Yoga" dir="auto" />
+          </label>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3">
             <div className="block">
               <span className="text-sm font-medium">Trainer</span>
               <select value={trainerId} onChange={(e) => setDraft({ ...draft, trainerId: e.target.value })} className="mt-1 w-full h-9 rounded-lg border px-3 text-sm">
@@ -223,21 +198,6 @@ export default function ClassesPage() {
                   <option key={t.id} value={t.id}>{t.name}</option>
                 ))}
               </select>
-            </div>
-            <div className="block">
-              <span className="text-sm font-medium">Section</span>
-              <div className="mt-1 flex gap-1">
-                {SECTIONS.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => setDraft({ ...draft, section: s })}
-                    className={`h-9 flex-1 rounded-lg border px-2 text-xs font-medium ${draft.section === s ? 'bg-primary text-white border-primary' : 'hover:bg-muted'}`}
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
             </div>
             <div className="block">
               <span className="text-sm font-medium">Capacity</span>
@@ -271,25 +231,10 @@ export default function ClassesPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={draft.isRecurring} onChange={(e) => setDraft({ ...draft, isRecurring: e.target.checked })} />
-              Recurring weekly
-            </label>
-            <div className="flex items-center gap-2">
-              <span className="text-sm">Color:</span>
-              {COLORS.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setDraft({ ...draft, color: c })}
-                  className={`h-5 w-5 rounded-full border-2 ${draft.color === c ? 'border-foreground' : 'border-transparent'}`}
-                  style={{ backgroundColor: c }}
-                  aria-label={c}
-                />
-              ))}
-            </div>
-          </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={draft.isRecurring} onChange={(e) => setDraft({ ...draft, isRecurring: e.target.checked })} />
+            Recurring weekly
+          </label>
         </div>
       </Modal>
 

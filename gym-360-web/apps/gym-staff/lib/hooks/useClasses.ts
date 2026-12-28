@@ -78,16 +78,13 @@ function toApiTime(t: string): string {
 
 export interface ClassMutationInput {
   name: string;
-  nameAr?: string;
   description?: string;
   trainerId: string;
-  section?: string;
   capacity: number;
   dayOfWeek: number;
   startTime: string;
   endTime: string;
   isRecurring: boolean;
-  color?: string;
 }
 
 // Shared body for create/update: the API takes a nested schedule with a duration rather than an end time.

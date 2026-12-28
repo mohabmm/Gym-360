@@ -131,6 +131,17 @@ test('importing members from a sheet: the file is sent and past imports show wha
   expect(body).toContain('Daftra');
 });
 
+test('the import sheet and the list of failed rows are downloaded; one that fails says so', async ({ page, room, enter }) => {
+  await room.answers({ [`GET ${GYM}/imports`]: [JOB], 'GET /gyms/imports/template.xlsx': 'sheet' });
+  await room.refuses(`GET ${GYM}/imports/j1/errors.csv`, 'The report is gone', 404);
+  await enter('owner', '/data-import');
+  const file = page.waitForEvent('download');
+  await button(page, /Download Excel template/).click();
+  expect((await file).suggestedFilename()).toBe('gymapp-import-template.xlsx');
+  await button(page, /errors\.csv/).click();
+  await expect(page.getByText('The file could not be downloaded. Try again in a moment.')).toBeVisible();
+});
+
 test('importing is locked when the plan does not include it', async ({ page, room, enter }) => {
   await room.answers({ 'GET /billing/plan-features': { features: [{ featureCode: 'data_import', isEnabled: false }] } });
   await enter('owner', '/data-import');

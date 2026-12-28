@@ -2,12 +2,15 @@ import axios, { type AxiosInstance, type AxiosError, type InternalAxiosRequestCo
 import type { ApiResponse, ApiError } from '../types/api-response';
 import { handleFeatureDisabledError } from './feature-flags/errors';
 
-let getAccessToken: (() => string | null) | undefined;
+/** A promise when the session has to be asked first: a token kept by the page is dead an hour after it was given. */
+type AccessTokenGetter = () => string | null | Promise<string | null>;
+
+let getAccessToken: AccessTokenGetter | undefined;
 let getActiveGymId: (() => string | null) | undefined;
 let onUnauthorized: (() => void) | undefined;
 
 export function configureApiClient(config: {
-  getAccessToken: () => string | null;
+  getAccessToken: AccessTokenGetter;
   getActiveGymId?: () => string | null;
   onUnauthorized?: () => void;
 }): void {
@@ -25,8 +28,8 @@ export const apiClient: AxiosInstance = axios.create({
   },
 });
 
-apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-  const token = getAccessToken?.();
+apiClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
+  const token = await getAccessToken?.();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
