@@ -62,7 +62,7 @@ public sealed class ManyHandsAtOnceIntegrationTests : BaseIntegrationTest
             new { firstName = "Sara", lastName = "Adel", phone = AccountSeed.NewPhone(), email = $"{Guid.NewGuid():N}@test.local" })));
 
         var added = await Task.WhenAll(answers.Select(a => a.DataAsync(HttpStatusCode.Created)));
-        added.Should().OnlyContain(m => m.GetProperty("initialPassword").GetString() == "12345678");
+        added.Select(m => m.GetProperty("initialPassword").GetString()).Should().OnlyHaveUniqueItems().And.NotContainNulls();
         added.Select(m => m.GetProperty("memberNumber").GetString()).Should().OnlyHaveUniqueItems();
         (await RosterAsync()).Should().BeEquivalentTo(added.Select(m => m.GetProperty("userId").GetGuid()).Append(_firstMember));
     }

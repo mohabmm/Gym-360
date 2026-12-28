@@ -105,6 +105,8 @@ final _forms = <String, _Form>{
   ),
 };
 
+const _firstPassword = 'first-pass';
+
 extension on DeskApp {
   Future<void> send() => tap(find.byType(AppButton));
 
@@ -113,7 +115,7 @@ extension on DeskApp {
     final answer = api.instead(path);
     final write = method == 'PUT' ? answer.putWith : answer.postWith;
     write((_) => refusal == null
-        ? api.ok(const {'userId': 'new-1', 'initialPassword': '12345678'})
+        ? api.ok(const {'userId': 'new-1', 'initialPassword': _firstPassword})
         : api.error(refusal, code: 'REFUSED'));
   }
 }
@@ -195,7 +197,7 @@ void _loginTests() {
 
   // The account was made and adding it to the gym failed: the second try said the coach
   // "already has an account and signs in with their own password", which nobody knew.
-  testWidgets('a coach whose first try half worked still gets their first password', (tester) async {
+  testWidgets('a coach whose adding half worked: the desk still gets their first password, then hears what failed', (tester) async {
     final form = _forms['a new coach']!;
     final app = DeskApp(tester, role: 'owner')
       ..answers('POST', form.path)
@@ -203,15 +205,12 @@ void _loginTests() {
     await app.open(form.page);
     await form.fill(tester, app);
     await app.send();
-    expect(find.text(_serverDown), findsOneWidget);
+    expect(find.textContaining(_firstPassword), findsOneWidget);
+    expect(find.text(_serverDown), findsNothing);
 
-    app.server.api.adapter
-      ..instead(form.path).post({'userId': 'new-1', 'initialPassword': null})
-      ..instead(ApiEndpoints.gymTrainers(kGym)).post(null);
-    await app.messageGone();
-    await app.send();
-    expect(find.text('12345678'), findsOneWidget);
-    expect(app.sent('POST', ApiEndpoints.gymTrainers(kGym)).last, {'trainerId': 'new-1'});
+    await app.tapText('تم');
+    expect(find.text(_serverDown), findsOneWidget);
+    expect(app.sent('POST', form.path), hasLength(1));
     await app.close();
   });
 
@@ -230,9 +229,9 @@ void _loginTests() {
     app.answers('POST', ApiEndpoints.gymTrainers(kGym));
     await app.messageGone();
     await app.send();
-    expect(find.textContaining('هذا المدرب لديه حساب بالفعل'), findsOneWidget);
+    expect(find.textContaining('عنده حساب من قبل'), findsOneWidget);
     expect(find.text('tarek@gym.eg'), findsWidgets);
-    expect(find.text('12345678'), findsNothing);
+    expect(find.textContaining(_firstPassword), findsNothing);
     await app.close();
   });
 }

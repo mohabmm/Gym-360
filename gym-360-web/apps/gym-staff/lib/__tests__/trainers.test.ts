@@ -52,6 +52,16 @@ test('adding a coach creates the account, puts them in this gym and hands back t
   expect(refreshed).toEqual([['trainers', GYM]]);
 });
 
+// The account is made and its password is not said again: a slip after it hid it for good.
+test("a new coach the gym's list refuses still comes back with their password, and the reason", async () => {
+  const busy = new ApiFailure(409, { errors: [{ code: 'Gyms.ChangedMeanwhile.Conflict', message: 'Please try again.' }] });
+  fakeNetwork(apiClient, { [CREATE]: { userId: 'u1', initialPassword: 'pw' }, [`POST ${URL}`]: busy });
+  expect((await runMutation(useCreateTrainer, { name: 'Omar', email: 'o@x.com', phone: '0' })).data)
+    .toEqual({ userId: 'u1', initialPassword: 'pw', listError: 'Please try again.' });
+  fakeNetwork(apiClient, { [CREATE]: { userId: 'u1', initialPassword: null }, [`POST ${URL}`]: busy });
+  await expect(runMutation(useCreateTrainer, { name: 'Omar', email: 'o@x.com', phone: '0' })).rejects.toThrow();
+});
+
 test('a coach who already has an account has no new password; no account back is an error', async () => {
   fakeNetwork(apiClient, { [CREATE]: { id: 'u1' } });
   expect((await runMutation(useCreateTrainer, { name: 'Omar', email: 'o@x.com', phone: '0' })).data).toEqual({ userId: 'u1', initialPassword: null });

@@ -125,6 +125,11 @@ const Map<String, _Wording> _byCode = {
     en: 'The phone number is not valid. Write it like 01012345678.',
   ),
   'User.InvalidEmail': (ar: 'الإيميل مش صحيح. راجعه وجرّب تاني.', en: 'The email is not valid. Check it and try again.'),
+  'User.SignInEmailMissing': (
+    ar: 'الشخص ده مالوش إيميل يدخل بيه. اكتب إيميله الأول.',
+    en: 'This person has no email to sign in with. Add their email first.',
+  ),
+  'User.AccountSuspended': (ar: 'الحساب ده موقوف. كلّم الدعم.', en: 'This account is suspended. Please contact support.'),
   'User.EmailReservedForOtherRole': (
     ar: 'الإيميل ده مستخدم في حساب تاني (مدرب أو موظف أو مالك). استخدم إيميل مختلف.',
     en: 'This email is used by another account (a coach, staff or an owner). Use a different email.',

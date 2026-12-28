@@ -48,6 +48,7 @@ function TemplateStep() {
       <p className="text-sm text-muted-foreground mb-4">
         The workbook has four tabs: <b>Members</b>, <b>Payments</b>, <b>Sessions</b>, <b>InBody</b>.
         Every tab uses the gym&apos;s member number as the shared key.
+        Imported members have no password yet: give each one theirs from their page (&quot;New password&quot;).
       </p>
       <button
         type="button"

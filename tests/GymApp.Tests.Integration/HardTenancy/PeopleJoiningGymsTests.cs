@@ -17,19 +17,20 @@ public sealed class PeopleJoiningGymsTests : HardTenancyTest
 
     private sealed record Person(string Phone, string Email)
     {
-        /// <summary>The first password reception gives every new member.</summary>
-        public string Password { get; init; } = "12345678";
+        /// <summary>What they sign in with: for a new member, the one reception was told.</summary>
+        public string Password { get; init; } = string.Empty;
 
         public static Person New() => new($"+2010{Random.Shared.Next(10_000_000, 99_999_999)}", $"p-{Guid.NewGuid():N}@test.com");
     }
 
-    private async Task<Guid> AddMemberAsync(GymRegistration gym, Person person)
+    private async Task<(Guid Id, Person Person)> AddMemberAsync(GymRegistration gym, Person person)
     {
         var added = await StaffClient(gym).PostAsJsonAsync("api/v1/identity/users/staff-create", new
         {
             firstName = "Sara", lastName = "Member", phone = person.Phone, email = person.Email,
         });
-        return (await DataAsync(added)).GetProperty("userId").GetGuid();
+        var member = await DataAsync(added);
+        return (member.GetProperty("userId").GetGuid(), person with { Password = member.GetProperty("initialPassword").GetString()! });
     }
 
     private Task<HttpResponseMessage> AddReturningAsync(GymRegistration gym, Person person) =>
@@ -56,8 +57,7 @@ public sealed class PeopleJoiningGymsTests : HardTenancyTest
     {
         var oldOwner = Guid.NewGuid();
         var (old, current) = (await OpenGymAsync("Old", oldOwner), await OpenGymAsync("New"));
-        var person = Person.New();
-        var member = await AddMemberAsync(old, person);
+        var (member, person) = await AddMemberAsync(old, Person.New());
         await SignInAsync(person, old);
 
         var tooEarly = await AddReturningAsync(current, person);

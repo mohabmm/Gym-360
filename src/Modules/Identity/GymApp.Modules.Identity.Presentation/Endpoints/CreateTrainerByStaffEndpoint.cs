@@ -42,7 +42,7 @@ internal sealed class CreateTrainerByStaffEndpoint : IEndpoint
         })
         .WithTags("Identity")
         .WithSummary("Create a trainer user account (staff-driven)")
-        .WithDescription("Creates a User with role=Trainer on behalf of a gym staff member. A new trainer's initial password is `12345678`, returned as `initialPassword` — staff should display it once and instruct the trainer to change it on first login. If an existing trainer has the provided phone or email, that user's Id is returned with `initialPassword: null` so the caller can enroll them in a new gym; their password is NOT changed. Does not return auth tokens.")
+        .WithDescription("Creates a User with role=Trainer on behalf of a gym staff member. A new trainer gets a random first password of their own, returned once as `initialPassword` and never again; staff hand it over and ask the trainer to change it. If an existing trainer has the provided phone or email, that user's Id is returned with `initialPassword: null` so the caller can enroll them in a new gym; their password is NOT changed. Does not return auth tokens.")
         .Produces<ApiResponse<Response>>(StatusCodes.Status201Created)
         .Produces<ApiResponse<object>>(StatusCodes.Status400BadRequest)
         .Produces<ApiResponse<object>>(StatusCodes.Status401Unauthorized)

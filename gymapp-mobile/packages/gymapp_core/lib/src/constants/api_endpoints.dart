@@ -37,9 +37,12 @@ class ApiEndpoints {
       '$basePrefix/identity/users/staff-lookup';
   static const String identityStaffLinkExisting =
       '$basePrefix/identity/users/staff-link-existing';
-  // Creates (or reuses) a Trainer user; a new one gets initial password 12345678, an existing one keeps theirs.
+  // Creates (or reuses) a Trainer user; a new one gets a first password of their own, an existing one keeps theirs.
   static const String identityStaffCreateTrainer =
       '$basePrefix/identity/users/staff-create-trainer';
+  // Gives a member or coach of the gym a new first password, said once in the answer.
+  static String identityFirstPassword(UserId userId) =>
+      '$basePrefix/identity/users/$userId/first-password';
 
   // Gyms
   static const String gyms = '$basePrefix/gyms';
