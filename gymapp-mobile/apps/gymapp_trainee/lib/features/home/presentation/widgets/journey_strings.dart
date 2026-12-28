@@ -18,8 +18,8 @@ class ArabicCount {
   static bool isWord(int n) => n == 1 || n == 2;
   static const records = ArabicCount(one: 'رقم قياسي جديد', two: 'رقمين قياسيين', few: 'أرقام قياسية', many: 'رقم قياسي');
 
-  /// The noun alone for [n], as it reads after a number (3–10 take the plural).
-  String noun(int n) => n >= 3 && n <= 10 ? few : many;
+  /// The noun alone for [n], as it reads under a big number (2–10 take the plural: "2 حصص").
+  String noun(int n) => n >= 2 && n <= 10 ? few : many;
 
   /// One and two have their own words; from three on it is the number and the noun.
   String of(int n) => switch (n) { 1 => one, 2 => two, _ => '$n ${noun(n)}' };

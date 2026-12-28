@@ -5,6 +5,10 @@ import 'package:gymapp_trainee/features/home/presentation/widgets/journey_string
 /// The "so far" line of the member home. In Arabic the tonnage must not come right after
 /// «و»: next to digits that letter read like a stray "g" ("13.6g طن").
 void main() {
+  test('the word under a big number agrees with it', () {
+    expect([1, 2, 3, 10, 11].map(ArabicCount.sessions.noun), ['حصة', 'حصص', 'حصص', 'حصص', 'حصة']);
+  });
+
   test('the last session with numbers is not called the last session when a newer one has none', () {
     JourneySnapshot trained(DaysSince days) => JourneySnapshot(stage: JourneyStage.active, daysSince: days);
     const s = JourneyStrings(true);
