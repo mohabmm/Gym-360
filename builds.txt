@@ -1,0 +1,33 @@
+Android staff → Play Internal testing	Build signed AAB	2026-12-28T07:24:59.7903566Z ^[[36;1mLATEST=$(google-play get-latest-build-number --package-name "$PACKAGE_NAME" --tracks internal)^[[0m
+Android staff → Play Internal testing	Build signed AAB	2026-12-28T07:24:59.7905388Z ^[[36;1mflutter build appbundle --release --build-number="$NEXT"^[[0m
+Android staff → Play Internal testing	Build signed AAB	2026-12-28T07:25:01.4949412Z Building com.gym360.staff versionCode 22
+Android staff → Play Internal testing	Summary	﻿2026-12-28T07:31:44.2639326Z ##[group]Run echo "Android staff versionCode 22 uploaded to Play Internal testing" >> "$GITHUB_STEP_SUMMARY"
+Android staff → Play Internal testing	Summary	2026-12-28T07:31:44.2640101Z ^[[36;1mecho "Android staff versionCode 22 uploaded to Play Internal testing" >> "$GITHUB_STEP_SUMMARY"^[[0m
+Android trainer → Play Internal testing	Build signed AAB	2026-12-28T07:26:04.5868745Z ^[[36;1mLATEST=$(google-play get-latest-build-number --package-name "$PACKAGE_NAME" --tracks internal)^[[0m
+Android trainer → Play Internal testing	Build signed AAB	2026-12-28T07:26:04.5870815Z ^[[36;1mflutter build appbundle --release --build-number="$NEXT"^[[0m
+Android trainer → Play Internal testing	Build signed AAB	2026-12-28T07:26:06.0371199Z Building com.gym360.trainer versionCode 23
+Android trainer → Play Internal testing	Summary	﻿2026-12-28T07:31:50.9439706Z ##[group]Run echo "Android trainer versionCode 23 uploaded to Play Internal testing" >> "$GITHUB_STEP_SUMMARY"
+Android trainer → Play Internal testing	Summary	2026-12-28T07:31:50.9441344Z ^[[36;1mecho "Android trainer versionCode 23 uploaded to Play Internal testing" >> "$GITHUB_STEP_SUMMARY"^[[0m
+iOS staff → TestFlight	Post Run actions/checkout@v4	2026-12-28T07:35:38.9091590Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.c
+iOS staff → TestFlight	Post Run actions/checkout@v4	2026-12-28T07:35:39.0063640Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+iOS staff → TestFlight	Post Run actions/checkout@v4	2026-12-28T07:35:39.0126890Z [command]/opt/homebrew/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+iOS staff → TestFlight	Complete job	﻿2026-12-28T07:35:39.1269180Z Cleaning up orphan processes
+iOS staff → TestFlight	Complete job	2026-12-28T07:35:40.3712760Z Terminate orphan process: pid (20144) (log)
+iOS staff → TestFlight	Complete job	2026-12-28T07:35:42.8955210Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more infor
+Android trainee → Play Internal testing	Build signed AAB	2026-12-28T07:26:03.9328626Z ^[[36;1mLATEST=$(google-play get-latest-build-number --package-name "$PACKAGE_NAME" --tracks internal)^[[0m
+Android trainee → Play Internal testing	Build signed AAB	2026-12-28T07:26:03.9330459Z ^[[36;1mflutter build appbundle --release --build-number="$NEXT"^[[0m
+Android trainee → Play Internal testing	Build signed AAB	2026-12-28T07:26:05.5783671Z Building com.gym360.trainee versionCode 24
+Android trainee → Play Internal testing	Summary	﻿2026-12-28T07:32:58.6048939Z ##[group]Run echo "Android trainee versionCode 24 uploaded to Play Internal testing" >> "$GITHUB_STEP_SUMMARY"
+Android trainee → Play Internal testing	Summary	2026-12-28T07:32:58.6049688Z ^[[36;1mecho "Android trainee versionCode 24 uploaded to Play Internal testing" >> "$GITHUB_STEP_SUMMARY"^[[0m
+iOS trainee → TestFlight	Post Run actions/checkout@v4	2026-12-28T07:35:51.7176810Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\
+iOS trainee → TestFlight	Post Run actions/checkout@v4	2026-12-28T07:35:51.8501820Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+iOS trainee → TestFlight	Post Run actions/checkout@v4	2026-12-28T07:35:51.8615940Z [command]/opt/homebrew/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+iOS trainee → TestFlight	Complete job	﻿2026-12-28T07:35:52.0056800Z Cleaning up orphan processes
+iOS trainee → TestFlight	Complete job	2026-12-28T07:35:52.8533090Z Terminate orphan process: pid (18113) (log)
+iOS trainee → TestFlight	Complete job	2026-12-28T07:35:55.4677000Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more inf
+iOS trainer → TestFlight	Post Run actions/checkout@v4	2026-12-28T07:31:47.0243450Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\
+iOS trainer → TestFlight	Post Run actions/checkout@v4	2026-12-28T07:31:47.1029930Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+iOS trainer → TestFlight	Post Run actions/checkout@v4	2026-12-28T07:31:47.1094530Z [command]/opt/homebrew/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+iOS trainer → TestFlight	Complete job	﻿2026-12-28T07:31:47.1968290Z Cleaning up orphan processes
+iOS trainer → TestFlight	Complete job	2026-12-28T07:31:47.8763600Z Terminate orphan process: pid (11374) (log)
+iOS trainer → TestFlight	Complete job	2026-12-28T07:31:48.9244890Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more inf
