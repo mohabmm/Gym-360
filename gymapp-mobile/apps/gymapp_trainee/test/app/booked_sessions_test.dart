@@ -125,7 +125,7 @@ void _detailTests() {
     await app.tap(tester, find.text('شاهد تقدمك في كل تمرين'));
     expect(app.at, AppRoutes.exerciseProgress);
     await app.go(tester, '/schedule/sessions/x4');
-    await app.tap(tester, find.text('أضف تقييمك'));
+    await app.tap(tester, find.text('قيّم مدربك'));
 
     expect(app.at, '/schedule/feedback/x4');
   });
