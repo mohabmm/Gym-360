@@ -149,6 +149,14 @@ abstract final class ExerciseLexicon {
     'bench press': 'Barbell Bench Press',
     'incline press': 'Incline Barbell Bench Press',
     'bench incline press': 'Incline Barbell Bench Press',
+    // "انكلاين" alone is the press: the curl and the walk are said by their own names.
+    'incline': 'Incline Barbell Bench Press',
+    'barbell incline': 'Incline Barbell Bench Press',
+    'chest incline': 'Incline Barbell Bench Press',
+    'dumbbell incline': 'Incline Dumbbell Bench Press',
+    'decline': 'Decline Barbell Bench Press',
+    'barbell decline': 'Decline Barbell Bench Press',
+    'decline dumbbell': 'Decline Dumbbell Bench Press',
     'chest incline press': 'Incline Barbell Bench Press',
     'chest press': 'Machine Chest Press',
     'press': 'Push-Ups',
@@ -221,7 +229,7 @@ abstract final class ExerciseLexicon {
     for (final w in 'و النهارده انهارده اليوم تمرين تمارين كان كانت كويس كويسه جدا اوي قوي ممتاز ممتازه حلو تمام برضه '
             'برضو كمان يعني طيب اوكي هو هي اول اخر حاجه تاني تالت رابع خامس احنا انا بيه معاه معاها معانا علي في من ب ال '
             'الله ماشاء ان شاء ده دي كابتن هنا كل واحده واحد بتاع بتاعت السلام عليكم اهلا الحمدلله الحمد لله يا بطل حوالي '
-            'x لكن ماعدا ما عدا تقريبا بعد كده سخنا بس بالظبط بالضبط مع مجموعه مجموعات سيت شغل فلات مستوي مسطح'
+            'x لكن ماعدا ما عدا تقريبا بعد كده سخنا بس بالظبط بالضبط مع مجموعه مجموعات سيت جوله جولات راوند راوندات شغل فلات مستوي مسطح'
         .split(' '))
       w,
   };

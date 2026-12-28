@@ -72,8 +72,9 @@ class ExerciseMatcher {
 
   static const _muscles = {'chest', 'back', 'shoulder', 'bicep', 'tricep', 'leg', 'glute', 'core', 'cardio', 'lat'};
   static const _equipment = {'dumbbell', 'barbell', 'machine', 'cable', 'smith', 'kettlebell', 'rope'};
-  static const _details = {
-    ..._muscles, ..._equipment, 'seated', 'standing', 'single', 'arm', 'wide', 'close', //
+  static const _details = {..._muscles, ..._howOrWithWhat};
+  static const _howOrWithWhat = {
+    ..._equipment, 'seated', 'standing', 'single', 'arm', 'wide', 'close', //
     'grip', 'bodyweight', 'reverse', 'side', 'front', 'incline', 'decline', 'hanging', 'lying', 'up', 'walking',
   };
 
@@ -114,6 +115,8 @@ class ExerciseMatcher {
     final exact = [for (final r in ranked) if (r.isExact) r.entry];
     final chosen = usual ?? (exact.length == 1 ? exact.first : ranked.firstOrNull?.entry);
     if (chosen == null) return _onlyMuscle(ideas) ? PhraseMatch(isOnlyMuscle: true, unknownWords: unknown) : null;
+    // "نبضه عالي": one word of a name among others that are not is a remark.
+    if (unknown > 0 && exact.length != 1 && ideas.every(_howOrWithWhat.contains)) return null;
     if (usual == null && exact.length != 1) {
       if (_onlyMuscle(ideas)) return PhraseMatch(isOnlyMuscle: true, unknownWords: unknown);
       // "بدأنا بالبار": a bar is in a dozen exercises, so it names none of them.

@@ -88,6 +88,22 @@ void main() {
     }
   });
 
+  test('"انكلاين" is the press, not the curl or the walk that also have the word', () {
+    const names = {
+      'انكلاين': 'Incline Barbell Bench Press',
+      'انكلاين دمبل': 'Incline Dumbbell Bench Press',
+      'ديكلاين دمبل': 'Decline Dumbbell Bench Press',
+      'باي انكلاين': 'Incline Dumbbell Curl',
+    };
+    expect({for (final said in names.keys) said: _match(said).exercise?.name}, names);
+  });
+
+  test('a remark with a word of an exercise in it names none', () {
+    for (final remark in ['نبضه عالي', 'نفسه عالي', 'الجهاز عطلان']) {
+      expect(_match(remark).exercise, isNull, reason: remark);
+    }
+  });
+
   test('a muscle alone is no exercise: "chest" can be ten of them', () {
     final chest = _match('صدر');
     expect((chest.exercise, chest.isOnlyMuscle), (null, true));
