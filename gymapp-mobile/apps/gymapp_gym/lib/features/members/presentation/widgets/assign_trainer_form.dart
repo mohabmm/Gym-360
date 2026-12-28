@@ -328,6 +328,8 @@ class _AssignTrainerDialogState extends ConsumerState<_AssignTrainerDialog> {
         content: Form(
           key: _formKey,
           child: SingleChildScrollView(
+            // Room for the first field's name, which sits on its upper edge.
+            padding: const EdgeInsets.only(top: 8),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,

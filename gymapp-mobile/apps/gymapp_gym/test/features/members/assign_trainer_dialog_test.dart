@@ -72,6 +72,7 @@ Future<_SlowServer> _openFillAndAssign(WidgetTester tester) async {
       trainersProvider.overrideWith((ref) async => const [_coach]),
     ],
     child: MaterialApp(
+      theme: AppTheme.light(),
       locale: const Locale('en'),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -108,6 +109,15 @@ Future<void> _tapAssign(WidgetTester tester) async {
 }
 
 void main() {
+  // The word above the first field was cut in half by the edge of the scrolling part.
+  testWidgets('the name of the first field is read in full', (tester) async {
+    await _openFillAndAssign(tester);
+
+    final form = find.descendant(of: find.byType(AlertDialog), matching: find.byType(SingleChildScrollView));
+    final label = find.descendant(of: form, matching: find.text('Coach'));
+    expect(tester.getTopLeft(label).dy, greaterThanOrEqualTo(tester.getTopLeft(form).dy));
+  });
+
   testWidgets('while the sale is on its way the dialog is busy: tapping Assign again sends nothing', (tester) async {
     final server = await _openFillAndAssign(tester);
 
