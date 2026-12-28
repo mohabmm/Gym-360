@@ -18,4 +18,5 @@ public sealed record SessionPackageDto(
     Guid AssignedBy,
     DateTime CreatedAt,
     bool IsTrial = false,
-    string? MemberName = null);
+    string? MemberName = null,
+    string? TrainerName = null);

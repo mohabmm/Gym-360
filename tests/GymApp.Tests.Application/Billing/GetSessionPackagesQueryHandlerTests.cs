@@ -17,12 +17,13 @@ public class GetSessionPackagesQueryHandlerTests
     private readonly GetSessionPackagesQueryHandler _handler;
     private readonly Guid _gymId = Guid.NewGuid();
     private readonly Guid _mona = Guid.NewGuid();
+    private readonly Guid _karim = Guid.NewGuid();
     private readonly IGymMembershipChecker _gym = Substitute.For<IGymMembershipChecker>();
     private readonly List<Guid> _roster = [];
 
     public GetSessionPackagesQueryHandlerTests()
     {
-        _handler = new GetSessionPackagesQueryHandler(_packageRepository, BillingSamples.Names((_mona, "Mona Adel")), _gym);
+        _handler = new GetSessionPackagesQueryHandler(_packageRepository, BillingSamples.Names((_mona, "Mona Adel"), (_karim, "Karim Adel")), _gym);
         _gym.GetMemberIdsAsync(_gymId, Arg.Any<CancellationToken>()).Returns(_roster);
     }
 
@@ -69,6 +70,17 @@ public class GetSessionPackagesQueryHandlerTests
 
         await _packageRepository.DidNotReceive()
             .GetByTrainerAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
+    /// <summary>The desk's member page said "Current coach: coach".</summary>
+    [Fact]
+    public async Task Every_package_says_whose_it_is_and_who_coaches_it()
+    {
+        GymHas(Package(_karim, _mona));
+
+        var package = (await ListAsync(WholeGym)).Single();
+
+        (package.MemberName, package.TrainerName).Should().Be(("Mona Adel", "Karim Adel"));
     }
 
     [Fact]

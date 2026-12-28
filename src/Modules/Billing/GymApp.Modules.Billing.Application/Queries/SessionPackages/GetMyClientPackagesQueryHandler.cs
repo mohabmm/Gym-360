@@ -31,6 +31,6 @@ internal sealed class GetMyClientPackagesQueryHandler : IQueryHandler<GetMyClien
         // The coach's client list only knows members on an active package, so send the
         // member's name with every package; otherwise finished packages show up nameless.
         var clients = await _gym.OnlyTheirsAsync(request.GymId, packages, cancellationToken);
-        return Result.Success(await _users.WithMemberNamesAsync(clients, cancellationToken));
+        return Result.Success(await _users.WithNamesAsync(clients, cancellationToken));
     }
 }
