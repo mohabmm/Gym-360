@@ -334,6 +334,17 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
+  /// The signed-in person chose a password of their own right after signing in: this phone stays
+  /// signed in, and the app opens.
+  Future<void> chooseOwnPassword(PasswordChange change) async {
+    await _ref.read(apiClientProvider).changePassword(change);
+    final user = state.user;
+    if (user == null) return;
+    final settled = user.copyWith(onFirstPassword: false);
+    _cacheUser(settled);
+    state = AuthState(status: state.status, user: settled);
+  }
+
   Future<void> refreshProfile() async {
     try {
       await recheckApproval();

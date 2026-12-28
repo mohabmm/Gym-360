@@ -41,4 +41,7 @@ class StorageKeys {
   static const String gymBranding = 'gym_branding';
   static const String notificationPreferences = 'notification_preferences';
   static const String testMode = 'test_mode';
+
+  /// Who skipped "choose a new password" on this phone.
+  static const String newPasswordSkipped = 'new_password_skipped';
 }

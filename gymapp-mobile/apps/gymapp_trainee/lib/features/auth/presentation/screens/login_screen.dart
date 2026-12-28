@@ -40,7 +40,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         email: _emailController.text.trim(),
         password: _passwordController.text,
       ));
-      await ref.read(authProvider.notifier).login(response);
+      final auth = ref.read(authProvider.notifier);
+      await signInKeepingPassword(ref, _passwordController.text, () => auth.login(response));
       if (mounted) {
         ref.read(loginFormProvider.notifier).state = const LoginFormState();
       }

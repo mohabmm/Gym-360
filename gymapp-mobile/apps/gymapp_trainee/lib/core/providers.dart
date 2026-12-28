@@ -274,6 +274,17 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     state = AsyncData(currentState.copyWith(user: user));
   }
 
+  /// The signed-in person chose a password of their own right after signing in: this phone stays
+  /// signed in, and the app opens.
+  Future<void> chooseOwnPassword(PasswordChange change) async {
+    await ref.read(apiClientProvider).changePassword(change);
+    final user = state.valueOrNull?.user;
+    if (user == null) return;
+    final settled = user.copyWith(onFirstPassword: false);
+    await _cacheUser(settled);
+    state = AsyncData(state.requireValue.copyWith(user: settled));
+  }
+
   /// Set the active gym for this user. One-gym rule (FOUNDER_DECISIONS Q3,
   /// revised 2026-05-01): only invoked at initial gym link via the link-gym
   /// QR/code flow. Trainees cannot switch gyms after linking.
