@@ -99,7 +99,7 @@ public class LogBodyMetricForClientCommandValidatorTests
     [Fact]
     public void Validate_InchesUseInchRange()
     {
-        var inches = Tape(waist: 34, leftCalf: 15, unit: "in") with
+        var inches = Tape(waist: 34, leftCalf: 15, unit: "Inches") with
         {
             Chest = 40, Hips = 38, LeftArm = 14, RightArm = 14, LeftThigh = 23, RightThigh = 23, RightCalf = 15, Neck = 15
         };

@@ -2,6 +2,8 @@ import type { NextAuthOptions, User } from 'next-auth';
 import type { JWT } from 'next-auth/jwt';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import type { StaffSubRole } from '@gym360/ui';
+import { logIn } from '@gym360/ui/lib/log-in';
+import { renewOnce } from '@gym360/ui/lib/renew-once';
 
 export interface OwnedGym {
   gymId: string;
@@ -159,16 +161,15 @@ function mergeTenantContext(token: JWT, fresh: TenantContext): void {
   }
 }
 
+type TokenPair = { accessToken: string; refreshToken: string };
+
 // Exchange a long-lived refresh token for a fresh access/refresh pair.
 // The backend rotates (revokes) the old refresh token, so the new value MUST
 // be persisted. Note: /identity/refresh-token returns an impoverished user
 // payload (ownedGyms/ownerId/principalType are null), so callers must refetch
 // tenant context from /identity/me with the new access token — see
 // rotateAndRefreshContext.
-async function refreshTokens(
-  refreshToken?: string
-): Promise<{ accessToken: string; refreshToken: string } | null> {
-  if (!refreshToken) return null;
+async function refreshTokens(refreshToken: string): Promise<TokenPair | null> {
   try {
     const res = await fetch(`${API_URL}/identity/refresh-token`, {
       method: 'POST',
@@ -191,7 +192,8 @@ async function refreshTokens(
 // success. For Owners /me reports gymId=null, so they re-pick at /select-gym
 // (single-gym owners auto-select).
 async function rotateAndRefreshContext(token: JWT): Promise<boolean> {
-  const rotated = await refreshTokens(token.refreshToken);
+  const { refreshToken } = token;
+  const rotated = refreshToken ? await renewOnce(refreshToken, () => refreshTokens(refreshToken)) : null;
   if (!rotated) return false;
   token.accessToken = rotated.accessToken;
   token.refreshToken = rotated.refreshToken;
@@ -376,22 +378,9 @@ export const authOptions: NextAuthOptions = {
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null;
 
-        try {
-          const res = await fetch(`${API_URL}/identity/login`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email: credentials.email, password: credentials.password }),
-          });
-
-          if (!res.ok) return null;
-          const data = await res.json();
-          const { accessToken, refreshToken, user } = data.data ?? {};
-          if (!accessToken || !user) return null;
-
-          return toStaffUser(accessToken, refreshToken, user);
-        } catch {
-          return null;
-        }
+        const { accessToken, refreshToken, user } = await logIn({ email: credentials.email, password: credentials.password });
+        if (!accessToken || !user) return null;
+        return toStaffUser(accessToken, refreshToken, user);
       },
     }),
   ],

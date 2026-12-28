@@ -18,6 +18,7 @@ import {
   sameOverrides,
 } from '@/lib/gym-settings';
 import { errorMessage } from '@/lib/gym-detail';
+import { showFor } from '@/lib/show-for';
 import { LoadErrorBanner } from '@/components/plans/load-error-banner';
 
 type Notice = { text: string; refused: boolean };
@@ -27,11 +28,7 @@ function useCardSave() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [savingKey, setSavingKey] = useState<string | null>(null);
 
-  const say = (next: Notice) => {
-    setNotice(next);
-    // Only this notice goes away, not a newer one.
-    setTimeout(() => setNotice((now) => (now === next ? null : now)), next.refused ? 5000 : 2500);
-  };
+  const say = (next: Notice) => showFor(setNotice, next, next.refused ? 5000 : 2500);
 
   /** Saves one card and says how it went; false when the server refused. */
   const save = async (key: string, request: () => Promise<unknown>, done: string) => {

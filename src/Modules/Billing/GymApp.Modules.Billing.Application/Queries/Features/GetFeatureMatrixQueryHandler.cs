@@ -23,7 +23,7 @@ internal sealed class GetFeatureMatrixQueryHandler : IQueryHandler<GetFeatureMat
 
     public async Task<Result<FeatureMatrixResponse>> Handle(GetFeatureMatrixQuery request, CancellationToken cancellationToken)
     {
-        var plans = await _planRepository.GetAllActiveAsync(cancellationToken);
+        var plans = await _planRepository.GetAllAsync(cancellationToken);
         var features = await _featureRepository.GetAllAsync(cancellationToken);
 
         var planDtos = plans.Select(p => new SubscriptionPlanDto(

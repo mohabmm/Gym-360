@@ -11,13 +11,16 @@ interface Said {
 export async function liveLine(page: Page, hub: 'config' | 'chat') {
   const said: Said[] = [];
   let line: WebSocketRoute | undefined;
+  let token: string | undefined;
   const send = (message: object) => line!.send(JSON.stringify(message) + END);
 
-  await page.route(`**/hubs/${hub}/negotiate**`, (route) =>
-    route.fulfill({
+  await page.route(`**/hubs/${hub}/negotiate**`, (route) => {
+    token = route.request().headers().authorization?.replace('Bearer ', '');
+    return route.fulfill({
       json: { negotiateVersion: 1, connectionId: 'c1', connectionToken: 't1', availableTransports: [{ transport: 'WebSockets', transferFormats: ['Text'] }] },
       headers: { 'Access-Control-Allow-Origin': route.request().headers().origin ?? '*', 'Access-Control-Allow-Credentials': 'true' },
-    }));
+    });
+  });
   await page.routeWebSocket(new RegExp(`/hubs/${hub}\\?`), (socket) => {
     line = socket;
     socket.onMessage((raw) => {
@@ -33,6 +36,8 @@ export async function liveLine(page: Page, hub: 'config' | 'chat') {
   return {
     /** What the page asked the hub for, e.g. `['JoinConversation conv1']`. */
     asked: () => said.map((s) => [s.target, ...s.arguments].join(' ')),
+    /** The token the page connected with last. */
+    cameWith: () => token,
     /** The server tells the page that something happened. */
     tell: (target: string, news: object = {}) => send({ type: 1, target, arguments: [news] }),
     /** The connection breaks; the page connects again by itself. */

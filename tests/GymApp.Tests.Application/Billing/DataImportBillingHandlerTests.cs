@@ -107,12 +107,47 @@ public class DataImportBillingHandlerTests
 
     [Theory]
     [InlineData("Card", PaymentMethod.Card)]
-    [InlineData("Vodafone", PaymentMethod.Cash)]
-    [InlineData("99", PaymentMethod.Cash)]
-    public async Task An_imported_payment_with_a_method_we_do_not_know_counts_as_cash(string inFile, PaymentMethod saved)
-    {
+    [InlineData("card", PaymentMethod.Card)]
+    [InlineData("فيزا", PaymentMethod.Card)]
+    [InlineData("Visa", PaymentMethod.Card)]
+    [InlineData("Bank Transfer", PaymentMethod.BankTransfer)] // it was kept as cash
+    [InlineData("تحويل بنكي", PaymentMethod.BankTransfer)]
+    [InlineData("InstaPay", PaymentMethod.BankTransfer)]
+    [InlineData("transfer", PaymentMethod.BankTransfer)]
+    [InlineData("تحويل على انستا باي", PaymentMethod.BankTransfer)]
+    [InlineData("credit card", PaymentMethod.Card)]
+    [InlineData("Debit Card", PaymentMethod.Card)]
+    [InlineData("MasterCard", PaymentMethod.Card)]
+    [InlineData("بطاقة", PaymentMethod.Card)]
+    [InlineData("بطاقة بنكية", PaymentMethod.Card)]
+    [InlineData("كارت", PaymentMethod.Card)]
+    [InlineData("كريدت", PaymentMethod.Card)]
+    [InlineData("online", PaymentMethod.Online)]
+    [InlineData("اونلاين", PaymentMethod.Online)]
+    [InlineData("أونلاين", PaymentMethod.Online)]
+    [InlineData("كاش", PaymentMethod.Cash)]
+    [InlineData("نقدي", PaymentMethod.Cash)]
+    public async Task An_imported_payment_keeps_the_way_it_was_paid(string inFile, PaymentMethod saved) =>
         (await ImportAsync(PaymentRow() with { PaymentMethod = inFile }))!.PaymentMethod.Should().Be(saved);
-    }
+
+    // Money on a phone wallet is not in the drawer, though its name says "cash".
+    [Theory]
+    [InlineData("wallet")]
+    [InlineData("محفظة")]
+    [InlineData("محفظة إلكترونية")]
+    [InlineData("Vodafone Cash")]
+    [InlineData("فودافون كاش")]
+    [InlineData("Orange Cash")]
+    [InlineData("اتصالات كاش")]
+    public async Task Money_paid_from_a_phone_wallet_is_not_counted_as_cash(string inFile) =>
+        (await ImportAsync(PaymentRow() with { PaymentMethod = inFile }))!.PaymentMethod.Should().Be(PaymentMethod.Online);
+
+    [Theory]
+    [InlineData("شيك")]
+    [InlineData("99")]
+    [InlineData("?")]
+    public async Task An_imported_payment_with_a_method_we_do_not_know_counts_as_cash(string inFile) =>
+        (await ImportAsync(PaymentRow() with { PaymentMethod = inFile }))!.PaymentMethod.Should().Be(PaymentMethod.Cash);
 
     [Theory]
     [InlineData("product", PaymentPurpose.Product)]

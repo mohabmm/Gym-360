@@ -16,7 +16,7 @@ LogBodyMetricCommand
   Measurements.LeftCalf: optional, from 10, up to 250
   Measurements.RightCalf: optional, from 10, up to 250
   Measurements.Neck: optional, from 10, up to 250
-  Measurements.MeasurementUnit: optional, any length
+  Measurements.MeasurementUnit: optional, at least 2 letters, only in its own form, up to 2 letters
   Source: needed, not blank, at least 15 letters, only in its own form, up to 15 letters
   LoggedBy: needed, a real one
   Notes: optional, up to 500 letters
@@ -39,7 +39,7 @@ LogBodyMetricForClientCommand
   Measurements.LeftCalf: optional, from 10, up to 250
   Measurements.RightCalf: optional, from 10, up to 250
   Measurements.Neck: optional, from 10, up to 250
-  Measurements.MeasurementUnit: optional, any length
+  Measurements.MeasurementUnit: optional, at least 2 letters, only in its own form, up to 2 letters
   Notes: optional, up to 500 letters
 LogInBodyScanCommand
   UserId: needed, a real one

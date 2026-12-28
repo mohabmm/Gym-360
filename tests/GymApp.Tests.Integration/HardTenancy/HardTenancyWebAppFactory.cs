@@ -104,5 +104,12 @@ public sealed class ScriptedTranscriber : ISpeechTranscriber
 
     public bool IsConfigured => Answer is not null;
 
-    public Task<Result<string>> TranscribeAsync(SpeechAudio audio, CancellationToken cancellationToken = default) => Answer!();
+    /// <summary>How long the last recording it was given to listen to is, in bytes.</summary>
+    public int Heard { get; private set; }
+
+    public Task<Result<string>> TranscribeAsync(SpeechAudio audio, CancellationToken cancellationToken = default)
+    {
+        Heard = audio.Content.Length;
+        return Answer!();
+    }
 }

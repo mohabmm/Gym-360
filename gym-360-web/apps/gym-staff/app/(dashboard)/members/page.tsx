@@ -48,14 +48,16 @@ function useMembersList() {
   const [search, setSearch] = useState('');
 
   // Debounce the search box so each keystroke doesn't fire a request; reset to
-  // page 1 whenever the term settles so results start from the top.
+  // page 1 whenever a new term settles so results start from the top. Only a new one: on a page
+  // just opened this took a quick press on "next" back.
   useEffect(() => {
+    if (searchInput === search) return;
     const t = setTimeout(() => {
       setSearch(searchInput);
       setPage(1);
     }, 400);
     return () => clearTimeout(t);
-  }, [searchInput]);
+  }, [searchInput, search]);
 
   const { data, isLoading, isFetching } = useMembersPaged({ page, pageSize: PAGE_SIZE, search, ...filters });
 

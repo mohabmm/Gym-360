@@ -62,6 +62,9 @@ export class Room {
   }
 }
 
+/** The same token once its hour is over. */
+export const ranOutToken = (room: string) => accessToken(room, { exp: Math.floor(Date.now() / 1000) - 60 });
+
 /** An access token shaped like the server's, good for one hour. */
 export const accessToken = (room: string, claims: object = {}) =>
   `h.${Buffer.from(JSON.stringify({ room, exp: Math.floor(Date.now() / 1000) + 3600, ...claims })).toString('base64url')}.s`;

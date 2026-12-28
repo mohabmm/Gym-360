@@ -132,7 +132,8 @@ public sealed class NotificationInboxIntegrationTests : BaseIntegrationTest
     public async Task A_phone_rings_only_for_the_person_signed_in_on_it()
     {
         var phone = $"phone-{Guid.NewGuid():N}";
-        var next = Guid.NewGuid();
+        var (next, bystander) = (Guid.NewGuid(), Guid.NewGuid());
+        await CreateTraineeClient(bystander, _gym).CreateAsync(Phones, new { Token = $"other-{phone}", Platform = "ios" });
         await _app.CreateAsync(Phones, new { Token = phone, Platform = "ios" });
         await _app.CreateAsync(Phones, new { Token = phone, Platform = "ios" });
         (await PhonesOfAsync(_member)).Should().Equal(phone);
@@ -140,6 +141,7 @@ public sealed class NotificationInboxIntegrationTests : BaseIntegrationTest
         await CreateTraineeClient(next, _gym).CreateAsync(Phones, new { Token = phone, Platform = "android" });
         (await PhonesOfAsync(_member)).Should().BeEmpty("the next person signed in on the same phone");
         (await PhonesOfAsync(next)).Should().Equal(phone);
+        (await PhonesOfAsync(bystander)).Should().Equal(new[] { $"other-{phone}" }, "nobody touched this one");
 
         await SignOutAsync(_app, phone);
         (await PhonesOfAsync(next)).Should().Equal(new[] { phone }, "someone else's sign-out does not silence this phone");

@@ -32,8 +32,8 @@ public sealed class PeopleJoiningGymsTests : HardTenancyTest
         return (await DataAsync(added)).GetProperty("userId").GetGuid();
     }
 
-    private Task<HttpResponseMessage> AddReturningAsync(GymRegistration gym, Person person) =>
-        StaffClient(gym).PostAsJsonAsync("api/v1/identity/users/staff-link-existing", new { phone = person.Phone });
+    private Task<HttpResponseMessage> AddReturningAsync(GymRegistration gym, Person person, string? section = null) =>
+        StaffClient(gym).PostAsJsonAsync("api/v1/identity/users/staff-link-existing", new { phone = person.Phone, section });
 
     private async Task<HttpClient> SignInAsync(Person person, GymRegistration expectedGym)
     {
@@ -73,6 +73,29 @@ public sealed class PeopleJoiningGymsTests : HardTenancyTest
         (await MembersAsync(current)).Should().Equal(member);
         (await MembersAsync(old)).Should().BeEmpty();
         await SignInAsync(person, current);
+    }
+
+    // Their membership was frozen before they left, and stayed so: the door refused them on their first day back.
+    [Fact]
+    public async Task A_member_who_comes_back_to_the_same_gym_starts_fresh_with_their_old_number()
+    {
+        var owner = Guid.NewGuid();
+        var (gym, person) = (await OpenGymAsync(ownerUserId: owner), Person.New());
+        var member = await AddMemberAsync(gym, person);
+        var url = $"api/v1/gyms/{gym.GymId}/members";
+        var before = (await GetDataAsync(StaffClient(gym), $"{url}?page=1&pageSize=50")).GetProperty("items")[0];
+        (await StaffClient(gym).PostAsync($"{url}/{member}/freeze", null)).EnsureSuccessStatusCode();
+        (await OwnerClient(owner).DeleteAsync($"{url}/{member}")).EnsureSuccessStatusCode();
+        await RunJobAsync("ProcessOutboxMessagesJob");
+
+        await DataAsync(await AddReturningAsync(gym, person, section: "Ladies"));
+
+        var back = (await GetDataAsync(StaffClient(gym), $"{url}?page=1&pageSize=50")).GetProperty("items").EnumerateArray().Single();
+        back.GetProperty("memberNumber").GetString().Should().Be(before.GetProperty("memberNumber").GetString());
+        back.GetProperty("section").GetString().Should().Be("Ladies");
+        back.GetProperty("isFrozen").GetBoolean().Should().BeFalse();
+        await DataAsync(await StaffClient(gym).PostAsJsonAsync(
+            $"api/v1/gyms/{gym.GymId}/check-in", new { method = "MemberNumber", memberNumber = back.GetProperty("memberNumber").GetString() }));
     }
 
     [Fact]

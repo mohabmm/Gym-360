@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { HubConnectionBuilder, HubConnectionState, LogLevel, type HubConnection } from '@microsoft/signalr';
+import { currentAccessToken } from '../lib/session-now';
 
 interface UseSignalROptions {
   hubUrl: string;
@@ -24,9 +25,10 @@ interface UseSignalRResult {
 
 const RECONNECT_DELAYS_MS = [0, 2000, 5000, 10000, 30000];
 
-const buildConnection = (hubUrl: string, accessToken: string): HubConnection =>
+/** Every (re)connection asks for the token of that moment: the one the page was opened with is refused an hour later. */
+const buildConnection = (hubUrl: string): HubConnection =>
   new HubConnectionBuilder()
-    .withUrl(hubUrl, { accessTokenFactory: () => accessToken })
+    .withUrl(hubUrl, { accessTokenFactory: async () => (await currentAccessToken()) ?? '' })
     .configureLogging(LogLevel.Warning)
     .withAutomaticReconnect(RECONNECT_DELAYS_MS)
     .build();
@@ -60,7 +62,7 @@ export function useSignalR({ hubUrl, accessToken, gymId }: UseSignalROptions): U
 
   useEffect(() => {
     if (!accessToken) return;
-    const connection = buildConnection(hubUrl, accessToken);
+    const connection = buildConnection(hubUrl);
     listeners.current.forEach(([event, listener]) => connection.on(event, listener));
     hub.current = connection;
     let current = true;

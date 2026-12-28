@@ -1,6 +1,7 @@
 using System.Globalization;
 using GymApp.Modules.Billing.Application.Queries.Payments;
 using GymApp.Modules.Billing.Application.Queries.Revenue;
+using GymApp.Modules.Billing.Application.Services;
 using GymApp.Modules.Billing.Domain.Entities;
 using GymApp.Modules.Billing.Domain.Enums;
 using GymApp.Modules.Billing.Domain.Repositories;
@@ -50,6 +51,12 @@ public class PaidAfterMidnightTests
 
         result.Value.TotalRevenue.Should().Be(payday.IsDecember ? 500m : 0m);
     }
+
+    // The receipt of a payment taken at 00:30 on the 1st carried the day before.
+    [Theory]
+    [MemberData(nameof(Paydays))]
+    public void A_receipt_carries_the_day_the_gym_took_the_money(Payday payday) =>
+        ReceiptNumber.New(payday.At).StartsWith("RCP-202612", StringComparison.Ordinal).Should().Be(payday.IsDecember);
 
     [Theory]
     [MemberData(nameof(Paydays))]

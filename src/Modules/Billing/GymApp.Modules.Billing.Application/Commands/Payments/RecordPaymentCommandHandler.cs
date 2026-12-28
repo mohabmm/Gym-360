@@ -56,7 +56,6 @@ internal sealed class RecordPaymentCommandHandler : ICommandHandler<RecordPaymen
         }
 
         var amount = Money.Create(request.Amount);
-        var receiptNumber = $"RCP-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid().ToString()[..8].ToUpper()}";
         var referenceId = await ResolveReferenceIdAsync(request, purpose, amount, cancellationToken);
 
         var payment = Payment.Create(new PaymentDetails
@@ -66,7 +65,7 @@ internal sealed class RecordPaymentCommandHandler : ICommandHandler<RecordPaymen
             Amount = amount,
             PaymentMethod = paymentMethod,
             Purpose = purpose,
-            ReceiptNumber = receiptNumber,
+            ReceiptNumber = Services.ReceiptNumber.New(DateTime.UtcNow),
             RecordedBy = request.RecordedBy,
             ReferenceId = referenceId
         });

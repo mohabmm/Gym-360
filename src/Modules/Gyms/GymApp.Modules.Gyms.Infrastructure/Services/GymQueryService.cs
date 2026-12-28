@@ -457,7 +457,8 @@ internal sealed class GymQueryService : IGymQueryService
         var totalCount = await query.CountAsync(cancellationToken);
 
         var announcements = await query
-            .OrderByDescending(a => a.PublishedAt ?? a.ScheduledAt)
+            .OrderByDescending(a => a.PublishedAt == null) // only staff get these; they would end up after every page
+            .ThenByDescending(a => a.PublishedAt ?? a.ScheduledAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(cancellationToken);

@@ -41,6 +41,13 @@ test('calls carry the signed-in token and the open gym, and nothing before sign-
   expect([headers.Authorization, headers['X-Gym-Id']]).toEqual([undefined, undefined]);
 });
 
+test('a call waits for a token that has to be asked for first', async () => {
+  answer(200, {});
+  configureApiClient({ getAccessToken: () => new Promise((resolve) => setTimeout(() => resolve('renewed'), 5)) });
+  await apiPost('/x', { price: 5 });
+  expect(headers.Authorization).toBe('Bearer renewed');
+});
+
 test('only a rejected session signs the person out', async () => {
   let signOuts = 0;
   configureApiClient({ getAccessToken: () => 'tok', onUnauthorized: () => { signOuts += 1; } });

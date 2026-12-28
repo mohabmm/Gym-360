@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Modal, extractApiErrors, type PendingGym, type SubscriptionPlan } from '@gym360/ui';
 import { useApproveGym, useChangePlan, usePlans, useRejectGym } from '@/lib/hooks';
+import { plansOnOffer } from '@/lib/plans';
 
 /** How a decision ended, for the page to say once the window has closed. */
 export type Outcome = string | null;
@@ -62,7 +63,7 @@ const usualPlan = (plans: SubscriptionPlan[]) => (plans.find((p) => p.code === '
 /** The plans to choose from, and the one chosen so far. */
 function usePlanChoice() {
   const { data, isError } = usePlans();
-  const plans = data?.data ?? [];
+  const plans = plansOnOffer(data?.data ?? []);
   const [picked, setPicked] = useState<string>();
   return { plans, notLoaded: isError, planId: picked ?? usualPlan(plans), pick: setPicked };
 }

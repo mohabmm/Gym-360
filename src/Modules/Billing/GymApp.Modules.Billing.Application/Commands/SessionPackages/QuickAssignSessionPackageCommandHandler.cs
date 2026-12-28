@@ -183,7 +183,6 @@ internal sealed class QuickAssignSessionPackageCommandHandler
         if (!Enum.TryParse<PaymentMethod>(request.PaymentMethod, true, out var method) || !Enum.IsDefined(method))
             return Result.Failure(new Error("Billing.InvalidPaymentMethod", "Invalid payment method."));
 
-        var receiptNumber = $"RCP-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid().ToString()[..8].ToUpper()}";
         var payment = Payment.Create(new PaymentDetails
         {
             GymId = request.GymId,
@@ -191,7 +190,7 @@ internal sealed class QuickAssignSessionPackageCommandHandler
             Amount = Money.Create(totalAmount),
             PaymentMethod = method,
             Purpose = PaymentPurpose.SessionPackage,
-            ReceiptNumber = receiptNumber,
+            ReceiptNumber = Services.ReceiptNumber.New(DateTime.UtcNow),
             RecordedBy = request.AssignedBy,
             ReferenceId = package.Id
         });

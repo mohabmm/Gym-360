@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import apiClient from '../api-client';
 import { apiErrorMessage, apiErrorStatus } from '../api-error';
 import { ApiFailure, fakeNetwork } from './support';
+import { SiteAway } from '@gym360/ui/lib/session-now';
 
 const failWith = async (status: number, body: unknown) => {
   fakeNetwork(apiClient, { 'GET /x': new ApiFailure(status, body) });
@@ -9,11 +10,14 @@ const failWith = async (status: number, body: unknown) => {
 };
 
 /** A pretend browser: the signed-in session comes from next-auth's own endpoint. */
-async function inBrowser<T>(session: object, work: (page: { location: { href: string } }) => Promise<T>) {
+async function inBrowser<T>(session: object | Error, work: (page: { location: { href: string } }) => Promise<T>) {
   const page = { location: { href: '/members' }, dispatchEvent: () => true, addEventListener() {}, removeEventListener() {} };
   const real = globalThis.fetch;
   Object.assign(globalThis, { window: page });
-  globalThis.fetch = (async () => new Response(JSON.stringify(session))) as typeof fetch;
+  globalThis.fetch = (async () => {
+    if (session instanceof Error) throw session;
+    return new Response(JSON.stringify(session));
+  }) as typeof fetch;
   try {
     return await work(page);
   } finally {
@@ -72,4 +76,15 @@ test('a rejected session goes back to the sign-in page; other failures stay on t
   const after = (status: number) => inBrowser({}, async (page) => { await failWith(status, {}); return page.location.href; });
   expect(await after(401)).toBe('/login');
   expect(await after(500)).toBe('/members');
+});
+
+// The site is away for a moment at every new release; the open pages ask again every minute all day.
+test('while the site itself does not answer, nothing is sent without a token and nobody is thrown out', async () => {
+  const sent = fakeNetwork(apiClient, { 'GET /x': new ApiFailure(401) });
+  await inBrowser({}, () => apiClient.get('/x').catch(() => null));
+  sent.length = 0;
+  await inBrowser(new TypeError('Failed to fetch'), async (page) => {
+    await expect(apiClient.get('/x')).rejects.toThrow(SiteAway);
+    expect([sent, page.location.href]).toEqual([[], '/members']);
+  });
 });

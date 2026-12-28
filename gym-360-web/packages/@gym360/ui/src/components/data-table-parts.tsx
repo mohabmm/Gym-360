@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { flexRender, type Header, type Row, type Table } from '@tanstack/react-table';
 import { cn } from '../lib/utils';
-import { ChevronUp, ChevronDown, ChevronsUpDown, ChevronLeft, ChevronRight, Download, Columns3 } from 'lucide-react';
+import { ChevronUp, ChevronDown, ChevronsUpDown, ChevronLeft, ChevronRight, Download } from 'lucide-react';
 
 const TOOLBAR_BUTTON = 'inline-flex items-center gap-1.5 rounded-lg border bg-background px-3 py-1.5 text-xs font-medium hover:bg-accent';
 const PAGE_BUTTON = 'inline-flex h-8 w-8 items-center justify-center rounded-lg border bg-background hover:bg-accent disabled:opacity-50';
@@ -13,7 +13,6 @@ interface DataTableToolbarProps<TData> {
   searchPlaceholder: string;
   search: { value: string; onChange: (value: string) => void };
   toolbar?: ReactNode;
-  enableColumnVisibility: boolean;
   enableExport: boolean;
   exportLabel: string;
   onExport: () => void;
@@ -24,7 +23,6 @@ export function DataTableToolbar<TData>({
   searchPlaceholder,
   search,
   toolbar,
-  enableColumnVisibility,
   enableExport,
   exportLabel,
   onExport,
@@ -42,15 +40,6 @@ export function DataTableToolbar<TData>({
         {toolbar}
       </div>
       <div className="flex items-center gap-2">
-        {enableColumnVisibility && (
-          <button
-            className={TOOLBAR_BUTTON}
-            onClick={() => table.toggleAllColumnsVisible(!table.getIsAllColumnsVisible())}
-          >
-            <Columns3 className="h-3.5 w-3.5" />
-            Columns
-          </button>
-        )}
         {enableExport && (
           <button className={TOOLBAR_BUTTON} onClick={onExport}>
             <Download className="h-3.5 w-3.5" />
@@ -240,36 +229,11 @@ function MobileSkeletons({ count }: { count: number }) {
 
 interface MobileCardsProps<TData> extends Omit<BodyStateProps<TData>, 'columnCount'> {
   table: Table<TData>;
-  renderMobileRow?: (row: TData, index: number) => ReactNode;
-}
-
-function MobileRows<TData>({ table, rows, onRowClick, renderMobileRow }: MobileCardsProps<TData>) {
-  return (
-    <>
-      {rows.map((row, index) =>
-        renderMobileRow ? (
-          <button
-            key={row.id}
-            type="button"
-            onClick={() => onRowClick?.(row.original)}
-            className={cn(
-              'block w-full rounded-xl border bg-card p-0 text-start shadow-sm transition-colors',
-              onRowClick && 'hover:bg-muted/40 active:bg-muted/60',
-            )}
-          >
-            {renderMobileRow(row.original, index)}
-          </button>
-        ) : (
-          <DefaultMobileCard key={row.id} table={table} row={row} onRowClick={onRowClick} />
-        ),
-      )}
-    </>
-  );
 }
 
 /** Mobile: stacked cards (shown below md) */
 export function MobileCards<TData>(props: MobileCardsProps<TData>) {
-  const { rows, isLoading, pageSize, emptyMessage } = props;
+  const { table, rows, isLoading, pageSize, emptyMessage, onRowClick } = props;
   if (isLoading) {
     return (
       <div className="md:hidden space-y-2">
@@ -288,7 +252,7 @@ export function MobileCards<TData>(props: MobileCardsProps<TData>) {
   }
   return (
     <div className="md:hidden space-y-2">
-      <MobileRows {...props} />
+      {rows.map((row) => <DefaultMobileCard key={row.id} table={table} row={row} onRowClick={onRowClick} />)}
     </div>
   );
 }
