@@ -196,6 +196,19 @@ void _forgottenPasswordTests() {
     expect(app.server.sent('POST', ApiEndpoints.resetPassword), isEmpty);
   });
 
+  // Gyms start their members on a password of exactly 8 digits.
+  memberTest('a password of exactly 8 is enough, one of 7 is not', (tester, app) async {
+    await ask(tester, app);
+
+    await choose(tester, app, password: '1234567');
+    expect(app.server.sent('POST', ApiEndpoints.resetPassword), isEmpty);
+
+    await choose(tester, app, password: '12345678');
+    expect(app.server.sent('POST', ApiEndpoints.resetPassword), [
+      {'email': 'member@test.local', 'code': '123456', 'newPassword': '12345678'},
+    ]);
+  });
+
   memberTest('when the code could not be asked for, the member is told and is not asked for one', (tester, app) async {
     app.server.refuse(ApiEndpoints.forgotPassword, 500);
 
