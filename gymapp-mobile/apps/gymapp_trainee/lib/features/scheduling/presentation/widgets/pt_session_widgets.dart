@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/last_data.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/reloads.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
@@ -171,13 +172,24 @@ Future<String?> _askReason(BuildContext context, bool isArabic) {
 }
 
 /// Remaining sessions per active package (pt.packages), with a trial badge and a
-/// renew hint at 3 or fewer sessions left. Renders nothing without packages.
+/// renew hint at 3 or fewer sessions left. Renders nothing without packages; says so when they
+/// did not load.
 class PackageSummaryCard extends ConsumerWidget {
   const PackageSummaryCard({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final packages = (ref.watch(activePackagesProvider).valueOrNull ?? const <SessionPackageModel>[])
+    final loaded = ref.watch(activePackagesProvider);
+    if (loaded.hasError && !(loaded.hasValue && ref.watch(keepLastDataProvider))) {
+      // Nothing here would read as "you have no sessions left".
+      return AppErrorWidget(
+        compact: true,
+        message: "Couldn't load your packages",
+        messageAr: 'تعذر تحميل باقاتك',
+        onRetry: () => ref.invalidate(activePackagesProvider),
+      );
+    }
+    final packages = (loaded.valueOrNull ?? const <SessionPackageModel>[])
         .where((p) => p.status.toLowerCase() == 'active')
         .toList();
     if (packages.isEmpty) return const SizedBox.shrink();

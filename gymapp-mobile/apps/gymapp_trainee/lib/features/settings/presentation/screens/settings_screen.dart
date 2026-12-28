@@ -4,6 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../../../core/providers.dart';
+import '../../../../core/reloads.dart';
 import '../providers/settings_providers.dart';
 import '../../../../core/friendly_error.dart';
 
@@ -266,10 +267,10 @@ class SettingsScreen extends ConsumerWidget {
 
     if (confirm != true || !context.mounted) return;
 
+    final app = appOf(context);
     try {
-      final repo = ref.read(settingsRepositoryProvider);
-      await repo.deleteAccount();
-      await ref.read(authProvider.notifier).logout();
+      await app.read(settingsRepositoryProvider).deleteAccount();
+      await app.read(authProvider.notifier).logout();
     } catch (e) {
       if (context.mounted) {
         showFriendlyError(context, e);

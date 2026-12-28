@@ -24,6 +24,22 @@ void _notLoadedTests() {
     expect(find.textContaining(isArabic ? 'رصيد حصصك مش ظاهر دلوقتي' : "Your sessions balance isn't showing"), findsOneWidget);
   });
 
+  memberTestInBothLanguages('are said to be missing on "My sessions", and can be asked for again', given: (app) {
+    app.server.answers[ApiEndpoints.featureFlagsMe] = ptGymFlags();
+    app.server.refuse(ApiEndpoints.myPackages, 500);
+  }, (tester, app, isArabic) async {
+    await app.go(tester, AppRoutes.schedule);
+    final says = find.text(isArabic ? 'تعذر تحميل باقاتك' : "Couldn't load your packages");
+    expect(says, findsOneWidget);
+    expectOneLanguage(tester, app);
+
+    app.server.recover(ApiEndpoints.myPackages);
+    await app.tap(tester, find.text(isArabic ? 'إعادة المحاولة' : 'Retry'));
+
+    expect(says, findsNothing);
+    expect(find.byKey(Key('package_left_${runningPackageJson()['id']}')), findsOneWidget);
+  });
+
   memberTest('do not lock the goal of a paid member and offer them a package again', (tester, app) async {
     app.server.answers[ApiEndpoints.progressJourney] = {
       ...journeyJson(),
