@@ -173,6 +173,17 @@ void _switchedOffTests() {
     await app.close();
   });
 
+  // D-44: no button led to them, but the address did, for the owner and the manager.
+  testWidgets('testing mode and the booking rules stay shut by their address too while booking is off', (tester) async {
+    final app = DeskApp(tester, role: 'owner', features: _ptGym);
+    await app.start();
+    for (final page in [RoutePaths.testingMode, RoutePaths.sessionPolicies]) {
+      await app.go(page);
+      expect(app.address, RoutePaths.dashboard, reason: page);
+    }
+    await app.close();
+  });
+
   testWidgets('the desk opens with no network on the switches it had last', (tester) async {
     final online = DeskApp(tester, features: {..._ptGym, FeatureFlagKeys.gymFinance});
     await online.open();

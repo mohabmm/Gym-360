@@ -34,7 +34,7 @@ class PackageInterestsScreen extends ConsumerWidget {
                     icon: Icons.inbox_outlined,
                     title: isArabic ? 'لا طلبات جديدة' : 'No new requests',
                     subtitle: isArabic
-                        ? 'عندما يضغط متدرب «مهتم» يظهر هنا.'
+                        ? 'عندما يضغط عضو «مهتم» يظهر هنا.'
                         : 'When a trainee taps “I’m interested”, they show up here.',
                   ),
                 ])
@@ -59,7 +59,7 @@ class _LeadTile extends ConsumerWidget {
   final bool isArabic;
   const _LeadTile({required this.lead, required this.isArabic});
 
-  String get _name => lead.memberName.isEmpty ? (isArabic ? 'متدرب' : 'Trainee') : lead.memberName;
+  String get _name => lead.memberName.isEmpty ? (isArabic ? 'عضو' : 'Member') : lead.memberName;
 
   /// Why they are in the list: a renewal, or the end of a trial.
   String get _reason => switch (lead.source) {

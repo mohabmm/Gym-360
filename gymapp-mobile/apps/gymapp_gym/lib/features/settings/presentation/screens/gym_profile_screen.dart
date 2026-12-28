@@ -7,6 +7,7 @@ import '../../../../core/permissions.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../../../../core/staff_passwords.dart';
+import '../widgets/look_and_language.dart';
 
 class GymProfileScreen extends ConsumerWidget {
   const GymProfileScreen({super.key});
@@ -25,7 +26,7 @@ class GymProfileScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'ملف الجيم' : 'Gym Profile'),
+        title: Text(isArabic ? 'الإعدادات' : 'Settings'),
       ),
       body: TabletBody(child: gym.when(
         data: (g) {
@@ -52,6 +53,7 @@ class GymProfileScreen extends ConsumerWidget {
                   titleColor: AppColors.error,
                   onTap: () => _confirmLogout(context, ref, isArabic),
                 ),
+                const LookAndLanguage(),
               ],
             );
           }
@@ -103,6 +105,12 @@ class GymProfileScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 16),
+              if (can(StaffPermission.editGymProfile))
+                _SettingsTile(
+                  icon: Icons.edit_outlined,
+                  title: isArabic ? 'اسم الجيم ورقمه وعنوانه' : 'Gym name, phone and address',
+                  onTap: () => context.push(RoutePaths.editGym),
+                ),
               if (can(StaffPermission.editBranding) &&
                   on(FeatureFlagKeys.gymBranding))
                 _SettingsTile(
@@ -155,6 +163,7 @@ class GymProfileScreen extends ConsumerWidget {
                   onTap: () => context.push(RoutePaths.testingMode),
                 ),
               const SizedBox(height: 16),
+              const LookAndLanguage(),
               const _ChangePasswordTile(),
               PdplSettingsSection(
                 apiClient: apiClient,

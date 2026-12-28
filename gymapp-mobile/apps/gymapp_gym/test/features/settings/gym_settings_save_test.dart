@@ -60,6 +60,12 @@ Future<void> _savePolicies(WidgetTester tester) => _tap(tester, find.text('حف�
 Future<void> _openWomens(WidgetTester tester) => _tap(tester, find.text('نساء'));
 Future<void> _deleteFirst(WidgetTester tester) => _tap(tester, find.byIcon(Icons.delete_outline).first);
 
+/// A season is asked about first (D-8): it cannot be brought back.
+Future<void> _deleteSeason(WidgetTester tester) async {
+  await _deleteFirst(tester);
+  await _tap(tester, find.byKey(const Key('season_delete_yes')));
+}
+
 /// The switch stops moving before the screen has read the new state back.
 Future<void> _switchTesting(WidgetTester tester) async {
   await _tap(tester, find.byType(Switch));
@@ -97,7 +103,7 @@ final _saves = {
     'sections': ['mens', 'womens'],
   }),
   'removing the only season sends an empty list':
-      _Save(const SeasonalHoursScreen(), _seasons, _deleteFirst, const {'overrides': <Object>[]}),
+      _Save(const SeasonalHoursScreen(), _seasons, _deleteSeason, const {'overrides': <Object>[]}),
   'the testing switch sends the new state': _Save(const TestingModeScreen(), _testing, _switchTesting, const {'enabled': true}),
 };
 

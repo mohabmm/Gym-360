@@ -110,7 +110,7 @@ class PtDeskHome extends ConsumerWidget {
                 icon: Icons.fact_check_outlined,
                 title: ar ? 'حصص للمراجعة' : 'Sessions to review',
                 subtitle: ar
-                    ? 'حصص قال المتدرب إنها لم تتم'
+                    ? 'حصص قال العضو إنها لم تتم'
                     : 'Sessions a trainee says did not happen',
                 waiting: disputed,
                 onTap: () => context.push('/pt/review'),

@@ -5,8 +5,8 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../../core/desk_ui.dart';
 import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
-import '../package_numbers.dart';
 import '../providers/billing_provider.dart';
+import '../widgets/package_form_dialog.dart';
 import 'scan_packages_screen.dart';
 
 /// Owner/manager screen for the gym's PT session packages: what members see (and pick
@@ -35,7 +35,7 @@ class PackageTemplatesScreen extends ConsumerWidget {
             key: const Key('packages_add'),
             icon: const Icon(Icons.add),
             tooltip: isArabic ? 'باقة جديدة' : 'New package',
-            onPressed: () => showPackageTemplateForm(context, ref),
+            onPressed: () => showPackageTemplateForm(context),
           ),
         ],
       ),
@@ -94,7 +94,7 @@ class _PackageRowState extends ConsumerState<_PackageRow> {
             data: {'isActive': active},
             parser: (_) {},
           );
-      refreshPackageTemplates(ref);
+      refreshPackageTemplates(ProviderScope.containerOf(context, listen: false));
       messenger.showSnackBar(SnackBar(
         content: Text(active
             ? (isArabic ? 'الباقة ظاهرة للأعضاء' : 'Package visible to members')
@@ -119,7 +119,7 @@ class _PackageRowState extends ConsumerState<_PackageRow> {
         margin: const EdgeInsets.only(bottom: 10),
         child: InkWell(
           key: Key('package_row_${pkg.id}'),
-          onTap: () => showPackageTemplateForm(context, ref, existing: pkg),
+          onTap: () => showPackageTemplateForm(context, existing: pkg),
           child: Row(
             children: [
               Container(
@@ -143,12 +143,12 @@ class _PackageRowState extends ConsumerState<_PackageRow> {
                     Text(
                       '${isArabic ? sessionsAr(pkg.sessionCount) : '${pkg.sessionCount} sessions'} · '
                       '${perSessionPrice(pkg, isArabic: isArabic)}'
-                      '${_validity(pkg.validityDays, isArabic)}',
+                      '${ref.watch(daysCountProvider) ? _validity(pkg.validityDays, isArabic) : ''}',
                       style: theme.textTheme.bodySmall,
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      NumberFormatter.formatCurrency(Egp(pkg.totalPrice)),
+                      moneyText(pkg.totalPrice, isArabic: isArabic),
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w700,
                         color: AppColors.success,
@@ -179,212 +179,6 @@ class _PackageRowState extends ConsumerState<_PackageRow> {
   }
 }
 
-/// Whether [typed] can be a package's validity: nothing (no end date), or 1 to 730 days.
-bool isValidity(String typed) {
-  if (typed.trim().isEmpty) return true;
-  final days = PackageNumbers.sessions(typed);
-  return days != null && days >= 1 && days <= 730;
-}
-
-String validityRule(bool isArabic) => isArabic ? 'مدة الصلاحية من 1 إلى 730 يوم' : 'Valid days must be 1 to 730';
-
 /// " · valid 40 days" on a package row; nothing when the package has no limit.
 String _validity(int? days, bool isArabic) =>
     days == null ? '' : (isArabic ? ' · صالحة ${daysAr(days)}' : ' · valid $days days');
-
-void refreshPackageTemplates(WidgetRef ref) {
-  ref.invalidate(managedPackageTemplatesProvider);
-  ref.invalidate(packageTemplatesProvider);
-}
-
-/// Add (no [existing]) or edit a package. The staff types the package's TOTAL price —
-/// that's how Egyptian gyms quote packages — and the form shows the per-session price live;
-/// the API stores price per session.
-Future<void> showPackageTemplateForm(
-  BuildContext context,
-  WidgetRef ref, {
-  SessionPackageTemplateModel? existing,
-}) {
-  return showDialog<void>(
-    context: context,
-    builder: (_) => _PackageFormDialog(parentRef: ref, existing: existing, hostContext: context),
-  );
-}
-
-class _PackageFormDialog extends StatefulWidget {
-  const _PackageFormDialog({required this.parentRef, required this.hostContext, this.existing});
-  final WidgetRef parentRef;
-  final BuildContext hostContext;
-  final SessionPackageTemplateModel? existing;
-
-  @override
-  State<_PackageFormDialog> createState() => _PackageFormDialogState();
-}
-
-class _PackageFormDialogState extends State<_PackageFormDialog> {
-  late final TextEditingController _name;
-  late final TextEditingController _sessions;
-  late final TextEditingController _price;
-  late final TextEditingController _validity;
-  bool _saving = false;
-
-  bool get _isEdit => widget.existing != null;
-
-  @override
-  void initState() {
-    super.initState();
-    final e = widget.existing;
-    _name = TextEditingController(text: e?.name ?? '');
-    _sessions = TextEditingController(text: e == null ? '' : '${e.sessionCount}');
-    _price = TextEditingController(text: e == null ? '' : _plain(e.totalPrice));
-    _validity = TextEditingController(text: e?.validityDays?.toString() ?? '');
-  }
-
-  static String _plain(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _sessions.dispose();
-    _price.dispose();
-    _validity.dispose();
-    super.dispose();
-  }
-
-  /// The validity part of a save: the days typed, or, on an edit with the field emptied,
-  /// the server's switch that removes the validity. Leaving the days out was read as "no
-  /// change", so a validity once set could never be taken off. Older servers ignore the
-  /// switch and keep the days they have.
-  Map<String, Object> _validityFields(int? days) => {
-        if (days != null) 'validityDays': days,
-        if (days == null && _isEdit) 'clearValidity': true,
-      };
-
-  Future<void> _save(bool isArabic) async {
-    final ref = widget.parentRef;
-    final messenger = ScaffoldMessenger.of(widget.hostContext);
-    final name = _name.text.trim();
-    final sessionCount = PackageNumbers.sessions(_sessions.text) ?? 0;
-    final totalPrice = PackageNumbers.price(_price.text) ?? 0;
-    final validityDays = PackageNumbers.sessions(_validity.text);
-    final gymId = ref.read(currentGymIdProvider);
-
-    String? error;
-    if (gymId.isEmpty) {
-      error = isArabic ? 'تعذر تحديد الجيم الحالي' : 'Current gym is not set';
-    } else if (name.isEmpty) {
-      error = isArabic ? 'أدخل اسم الباقة' : 'Enter a package name';
-    } else if (sessionCount <= 0) {
-      error = isArabic ? 'عدد الحصص يجب أن يكون أكبر من صفر' : 'Sessions must be greater than 0';
-    } else if (totalPrice <= 0) {
-      error = isArabic ? 'السعر يجب أن يكون أكبر من صفر' : 'Price must be greater than 0';
-    } else if (!isValidity(_validity.text)) {
-      error = validityRule(isArabic);
-    }
-    if (error != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
-      return;
-    }
-
-    setState(() => _saving = true);
-    try {
-      final api = ref.read(apiClientProvider);
-      final body = {
-        'name': name,
-        'sessionCount': sessionCount,
-        'pricePerSession': totalPrice / sessionCount,
-        'totalPrice': totalPrice,
-        ..._validityFields(validityDays),
-      };
-      if (_isEdit) {
-        await api.put<void>('${ApiEndpoints.packageTemplates}/${widget.existing!.id}', data: body, parser: (_) {});
-      } else {
-        await api.post<void>(ApiEndpoints.packageTemplates, data: {'gymId': gymId, ...body}, parser: (_) {});
-      }
-      refreshPackageTemplates(ref);
-      if (mounted) Navigator.pop(context);
-      messenger.showSnackBar(SnackBar(
-        content: Text(_isEdit
-            ? (isArabic ? 'تم حفظ الباقة' : 'Package saved')
-            : (isArabic ? 'تم إنشاء الباقة' : 'Package created')),
-      ));
-    } catch (e) {
-      if (mounted) {
-        setState(() => _saving = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(staffErrorText(e))));
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final theme = Theme.of(context);
-    final sessions = PackageNumbers.sessions(_sessions.text) ?? 0;
-    final total = PackageNumbers.price(_price.text) ?? 0;
-
-    // Closed by a tap beside it while saving, the form could not say that the save failed.
-    return PopScope(canPop: !_saving, child: AlertDialog(
-      title: Text(_isEdit ? (isArabic ? 'تعديل الباقة' : 'Edit Package') : (isArabic ? 'باقة جديدة' : 'New Package')),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AppTextField(
-              key: const Key('package_form_name'),
-              controller: _name,
-              label: isArabic ? 'اسم الباقة' : 'Package Name',
-            ),
-            const SizedBox(height: 12),
-            AppTextField(
-              key: const Key('package_form_sessions'),
-              controller: _sessions,
-              label: isArabic ? 'عدد الحصص' : 'Sessions',
-              keyboardType: TextInputType.number,
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: 12),
-            AppTextField(
-              key: const Key('package_form_price'),
-              controller: _price,
-              label: isArabic ? 'سعر الباقة (جنيه)' : 'Package price (EGP)',
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: 12),
-            AppTextField(
-              key: const Key('package_form_validity'),
-              controller: _validity,
-              label: isArabic ? 'صالحة لمدة (يوم) — اختياري' : 'Valid for (days) — optional',
-              keyboardType: TextInputType.number,
-            ),
-            if (sessions > 0 && total > 0) ...[
-              const SizedBox(height: 10),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(
-                  isArabic
-                      ? '${sessionsAr(sessions)} · ${perSessionAmount(total, sessions)} ج.م للحصة'
-                      : '$sessions sessions · EGP ${perSessionAmount(total, sessions)} per session',
-                  key: const Key('package_form_summary'),
-                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.primary),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: _saving ? null : () => Navigator.pop(context),
-          child: Text(isArabic ? 'إلغاء' : 'Cancel'),
-        ),
-        TextButton(
-          key: const Key('package_form_save'),
-          onPressed: _saving ? null : () => _save(isArabic),
-          child: Text(_isEdit ? (isArabic ? 'حفظ' : 'Save') : (isArabic ? 'إضافة' : 'Add')),
-        ),
-      ],
-    ));
-  }
-}

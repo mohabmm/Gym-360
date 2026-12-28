@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_gym/core/router.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../helpers/desk_app.dart';
 import '../../helpers/gym_answers.dart';
@@ -14,6 +15,7 @@ const _notifications = ApiEndpoints.notificationPreferences;
 
 /// The settings page's rows, with the page each opens.
 const _tiles = {
+  'اسم الجيم ورقمه وعنوانه': RoutePaths.editGym,
   'العلامة التجارية': RoutePaths.branding,
   'مرافق الجيم': RoutePaths.amenities,
   'سياسات الحصص': RoutePaths.sessionPolicies,
@@ -38,6 +40,8 @@ Map<String, Object?> _season(String name) => {
 
 void main() {
   useDeskPhone();
+  _lookTests();
+  _gymDetailsTests();
   _addressTest();
   _tilesTests();
   _seasonTests();
@@ -46,6 +50,61 @@ void main() {
   _amenityTests();
   _switchTests();
   _brandingTests();
+}
+
+void _lookTests() {
+  // D-1: the desk app had no way to English or to a dark screen.
+  testWidgets('the language and the look change at once and are kept for the next start', (tester) async {
+    final app = DeskApp(tester);
+    await app.open(RoutePaths.gymProfile);
+    await app.tapText('غامق');
+    expect(Theme.of(tester.element(find.byType(Scaffold).last)).brightness, Brightness.dark);
+
+    await app.tapText('English');
+    expect(find.text('Settings'), findsOneWidget);
+    final kept = Hive.box<dynamic>(StorageKeys.settingsBox);
+    expect((kept.get(StorageKeys.locale), kept.get(StorageKeys.themeMode)), ('en', 'dark'));
+    await kept.delete(StorageKeys.themeMode);
+    await app.close();
+  });
+}
+
+void _gymDetailsTests() {
+  final gym = ApiEndpoints.gymById(kGym);
+
+  // D-10. The page sends back what it does not show, so saving a phone never wipes the website.
+  testWidgets('the owner changes the phone and the street; the rest of the gym stays as it was', (tester) async {
+    final app = DeskApp(tester, role: 'owner')..server.acceptsPut(gym);
+    final kept = gymJson(app.words);
+    app.server.answersGet(gym, {...kept, 'contact': {'phone': '0100', 'email': 'hello@gym.eg', 'website': 'https://gym.eg'}});
+    await app.open(RoutePaths.gymProfile);
+    await app.tapText('اسم الجيم ورقمه وعنوانه');
+    await tester.enterText(find.byType(TextField).at(1), '٠١٢٢٢٢٢٢٢٢٢');
+    await tester.enterText(find.byType(TextField).at(3), '12 شارع التسعين');
+    await app.tapText('حفظ');
+
+    expect(app.server.lastSent, {
+      'name': kept['name'],
+      'contact': {'phone': '01222222222', 'email': 'hello@gym.eg', 'website': 'https://gym.eg'},
+      'address': {...kept['address'] as Map, 'street': '12 شارع التسعين'},
+    });
+    expect(app.address, RoutePaths.gymProfile);
+    await app.close();
+  });
+
+  testWidgets('a refused change says why on the page, and reception has no such page', (tester) async {
+    final app = DeskApp(tester, role: 'owner')..server.refusesPut(gym, 403, 'FORBIDDEN');
+    await app.open(RoutePaths.editGym);
+    await app.tapText('حفظ');
+    expect(find.text('ليس لديك صلاحية لتنفيذ هذا الإجراء.'), findsOneWidget);
+    expect(app.address, RoutePaths.editGym);
+    await app.close();
+
+    final desk = DeskApp(tester);
+    await desk.open(RoutePaths.editGym);
+    expect(desk.address, RoutePaths.dashboard);
+    await desk.close();
+  });
 }
 
 void _addressTest() {
@@ -86,7 +145,7 @@ void _tilesTests() {
     await app.open(RoutePaths.gymProfile);
 
     expect(_tiles.keys.where((row) => find.text(row).evaluate().isNotEmpty),
-        ['مرافق الجيم', 'أقسام الجيم', 'ساعات موسمية', 'إعدادات الإشعارات']);
+        ['اسم الجيم ورقمه وعنوانه', 'مرافق الجيم', 'أقسام الجيم', 'ساعات موسمية', 'إعدادات الإشعارات']);
     await app.close();
   });
 }
@@ -104,6 +163,10 @@ void _seasonTests() {
     await app.open(RoutePaths.seasonalHours);
     final put = app.hold('PUT');
     await app.tap(deleteOf('رمضان'));
+    await app.tapText('رجوع');
+    expect(app.sent('PUT', _seasons), isEmpty, reason: 'asked first');
+    await app.tap(deleteOf('رمضان'));
+    await app.tap(find.byKey(const Key('season_delete_yes')));
     expect(app.enabled(deleteOf('العيد')), isFalse);
     expect(app.enabled(find.byKey(const Key('seasonal_add'))), isFalse);
 
@@ -112,6 +175,7 @@ void _seasonTests() {
     await tester.pumpAndSettle();
     expect(find.text('رمضان'), findsNothing);
     await app.tap(deleteOf('العيد'));
+    await app.tap(find.byKey(const Key('season_delete_yes')));
 
     final [first!, second!] = app.sent('PUT', _seasons);
     expect(first['overrides'], [_season('العيد')..remove('id')], reason: 'a season that is off stays off');

@@ -16,6 +16,7 @@ import 'member_list_screen.dart' show memberStatusLabel;
 import '../widgets/current_coach.dart';
 import '../widgets/member_packages_card.dart';
 import '../widgets/monthly_programs_card.dart';
+import '../widgets/remove_member_question.dart';
 import '../../../../core/close_screen.dart';
 import '../../../../core/desk_refresh.dart';
 
@@ -243,7 +244,7 @@ class MemberDetailScreen extends ConsumerWidget {
                             contentPadding: EdgeInsets.zero,
                             leading: const Icon(Icons.receipt),
                             title: Text(
-                              NumberFormatter.formatCurrency(Egp(p.amount)),
+                              moneyText(p.amount, isArabic: isArabic),
                             ),
                             subtitle: p.day != null
                                 ? Text(DateFormatter.formatShort(p.day!))
@@ -348,25 +349,7 @@ class MemberDetailScreen extends ConsumerWidget {
       BuildContext context, WidgetRef ref, bool isArabic) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(isArabic ? 'حذف العضو' : 'Remove Member'),
-        content: Text(
-          isArabic
-              ? 'هل أنت متأكد من حذف هذا العضو؟ لا يمكن التراجع عن هذا الإجراء.'
-              : 'Are you sure you want to remove this member? This action cannot be undone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(isArabic ? 'إلغاء' : 'Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.error),
-            child: Text(isArabic ? 'حذف' : 'Remove'),
-          ),
-        ],
-      ),
+      builder: (_) => RemoveMemberQuestion(memberId: memberId),
     );
     if (confirmed != true || !context.mounted) return;
 

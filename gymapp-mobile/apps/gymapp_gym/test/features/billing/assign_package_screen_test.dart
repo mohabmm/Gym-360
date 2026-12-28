@@ -431,7 +431,8 @@ void _findingTheMember() {
     await _search(tester, 'mon');
 
     expect(find.text('Mona Ali'), findsOneWidget);
-    expect(find.text('#0012 · 01001234567'), findsOneWidget);
+    expect(find.text('#0012'), findsOneWidget);
+    expect(find.text('01001234567'), findsOneWidget);
     await tester.tap(find.text('Mona Ali'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('selected-member')), findsOneWidget);

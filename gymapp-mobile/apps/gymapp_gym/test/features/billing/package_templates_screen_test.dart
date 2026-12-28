@@ -42,7 +42,7 @@ Future<TestApiClient> _pump(
     overrides: [
       apiClientProvider.overrideWithValue(t.apiClient),
       currentGymIdProvider.overrideWithValue('gym-1'),
-      isFeatureEnabledProvider.overrideWith((ref, key) => false),
+      isFeatureEnabledProvider.overrideWith((ref, key) => key == FeatureFlagKeys.ptAutoExpiry),
       managedPackageTemplatesProvider.overrideWith((ref) async => packages),
     ],
     child: MaterialApp(
@@ -185,7 +185,7 @@ void _validityTests() {
       overrides: [
         apiClientProvider.overrideWithValue(t.apiClient),
         currentGymIdProvider.overrideWithValue('gym-1'),
-        isFeatureEnabledProvider.overrideWith((ref, key) => false),
+        isFeatureEnabledProvider.overrideWith((ref, key) => key == FeatureFlagKeys.ptAutoExpiry),
         managedPackageTemplatesProvider.overrideWith((ref) async => [_twelve.copyWith(validityDays: 40)]),
       ],
       child: const MaterialApp(locale: Locale('en'), home: PackageTemplatesScreen()),

@@ -22,6 +22,7 @@ import 'memory_boxes.dart';
 /// Every feature the desk app has a page or a button for.
 const everyDeskFeature = {
   FeatureFlagKeys.ptPackages,
+  FeatureFlagKeys.ptAutoExpiry,
   FeatureFlagKeys.ptTrialSessions,
   FeatureFlagKeys.ptTrialEndAlerts,
   FeatureFlagKeys.ptPackageInterest,

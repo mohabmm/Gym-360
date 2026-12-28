@@ -7,6 +7,7 @@ import '../../../../core/desk_ui.dart';
 import '../../../members/presentation/providers/members_provider.dart';
 import '../../../members/presentation/widgets/member_packages_card.dart';
 import '../providers/billing_provider.dart';
+import '../widgets/package_money_sheet.dart';
 
 /// Fewest sessions left first: the members the desk should talk to about renewing.
 List<SessionPackageModel> packagesByFewestLeft(List<SessionPackageModel> packages) =>
@@ -91,16 +92,24 @@ class _ActivePackagesScreenState extends ConsumerState<ActivePackagesScreen> {
         child: ListView.builder(
           padding: const EdgeInsets.all(16),
           itemCount: packages.length,
-          itemBuilder: (context, index) => _PackageCard(package: packages[index], isArabic: _isArabic),
+          itemBuilder: (context, index) => PackageCard(package: packages[index], isArabic: _isArabic),
         ),
       );
 }
 
-class _PackageCard extends StatelessWidget {
+/// One member's package: whose, with which coach, how many sessions are left and its money.
+class PackageCard extends StatelessWidget {
   final SessionPackageModel package;
   final bool isArabic;
 
-  _PackageCard({required this.package, required this.isArabic}) : super(key: ValueKey('active-package-${package.id}'));
+  PackageCard({required this.package, required this.isArabic}) : super(key: ValueKey('active-package-${package.id}'));
+
+  /// Straight to the member: renew, call or check their sessions. Somebody who left has no page any
+  /// more, so their money opens instead.
+  VoidCallback? _onTap(BuildContext context) {
+    if (package.memberLeft) return () => showPackageMoney(context, package);
+    return package.memberId.isEmpty ? null : () => context.push('/members/${package.memberId}');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -109,12 +118,15 @@ class _PackageCard extends StatelessWidget {
     final details = _nameAndCoach(package, isArabic);
     return AppCard(
       margin: const EdgeInsets.only(bottom: 10),
-      // Straight to the member: renew, call or check their sessions.
-      onTap: package.memberId.isEmpty ? null : () => context.push('/members/${package.memberId}'),
+      onTap: _onTap(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _MemberName(package: package, isArabic: isArabic),
+          if (package.memberLeft) ...[
+            const SizedBox(height: 6),
+            DeskPill(isArabic ? 'مبقاش في الأعضاء' : 'No longer a member', color: AppColors.grey500),
+          ],
           if (details.isNotEmpty) ...[
             const SizedBox(height: 2),
             Text(

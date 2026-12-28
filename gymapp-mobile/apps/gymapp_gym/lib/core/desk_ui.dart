@@ -175,3 +175,20 @@ class DeskLoadFailed extends StatelessWidget {
     ]);
   }
 }
+
+/// Why a window could not be saved, said inside the window: a message at the bottom of the page
+/// behind it is dark and half covered.
+class FormProblem extends StatelessWidget {
+  final String text;
+
+  const FormProblem(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(text, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+        ),
+      );
+}

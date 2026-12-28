@@ -92,6 +92,15 @@ void main() {
   });
 
   // The phone reads lines in its own order, and nobody holds it straight.
+  // D-5: the second price for the same number of sessions was dropped without a word.
+  test('two prices for the same number of sessions are two packages', () {
+    final rows = const PackageSheetParser().parse([
+      _l('10 Sessions  1800 L.E', 50, 100),
+      _l('10 Sessions  2500 L.E', 50, 140),
+    ]);
+    expect(rows.map((r) => (r.sessions, r.totalPrice)), [(10, 1800), (10, 2500)]);
+  });
+
   test('a photo tilted the other way, its lines read in any order, gives each package its own price', () {
     double down(double left, double row) => row + left * 0.12;
     final rows = parser.parse([

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/desk_ui.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../../../notices/presentation/notices_bell.dart';
@@ -142,7 +143,7 @@ class _KpiRow extends StatelessWidget {
         if (showRevenue) ...[
           StatCard.gradient(
             label: isArabic ? 'ايراد الشهر' : 'Revenue this month',
-            value: revenue == null ? '—' : NumberFormatter.formatCurrency(Egp(revenue)),
+            value: revenue == null ? '—' : moneyText(revenue, isArabic: isArabic),
             icon: TrendIcons.upRounded,
           ),
           const SizedBox(height: 12),

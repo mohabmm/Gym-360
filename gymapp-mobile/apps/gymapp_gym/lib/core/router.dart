@@ -30,6 +30,7 @@ import '../features/members/presentation/screens/add_member_screen.dart';
 import '../features/members/presentation/screens/edit_member_screen.dart';
 import '../features/members/presentation/screens/member_detail_screen.dart';
 import '../features/members/presentation/screens/member_list_screen.dart';
+import '../features/settings/presentation/screens/edit_gym_screen.dart';
 import '../features/settings/presentation/screens/amenities_screen.dart';
 import '../features/settings/presentation/screens/branding_screen.dart';
 import '../features/settings/presentation/screens/gym_profile_screen.dart';
@@ -106,6 +107,7 @@ abstract class RoutePaths {
   static const String sessionPolicies = '/settings/policies';
   static const String kioskPin = '/settings/kiosk-pin';
   static const String testingMode = '/settings/testing-mode';
+  static const String editGym = '/settings/gym-details';
 
   // PT module
   static const String ptTrials = '/pt/trials';
@@ -382,6 +384,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: RoutePaths.testingMode,
             builder: (context, state) => const TestingModeScreen(),
+          ),
+          GoRoute(
+            path: RoutePaths.editGym,
+            builder: (context, state) => const EditGymScreen(),
           ),
           GoRoute(
             path: RoutePaths.ptTrials,

@@ -33,7 +33,7 @@ class _Decision {
     route: ApiEndpoints.sessionReverse,
     title: (ar: 'ترجع الحصة للباقة؟', en: 'Give this session back?'),
     body: (
-      ar: 'الحصة مش هتتحسب، وهترجع لباقة المتدرب.',
+      ar: 'الحصة مش هتتحسب، وهترجع لباقة العضو.',
       en: "The session will no longer count and goes back to the trainee's package.",
     ),
     yes: (ar: 'رجّع الحصة', en: 'Give it back'),
@@ -45,7 +45,7 @@ class _Decision {
     route: sessionDisputeRejectPath,
     title: (ar: 'الحصة حصلت فعلاً؟', en: 'Did the session happen?'),
     body: (
-      ar: 'الحصة هتفضل محسوبة من باقة المتدرب، وهتتشال من قايمة المراجعة.',
+      ar: 'الحصة هتفضل محسوبة من باقة العضو، وهتتشال من قايمة المراجعة.',
       en: "The session stays counted on the trainee's package and leaves the review list.",
     ),
     yes: (ar: 'أيوه، حصلت', en: 'Yes, it happened'),
@@ -184,7 +184,7 @@ class _SessionReviewScreenState extends ConsumerState<SessionReviewScreen> {
                     title:
                         isArabic ? 'لا توجد اعتراضات' : 'No disputed sessions',
                     subtitle: isArabic
-                        ? 'يظهر هنا ما يعترض عليه المتدرب.'
+                        ? 'يظهر هنا ما يعترض عليه العضو.'
                         : 'Sessions a trainee disputes show up here.',
                   ),
                 ])
@@ -225,7 +225,7 @@ class _DisputedCard extends ConsumerWidget {
   /// The member's name, looked up by id; a plain "Trainee" until it loads.
   String _memberName(WidgetRef ref) {
     final member = ref.watch(memberDetailProvider(session.memberId)).valueOrNull;
-    if (member == null) return isArabic ? 'متدرب' : 'Trainee';
+    if (member == null) return isArabic ? 'عضو' : 'Member';
     return '${member.firstName} ${member.lastName}'.trim();
   }
 

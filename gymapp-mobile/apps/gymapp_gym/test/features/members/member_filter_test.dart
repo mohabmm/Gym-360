@@ -15,6 +15,11 @@ const _members = PaginatedResult(
   meta: PaginationMeta(totalCount: 2, pageSize: 20, currentPage: 1, totalPages: 1),
 );
 
+final _owing = runningPackage().copyWith(memberId: longMember.id, moneyState: 'PartPaid', totalPrice: const MoneyModel(amount: 3000), paidAmount: 1000);
+
+List<String?> _chips(WidgetTester tester) =>
+    [for (final c in tester.widgetList<FilterChip>(find.byType(FilterChip))) (c.label as Text).data];
+
 /// The open members list, with the app's state and navigation to drive it.
 class _OpenList {
   final WidgetTester tester;
@@ -23,8 +28,11 @@ class _OpenList {
 
   _OpenList._(this.tester, this.state, this.router);
 
-  static Future<_OpenList> pump(WidgetTester tester) async {
+  /// [memberships] is a gym that also sells its own membership.
+  static Future<_OpenList> pump(WidgetTester tester, {bool memberships = false}) async {
     await pumpOnPhone(tester, const MemberListScreen(), overrides: [
+      isFeatureEnabledProvider.overrideWith((ref, key) => memberships || key == FeatureFlagKeys.ptPackages),
+      owedPackagesProvider.overrideWith((ref) async => [_owing]),
       membersProvider.overrideWith((ref) async => _members),
       activePackagesProvider.overrideWith((ref) async => const <SessionPackageModel>[]),
     ]);
@@ -39,6 +47,13 @@ class _OpenList {
   Future<void> search(String text) async {
     await tester.enterText(find.byType(TextField), text);
     await tester.pump(const Duration(milliseconds: 500));
+  }
+
+  /// The row of chips is wider than a small phone.
+  Future<void> tapChip(String label) async {
+    final chip = find.widgetWithText(FilterChip, label);
+    await tester.ensureVisible(chip);
+    await tester.tap(chip);
   }
 
   Future<void> leaveAndComeBack() async {
@@ -67,10 +82,10 @@ void main() {
   }
 
   testWidgets('a status chip tapped while the search is still being typed is kept', (tester) async {
-    final list = await _OpenList.pump(tester);
+    final list = await _OpenList.pump(tester, memberships: true);
 
     await tester.enterText(find.byType(TextField), 'sara');
-    await tester.tap(find.widgetWithText(FilterChip, 'نشط'));
+    await list.tapChip('نشط');
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(list.filter.search, 'sara');
@@ -80,11 +95,24 @@ void main() {
   // The gym's memberships have no end date yet, so "Expired" answered with nobody, which reads as
   // "nobody's membership has ended".
   testWidgets('the desk can only filter by what the gym really keeps about a member', (tester) async {
-    await _OpenList.pump(tester);
+    await _OpenList.pump(tester, memberships: true);
+    expect(_chips(tester), ['الكل', 'قربوا يخلصوا', 'عليهم فلوس', 'نشط', 'مجمد']);
+  });
 
-    final chips = tester.widgetList<FilterChip>(find.byType(FilterChip)).map((c) => (c.label as Text).data);
+  // D-46: everybody was «نشط», «مجمد» was always empty, and nothing led to who needs the desk.
+  testWidgets('a gym that sells only sessions has no «نشط» anywhere, and sees who still owes', (tester) async {
+    final list = await _OpenList.pump(tester);
+    expect(_chips(tester), ['الكل', 'قربوا يخلصوا', 'عليهم فلوس']);
+    expect(find.text('نشط'), findsNothing);
+    expect(find.byKey(ValueKey('member-owes-${longMember.id}')), findsOneWidget);
+    expect(find.byKey(ValueKey('member-owes-${shortMember.id}')), findsNothing);
 
-    expect(chips, ['الكل', 'نشط', 'مجمد']);
+    await list.tapChip('عليهم فلوس');
+    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey('active-package-${_owing.id}')), findsOneWidget);
+
+    await list.search('sara');
+    expect(find.byKey(ValueKey('active-package-${_owing.id}')), findsNothing, reason: 'a search is in all the members');
   });
 
   group('MemberFilter.withStatus', () {

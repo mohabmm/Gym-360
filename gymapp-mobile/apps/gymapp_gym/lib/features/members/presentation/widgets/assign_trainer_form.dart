@@ -99,7 +99,7 @@ class AssignTrainerFields extends StatelessWidget {
           contentPadding: EdgeInsets.zero,
           value: draft.isTrial,
           title: Text(isArabic ? 'حصص تجريبية مجانية' : 'Free trial'),
-          subtitle: Text(isArabic ? 'من 1 إلى 20 حصة، مرة واحدة لكل متدرب' : '1–20 sessions, once per trainee'),
+          subtitle: Text(isArabic ? 'من 1 إلى 20 حصة، مرة واحدة لكل عضو' : '1–20 sessions, once per trainee'),
           onChanged: (v) => _update(() => v ? draft.pickTrial() : draft.isTrial = false),
         ),
       );
