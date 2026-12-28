@@ -1,0 +1,2 @@
+cd /home/claude/gather; date > stamp; git add -A; git commit -qm "Scratch: gather $(date +%H:%M)"; git push -qf https://github.com/mohabmm/Gym-360 HEAD:refs/heads/scratch/mut4-gather 2>&1 | grep -v remote
+sleep 50; rm -rf /home/claude/mut4/resM2; git clone -q --depth 1 -b scratch/mut4-results-mobile https://github.com/mohabmm/Gym-360 /home/claude/mut4/resM2; ls /home/claude/mut4/resM2 | tr '\n' ' '; cd /home/claude/mut4/resM2; git log -1 --format=%cd
