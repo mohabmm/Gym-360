@@ -53,6 +53,20 @@ test('a coach is assigned with paid sessions', async ({ page, room, enter }) => 
   expect(await room.bodySent(ASSIGN)).toEqual({ gymId: 'gym-1', trainerId: 't1', memberId: 'm1', sessionCount: 12, totalPrice: 3600, paymentMethod: 'Online', assignedBy: 'desk-1' });
 });
 
+test('a coach given before the member paid is said to the server as not paid yet', async ({ page, room, enter }) => {
+  await room.answers({ [ASSIGN]: 'pk9' });
+  await enter('receptionist', '/members/m1');
+  await button(page, /Assign Trainer/).click();
+  const window = dialog(page, 'Assign Trainer');
+  await field(window, 'Trainer').selectOption('t1');
+  await field(window, 'Total price').fill('1200');
+  await field(window, 'Payment method').selectOption({ label: 'Not paid yet' });
+  await button(window, 'Assign').click();
+  const body = await room.bodySent(ASSIGN);
+  expect(body).toMatchObject({ totalPrice: 1200, notPaidYet: true });
+  expect(body).not.toHaveProperty('paymentMethod');
+});
+
 test('a price below zero is stopped; without a price the sessions are free', async ({ page, room, enter }) => {
   await room.answers({ [ASSIGN]: 'pk9', [`GET ${GYM}/trainers`]: [OMAR, { ...OMAR, trainerId: 't3', firstName: 'Hany', status: 'Suspended' }] });
   await enter('receptionist', '/members/m1');

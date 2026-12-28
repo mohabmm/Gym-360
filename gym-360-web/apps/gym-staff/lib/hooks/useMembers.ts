@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tansta
 import apiClient from '@/lib/api-client';
 import type { MemberListItem } from '@gym360/ui';
 import { listData, useGymId, useGymScope, type GymScope } from './query-helpers';
+import type { PackagePrice } from '@/lib/package-money';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function normaliseMember(m: any): MemberListItem {
@@ -232,14 +233,13 @@ export function useUpdateMember() {
   });
 }
 
-export interface MemberPackage {
+export interface MemberPackage extends PackagePrice {
   id: string;
   trainerId: string;
   name: string;
   totalSessions: number;
   remainingSessions: number;
   pricePerSession: number;
-  totalPrice: number;
   currency: string;
   status: string;
   expiresAt: string | null;
@@ -272,6 +272,8 @@ export function useMemberPackages(memberId: string) {
         status: p.status ?? 'Active',
         expiresAt: p.expiresAt ?? null,
         createdAt: p.createdAt ?? '',
+        paidAmount: p.paidAmount,
+        moneyState: p.moneyState,
       }));
     },
   });
@@ -294,6 +296,8 @@ function invalidateAfterQuickAssign(qc: QueryClient, gymId: string | undefined, 
  */
 export interface QuickAssignInput {
   memberId: string; trainerId: string; sessionCount: number; totalPrice?: number; paymentMethod?: string;
+  /** The desk said the money is still to come. */
+  notPaidYet?: boolean;
   /** pt.trial_sessions: a free 1–20 session trial (one per trainee). */
   isTrial?: boolean;
 }
@@ -319,6 +323,7 @@ export function useQuickAssignTrainer() {
         paymentMethod: data.paymentMethod,
         assignedBy: userId,
         ...(data.isTrial ? { isTrial: true } : {}),
+        ...(data.notPaidYet ? { notPaidYet: true } : {}),
       });
       return res.data;
     },

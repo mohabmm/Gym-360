@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { PageHeader, StatusBadge, KpiCard, Modal, formatCurrency, formatDate } from '@gym360/ui';
 import { CreditCard, DollarSign, Plus, Receipt, Package, Edit, Trash2 } from 'lucide-react';
 import {
-  useMembershipPlans, useSessionPackageTemplates, useActivePackages, usePayments,
+  useMembershipPlans, useSessionPackageTemplates, usePayments,
   useVoidPayment, useCreateMembershipPlan, useUpdateMembershipPlan,
   useCreatePackageTemplate, useUpdatePackageTemplate,
 } from '@/lib/hooks/useBilling';
@@ -13,7 +13,7 @@ import { useMembers } from '@/lib/hooks/useMembers';
 import { useRevenue } from '@/lib/hooks/useRevenue';
 import { useRunsTheGym } from '@/lib/hooks/query-helpers';
 import { apiErrorMessage } from '@/lib/api-error';
-import { usePtText } from '@/lib/pt-text';
+import { PackagesTable } from '@/components/billing/PackagesTable';
 import { revenueStats } from '@/lib/dashboard-stats';
 import { RecordPaymentModal } from '@/components/billing/RecordPaymentModal';
 import { AssignPackageModal } from '@/components/billing/AssignPackageModal';
@@ -78,7 +78,6 @@ function saveEntity<T extends { id: string; name: string }>(entity: T | null, op
 }
 
 export default function BillingPage() {
-  const pt = usePtText();
   const [activeTab, setActiveTab] = useState<(typeof tabs)[number]>('Payments');
   const [showRecordPayment, setShowRecordPayment] = useState(false);
   const [showPlanModal, setShowPlanModal] = useState(false);
@@ -89,7 +88,6 @@ export default function BillingPage() {
 
   const { data: plans = [] } = useMembershipPlans();
   const { data: templates = [] } = useSessionPackageTemplates();
-  const { data: activePackages = [] } = useActivePackages();
   const { data: recentPayments = [] } = usePayments(50);
   const seesIncome = useRunsTheGym();
   const { data: monthlyRevenue = [] } = useRevenue();
@@ -392,47 +390,7 @@ export default function BillingPage() {
             </div>
           </div>
 
-          {/* Active Packages */}
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-semibold">Active Packages ({activePackages.length})</h3>
-              <button
-                onClick={() => setShowAssignModal(true)}
-                className="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium hover:bg-accent"
-              >
-                <Plus className="h-3.5 w-3.5" /> Assign to member
-              </button>
-            </div>
-            <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b bg-muted/50">
-                    <th className="text-left py-2.5 px-4 font-semibold text-muted-foreground">Member</th>
-                    <th className="text-left py-2.5 px-4 font-semibold text-muted-foreground">Template</th>
-                    <th className="text-left py-2.5 px-4 font-semibold text-muted-foreground">{pt.sessions}</th>
-                    <th className="text-left py-2.5 px-4 font-semibold text-muted-foreground">Expires</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {activePackages.map((pk) => (
-                    <tr key={pk.id} className="border-b last:border-0 hover:bg-muted/50">
-                      <td className="py-2.5 px-4 font-medium">{pk.memberName}</td>
-                      <td className="py-2.5 px-4">{pk.templateName}</td>
-                      <td className="py-2.5 px-4">
-                        <div className="flex items-center gap-2">
-                          <div className="h-1.5 w-20 rounded-full bg-muted overflow-hidden">
-                            <div className="h-full bg-primary" style={{ width: `${(pk.remaining / pk.total) * 100}%` }} />
-                          </div>
-                          <span className="text-xs text-muted-foreground">{pt.sessionsLeft(pk)}</span>
-                        </div>
-                      </td>
-                      <td className="py-2.5 px-4">{formatDate(pk.expiresAt)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          <PackagesTable onSell={() => setShowAssignModal(true)} />
         </div>
       )}
 

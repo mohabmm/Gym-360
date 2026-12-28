@@ -47,7 +47,7 @@ test('recording a payment sends the gym, the member, the money and who took it, 
     method: 'POST', url: '/billing/payments',
     body: { paymentId: expect.any(String), gymId: GYM, memberId: 'm1', amount: 500, paymentMethod: 'Cash', purpose: 'Membership', recordedBy: DESK.id },
   }]);
-  expect(refreshed).toEqual([['payments'], ['revenue']]);
+  expect(refreshed).toEqual([['payments'], ['revenue'], ['packages']]);
 });
 
 // The site offered "Session Package" and the server refused it every time: nobody said which package.
@@ -61,7 +61,7 @@ test('voiding a payment sends the reason and takes the money out of the revenue 
   const sent = fakeNetwork(apiClient);
   const { refreshed } = await runMutation(useVoidPayment, { id: 'p1', reason: 'paid twice' });
   expect(sent).toEqual([{ method: 'POST', url: '/billing/payments/p1/void', body: { reason: 'paid twice' } }]);
-  expect(refreshed).toEqual([['payments'], ['revenue']]);
+  expect(refreshed).toEqual([['payments'], ['revenue'], ['packages']]);
 });
 
 test('selling a package sends the gym, the coach, the member and the package', async () => {
@@ -70,7 +70,7 @@ test('selling a package sends the gym, the coach, the member and the package', a
   expect(sent).toEqual([{
     method: 'POST', url: '/billing/packages/assign', body: { gymId: GYM, trainerId: 't1', memberId: 'm1', templateId: 'tpl1', paymentMethod: 'Card' },
   }]);
-  expect(refreshed).toEqual([['packages'], ['payments'], ['revenue']]);
+  expect(refreshed).toEqual([['payments'], ['revenue'], ['packages']]);
 });
 
 test('a package sold on one page shows on the other: the gym list and the member list are refreshed together', async () => {

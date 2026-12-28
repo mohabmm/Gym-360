@@ -4,7 +4,7 @@ import { assignPackageBody } from '../assign-package';
 const sale = { memberId: 'm-1', trainerId: 't-1', templateId: 'p-1' };
 
 test('a package sale names the gym and the coach', () => {
-  expect(assignPackageBody('g-1', sale)).toEqual({ gymId: 'g-1', ...sale });
+  expect(assignPackageBody('g-1', { ...sale, paymentMethod: 'Cash' })).toEqual({ gymId: 'g-1', ...sale, paymentMethod: 'Cash' });
 });
 
 test('a package sold but not paid yet says no payment method, so no income is written', () => {

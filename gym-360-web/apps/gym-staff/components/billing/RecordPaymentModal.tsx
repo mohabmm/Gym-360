@@ -5,11 +5,20 @@ import { toast } from 'sonner';
 import { Modal, formatCurrency } from '@gym360/ui';
 import { useCreatePayment } from '@/lib/hooks/useBilling';
 import { apiErrorMessage } from '@/lib/api-error';
+import type { MemberPackage } from '@/lib/hooks/useMembers';
+import { paymentWarning } from '@/lib/package-money';
 import { PaidPackagePicker } from './PaidPackagePicker';
 
-const EMPTY_PAYMENT = { memberId: '', amount: '', type: 'Membership', method: 'Cash', packageId: '' };
+interface PaymentForm {
+  memberId: string;
+  amount: string;
+  type: string;
+  method: string;
+  /** The package the money is for, when it is for one. */
+  forPackage?: MemberPackage;
+}
 
-type PaymentForm = typeof EMPTY_PAYMENT;
+const EMPTY_PAYMENT: PaymentForm = { memberId: '', amount: '', type: 'Membership', method: 'Cash' };
 
 interface Member {
   id: string;
@@ -33,7 +42,7 @@ const isForPackage = (form: PaymentForm) => form.type === 'SessionPackage';
 function whatIsMissing(form: PaymentForm): string | null {
   if (!form.memberId) return 'Select a member.';
   if (!(parseFloat(form.amount) > 0)) return 'Enter a valid amount.';
-  return isForPackage(form) && !form.packageId ? 'Select the package this payment is for.' : null;
+  return isForPackage(form) && !form.forPackage ? 'Select the package this payment is for.' : null;
 }
 
 function Labelled({ label, children }: { label: string; children: ReactNode }) {
@@ -57,7 +66,7 @@ function PaymentFields({ form, members, change }: { form: PaymentForm; members: 
   return (
     <div className="space-y-4">
       <Labelled label="Member">
-        <select value={form.memberId} onChange={(e) => change({ memberId: e.target.value, packageId: '' })} className={INPUT}>
+        <select value={form.memberId} onChange={(e) => change({ memberId: e.target.value, forPackage: undefined })} className={INPUT}>
           <option value="">Select member...</option>
           {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
         </select>
@@ -68,7 +77,7 @@ function PaymentFields({ form, members, change }: { form: PaymentForm; members: 
       <Labelled label="Payment Type">
         <Choice value={form.type} options={TYPES} onPick={(type) => change({ type })} />
       </Labelled>
-      {isForPackage(form) && <PaidPackagePicker memberId={form.memberId} value={form.packageId} onPick={(packageId) => change({ packageId })} />}
+      {isForPackage(form) && <PaidPackagePicker memberId={form.memberId} value={form.forPackage?.id ?? ''} onPick={(forPackage) => change({ forPackage })} />}
       <Labelled label="Payment Method">
         <Choice value={form.method} options={METHODS} onPick={(method) => change({ method })} />
       </Labelled>
@@ -76,9 +85,19 @@ function PaymentFields({ form, members, change }: { form: PaymentForm; members: 
   );
 }
 
+/** More money than the package has left to pay is asked about once; pressing again records it. */
+const worthAsking = (form: PaymentForm) =>
+  isForPackage(form) ? paymentWarning(form.forPackage, parseFloat(form.amount)) : null;
+
 export function RecordPaymentModal({ open, onClose, members }: Props) {
   const createPayment = useCreatePayment();
   const [form, setForm] = useState(EMPTY_PAYMENT);
+  const [question, setQuestion] = useState<string | null>(null);
+
+  function change(part: Partial<PaymentForm>) {
+    setQuestion(null);
+    setForm((f) => ({ ...f, ...part }));
+  }
 
   function submit() {
     const missing = whatIsMissing(form);
@@ -86,14 +105,20 @@ export function RecordPaymentModal({ open, onClose, members }: Props) {
       toast.error(missing);
       return;
     }
+    const warning = worthAsking(form);
+    if (warning && !question) {
+      setQuestion(warning);
+      return;
+    }
     const amount = parseFloat(form.amount);
     const memberName = members.find((m) => m.id === form.memberId)?.name;
     createPayment.mutate(
-      { memberId: form.memberId, amount, method: form.method, type: form.type, packageId: isForPackage(form) ? form.packageId : undefined },
+      { memberId: form.memberId, amount, method: form.method, type: form.type, packageId: isForPackage(form) ? form.forPackage?.id : undefined },
       {
         onSuccess: () => {
           toast.success(`Payment of ${formatCurrency(amount)} recorded for ${memberName}.`);
           setForm(EMPTY_PAYMENT);
+          setQuestion(null);
           onClose();
         },
         onError: (err) => toast.error(apiErrorMessage(err, 'Failed to record payment.')),
@@ -110,11 +135,12 @@ export function RecordPaymentModal({ open, onClose, members }: Props) {
       footer={
         <>
           <button onClick={onClose} className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted">Cancel</button>
-          <button onClick={submit} disabled={createPayment.isPending} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50">Record Payment</button>
+          <button onClick={submit} disabled={createPayment.isPending} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50">{question ? 'Record it anyway' : 'Record Payment'}</button>
         </>
       }
     >
-      <PaymentFields form={form} members={members} change={(part) => setForm((f) => ({ ...f, ...part }))} />
+      <PaymentFields form={form} members={members} change={change} />
+      {question && <p role="alert" className="mt-4 rounded-lg bg-amber-100 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">{question} Record this payment as well?</p>}
     </Modal>
   );
 }
