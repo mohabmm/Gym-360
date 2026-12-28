@@ -38,7 +38,7 @@ class DietBuilderScreen extends ConsumerStatefulWidget {
   ConsumerState<DietBuilderScreen> createState() => _DietBuilderScreenState();
 }
 
-class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
+class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> with SavesOnce {
   late DietSex? _sex = widget.prefill.sex;
   late DietGoal _goal = widget.prefill.goal;
   DietActivity _activity = DietActivity.light;
@@ -47,7 +47,6 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
   late final _weight = TextEditingController(text: widget.prefill.weightKg?.toStringAsFixed(0) ?? '');
   DailyTargetModel? _target;
   String? _dietKey;
-  bool _busy = false;
 
   /// Goes up with every change to the form, so calories worked out for what was there before are dropped.
   int _edits = 0;
@@ -90,12 +89,11 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
     final key = _dietKey;
     if (target == null || key == null) return;
     final s = _s;
-    final navigator = Navigator.of(context);
     await _run(() async {
       await ref.read(dietApiProvider).give(clientId: widget.clientId, dietKey: key, target: target);
       if (!mounted) return;
       _snack(s.given);
-      navigator.pop(true);
+      closeSelf(true);
     });
   }
 
@@ -104,22 +102,20 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
     final target = _target;
     final key = _dietKey;
     if (target == null || key == null) return;
-    final navigator = Navigator.of(context);
     await _run(() async {
       final ready = await ref.read(readyDietPreviewProvider((key: key, calories: target.calories)).future);
       if (!mounted) return;
-      if (await openDietEditor(context, widget.clientId, DietDraft.fromReady(ready, target))) navigator.pop(true);
+      if (await openDietEditor(context, widget.clientId, DietDraft.fromReady(ready, target))) closeSelf(true);
     });
   }
 
-  Future<void> _run(Future<void> Function() action) async {
-    setState(() => _busy = true);
+  Future<void> _run(Future<void> Function() action) => saveOnce(() => _tell(action));
+
+  Future<void> _tell(Future<void> Function() action) async {
     try {
       await action();
     } on ApiException catch (e) {
       if (mounted) _snack(e.statusCode == 403 ? _s.notYourClient : failureOf(context, e));
-    } finally {
-      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -138,7 +134,7 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
     final target = _target;
     return PopScope(
       // While a diet is on its way: leaving then would hide whether it arrived, and invite giving it twice.
-      canPop: !_busy || _dietKey == null,
+      canPop: !isSaving || _dietKey == null,
       child: RtlScaffold(
         isArabic: s.isArabic,
         appBar: AppBar(title: Text(widget.onlyCalories ? s.calculator : s.giveDiet)),
@@ -162,7 +158,7 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
             const SizedBox(height: 12),
             OutlinedButton.icon(
               key: const Key('diet-calculate'),
-              onPressed: _busy ? null : _calculate,
+              onPressed: isSaving ? null : _calculate,
               icon: const Icon(Icons.calculate_outlined),
               label: Text(s.calculate),
             ),
@@ -206,13 +202,13 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
         if (_dietKey != null) ...[
           TextButton.icon(
             key: const Key('diet-edit-first'),
-            onPressed: _busy ? null : _editFirst,
+            onPressed: isSaving ? null : _editFirst,
             icon: const Icon(Icons.edit_outlined, size: 18),
             label: Text(s.editFirst),
           ),
           FilledButton(
             key: const Key('diet-give'),
-            onPressed: _busy ? null : _give,
+            onPressed: isSaving ? null : _give,
             child: Text(s.give(target.calories)),
           ),
         ],

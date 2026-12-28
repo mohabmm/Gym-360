@@ -221,12 +221,11 @@ class _PackageFormDialog extends StatefulWidget {
   State<_PackageFormDialog> createState() => _PackageFormDialogState();
 }
 
-class _PackageFormDialogState extends State<_PackageFormDialog> {
+class _PackageFormDialogState extends State<_PackageFormDialog> with SavesOnce {
   late final TextEditingController _name;
   late final TextEditingController _sessions;
   late final TextEditingController _price;
   late final TextEditingController _validity;
-  bool _saving = false;
 
   bool get _isEdit => widget.existing != null;
 
@@ -260,7 +259,9 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
         if (days == null && _isEdit) 'clearValidity': true,
       };
 
-  Future<void> _save(bool isArabic) async {
+  Future<void> _save(bool isArabic) => saveOnce(() => _saveForm(isArabic));
+
+  Future<void> _saveForm(bool isArabic) async {
     final ref = widget.parentRef;
     final messenger = ScaffoldMessenger.of(widget.hostContext);
     final name = _name.text.trim();
@@ -286,7 +287,6 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
       return;
     }
 
-    setState(() => _saving = true);
     try {
       final api = ref.read(apiClientProvider);
       final body = {
@@ -302,17 +302,14 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
         await api.post<void>(ApiEndpoints.packageTemplates, data: {'gymId': gymId, ...body}, parser: (_) {});
       }
       refreshPackageTemplates(ref);
-      if (mounted) Navigator.pop(context);
+      closeSelf();
       messenger.showSnackBar(SnackBar(
         content: Text(_isEdit
             ? (isArabic ? 'تم حفظ الباقة' : 'Package saved')
             : (isArabic ? 'تم إنشاء الباقة' : 'Package created')),
       ));
     } catch (e) {
-      if (mounted) {
-        setState(() => _saving = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(staffErrorText(e))));
-      }
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(staffErrorText(e))));
     }
   }
 
@@ -324,7 +321,7 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
     final total = PackageNumbers.price(_price.text) ?? 0;
 
     // Closed by a tap beside it while saving, the form could not say that the save failed.
-    return PopScope(canPop: !_saving, child: AlertDialog(
+    return staysWhileSaving(AlertDialog(
       title: Text(_isEdit ? (isArabic ? 'تعديل الباقة' : 'Edit Package') : (isArabic ? 'باقة جديدة' : 'New Package')),
       content: SingleChildScrollView(
         child: Column(
@@ -376,12 +373,12 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: _saving ? null : () => Navigator.pop(context),
+          onPressed: isSaving ? null : () => Navigator.pop(context),
           child: Text(isArabic ? 'إلغاء' : 'Cancel'),
         ),
         TextButton(
           key: const Key('package_form_save'),
-          onPressed: _saving ? null : () => _save(isArabic),
+          onPressed: isSaving ? null : () => _save(isArabic),
           child: Text(_isEdit ? (isArabic ? 'حفظ' : 'Save') : (isArabic ? 'إضافة' : 'Add')),
         ),
       ],

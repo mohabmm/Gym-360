@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../../core/unsaved_guard.dart';
@@ -38,10 +37,9 @@ enum ExerciseSource { plan, template, scratch }
 /// The screen as it was, so a change can be undone (the form, and where it came from).
 typedef _Snapshot = ({SessionExercisesSnapshot draft, ExerciseSource source, String? planKey, SessionTemplate? template});
 
-class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen> {
+class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen> with SavesOnce {
   final _draft = SessionExercisesDraft();
   final _rowKeys = Expando<GlobalKey>();
-  bool _saving = false;
   bool _showErrors = false;
   ExerciseSource _source = ExerciseSource.scratch;
   String? _planKey;
@@ -300,19 +298,18 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
   }
 
   Future<void> _save() async {
-    if (_blockedByIncompleteRow()) return;
+    if (!_blockedByIncompleteRow()) await saveOnce(_send);
+  }
+
+  Future<void> _send() async {
     final messenger = ScaffoldMessenger.of(context);
-    final router = GoRouter.of(context);
-    setState(() => _saving = true);
     try {
       await saveSessionExercises(ref, sessionId: widget.sessionId, clientId: widget.clientId, draft: _draft);
       messenger.showSnackBar(SnackBar(content: Text(_t('تم حفظ التمارين', 'Exercises saved'))));
       // The coach may have left meanwhile: then it is another page's turn to stay open.
-      if (mounted) router.pop();
+      closeSelf();
     } on ApiException catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(_t('تعذر الحفظ، حاول مرة أخرى', "Couldn't save. Try again."))));
-    } finally {
-      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -348,12 +345,12 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
   }
 
   @override
-  Widget build(BuildContext context) => UnsavedGuard(
-        hasUnsaved: _hasOwnChanges && _draft.hasEntries,
+  Widget build(BuildContext context) => staysWhileSaving(UnsavedGuard(
+        hasUnsaved: _hasOwnChanges && _draft.hasEntries && !isSaving,
         isArabic: _isArabic,
         body: _t('التمارين اللي كتبتها لسه ماتحفظتش.', 'The exercises you wrote are not saved yet.'),
         child: _page(context),
-      );
+      ));
 
   void _changed([VoidCallback? change]) => setState(() {
         change?.call();
@@ -443,8 +440,8 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: FilledButton(
-              onPressed: _draft.hasEntries && !_saving ? _save : null,
-              child: _saving
+              onPressed: _draft.hasEntries && !isSaving ? _save : null,
+              child: isSaving
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                   : Text(_t('حفظ التمارين', 'Save exercises')),
             ),

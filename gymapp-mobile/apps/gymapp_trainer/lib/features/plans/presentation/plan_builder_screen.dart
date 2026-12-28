@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../core/providers.dart';
@@ -46,7 +45,7 @@ class PlanBuilderScreen extends ConsumerStatefulWidget {
   ConsumerState<PlanBuilderScreen> createState() => _PlanBuilderScreenState();
 }
 
-class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
+class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> with SavesOnce {
   late PlanDraft _draft = widget.args.draft;
   late String? _templateId = widget.args.templateId;
   late final UnfinishedPlanKeeper _keeper = UnfinishedPlanKeeper(
@@ -55,7 +54,6 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
   );
   DateTime _startDate = DateUtils.dateOnly(DateTime.now());
   int _week = 0;
-  bool _saving = false;
 
   /// The coach changed something that is not saved yet.
   bool _touched = false;
@@ -108,25 +106,23 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
   }
 
   Future<void> _save(TrainerPlanStrings s) async {
-    // A second tap before the button is redrawn as busy must not give the plan twice.
-    if (_saving) return;
     _draft.nameUnnamedDays(isArabic: s.isArabic);
     if (!_draft.isValid) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.incomplete)));
       return;
     }
+    await saveOnce(() => _send(s));
+  }
+
+  Future<void> _send(TrainerPlanStrings s) async {
     final messenger = ScaffoldMessenger.of(context);
-    final router = GoRouter.of(context);
-    setState(() => _saving = true);
     try {
       await _submit();
       _keeper.forget();
       messenger.showSnackBar(SnackBar(content: Text(_mode == PlanBuilderMode.assign ? s.assigned : s.saved)));
-      if (mounted) router.pop(true);
+      closeSelf(true);
     } on ApiException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(_errorText(s, e))));
-    } finally {
-      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -191,13 +187,13 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
   @override
   Widget build(BuildContext context) {
     final s = TrainerPlanStrings(_isArabic);
-    return UnsavedGuard(
-      hasUnsaved: _touched,
+    return staysWhileSaving(UnsavedGuard(
+      hasUnsaved: _touched && !isSaving,
       isArabic: _isArabic,
       body: s.unsaved,
       onLeave: _keeper.forget,
       child: _page(context, s),
-    );
+    ));
   }
 
   Widget _page(BuildContext context, TrainerPlanStrings s) {
@@ -244,8 +240,8 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                   label: Text('${s.startDate}: ${MaterialLocalizations.of(context).formatMediumDate(_startDate)}'),
                 ),
               FilledButton(
-                onPressed: _saving ? null : () => _save(s),
-                child: _saving
+                onPressed: isSaving ? null : () => _save(s),
+                child: isSaving
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                     : Text(_buttonLabel(s)),
               ),

@@ -252,11 +252,10 @@ class _AddFoodSheet extends ConsumerStatefulWidget {
   ConsumerState<_AddFoodSheet> createState() => _AddFoodSheetState();
 }
 
-class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
+class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> with SavesOnce {
   FoodItemModel? _selectedFood;
   String _mealType = 'breakfast';
   final _quantityController = TextEditingController(text: '100');
-  bool _isAdding = false;
 
   @override
   void dispose() {
@@ -272,7 +271,7 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
 
     // Scrollable so the Add button stays reachable above the keyboard on
     // small phones once a food is picked.
-    return SingleChildScrollView(
+    return staysWhileSaving(SingleChildScrollView(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
         left: 16,
@@ -332,8 +331,8 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
             SizedBox(
               width: double.infinity,
               child: FilledButton(
-                onPressed: _isAdding ? null : _addFood,
-                child: _isAdding
+                onPressed: isSaving ? null : _addFood,
+                child: isSaving
                     ? const SizedBox(
                         height: 18,
                         width: 18,
@@ -346,7 +345,7 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
           const SizedBox(height: 16),
         ],
       ),
-    );
+    ));
   }
 
   /// The food picked from the last search goes with it: it is on the list no more, and Add would
@@ -420,9 +419,11 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
       ));
       return;
     }
-    final ratio = quantity / 100;
+    await saveOnce(() => _send(food, quantity));
+  }
 
-    setState(() => _isAdding = true);
+  Future<void> _send(FoodItemModel food, double quantity) async {
+    final ratio = quantity / 100;
     final app = appOf(context);
     try {
       final authState = ref.read(authProvider).valueOrNull;
@@ -455,13 +456,11 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
         ],
       });
       app.invalidate(foodLogProvider);
-      if (mounted) Navigator.pop(context);
+      closeSelf();
     } catch (e) {
       if (mounted) {
         showFriendlyError(context, e);
       }
-    } finally {
-      if (mounted) setState(() => _isAdding = false);
     }
   }
 }

@@ -108,10 +108,9 @@ class SendPlanSheet extends ConsumerStatefulWidget {
   ConsumerState<SendPlanSheet> createState() => _SendPlanSheetState();
 }
 
-class _SendPlanSheetState extends ConsumerState<SendPlanSheet> {
+class _SendPlanSheetState extends ConsumerState<SendPlanSheet> with SavesOnce {
   final _note = TextEditingController();
   int _sessions = 12;
-  bool _busy = false;
 
   @override
   void dispose() {
@@ -119,23 +118,24 @@ class _SendPlanSheetState extends ConsumerState<SendPlanSheet> {
     super.dispose();
   }
 
-  Future<void> _send() async {
+  Future<void> _send() => saveOnce(_sendPlan);
+
+  Future<void> _sendPlan() async {
     final isArabic = _isArabic(context);
     final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
-    setState(() => _busy = true);
+    final sent = ref.read(sentTrialPlansProvider.notifier);
     try {
       await ref.read(apiClientProvider).postVoid(
             ApiEndpoints.trialRecap(widget.packageId),
             data: {'note': _note.text.trim(), 'recommendedSessions': _sessions},
           );
-      ref.read(sentTrialPlansProvider.notifier).update((sent) => {...sent, widget.packageId});
-      navigator.pop();
+      sent.update((plans) => {...plans, widget.packageId});
+      closeSelf();
       messenger.showSnackBar(SnackBar(
         content: Text(isArabic ? 'تم إرسال الخطة للعميل' : 'Plan sent to the client'),
       ));
     } on FeatureDisabledException {
-      navigator.pop();
+      closeSelf();
       messenger.showSnackBar(SnackBar(
         content: Text(isArabic
             ? 'ماتبعتتش: إرسال الخطة مقفول في الجيم دلوقتي.'
@@ -145,8 +145,6 @@ class _SendPlanSheetState extends ConsumerState<SendPlanSheet> {
       messenger.showSnackBar(SnackBar(
         content: Text(isArabic ? 'تعذّر الإرسال، حاول مرة أخرى' : 'Could not send, please try again'),
       ));
-    } finally {
-      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -154,11 +152,11 @@ class _SendPlanSheetState extends ConsumerState<SendPlanSheet> {
   Widget build(BuildContext context) {
     final isArabic = _isArabic(context);
     final theme = Theme.of(context);
-    final canSend = !_busy && _note.text.trim().isNotEmpty;
+    final canSend = !isSaving && _note.text.trim().isNotEmpty;
 
     // Scrolls above the keyboard: on a short phone the note field, the sizes and the button do
     // not fit in what the keyboard leaves.
-    return SafeArea(
+    return staysWhileSaving(SafeArea(
       child: Padding(
         padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
         child: SingleChildScrollView(
@@ -198,13 +196,15 @@ class _SendPlanSheetState extends ConsumerState<SendPlanSheet> {
                 width: double.infinity,
                 child: FilledButton(
                   onPressed: canSend ? _send : null,
-                  child: Text(isArabic ? 'إرسال للعميل' : 'Send to client'),
+                  child: isSaving
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : Text(isArabic ? 'إرسال للعميل' : 'Send to client'),
                 ),
               ),
             ],
           ),
         ),
       ),
-    );
+    ));
   }
 }

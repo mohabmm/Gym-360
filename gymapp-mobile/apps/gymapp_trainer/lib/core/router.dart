@@ -412,12 +412,14 @@ final routerProvider = Provider<GoRouter>((ref) {
 /// The address of every page that is open now, the ones under the top page included.
 Iterable<String> _openPages(RouteMatchList open) sync* {
   yield open.uri.toString();
-  final pushed = <ImperativeRouteMatch>[];
-  open.visitRouteMatches((match) {
-    if (match is ImperativeRouteMatch) pushed.add(match);
-    return true;
-  });
-  yield* pushed.map((page) => page.matches.uri.toString());
+  yield* _pushedPages(open.matches);
+}
+
+Iterable<String> _pushedPages(List<RouteMatchBase> matches) sync* {
+  for (final match in matches) {
+    if (match is ImperativeRouteMatch) yield match.matches.uri.toString();
+    if (match is ShellRouteMatch) yield* _pushedPages(match.matches);
+  }
 }
 
 /// More-menu entries: icon, title, subtitle, route, owning flag.

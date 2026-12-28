@@ -126,6 +126,21 @@ void _newPackageTests() {
     expect(body.containsKey('clearValidity'), isFalse, reason: 'a new package has no validity to remove');
   });
 
+  testWidgets('two taps in the same instant add one package, and the list stays on the screen', (tester) async {
+    final t = await _pump(tester);
+    await tester.tap(find.byKey(const Key('packages_add')));
+    await tester.pumpAndSettle();
+    await tester.enterText(_field('package_form_name'), '20 sessions');
+    await tester.enterText(_field('package_form_sessions'), '20');
+    await tester.enterText(_field('package_form_price'), '3000');
+    await tester.tap(find.byKey(const Key('package_form_save')));
+    await tester.tap(find.byKey(const Key('package_form_save')));
+    await tester.pumpAndSettle();
+
+    expect(t.adapter.recorded.where((r) => r.method == 'POST' && r.path == ApiEndpoints.packageTemplates), hasLength(1));
+    expect(find.byKey(const Key('packages_add')), findsOneWidget);
+  });
+
   testWidgets('valid-for days is optional, sent when typed, and checked', (tester) async {
     final t = await _pump(tester);
     await tester.tap(find.byKey(const Key('packages_add')));

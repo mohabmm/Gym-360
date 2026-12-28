@@ -90,7 +90,8 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
     final memberId = widget.memberId;
     final container = ProviderScope.containerOf(context, listen: false);
     String? planDayKey;
-    final result = await showModalBottomSheet<RecordedSession>(
+    Future<RecordedSession>? sending;
+    final closedWith = await showModalBottomSheet<RecordedSession>(
       context: context,
       isScrollControlled: true,
       // Keeps the sheet below the status bar / notch when it grows tall (keyboard, plan days).
@@ -103,11 +104,14 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
         draft: draft,
         onSubmit: (payload) {
           planDayKey = (payload['planDay'] as Map?)?['dayKey'] as String?;
-          return unanswered.send(memberId, draft, () => _send(api, memberId, payload));
+          return sending = unanswered.send(memberId, draft, () => _send(api, memberId, payload));
         },
         planDays: planDays,
       ),
     );
+    // Pulled away while it was saving: the session may be recorded all the same, so its answer
+    // is still waited for and told.
+    final result = closedWith ?? await _answerOf(sending);
     if (result == null) return;
     // The session counts even if this button is gone: refresh the counts either way. The server
     // updates the package a few seconds later, so the count it just answered with is kept too.
@@ -136,6 +140,14 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
         next: next,
       ),
     );
+  }
+
+  static Future<RecordedSession?> _answerOf(Future<RecordedSession>? sending) async {
+    try {
+      return await sending;
+    } on ApiException {
+      return null;
+    }
   }
 
   NextSteps _nextSteps(GoRouter router, RecordedSession result, String? planDayKey) {

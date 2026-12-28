@@ -35,9 +35,8 @@ class RecordSessionSheet extends StatefulWidget {
   State<RecordSessionSheet> createState() => _RecordSessionSheetState();
 }
 
-class _RecordSessionSheetState extends State<RecordSessionSheet> {
+class _RecordSessionSheetState extends State<RecordSessionSheet> with SavesOnce {
   final _note = TextEditingController();
-  bool _saving = false;
   String? _error;
   late String? _planDayKey = widget.planDays?.suggestedKey;
 
@@ -71,11 +70,9 @@ class _RecordSessionSheetState extends State<RecordSessionSheet> {
     if (picked != null) _update(() => _draft.setStart(picked));
   }
 
-  Future<void> _submit() async {
-    // A second tap can land before the button turns grey: one request per tap round.
-    if (_saving) return;
-    final navigator = Navigator.of(context);
-    setState(() => _saving = true);
+  Future<void> _submit() => saveOnce(_record);
+
+  Future<void> _record() async {
     try {
       final note = _note.text.trim();
       final planDay = _planDayKey;
@@ -84,11 +81,9 @@ class _RecordSessionSheetState extends State<RecordSessionSheet> {
         if (note.isNotEmpty) 'notes': note,
         if (planDay != null && widget.planDays != null) 'planDay': widget.planDays!.payload(planDay),
       });
-      navigator.pop(result);
+      closeSelf(result);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = _friendly(e));
-    } finally {
-      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -105,7 +100,7 @@ class _RecordSessionSheetState extends State<RecordSessionSheet> {
   Widget build(BuildContext context) {
     final issue = _draft.issue;
     final message = issue == null ? _error : _s.issue(issue);
-    return SafeArea(
+    return staysWhileSaving(SafeArea(
       child: Padding(
         padding: EdgeInsets.fromLTRB(20, 0, 20, 16 + MediaQuery.viewInsetsOf(context).bottom),
         child: SingleChildScrollView(
@@ -143,8 +138,8 @@ class _RecordSessionSheetState extends State<RecordSessionSheet> {
               const SizedBox(height: 8),
               FilledButton(
                 key: const ValueKey('record-session'),
-                onPressed: _saving || issue != null ? null : _submit,
-                child: _saving
+                onPressed: isSaving || issue != null ? null : _submit,
+                child: isSaving
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                     : Text(_s.record),
               ),
@@ -152,7 +147,7 @@ class _RecordSessionSheetState extends State<RecordSessionSheet> {
           ),
         ),
       ),
-    );
+    ));
   }
 
   Widget _dayChips() {
