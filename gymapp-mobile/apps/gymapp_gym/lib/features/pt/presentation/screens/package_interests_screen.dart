@@ -85,12 +85,6 @@ class _LeadTile extends ConsumerWidget {
         : '$_reason$wanted · Coach: ${lead.trainerName} · $when';
   }
 
-  String get _salePath => Uri(path: RoutePaths.assignPackage, queryParameters: {
-        'memberId': lead.memberId,
-        if (lead.trainerId.isNotEmpty) 'trainerId': lead.trainerId,
-        if (lead.requestedTemplateId case final asked?) 'templateId': asked,
-      }).toString();
-
   /// Closing takes them off the list for good, so it is asked about once.
   Future<bool> _confirmClose(BuildContext context) async =>
       await showDialog<bool>(
@@ -160,7 +154,7 @@ class _LeadTile extends ConsumerWidget {
                   key: ValueKey('sell-${lead.id}'),
                   icon: const Icon(Icons.card_membership_outlined, size: 18),
                   label: Text(isArabic ? 'بيع' : 'Sell'),
-                  onPressed: () => context.push(_salePath),
+                  onPressed: () => context.push(RoutePaths.saleTo(lead.memberId, trainerId: lead.trainerId, templateId: lead.requestedTemplateId)),
                 ),
                 ContactButtons(lead.memberPhone),
               ]),

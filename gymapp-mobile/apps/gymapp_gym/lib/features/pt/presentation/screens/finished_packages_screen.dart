@@ -49,6 +49,7 @@ class FinishedPackagesScreen extends ConsumerWidget {
       itemBuilder: (_, i) => FollowUpCard(
         key: ValueKey('finished-${list[i].packageId}'),
         person: (id: list[i].memberId, name: list[i].memberName, phone: list[i].memberPhone),
+        trainerId: list[i].trainerId,
         details: _details(list[i], date.format(list[i].finishedAt), isArabic),
       ),
     );

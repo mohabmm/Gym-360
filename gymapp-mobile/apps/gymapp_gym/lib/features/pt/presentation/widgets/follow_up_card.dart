@@ -4,6 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/contact_buttons.dart';
 import '../../../../core/desk_ui.dart';
+import '../../../../core/router.dart';
 
 /// «من 3 أيام» / "3 days ago"; «اليوم» on the day itself.
 String daysAgoText(int days, {required bool isArabic}) {
@@ -19,7 +20,10 @@ class FollowUpCard extends StatelessWidget {
   /// A mark under the details, like "over 14 days".
   final Widget? mark;
 
-  const FollowUpCard({super.key, required this.person, required this.details, this.mark});
+  /// The coach the next package is most likely with.
+  final String? trainerId;
+
+  const FollowUpCard({super.key, required this.person, required this.details, this.mark, this.trainerId});
 
   @override
   Widget build(BuildContext context) {
@@ -45,7 +49,15 @@ class FollowUpCard extends StatelessWidget {
           const Icon(Icons.chevron_right, color: AppColors.grey400),
         ]),
         const SizedBox(height: 4),
-        ContactButtons(person.phone),
+        Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+          TextButton.icon(
+            key: ValueKey('sell-to-${person.id}'),
+            icon: const Icon(Icons.card_membership_outlined, size: 18),
+            label: Text(isArabic ? 'بيع' : 'Sell'),
+            onPressed: () => context.push(RoutePaths.saleTo(person.id, trainerId: trainerId)),
+          ),
+          ContactButtons(person.phone),
+        ]),
       ]),
     );
   }

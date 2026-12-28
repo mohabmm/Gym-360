@@ -81,7 +81,10 @@ class _Account extends StatelessWidget {
       if (left > 0)
         _ReceiveForm(package: package, paid: paid, left: left)
       else
-        DeskPill(isArabic ? 'مدفوعة بالكامل' : 'Paid in full', color: AppColors.success, icon: Icons.check_circle_outline),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: DeskPill(isArabic ? 'مدفوعة بالكامل' : 'Paid in full', color: AppColors.success, icon: Icons.check_circle_outline),
+        ),
       if (payments.isNotEmpty) DeskSectionLabel(isArabic ? 'اللي اتسجل قبل كده' : 'Written down so far'),
       for (final p in payments) _PaymentRow(package: package, payment: p, left: left, isArabic: isArabic),
     ]);

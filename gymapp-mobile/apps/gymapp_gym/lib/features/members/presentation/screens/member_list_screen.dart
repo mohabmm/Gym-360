@@ -202,22 +202,25 @@ class _Filters extends ConsumerWidget {
           padding: const EdgeInsetsDirectional.only(end: 8),
           child: FilterChip(label: Text(label), selected: selected, onSelected: (_) => onTap()),
         );
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(children: [
-        chip(isArabic ? 'الكل' : 'All', selected: chosen == null && status == null, onTap: () => onStatus(null)),
-        if (on(FeatureFlagKeys.ptPackages))
-          for (final list in PackageList.values)
-            chip(list.label(isArabic: isArabic), selected: chosen == list, onTap: () => onPackages(list)),
-        if (on(FeatureFlagKeys.gymMemberships))
-          for (final state in const [AppConstants.memberActive, AppConstants.memberFrozen])
-            chip(
-              memberStatusLabel(state, isArabic: isArabic).$1,
-              selected: chosen == null && status == state,
-              onTap: () => onStatus(state),
-            ),
-      ]),
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(children: [
+          chip(isArabic ? 'الكل' : 'All', selected: chosen == null && status == null, onTap: () => onStatus(null)),
+          if (on(FeatureFlagKeys.ptPackages))
+            for (final list in PackageList.values)
+              chip(list.label(isArabic: isArabic), selected: chosen == list, onTap: () => onPackages(list)),
+          if (on(FeatureFlagKeys.gymMemberships))
+            for (final state in const [AppConstants.memberActive, AppConstants.memberFrozen])
+              chip(
+                memberStatusLabel(state, isArabic: isArabic).$1,
+                selected: chosen == null && status == state,
+                onTap: () => onStatus(state),
+              ),
+        ]),
+      ),
     );
   }
 }

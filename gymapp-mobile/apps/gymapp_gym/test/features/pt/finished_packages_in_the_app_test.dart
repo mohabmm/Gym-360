@@ -45,6 +45,10 @@ void main() {
     expect(find.text('اتصال'), findsOneWidget);
     expect(find.text('واتساب'), findsOneWidget);
 
+    await app.tap(find.byKey(const ValueKey('sell-to-$kMemberId')));
+    expect(app.address, RoutePaths.assignPackage, reason: 'the next package, with the member picked');
+    await app.back();
+
     await app.tapText('منى علي');
     expect(app.address, '/members/$kMemberId');
     await app.close();

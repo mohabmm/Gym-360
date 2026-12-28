@@ -84,6 +84,13 @@ abstract class RoutePaths {
   static const String recordPayment = '/billing/record';
   static const String packageTemplates = '/billing/templates';
   static const String assignPackage = '/billing/assign';
+  /// The sale with the member picked, and the coach and the package they asked for when known.
+  static String saleTo(String memberId, {String? trainerId, String? templateId}) => Uri(path: assignPackage, queryParameters: {
+        'memberId': memberId,
+        if (trainerId != null && trainerId.isNotEmpty) 'trainerId': trainerId,
+        if (templateId != null) 'templateId': templateId,
+      }).toString();
+
   static const String activePackages = '/billing/packages';
   static const String ptFinished = '/pt/finished';
   static const String notices = '/notices';
