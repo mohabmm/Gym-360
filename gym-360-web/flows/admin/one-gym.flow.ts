@@ -166,15 +166,18 @@ test('its people have names', async ({ page, room, enter }) => {
 });
 
 test('a manager is created for the gym', async ({ page, room, enter }) => {
-  await room.answers({ 'GET /gyms/g1/staff': [], 'POST /admin/gyms/g1/staff/create': { userId: 'u9' } });
+  await room.answers({ 'GET /gyms/g1/staff': [], 'POST /admin/gyms/g1/staff/create': { userId: 'u9', initialPassword: 'first-pass' } });
   await enter('/gyms/g1');
   await button(page, 'Staff').click();
   await button(page, /Add Staff/).click();
   const window = dialog(page, 'Add Staff to Gold House');
-  for (const [label, value] of [['First Name', 'Huda'], ['Last Name', 'Samir'], ['Login Email', 'huda@x.com'], ['Password', 'pass-word-1']]) await field(window, label).fill(value);
+  for (const [label, value] of [['First Name', 'Huda'], ['Last Name', 'Samir'], ['Login Email', 'huda@x.com']]) await field(window, label).fill(value);
   await field(window, 'Staff Role').selectOption('Manager');
   await button(window, 'Create Staff').click();
   await expect(window).toHaveCount(0);
+  const login = dialog(page, 'Huda Samir was added');
+  for (const text of ['huda@x.com', 'first-pass']) await expect(login).toContainText(text);
+  await button(login, 'Done').click();
   expect(await room.bodySent('POST /admin/gyms/g1/staff/create')).toMatchObject({ firstName: 'Huda', lastName: 'Samir', email: 'huda@x.com', staffSubRole: 'Manager' });
 });
 

@@ -65,6 +65,7 @@ export const ADMIN = {
   CHURN_ANALYTICS: '/admin/analytics/churn',
   PLATFORM_CONFIG: '/admin/platform-config',
   RELEASE_SETTINGS: '/admin/release-settings',
+  SECURITY_SETTINGS: '/admin/security-settings',
   BACKUP_STATUS: '/admin/backup-status',
 } as const;
 

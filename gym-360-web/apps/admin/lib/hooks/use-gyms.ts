@@ -194,7 +194,6 @@ export function useGymTrainers(gymId: string) {
 
 export interface CreateGymStaffPayload {
   email: string;
-  password: string;
   firstName: string;
   lastName: string;
   phone?: string;
@@ -203,6 +202,8 @@ export interface CreateGymStaffPayload {
 
 export interface CreateGymStaffResponse {
   userId: string;
+  /** For whoever adds them to pass on. Null when they had a staff account already and keep their password. */
+  initialPassword: string | null;
 }
 
 export function useCreateGymStaff(gymId: string) {

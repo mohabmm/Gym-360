@@ -99,7 +99,7 @@ test('suspending many gyms goes on after one fails and says how many worked', as
 
 test('a new staff account is created in that gym; a blank phone is left out', async () => {
   const sent = fakeNetwork(apiClient, { 'POST /admin/gyms/g1/staff/create': { userId: 'u1' } });
-  const nada = { email: 'n@x.com', password: 'pw123456', firstName: 'Nada', lastName: 'Ali', staffSubRole: 'Manager' as const };
+  const nada = { email: 'n@x.com', firstName: 'Nada', lastName: 'Ali', staffSubRole: 'Manager' as const };
   const { refreshed } = await runMutation(() => useCreateGymStaff('g1'), { ...nada, phone: '  ' });
   await runMutation(() => useCreateGymStaff('g1'), { ...nada, phone: ' 0100 ' });
   expect(sent.map((r) => r.body)).toEqual([nada, { ...nada, phone: '0100' }]);
