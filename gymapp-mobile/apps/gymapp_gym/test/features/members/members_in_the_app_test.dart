@@ -209,7 +209,7 @@ void _coachTests() {
       await app.pickCoach(tester, sessions: '3');
       await tester.enterText(find.byKey(const ValueKey('assign-price')), '٤٥٠');
       await tester.pump();
-      await app.tap(find.byType(DropdownButtonFormField<String>).last);
+      await app.tap(find.byKey(const ValueKey('paid-by')));
       await app.tapText('محفظة الكترونية / انستاباي');
       if (trial) await app.tap(find.byType(Switch));
       await app.tap(find.byKey(const ValueKey('assign-confirm')));

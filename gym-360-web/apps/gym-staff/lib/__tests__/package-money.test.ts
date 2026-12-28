@@ -48,6 +48,12 @@ test('the packages page and the member page know what was paid', async () => {
   expect((await runQuery(() => useMemberPackages('m1'))).data[0]).toMatchObject(partPaid);
 });
 
+test("the member page knows that the member's coach left the gym", async () => {
+  fakeNetwork(apiClient, { 'GET /billing/packages': [{ ...SOLD, coachLeft: true }, SOLD] });
+  const { data } = await runQuery(() => useMemberPackages('m1'));
+  expect(data.map((p) => p.coachLeft)).toEqual([true, false]);
+});
+
 // She trained every session and never paid the rest: she is not among the active packages.
 test('who still owes is asked for over all packages, finished ones too, and only when looked at', async () => {
   const sent = fakeNetwork(apiClient, { 'GET /billing/packages': [SOLD] });

@@ -515,6 +515,7 @@ void _confirmedSale() {
       await tester.pumpAndSettle();
 
       expect(t.adapter.recorded.firstWhere((r) => r.method == 'POST').bodyAsMap!['paymentMethod'], sent);
+      expect(t.adapter.recorded.firstWhere((r) => r.method == 'POST').bodyAsMap!['notPaidYet'], sent == null ? true : null);
       await tester.pumpWidget(const SizedBox());
     }
   });

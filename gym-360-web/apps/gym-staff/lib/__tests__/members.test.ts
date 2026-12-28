@@ -146,7 +146,7 @@ test('editing and removing a member touch that member and refresh the list and t
 });
 
 test("a member's packages show the sessions left, the coach and the price", async () => {
-  const row = { id: 'k1', trainerId: 't1', name: '12 sessions', totalSessions: 12, remainingSessions: 3, pricePerSession: 250, totalPrice: 3000, currency: 'EGP', status: 'Exhausted', expiresAt: '2027-01-30', createdAt: '2026-12-01' };
+  const row = { id: 'k1', trainerId: 't1', name: '12 sessions', totalSessions: 12, remainingSessions: 3, pricePerSession: 250, totalPrice: 3000, currency: 'EGP', status: 'Exhausted', expiresAt: '2027-01-30', createdAt: '2026-12-01', coachLeft: false };
   const sent = fakeNetwork(apiClient, { 'GET /billing/packages': { items: [row, { id: 'k2', trainerId: 't1', name: 'Trial' }] } });
   const { data } = await runQuery(() => useMemberPackages('m1'));
   expect(sent[0].params).toEqual({ memberId: 'm1' });

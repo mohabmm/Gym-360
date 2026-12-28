@@ -244,6 +244,8 @@ export interface MemberPackage extends PackagePrice {
   status: string;
   expiresAt: string | null;
   createdAt: string;
+  /** The coach is no longer in the gym: the sessions left move to the next coach the desk assigns. */
+  coachLeft: boolean;
 }
 
 /**
@@ -274,6 +276,7 @@ export function useMemberPackages(memberId: string) {
         createdAt: p.createdAt ?? '',
         paidAmount: p.paidAmount,
         moneyState: p.moneyState,
+        coachLeft: p.coachLeft ?? false,
       }));
     },
   });

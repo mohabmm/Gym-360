@@ -85,6 +85,9 @@ function PackageCard({ pkg: p, trainerName }: { pkg: MemberPackage; trainerName:
           <p className="text-xs text-muted-foreground mt-0.5">
             Trainer: <span className="font-medium text-foreground">{trainerName}</span>
           </p>
+          {p.coachLeft && p.remainingSessions > 0 && (
+            <p className="text-xs text-amber-700 dark:text-amber-300 mt-0.5">This coach left the gym. Assign another trainer: the sessions left will move to them.</p>
+          )}
           <p className="text-xs text-muted-foreground mt-0.5">
             Started {p.createdAt ? formatDate(p.createdAt) : '—'}
             {p.expiresAt ? ` · Expires ${formatDate(p.expiresAt)}` : ''}

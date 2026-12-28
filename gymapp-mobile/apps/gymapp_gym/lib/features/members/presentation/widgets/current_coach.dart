@@ -19,9 +19,14 @@ bool isRunningPackage(SessionPackageModel p, DateTime at) {
 /// as one: the first one, with the sessions left, used and bought of all of them added up,
 /// so the profile, the members list and the assign screen all show the same number, and
 /// marked with how many packages it adds up so that number can say «(باقتين)».
+///
+/// When the coach left the gym the package says so (`coachLeft`): nobody trains its sessions
+/// until the desk picks another coach, so it counts only when there is no other.
 SessionPackageModel? currentCoachPackage(List<SessionPackageModel> packages, {DateTime? now}) {
   final at = now ?? DateTime.now();
-  final running = packages.where((p) => isRunningPackage(p, at)).toList();
+  final left = packages.where((p) => isRunningPackage(p, at)).toList();
+  final withCoach = left.where((p) => !p.coachLeft).toList();
+  final running = withCoach.isEmpty ? left : withCoach;
   if (running.isEmpty) return null;
   int sum(int Function(SessionPackageModel) of) => running.fold(0, (total, p) => total + of(p));
   final added = running.first.copyWith(
@@ -77,12 +82,20 @@ final memberCurrentCoachProvider =
   return currentCoachPackage(await ref.watch(memberPackagesProvider(memberId).future));
 });
 
+/// What happens to the sessions a member still has with a coach who left the gym.
+String coachLeftText({required bool isArabic}) => isArabic
+    ? 'المدرب ده ساب الجيم. اختار مدرب جديد، والحصص الباقية هتتنقل للمدرب الجديد.'
+    : 'This coach left the gym. Pick another coach: the sessions left will move to them.';
+
 /// Shown on the member profile in place of "Assign Trainer" while the member has a coach.
 class CurrentCoachCard extends StatelessWidget {
   final SessionPackageModel package;
   final bool isArabic;
 
   const CurrentCoachCard({super.key, required this.package, required this.isArabic});
+
+  String get _oneCoachAtATime =>
+      isArabic ? 'يمكن تعيين مدرب جديد بعد انتهاء الحصص.' : 'A new coach can be assigned when the sessions are used.';
 
   @override
   Widget build(BuildContext context) {
@@ -116,9 +129,7 @@ class CurrentCoachCard extends StatelessWidget {
               key: const ValueKey('current-coach-sessions-left'), color: color, icon: Icons.confirmation_number_outlined),
           const SizedBox(height: 8),
           Text(
-            isArabic
-                ? 'يمكن تعيين مدرب جديد بعد انتهاء الحصص.'
-                : 'A new coach can be assigned when the sessions are used.',
+            package.coachLeft ? coachLeftText(isArabic: isArabic) : _oneCoachAtATime,
             style: theme.textTheme.bodySmall?.copyWith(color: AppColors.grey500),
           ),
         ],

@@ -28,6 +28,7 @@ List<ProviderOrFamily> _deskNumbers(String? memberId) => [
       ptDashboardProvider,
       dashboardProvider,
       activePackagesProvider,
+      owedPackagesProvider,
       notConvertedTrialsProvider,
       pendingInterestsProvider,
       disputedSessionsProvider,
@@ -37,9 +38,10 @@ List<ProviderOrFamily> _deskNumbers(String? memberId) => [
 
 /// What a member's profile shows: packages, current coach, details and payments.
 List<ProviderOrFamily> _memberProviders(String? memberId) => memberId == null
-    ? [memberPackagesProvider, memberCurrentCoachProvider, memberDetailProvider, memberPaymentsProvider]
+    ? [memberPackagesProvider, memberBoughtPackagesProvider, memberCurrentCoachProvider, memberDetailProvider, memberPaymentsProvider]
     : [
         memberPackagesProvider(memberId),
+        memberBoughtPackagesProvider(memberId),
         memberCurrentCoachProvider(memberId),
         memberDetailProvider(memberId),
         memberPaymentsProvider(memberId),

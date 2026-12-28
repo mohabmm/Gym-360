@@ -56,10 +56,11 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
     return ref.watch(memberDetailProvider(initial)).valueOrNull;
   }
 
-  /// The member's current coach package (sessions left), or null.
+  /// The member's current coach package (sessions left), or null: also when that coach left the gym.
   SessionPackageModel? get _currentCoach {
     final m = _member;
-    return m == null ? null : ref.watch(memberCurrentCoachProvider(m.id)).valueOrNull;
+    final package = m == null ? null : ref.watch(memberCurrentCoachProvider(m.id)).valueOrNull;
+    return package == null || package.coachLeft ? null : package;
   }
 
   String? get _trainerId => _currentCoach?.trainerId ?? _pickedTrainerId;
@@ -142,7 +143,7 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
       'memberId': memberId,
       'trainerId': _trainerId,
       'templateId': _templateId,
-      if (_paidBy case final method?) 'paymentMethod': method,
+      if (_paidBy case final method?) 'paymentMethod': method else 'notPaidYet': true,
     };
     return () => api.post<void>(ApiEndpoints.assignPackage, data: sale, parser: (_) {});
   }
@@ -204,7 +205,7 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
     if (member == null) return StepHint(_ar ? 'اختر العضو أولاً' : 'Pick the member first');
     final current = ref.watch(memberCurrentCoachProvider(member.id));
     if (current.isLoading) return const LinearProgressIndicator();
-    final coach = current.valueOrNull;
+    final coach = _currentCoach;
     if (coach != null) {
       // The current package often comes without the coach's name: watch the coach list so
       // the tile can show it as soon as the list is there.
@@ -214,7 +215,14 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
     return ref.watch(trainersProvider).when(
           data: (trainers) {
             final coaches = assignableTrainers(trainers);
-            return coaches.isEmpty ? _noCoaches() : _coachDropdown(coaches);
+            if (coaches.isEmpty) return _noCoaches();
+            return current.valueOrNull == null
+                ? _coachDropdown(coaches)
+                : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    StepHint(coachLeftText(isArabic: _ar)),
+                    const SizedBox(height: 8),
+                    _coachDropdown(coaches),
+                  ]);
           },
           loading: () => const LinearProgressIndicator(),
           error: (_, __) => StepHint(_ar ? 'تعذر تحميل المدربين' : "Couldn't load coaches"),
