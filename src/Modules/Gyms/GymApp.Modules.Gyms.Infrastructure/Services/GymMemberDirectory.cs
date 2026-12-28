@@ -36,6 +36,8 @@ internal sealed class GymMemberDirectory : IGymMemberDirectory
         {
             if (!string.IsNullOrWhiteSpace(section) && existing.Section != section)
                 existing.SetSection(section);
+            if (registration.IsJoiningNow && existing.IsFrozen)
+                existing.Unfreeze();
             return existing.MemberNumber;
         }
 
