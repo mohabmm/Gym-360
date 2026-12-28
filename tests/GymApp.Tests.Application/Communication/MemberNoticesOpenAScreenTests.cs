@@ -65,6 +65,18 @@ public class MemberNoticesOpenAScreenTests
         OpensFor(Coach).Should().BeNull();
     }
 
+    [Fact]
+    public async Task A_session_the_desk_took_back_is_told_to_the_member_who_objected_and_to_the_coach()
+    {
+        await new SessionReversedIntegrationEventHandler(_flags, _notifier)
+            .Handle(new SessionReversedIntegrationEvent(Guid.NewGuid(), Coach, Member, Gym), default);
+
+        _received.Single(n => n.UserId == Member).Body.Should().Contain("رجعت لباقتك");
+        _received.Single(n => n.UserId == Coach).Body.Should().Contain("مش محسوبة");
+        OpensFor(Member).Should().Be("/schedule");
+        OpensFor(Coach).Should().BeNull();
+    }
+
     [Theory]
     [InlineData(Milestones.RenewalThreeLeft, "/more/membership")]
     [InlineData(Milestones.RenewalOneLeft, "/more/membership")]

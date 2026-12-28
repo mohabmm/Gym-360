@@ -60,6 +60,19 @@ internal static class PtNotificationTexts
         "Session disputed",
         $"{memberName} says a session you logged did not happen. The front desk will check it.");
 
+    /// <summary>The answer to the member's objection: without it they never knew what became of it.</summary>
+    public static NotificationText SessionReversedForMember() => new(
+        "الحصة اتلغت",
+        "الحصة اللي قلت إنك ماحضرتهاش اتلغت ورجعت لباقتك.",
+        "Session taken back",
+        "The session you said you did not attend was taken back and returned to your package.");
+
+    public static NotificationText SessionReversedForCoach(string memberName) => new(
+        "حصة اتلغت بعد اعتراض",
+        $"الاستقبال راجع اعتراض {memberName} وألغى الحصة، فهي مش محسوبة.",
+        "Session taken back",
+        $"Reception checked the objection of {memberName} and took the session back: it does not count.");
+
     public static NotificationText SessionDisputed(string memberName) => new(
         "اعتراض على حصة",
         $"أفاد {memberName} بأن حصة مسجلة لم تتم. راجعها من قائمة المراجعة.",
