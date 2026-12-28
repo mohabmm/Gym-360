@@ -42,18 +42,18 @@ void _waterTests() {
     _drank(app, [500]);
     app.server.answers[ApiEndpoints.myMealsToday] = _aDiet;
     await app.open(tester);
-    await app.tap(tester, find.text('0.5L'));
+    await app.tap(tester, find.text('0.5 لتر'));
     expect(app.at, AppRoutes.waterTracker);
 
     app.server.replies['POST ${ApiEndpoints.waterLog}'] = 'w1';
     _drank(app, [500, 250]);
-    await app.tap(tester, find.text('250ml'));
+    await app.tap(tester, find.text('250 مل'));
     expect((app.server.sent('POST', ApiEndpoints.waterLog).single as Map)['amountMl'], 250);
-    expect(find.text('0.75L'), findsOneWidget);
+    expect(find.text('0.75 لتر'), findsOneWidget);
 
     await app.tap(tester, find.byType(BackButton));
     expect(app.at, AppRoutes.home);
-    expect(find.text('0.8L'), findsOneWidget);
+    expect(find.text('0.75 لتر'), findsOneWidget);
   });
 
   for (final (glasses, says) in [(0, 'لا أكواب اليوم'), (1, 'كوب واحد اليوم'), (3, '3 أكواب اليوم'), (10, '10 أكواب اليوم'), (11, '11 كوباً اليوم')]) {
@@ -75,7 +75,8 @@ void _waterTests() {
     final rows = [
       for (final row in tester.widgetList<ListTile>(find.byType(ListTile))) '${(row.title! as Text).data} ${(row.subtitle! as Text).data}',
     ];
-    expect(rows, [for (var i = 8; i >= 1; i--) '${100 + i * 10} ml ${'${9 + i}'.padLeft(2, '0')}:00']);
+    const hours = ['5:00 م', '4:00 م', '3:00 م', '2:00 م', '1:00 م', '12:00 م', '11:00 ص', '10:00 ص'];
+    expect(rows, [for (var i = 0; i < 8; i++) '${180 - i * 10} مل ${hours[i]}']);
   });
 
   memberTest('a day with no goal set still opens', (tester, app) async {
@@ -83,7 +84,7 @@ void _waterTests() {
     await app.open(tester);
     await app.go(tester, AppRoutes.waterTracker);
 
-    expect(find.text('0.5L'), findsOneWidget);
+    expect(find.text('0.5 لتر'), findsOneWidget);
   });
 
   memberTest('a glass the server refused can be tapped again', (tester, app) async {
@@ -91,11 +92,11 @@ void _waterTests() {
     await app.open(tester);
     await app.go(tester, AppRoutes.waterTracker);
     app.server.refuse(ApiEndpoints.waterLog, 500);
-    await app.tap(tester, find.text('250ml'));
+    await app.tap(tester, find.text('250 مل'));
     expect(find.text('تعذر حفظ الإضافة. يرجى المحاولة مرة أخرى.'), findsOneWidget);
 
     app.server.recover(ApiEndpoints.waterLog);
-    await app.tap(tester, find.text('250ml'));
+    await app.tap(tester, find.text('250 مل'));
     expect(app.server.sent('POST', ApiEndpoints.waterLog), hasLength(2));
   });
 
@@ -108,12 +109,12 @@ void _waterTests() {
 
     app.server.recover(ApiEndpoints.waterLog);
     await app.tap(tester, find.text('إعادة المحاولة'));
-    expect(find.text('0.5L'), findsOneWidget);
+    expect(find.text('0.5 لتر'), findsOneWidget);
 
     _drank(app, [500, 500]);
     await tester.fling(find.byType(SingleChildScrollView).last, const Offset(0, 2500), 4000);
     await MemberApp.settle(tester);
-    expect(find.text('1.0L'), findsOneWidget);
+    expect(find.text('1 لتر'), findsOneWidget);
   });
 }
 

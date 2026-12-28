@@ -16,6 +16,7 @@ import '../../../plan/presentation/challenge_card.dart';
 import '../../../plan/presentation/plan_today_card.dart';
 import '../../../nutrition/diet/diet_providers.dart';
 import '../../../nutrition/diet/today_meals_card.dart';
+import '../../../nutrition/presentation/water_amounts.dart';
 import '../../../communication/presentation/providers/communication_providers.dart';
 import '../../../communication/presentation/widgets/notification_bell.dart';
 import '../../../scheduling/presentation/providers/scheduling_providers.dart';
@@ -371,7 +372,7 @@ class _WaterStat extends ConsumerWidget {
           skipError: ref.watch(keepLastDataProvider),
           data: (water) => StatCard(
             label: label,
-            value: '${(water.totalMl / 1000).toStringAsFixed(1)}L',
+            value: litersText(water.totalMl, isArabic: isArabic),
             icon: Icons.water_drop_outlined,
             iconColor: Colors.cyan,
             onTap: () => context.push(AppRoutes.waterTracker),
