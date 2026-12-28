@@ -191,6 +191,20 @@ void _waterTests() {
 }
 
 void _foodTests() {
+  memberTest('the diet pulled down with no signal says so and stays', (tester, app) async {
+    app.server.answers[ApiEndpoints.myMealPlan] = DietDay.three().plan();
+    await app.open(tester);
+    await app.go(tester, AppRoutes.mealPlan);
+    expect(find.text('تخسيس بأكل مصري'), findsWidgets);
+    app.server.refuse(ApiEndpoints.myMealPlan, 503);
+
+    await tester.fling(find.byType(ListView).last, const Offset(0, 2500), 4000);
+    await MemberApp.settle(tester);
+
+    expect(find.text('معرفناش نحدّث دلوقتي. دي آخر بيانات اتحمّلت.'), findsOneWidget);
+    expect(find.text('تخسيس بأكل مصري'), findsWidgets);
+  });
+
   final delete = find.byIcon(Icons.delete_outline);
 
   memberTest('a food that could not be taken out says so, stays, and can be tried again', (tester, app) async {

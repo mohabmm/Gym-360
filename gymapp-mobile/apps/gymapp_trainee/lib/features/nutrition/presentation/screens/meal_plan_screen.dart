@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/last_data.dart';
+import '../../../../core/reloads.dart';
 import '../../../../core/router.dart';
 import '../../diet/diet_providers.dart';
 import '../../diet/meal_plan_strings.dart';
@@ -33,7 +34,7 @@ class MealPlanScreen extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () {
           ref.invalidate(todayMealsProvider);
-          return ref.refresh(myDietPlanProvider.future);
+          return reloadOrSay(context, [ref.refresh(myDietPlanProvider.future)]);
         },
         child: plan.when(
           skipError: ref.watch(keepLastDataProvider),
