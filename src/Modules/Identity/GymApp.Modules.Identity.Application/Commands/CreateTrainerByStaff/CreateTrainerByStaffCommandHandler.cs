@@ -1,5 +1,6 @@
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
+using GymApp.Modules.Gyms.Shared;
 using GymApp.Modules.Identity.Application.Abstractions;
 using GymApp.Modules.Identity.Application.Common;
 using GymApp.Modules.Identity.Application.Contracts;
@@ -23,15 +24,18 @@ internal sealed class CreateTrainerByStaffCommandHandler : ICommandHandler<Creat
     private readonly IUserRepository _userRepository;
     private readonly IIdentityUnitOfWork _unitOfWork;
     private readonly IPasswordHasher _passwordHasher;
+    private readonly IGymSeats _seats;
 
     public CreateTrainerByStaffCommandHandler(
         IUserRepository userRepository,
         IIdentityUnitOfWork unitOfWork,
-        IPasswordHasher passwordHasher)
+        IPasswordHasher passwordHasher,
+        IGymSeats seats)
     {
         _userRepository = userRepository;
         _unitOfWork = unitOfWork;
         _passwordHasher = passwordHasher;
+        _seats = seats;
     }
 
     public async Task<Result<CreateTrainerByStaffResult>> Handle(CreateTrainerByStaffCommand request, CancellationToken cancellationToken)
@@ -55,6 +59,10 @@ internal sealed class CreateTrainerByStaffCommandHandler : ICommandHandler<Creat
         var existingByEmail = await _userRepository.GetByEmailAsync(emailResult.Value, cancellationToken);
         if (existingByEmail is not null)
             return await ReuseExistingAsync(existingByEmail, UserErrors.EmailReservedForOtherRole, request.GymId, cancellationToken);
+
+        var seat = await _seats.EnsureFreeAsync(request.GymId, GymSeat.Trainer, cancellationToken);
+        if (seat.IsFailure)
+            return Result.Failure<CreateTrainerByStaffResult>(seat.Error);
 
         var firstPassword = FirstPassword.New();
 
@@ -96,6 +104,10 @@ internal sealed class CreateTrainerByStaffCommandHandler : ICommandHandler<Creat
         var existing = new CreateTrainerByStaffResult(user.Id, InitialPassword: null);
         if (IsActiveTrainerAt(user, gymId))
             return Result.Success(existing);
+
+        var seat = await _seats.EnsureFreeAsync(gymId, GymSeat.Trainer, ct);
+        if (seat.IsFailure)
+            return Result.Failure<CreateTrainerByStaffResult>(seat.Error);
 
         var link = user.LinkToGym(gymId, UserRole.Trainer, section: null, memberNumber: null);
         if (link.IsFailure)

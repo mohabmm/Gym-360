@@ -51,7 +51,7 @@ class _FakeApi implements ApiClient {
       return parser(<String, dynamic>{'userId': 'u-1', 'initialPassword': 'first-pass-77', 'memberNumber': '1042'});
     }
     if (path == ApiEndpoints.identityStaffLinkExisting) {
-      return parser(<String, dynamic>{'userId': 'u-9', 'memberNumber': '0031'});
+      return parser(<String, dynamic>{'userId': 'u-9', 'memberNumber': '0031', 'email': 'sara.old@mail.eg'});
     }
     if (path == ApiEndpoints.quickAssignPackage && assignAnswerLost) {
       throw const ApiException(message: 'too slow', statusCode: 408, errorCode: 'TIMEOUT');
@@ -77,7 +77,7 @@ class _FakeApi implements ApiClient {
       'userId': 'u-9',
       'firstName': 'Sara',
       'lastName': 'Adel',
-      'email': 'sara.old@mail.eg',
+      'email': 's***@mail.eg', // hidden until they are this gym's member
       'phone': '01099999999',
       'isAlreadyMemberOfThisGym': false,
     });

@@ -64,7 +64,7 @@ test('the dashboard shows the real totals and who needs attention', async ({ pag
   await enter('/');
   await expect(card(page, 'Total Gyms')).toContainText('2');
   await expect(card(page, 'Total Members')).toContainText('252');
-  await expect(card(page, 'Monthly Revenue')).toContainText('2,200');
+  await expect(card(page, 'Plan Prices per Month')).toContainText('2,200');
   await expect(page.getByText('1 gym with payment issues')).toBeVisible();
   await expect(box(page, 'At-Risk Gyms')).toContainText('No visits for 10 days');
   await expect(box(page, 'Recent Registrations')).toContainText('Silver House');

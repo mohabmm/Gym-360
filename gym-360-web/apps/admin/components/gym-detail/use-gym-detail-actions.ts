@@ -2,10 +2,9 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { apiPost, apiPut, apiDelete, GYMS as GYMS_ENDPOINTS, BILLING, useInvalidateQueries } from '@gym360/ui';
+import { apiPost, apiPut, GYMS as GYMS_ENDPOINTS, BILLING, useInvalidateQueries } from '@gym360/ui';
 import { useSuspendGym, useDeleteGym } from '@/lib/hooks';
 import { errorMessage } from '@/lib/gym-detail';
-import { useGuardedSave } from '@/components/plans/use-guarded-save';
 
 export interface EditGymForm {
   name: string;
@@ -14,13 +13,6 @@ export interface EditGymForm {
 export interface ChangePlanInput {
   planId: string;
   reason: string;
-}
-
-export interface ToggleOverrideInput {
-  featureId: string;
-  featureCode: string;
-  existingOverrideId: string | undefined;
-  planDefault: boolean;
 }
 
 /** Shared busy/error state for the gym-detail header and modal actions. */
@@ -107,31 +99,3 @@ export function useGymDetailActions(gymId: string) {
 }
 
 export type GymDetailActions = ReturnType<typeof useGymDetailActions>;
-
-/** Per-gym feature override toggle (add when absent, remove when present). */
-export function useFeatureOverrideToggle(gymId: string) {
-  const { invalidate } = useInvalidateQueries();
-  const { saveError, clearSaveError, run } = useGuardedSave();
-  const [busyOverrideCode, setBusyOverrideCode] = useState<string | null>(null);
-
-  const toggleOverride = async ({ featureId, featureCode, existingOverrideId, planDefault }: ToggleOverrideInput) => {
-    setBusyOverrideCode(featureCode);
-    await run(async () => {
-      if (existingOverrideId) {
-        await apiDelete(BILLING.GYM_OVERRIDE(gymId, featureId));
-      } else {
-        // Backend expects { featureId, enabled: bool, reason? }. SetBy is derived from JWT.
-        // If plan default is ON we force OFF, and vice versa.
-        await apiPost(BILLING.GYM_OVERRIDES(gymId), {
-          featureId,
-          enabled: !planDefault,
-          reason: null,
-        });
-      }
-      invalidate(['overrides', gymId]);
-    });
-    setBusyOverrideCode(null);
-  };
-
-  return { busyOverrideCode, toggleOverride, saveError, clearSaveError };
-}

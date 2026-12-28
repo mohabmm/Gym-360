@@ -1,5 +1,6 @@
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
+using GymApp.Modules.Gyms.Shared;
 using GymApp.Modules.Identity.Application.Abstractions;
 using GymApp.Modules.Identity.Application.Common;
 using GymApp.Modules.Identity.Application.Contracts;
@@ -16,15 +17,18 @@ internal sealed class CreateGymStaffCommandHandler : ICommandHandler<CreateGymSt
     private readonly IUserRepository _userRepository;
     private readonly IIdentityUnitOfWork _unitOfWork;
     private readonly IPasswordHasher _passwordHasher;
+    private readonly IGymSeats _seats;
 
     public CreateGymStaffCommandHandler(
         IUserRepository userRepository,
         IIdentityUnitOfWork unitOfWork,
-        IPasswordHasher passwordHasher)
+        IPasswordHasher passwordHasher,
+        IGymSeats seats)
     {
         _userRepository = userRepository;
         _unitOfWork = unitOfWork;
         _passwordHasher = passwordHasher;
+        _seats = seats;
     }
 
     public async Task<Result<Guid>> Handle(CreateGymStaffCommand request, CancellationToken cancellationToken)
@@ -32,6 +36,10 @@ internal sealed class CreateGymStaffCommandHandler : ICommandHandler<CreateGymSt
         var emailResult = Email.Create(request.Email);
         if (emailResult.IsFailure)
             return Result.Failure<Guid>(emailResult.Error);
+
+        var seat = await _seats.EnsureFreeAsync(request.GymId, GymSeat.Staff, cancellationToken);
+        if (seat.IsFailure)
+            return Result.Failure<Guid>(seat.Error);
 
         var userResult = await ResolveStaffUserAsync(request, emailResult.Value, cancellationToken);
         if (userResult.IsFailure)

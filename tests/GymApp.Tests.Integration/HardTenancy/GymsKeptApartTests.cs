@@ -49,6 +49,23 @@ public sealed class GymsKeptApartTests : HardTenancyTest
         Amounts(await GetDataAsync(myDesk, PaymentsOf(other))).Should().BeEmpty();
     }
 
+    // The next gym got the deleted one's tables' name, and a phone still signed in to the deleted gym
+    // read the new gym's payments for up to an hour.
+    [Fact]
+    public async Task Staff_of_a_deleted_gym_do_not_end_up_inside_the_gym_opened_after_it()
+    {
+        var gone = await OpenGymAsync("Closed Gym");
+        var stillSignedIn = StaffClient(gone);
+        (await AdminClient().DeleteAsync($"api/v1/admin/gyms/{gone.GymId}")).EnsureSuccessStatusCode();
+        var next = await OpenGymAsync("Next Gym");
+        await TakePaymentAsync(StaffClient(next), next, 900m);
+
+        var answer = await stillSignedIn.GetAsync(PaymentsOf(next));
+
+        (await answer.Content.ReadAsStringAsync()).Should().NotContain("900");
+        next.SchemaPrefix.Should().NotBe(gone.SchemaPrefix);
+    }
+
     [Fact]
     public async Task Staff_who_open_another_gyms_page_are_refused()
     {

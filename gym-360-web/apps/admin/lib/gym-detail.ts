@@ -7,17 +7,6 @@ export type GymDetailTab = (typeof GYM_DETAIL_TABS)[number];
 /** Which gym-detail modal is currently open (at most one at a time). */
 export type GymDetailModal = 'suspend' | 'reactivate' | 'delete' | 'edit' | 'changePlan' | 'staff';
 
-/** Matrix lookup: planId -> featureId -> isEnabled (backend keys on ids, not codes). */
-export type FeatureMatrixLookup = Record<string, Record<string, boolean>>;
-
-export { buildFeatureMatrix } from './plans';
-
-/** Plan-level default for a feature; OFF when the gym has no plan. */
-export function planDefaultFor(matrix: FeatureMatrixLookup, plan: SubscriptionPlan | undefined, featureId: string): boolean {
-  if (!plan) return false;
-  return matrix[plan.id]?.[featureId] ?? false;
-}
-
 export interface GymPlanSummary {
   planNameLower: string;
   planLabel: string;
@@ -54,8 +43,4 @@ export function confirmsGymName(typed: string, gymName: string | undefined): boo
 /** Usage bar width (0–100) for `used` out of `limit`. */
 export function usagePercent(used: number, limit: number): number {
   return Math.min((used / Math.max(limit, 1)) * 100, 100);
-}
-
-export function pluralSuffix(count: number): string {
-  return count === 1 ? '' : 's';
 }

@@ -135,7 +135,7 @@ export default function TrainersPage() {
           toast.success(`${name} added.`);
           if (listError) toast.error(listError);
           setLogin({ name, email: newTrainer.email.trim(), phone: newTrainer.phone, password: initialPassword, app: 'coach' });
-          setNewTrainer({ name: '', nameAr: '', email: '', phone: '', specializations: '' });
+          setNewTrainer(EMPTY_TRAINER);
           setShowAddTrainer(false);
         },
         onError: (err: unknown) => {

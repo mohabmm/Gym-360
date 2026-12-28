@@ -1,28 +1,9 @@
 'use client';
 
 import { StatusBadge, formatCurrency, type Gym, type SubscriptionPlan } from '@gym360/ui';
-import {
-  planDefaultFor,
-  pluralSuffix,
-  usagePercent,
-  type FeatureMatrixLookup,
-  type GymPlanSummary,
-} from '@/lib/gym-detail';
+import { usagePercent, type GymPlanSummary } from '@/lib/gym-detail';
 import { ChangesOnly } from '@/components/changes-only';
-import { ActionErrorBanner } from './gym-detail-header';
-import { useFeatureOverrideToggle } from './use-gym-detail-actions';
-
-interface FeatureRef {
-  id: string;
-  code: string;
-  name: string;
-}
-
-interface GymOverrideRef {
-  id: string;
-  featureId: string;
-  overrideValue: boolean;
-}
+import { GymFlags } from '@/components/feature-flags/gym-flags-panel';
 
 interface UsageBarProps {
   label: string;
@@ -88,98 +69,18 @@ function CurrentPlanCard({ gym, summary, onChangePlan }: { gym: Gym; summary: Gy
   );
 }
 
-function OverrideCell({ override }: { override: GymOverrideRef | undefined }) {
-  if (!override) return <span className="text-xs text-muted-foreground">Plan Default</span>;
-  return <StatusBadge variant={override.overrideValue ? 'active' : 'suspended'} label={override.overrideValue ? 'Force ON' : 'Force OFF'} />;
-}
-
-function overrideActionLabel(isBusy: boolean, hasOverride: boolean): string {
-  if (isBusy) return '...';
-  return hasOverride ? 'Remove Override' : 'Add Override';
-}
-
-interface FeatureOverridesCardProps {
-  gymId: string;
-  plan: SubscriptionPlan | undefined;
-  features: FeatureRef[];
-  featureMatrix: FeatureMatrixLookup;
-  gymOverrides: GymOverrideRef[];
-}
-
-function FeatureOverridesCard({ gymId, plan, features, featureMatrix, gymOverrides }: FeatureOverridesCardProps) {
-  const { busyOverrideCode, toggleOverride, saveError, clearSaveError } = useFeatureOverrideToggle(gymId);
-
-  return (
-    <div className="rounded-xl border bg-card p-6 shadow-sm">
-      <ActionErrorBanner message={saveError} onDismiss={clearSaveError} />
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-semibold">Feature Overrides</h3>
-        <span className="text-xs text-muted-foreground">
-          {features.length} features · {gymOverrides.length} override{pluralSuffix(gymOverrides.length)}
-        </span>
-      </div>
-      <div className="overflow-x-auto overflow-y-auto max-h-[32rem]">
-        <table className="w-full text-sm">
-          <thead className="sticky top-0 bg-card">
-            <tr className="border-b bg-muted/50">
-              <th className="text-left py-2 px-3 font-semibold text-muted-foreground">Feature</th>
-              <th className="text-left py-2 px-3 font-semibold text-muted-foreground">Plan Default</th>
-              <th className="text-left py-2 px-3 font-semibold text-muted-foreground">Override</th>
-              <th className="text-left py-2 px-3 font-semibold text-muted-foreground">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {features.map((feature) => {
-              const planDefault = planDefaultFor(featureMatrix, plan, feature.id);
-              const override = gymOverrides.find((o) => o.featureId === feature.id);
-              const isBusy = busyOverrideCode === feature.code;
-              return (
-                <tr key={feature.id} className="border-b last:border-0 hover:bg-muted/50">
-                  <td className="py-2 px-3 font-medium">{feature.name}</td>
-                  <td className="py-2 px-3">
-                    <StatusBadge variant={planDefault ? 'active' : 'inactive'} label={planDefault ? 'ON' : 'OFF'} />
-                  </td>
-                  <td className="py-2 px-3">
-                    <OverrideCell override={override} />
-                  </td>
-                  <td className="py-2 px-3">
-                    <ChangesOnly>
-                      <button
-                        onClick={() =>
-                          toggleOverride({ featureId: feature.id, featureCode: feature.code, existingOverrideId: override?.id, planDefault })
-                        }
-                        disabled={isBusy}
-                        className="text-xs text-primary hover:underline disabled:opacity-50"
-                      >
-                        {overrideActionLabel(isBusy, Boolean(override))}
-                      </button>
-                    </ChangesOnly>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
-
 interface GymSubscriptionTabProps {
   gymId: string;
   gym: Gym;
   summary: GymPlanSummary;
-  features: FeatureRef[];
-  featureMatrix: FeatureMatrixLookup;
-  gymOverrides: GymOverrideRef[];
   onChangePlan: () => void;
 }
 
-export function GymSubscriptionTab({ gymId, gym, summary, onChangePlan, ...matrix }: GymSubscriptionTabProps) {
+export function GymSubscriptionTab({ gymId, gym, summary, onChangePlan }: GymSubscriptionTabProps) {
   return (
     <div className="space-y-6">
       <CurrentPlanCard gym={gym} summary={summary} onChangePlan={onChangePlan} />
-      <FeatureOverridesCard gymId={gymId} plan={summary.plan} {...matrix} />
+      <GymFlags gymId={gymId} />
     </div>
   );
 }

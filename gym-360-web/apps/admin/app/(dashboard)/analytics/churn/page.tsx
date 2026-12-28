@@ -60,7 +60,7 @@ const atRiskColumns: ColumnDef<AtRiskGym, unknown>[] = [
   { accessorKey: 'memberCount', header: 'Members' },
   {
     accessorKey: 'monthlyRevenue',
-    header: 'Revenue',
+    header: 'Plan Price',
     cell: ({ row }) => formatCurrency(row.original.monthlyRevenue),
   },
   {
@@ -74,14 +74,13 @@ function ChurnKpis({ metrics }: { metrics: ChurnMetrics }) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
       <KpiCard value={`${metrics.churnRate}%`} label="Gyms whose subscription ended" change={measured(metrics.churnRateChange)} icon={<TrendingDown className="h-5 w-5" />} variant="danger" />
-      <KpiCard value={metrics.atRiskCount || '—'} label="At-Risk Gyms" change={measured(metrics.atRiskChange)} icon={<AlertTriangle className="h-5 w-5" />} variant="warning" />
-      <KpiCard
-        value={metrics.avgLifetimeValue ? formatCurrency(metrics.avgLifetimeValue) : '—'}
-        label="Avg. Lifetime Value"
-        change={measured(metrics.lifetimeValueChange)}
-        icon={<DollarSign className="h-5 w-5" />}
-        variant="success"
-      />
+      {/* The server does not work these two out yet: a 0 would read as "nobody is at risk". */}
+      {metrics.atRiskCount > 0 && (
+        <KpiCard value={metrics.atRiskCount} label="At-Risk Gyms" change={measured(metrics.atRiskChange)} icon={<AlertTriangle className="h-5 w-5" />} variant="warning" />
+      )}
+      {metrics.avgLifetimeValue > 0 && (
+        <KpiCard value={formatCurrency(metrics.avgLifetimeValue)} label="Avg. Lifetime Value" change={measured(metrics.lifetimeValueChange)} icon={<DollarSign className="h-5 w-5" />} variant="success" />
+      )}
     </div>
   );
 }
@@ -122,7 +121,7 @@ export default function ChurnAnalyticsPage() {
       )}
 
       {/* At-Risk Table */}
-      <div>
+      {atRiskGyms.length > 0 && <div>
         <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
           <AlertTriangle className="h-5 w-5 text-amber-500" />
           At-Risk Gyms
@@ -134,7 +133,7 @@ export default function ChurnAnalyticsPage() {
           searchColumn="name"
           emptyMessage="Which gyms are at risk is not measured yet."
         />
-      </div>
+      </div>}
     </div>
   );
 }

@@ -23,7 +23,7 @@ GET /api/v1/billing/me/packages: 401 200 200 403 403 403 403 403 403 403 403 403
 GET /api/v1/billing/me/payments: 401 200 200 403 403 403 403 403 403 403 403 403 403 403 403
 GET /api/v1/billing/members/{memberId:guid}/balance: 401 403 403 403 403 403 403 200* 200* 200* 200* 200* 403 403 403
 GET /api/v1/billing/members/{memberId:guid}/payments: 401 403 403 403 403 403 403 200 200 200 200 200 403 403 403
-GET /api/v1/billing/my-subscription: 401 200 200 200 200 404 404 404 404 200 200 200 400 400 400
+GET /api/v1/billing/my-subscription: 401 200 200 200 200 200 200 200 200 200 200 200 400 400 400
 GET /api/v1/billing/package-interest: 401 403 403 403 403 403 403 200 200 200 200 200 403 403 403
 GET /api/v1/billing/package-interest/mine: 401 200 200 403 403 200 403 403 403 403 403 403 403 403 403
 GET /api/v1/billing/package-templates: 401 200 200 200 200 200 200 200 200 200 200 200 200 200 200

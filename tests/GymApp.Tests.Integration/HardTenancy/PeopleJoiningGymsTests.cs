@@ -104,6 +104,62 @@ public sealed class PeopleJoiningGymsTests : HardTenancyTest
         (await desk.GetAsync($"api/v1/gyms/{someoneElses.GymId}/staff")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
+    /// <summary>A gym that goes by its own plan, on Free: one coach, one desk account, 25 members.</summary>
+    private async Task<GymRegistration> OpenFreeGymAsync(Guid owner)
+    {
+        var gym = await OpenGymAsync("Free", owner);
+        await RunJobAsync("ProcessOutboxMessagesJob");
+        var free = (await GetDataAsync(AdminClient(), "api/v1/admin/plans")).EnumerateArray()
+            .Single(p => p.GetProperty("code").GetString() == "free").GetProperty("id").GetGuid();
+        (await AdminClient().PutAsJsonAsync($"api/v1/admin/feature-flags/gyms/{gym.GymId}/preset", new { presetCode = "business" })).EnsureSuccessStatusCode();
+        (await AdminClient().PutAsJsonAsync($"api/v1/admin/gyms/{gym.GymId}/subscription/plan", new { planId = free, reason = "Small gym" })).EnsureSuccessStatusCode();
+        return gym;
+    }
+
+    private Task<HttpResponseMessage> AddDeskAsync(GymRegistration gym, Guid owner, Person person) =>
+        OwnerClient(owner).PostAsJsonAsync($"api/v1/gyms/{gym.GymId}/staff/create", new
+        {
+            email = person.Email, password = person.Password, firstName = "Mona", lastName = "Desk", phone = person.Phone,
+        });
+
+    private Task<HttpResponseMessage> CreateCoachAsync(GymRegistration gym, Person person) =>
+        StaffClient(gym).PostAsJsonAsync("api/v1/identity/users/staff-create-trainer", new
+        {
+            firstName = "Omar", lastName = "Coach", phone = person.Phone, email = person.Email,
+        });
+
+    private async Task AssertPlanIsFullAsync(HttpResponseMessage refused, Person person)
+    {
+        refused.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await refused.Content.ReadAsStringAsync()).Should().Contain("PLAN.LIMIT_EXCEEDED");
+        var signIn = await Factory.CreateClient().PostAsJsonAsync("api/v1/identity/login", new { email = person.Email, password = person.Password });
+        signIn.StatusCode.Should().Be(HttpStatusCode.Unauthorized, "somebody the plan has no room for gets no way into the gym");
+    }
+
+    // The refusal came after the account was made: a desk account nobody could see in the staff list
+    // signed in and read every member of the gym.
+    [Fact]
+    public async Task Somebody_the_plan_has_no_room_for_gets_no_account_in_the_gym()
+    {
+        var owner = Guid.NewGuid();
+        var gym = await OpenFreeGymAsync(owner);
+        var (coach, desk) = (Person.New(), Person.New());
+        var coachId = (await DataAsync(await CreateCoachAsync(gym, Person.New()))).GetProperty("userId").GetGuid();
+        (await StaffClient(gym).PostAsJsonAsync($"api/v1/gyms/{gym.GymId}/trainers", new { trainerId = coachId })).EnsureSuccessStatusCode();
+        (await AddDeskAsync(gym, owner, Person.New())).EnsureSuccessStatusCode();
+
+        await AssertPlanIsFullAsync(await CreateCoachAsync(gym, coach), coach);
+        await AssertPlanIsFullAsync(await AddDeskAsync(gym, owner, desk), desk);
+
+        for (var i = 0; i < 25; i++)
+            await AddMemberAsync(gym, Person.New());
+        var member = Person.New();
+        await AssertPlanIsFullAsync(await StaffClient(gym).PostAsJsonAsync("api/v1/identity/users/staff-create", new
+        {
+            firstName = "Sara", lastName = "Member", phone = member.Phone, email = member.Email,
+        }), member);
+    }
+
     [Fact]
     public async Task Staff_of_a_gym_that_is_gone_can_still_sign_in_and_see_nothing()
     {

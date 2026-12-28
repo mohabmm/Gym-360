@@ -1,4 +1,5 @@
 using GymApp.Common.Application.Messaging;
+using GymApp.Modules.Gyms.Shared;
 using GymApp.Modules.Identity.Application.Abstractions;
 using GymApp.Modules.Identity.Application.Commands.CreateTrainerByStaff;
 using GymApp.Modules.Identity.Application.Contracts;
@@ -22,7 +23,7 @@ public class CreateTrainerByStaffCommandHandlerTests
     public CreateTrainerByStaffCommandHandlerTests()
     {
         _passwordHasher.Hash(Arg.Any<string>()).Returns(ci => $"hashed:{ci.Arg<string>()}");
-        _sut = new CreateTrainerByStaffCommandHandler(_userRepository, _unitOfWork, _passwordHasher);
+        _sut = new CreateTrainerByStaffCommandHandler(_userRepository, _unitOfWork, _passwordHasher, Substitute.For<IGymSeats>());
     }
 
     private static CreateTrainerByStaffCommand Command() =>
