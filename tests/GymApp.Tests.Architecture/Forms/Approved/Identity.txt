@@ -95,6 +95,9 @@ SetAdminUserStatusCommand
   UserId: needed, a real one
   RequestedBy: optional
   Status: needed, not blank, at least 6 letters, only in its own form, up to 6 letters
+SetProfilePhotoCommand
+  UserId: needed, a real one
+  GymId: needed, a real one
 UpdateAdminUserCommand
   UserId: optional
   FirstName: optional, up to 100 letters

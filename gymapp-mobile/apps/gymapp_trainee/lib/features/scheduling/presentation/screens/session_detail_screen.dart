@@ -4,9 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../core/providers.dart';
+import '../../../gamification/presentation/providers/gamification_providers.dart';
 import '../../../../core/router.dart';
-import '../../../membership/presentation/providers/membership_providers.dart';
+import '../../../gamification/presentation/widgets/coach_link.dart';
 import '../../../progress/presentation/providers/exercise_progress_providers.dart';
 import '../../../progress/presentation/widgets/member_session_recap.dart';
 import '../../../progress/presentation/widgets/member_voice_note_section.dart';
@@ -495,7 +495,13 @@ class _SummaryCard extends StatelessWidget {
             style: text.bodySmall?.copyWith(color: context.mutedText),
           ),
           const SizedBox(height: 12),
-          if (coach != null) _Fact(icon: Icons.person_outline_rounded, label: isArabic ? 'المدرب' : 'Coach', value: coach!),
+          if (coach != null)
+            _Fact(
+              icon: Icons.person_outline_rounded,
+              label: isArabic ? 'المدرب' : 'Coach',
+              value: coach!,
+              coachId: session.trainerId,
+            ),
           _Fact(
             icon: Icons.fitness_center_rounded,
             label: isArabic ? 'النوع' : 'Type',
@@ -532,7 +538,10 @@ class _Fact extends StatelessWidget {
   final String label;
   final String value;
 
-  const _Fact({required this.icon, required this.label, required this.value});
+  /// The value is this coach's name: it opens their page.
+  final String? coachId;
+
+  const _Fact({required this.icon, required this.label, required this.value, this.coachId});
 
   @override
   Widget build(BuildContext context) {
@@ -547,7 +556,13 @@ class _Fact extends StatelessWidget {
           Text(label, style: text.bodyMedium?.copyWith(color: context.mutedText)),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(value, textAlign: TextAlign.end, style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: CoachLink(
+                trainerId: coachId,
+                name: Text(value, textAlign: TextAlign.end, style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
+              ),
+            ),
           ),
         ],
       ),

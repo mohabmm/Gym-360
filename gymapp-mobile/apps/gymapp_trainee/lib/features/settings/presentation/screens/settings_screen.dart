@@ -4,7 +4,6 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../../../core/providers.dart';
-import '../../../../core/reloads.dart';
 import '../providers/settings_providers.dart';
 import '../../../../core/friendly_error.dart';
 import '../widgets/delete_account.dart';

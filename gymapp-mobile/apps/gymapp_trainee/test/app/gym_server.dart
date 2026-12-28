@@ -87,6 +87,13 @@ class GymServer {
     },
     ApiEndpoints.leaderboardByType(const LeaderboardType('attendance')): {...Samples.leaderboard(), 'type': 'attendance'},
     ApiEndpoints.trainerPublicProfile(const TrainerId('trainer-1')): Samples.trainerPublicProfile(),
+    ApiEndpoints.gymTrainer(_gym, const TrainerId('trainer-1')): {
+      'trainerId': 'trainer-1',
+      'firstName': 'Omar',
+      'lastName': 'Hassan',
+      'bio': '10 سنين مع المبتدئين',
+      'specializations': ['نزول وزن'],
+    },
     ApiEndpoints.gymBranding(_gym): {'gymId': 'gym-1', 'primaryColor': '#0E7490'},
     ApiEndpoints.sessionById(const SessionId('s3')): sessionDetailJson('s3'),
   };

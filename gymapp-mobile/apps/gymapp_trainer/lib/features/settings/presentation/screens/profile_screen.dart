@@ -4,6 +4,8 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
+import '../widgets/my_client_page_fields.dart';
+import '../widgets/my_photo.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -16,6 +18,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   final _firstNameController = TextEditingController();
   final _lastNameController = TextEditingController();
   final _phoneController = TextEditingController();
+  final _clientPage = MyClientPageForm();
   bool _isSaving = false;
   bool _initialized = false;
 
@@ -39,6 +42,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     _firstNameController.dispose();
     _lastNameController.dispose();
     _phoneController.dispose();
+    _clientPage.dispose();
     super.dispose();
   }
 
@@ -101,6 +105,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               : _phoneController.text.trim(),
         },
       );
+      if (!mounted) return;
+      await _clientPage.save(ProviderScope.containerOf(context, listen: false));
       await ref.read(authProvider.notifier).refreshProfile();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -155,16 +161,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       body: TabletBody(child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // Avatar
-          // No camera badge: the photo cannot be changed from the app yet, and a badge that
-          // does nothing when tapped reads as a broken button.
-          Center(
-            child: AvatarWidget(
-              imageUrl: user?.photoUrl,
-              name: user != null ? '${user.firstName} ${user.lastName}' : '',
-              size: 80,
-            ),
-          ),
+          const Center(child: MyPhoto()),
           const SizedBox(height: 24),
 
           // Fields
@@ -193,6 +190,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             // A number reads left to right; without this the plus lands at the end in Arabic.
             textDirection: TextDirection.ltr,
           ),
+          MyClientPageFields(form: _clientPage),
           if (user != null) ...[
             const SizedBox(height: 24),
             Card(

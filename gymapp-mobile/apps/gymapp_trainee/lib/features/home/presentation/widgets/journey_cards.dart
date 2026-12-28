@@ -12,6 +12,7 @@ import '../../../membership/presentation/providers/membership_providers.dart';
 import '../../../progress/presentation/providers/exercise_progress_providers.dart';
 import '../../../scheduling/domain/session_glance.dart';
 import '../../../scheduling/presentation/providers/scheduling_providers.dart';
+import '../../../gamification/presentation/widgets/coach_link.dart';
 import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
 import '../../domain/journey_snapshot.dart';
 import 'journey_strings.dart';
@@ -143,10 +144,13 @@ class _ActiveHero extends StatelessWidget {
                   Row(
                     children: [
                       Flexible(
-                        child: Text(strings.withCoach(journey.balance),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.labelLarge?.copyWith(color: _muted, fontWeight: FontWeight.w600)),
+                        child: CoachLink(
+                          trainerId: journey.coachId,
+                          name: Text(strings.withCoach(journey.balance),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.labelLarge?.copyWith(color: _muted, fontWeight: FontWeight.w600)),
+                        ),
                       ),
                       if (journey.isTrial) ...[const SizedBox(width: 8), _Chip(text: strings.freeTrial)],
                     ],

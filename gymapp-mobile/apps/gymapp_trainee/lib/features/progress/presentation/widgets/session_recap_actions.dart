@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../gamification/presentation/providers/gamification_providers.dart';
 import '../../../../core/reloads.dart';
 import '../../../../core/router.dart';
 import '../../../scheduling/presentation/providers/scheduling_providers.dart';

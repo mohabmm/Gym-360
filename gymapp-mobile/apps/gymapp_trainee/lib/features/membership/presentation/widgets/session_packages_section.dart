@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../gamification/presentation/widgets/coach_link.dart';
 import '../../../home/domain/journey_snapshot.dart';
 import '../../../home/presentation/widgets/journey_strings.dart';
 import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
@@ -109,7 +110,11 @@ class _RunningPackageCard extends StatelessWidget {
               if (package.isTrial) _Tag(text: s.freeTrial, color: AppColors.info),
             ],
           ),
-          if (coach != null) Text(coach, style: text.bodySmall?.copyWith(color: context.mutedText)),
+          if (coach != null)
+            CoachLink(
+              trainerId: package.trainerId,
+              name: Text(coach, style: text.bodySmall?.copyWith(color: context.mutedText)),
+            ),
           const SizedBox(height: 10),
           Text(s.leftOf(SessionsLeft.ofPackage(package)),
               style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),

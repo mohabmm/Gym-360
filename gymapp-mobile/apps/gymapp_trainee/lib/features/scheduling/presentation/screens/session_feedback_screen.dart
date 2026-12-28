@@ -5,6 +5,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../providers/scheduling_providers.dart';
 import '../widgets/feel_choices.dart';
+import '../../../gamification/presentation/providers/gamification_providers.dart';
 import '../../../../core/friendly_error.dart';
 import '../../../../core/reloads.dart';
 
@@ -15,10 +16,6 @@ extension StillToSay on SessionMemberLogModel? {
   bool canRate({required bool ratingsOn}) => ratingsOn && this?.rating == null;
   bool isComplete({required bool ratingsOn}) => hasNote && !canRate(ratingsOn: ratingsOn);
 }
-
-/// Whether the member is asked for stars at all in this gym.
-final coachRatingsOnProvider = Provider.autoDispose<bool>(
-    (ref) => ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptCoachRatings));
 
 /// The member's words to the coach about one session. Nothing is filled in for them.
 class SessionFeedbackScreen extends ConsumerStatefulWidget {

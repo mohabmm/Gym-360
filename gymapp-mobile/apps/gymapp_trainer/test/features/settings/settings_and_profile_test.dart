@@ -1,16 +1,23 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainer/core/providers.dart';
+import 'package:gymapp_trainer/features/settings/data/my_client_page.dart';
 import 'package:gymapp_trainer/features/settings/presentation/screens/profile_screen.dart';
 import 'package:gymapp_trainer/features/settings/presentation/screens/settings_screen.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../integration/helpers/coach_page.dart';
+import '../../integration/helpers/mock_http_adapter.dart';
+import '../../integration/helpers/sample_payloads.dart';
 import '../../integration/helpers/signed_in_coach.dart';
 import '../../integration/helpers/test_api_client.dart';
 
-Future<TestApiClient> _open(WidgetTester tester, Widget page) async {
+Future<TestApiClient> _open(WidgetTester tester, Widget page, {void Function(TestApiClient)? onServer}) async {
   final t = buildTestApiClient();
+  onServer?.call(t);
   t.adapter
     ..onGet(ApiEndpoints.notificationPreferences, respond: (_) => t.adapter.ok({'preferences': <Object>[]}))
     ..onPut(ApiEndpoints.notificationPreferences, respond: (_) => t.adapter.noContent());
@@ -18,6 +25,7 @@ Future<TestApiClient> _open(WidgetTester tester, Widget page) async {
         testModeProvider.overrideWith((ref) => false),
         themeModeProvider.overrideWith((ref) => ThemeMode.light),
         isFeatureEnabledProvider.overrideWith((ref, flag) => true),
+        profilePhotoPickerProvider.overrideWithValue(() async => XFile.fromData(Uint8List(4), name: 'me.jpg')),
       ])))!;
   addTearDown(container.dispose);
   await pumpCoachPage(tester, container, page);
@@ -41,11 +49,55 @@ void main() {
     expect(saved, [('SessionReminder', false), ('Message', false)]);
   });
 
-  // The badge on the picture did nothing when tapped: the app has no photo upload.
-  testWidgets('the profile picture has no camera badge', (tester) async {
-    await _open(tester, const ProfileScreen());
+  group("the page the coach's clients open", _clientPageTests);
+}
 
-    expect(find.byType(AvatarWidget), findsOneWidget);
-    expect(find.byIcon(Icons.camera_alt), findsNothing);
+/// The coach's page as the server has it, and what the coach sends to it.
+void _pageOnServer(TestApiClient t, Map<String, Object?> page) => t.adapter
+  ..onGet(_page, respond: (_) => t.adapter.ok({'trainerId': kTrainerId, 'firstName': 'Omar', 'lastName': 'Hassan', ...page}))
+  ..onPut(ApiEndpoints.myTrainerPage(const GymId(kGymId)), respond: (_) => t.adapter.ok(null))
+  ..onPut(ApiEndpoints.profile, respond: (_) => t.adapter.noContent())
+  ..onGet(ApiEndpoints.profile, respond: (_) => t.adapter.ok({...Samples.trainerUser(), 'photoUrl': '/api/v1/identity/photos/a/b.jpg'}))
+  ..onPost(ApiEndpoints.profilePhoto, respond: (_) => t.adapter.ok({'photoUrl': '/api/v1/identity/photos/a/b.jpg'}));
+
+final _page = ApiEndpoints.gymTrainer(const GymId(kGymId), const TrainerId(kTrainerId));
+
+Iterable<RecordedRequest> _writtenTo(TestApiClient t) =>
+    t.adapter.recorded.where((r) => r.path == ApiEndpoints.myTrainerPage(const GymId(kGymId)));
+
+void _clientPageTests() {
+  testWidgets('takes a word about the coach and their specialities', (tester) async {
+    final t = await _open(tester, const ProfileScreen(), onServer: (t) => _pageOnServer(t, {'bio': 'Old words', 'specializations': ['Rehab']}));
+    expect(find.text('Old words'), findsOneWidget);
+
+    await fillFields(tester, {'About you': 'Ten years with beginners', 'Your specialities': 'Fat loss, Rehab'});
+    await tapAndSettle(tester, find.text('Save Changes'));
+
+    expect(_writtenTo(t).single.bodyAsMap, {
+      'bio': 'Ten years with beginners',
+      'specializations': ['Fat loss', 'Rehab'],
+    });
+  });
+
+  testWidgets('that could not be read is not wiped by saving a new phone number', (tester) async {
+    final t = await _open(tester, const ProfileScreen(), onServer: (t) {
+      t.adapter.onGet(_page, respond: (_) => t.adapter.error(500));
+      _pageOnServer(t, const {});
+    });
+
+    await tapAndSettle(tester, find.text('Save Changes'));
+
+    expect(_writtenTo(t), isEmpty);
+    expect(find.text('About you'), findsNothing);
+  });
+
+  testWidgets('takes a picture from the gallery, shown at once', (tester) async {
+    final t = await _open(tester, const ProfileScreen(), onServer: (t) => _pageOnServer(t, const {}));
+
+    await tapAndSettle(tester, find.text('Add your photo'));
+
+    expect(t.adapter.recorded.where((r) => r.path == ApiEndpoints.profilePhoto), hasLength(1));
+    expect(tester.widget<AvatarWidget>(find.byType(AvatarWidget)).imageUrl, '/api/v1/identity/photos/a/b.jpg');
+    expect(find.text('Change photo'), findsOneWidget);
   });
 }

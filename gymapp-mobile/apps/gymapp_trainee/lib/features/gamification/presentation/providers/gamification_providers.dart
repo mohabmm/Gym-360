@@ -33,6 +33,21 @@ final leaderboardProvider =
   return repo.getLeaderboard(type, gymId: gymId);
 });
 
+/// Whether the member is asked for stars at all in this gym.
+final coachRatingsOnProvider = Provider.autoDispose<bool>(
+    (ref) => ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptCoachRatings));
+
+/// Who the coach is: name, photo, a word about them, specialities.
+final coachPageProvider = FutureProvider.autoDispose.family<CoachPage, String>((ref, trainerId) {
+  ref.keepForMember();
+  final gymId = ref.watch(authProvider.select((auth) => auth.valueOrNull?.currentGymId));
+  if (gymId == null) throw Exception('No active gym');
+  return ref.watch(apiClientProvider).get<CoachPage>(
+        ApiEndpoints.gymTrainer(GymId(gymId), TrainerId(trainerId)),
+        parser: (data) => CoachPage.fromJson(Map<String, dynamic>.from(data as Map)),
+      );
+});
+
 final trainerPublicProfileProvider =
     FutureProvider.family<CoachPageModel, String>(
         (ref, trainerId) async {

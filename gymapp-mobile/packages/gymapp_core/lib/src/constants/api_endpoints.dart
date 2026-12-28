@@ -27,6 +27,8 @@ class ApiEndpoints {
   static const String consent = '$basePrefix/identity/consent';
   static const String forgotPassword = '$basePrefix/identity/forgot-password';
   static const String resetPassword = '$basePrefix/identity/reset-password';
+  /// POST multipart `file`: the signed-in person's own picture.
+  static const String profilePhoto = '$basePrefix/identity/profile/photo';
   static const String changePassword = '$basePrefix/identity/change-password';
   static const String socialLogin = '$basePrefix/identity/social-login';
   // Owner principals pick the gym their token is scoped to (returns new tokens).
@@ -459,6 +461,11 @@ class ApiEndpoints {
 
   // Trainers (gym staff perspective) — BE requires gymId in the URL path.
   static String gymTrainers(GymId gymId) => '$basePrefix/gyms/$gymId/trainers';
+  /// Who a coach is, for their clients: name, photo, a word about themselves, specialities.
+  static String gymTrainer(GymId gymId, TrainerId trainerId) => '$basePrefix/gyms/$gymId/trainers/$trainerId';
+
+  /// PUT: what the signed-in coach writes about themselves on that page.
+  static String myTrainerPage(GymId gymId) => '$basePrefix/gyms/$gymId/trainers/me/profile';
   static String gymTrainerRate(GymId gymId, TrainerId trainerId) =>
       '$basePrefix/gyms/$gymId/trainers/$trainerId/rate';
 

@@ -5,6 +5,7 @@
 library gymapp_core;
 
 // Constants
+export 'src/coach_page/coach_page.dart';
 export 'src/constants/api_endpoints.dart';
 export 'src/constants/app_constants.dart';
 export 'src/constants/storage_keys.dart';
