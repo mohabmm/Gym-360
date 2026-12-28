@@ -28,6 +28,9 @@ enum LoginReason {
   /// A new account was made for them.
   added,
 
+  /// A new account was made for them, but the answer with their first password was lost.
+  addedUnanswered,
+
   /// They already had an account, now linked to this gym: their own password stays.
   linkedExisting,
 

@@ -42,6 +42,10 @@ extension PackageMoney on SessionPackageModel {
   }
 }
 
+/// What is still to come for all of these packages.
+double totalOwed(Iterable<SessionPackageModel> packages) =>
+    packages.where((p) => p.isOwed).fold(0, (sum, p) => sum + p.leftToPay);
+
 /// The money line of a package in a list: marked while money is still to come.
 class PackageMoneyLine extends StatelessWidget {
   final SessionPackageModel package;

@@ -124,7 +124,6 @@ void _profileTests() {
     app.server.answersGet(_packages, [{...packageJson(app.words), 'trainerName': 'هاني', 'coachLeft': true}]);
     await app.open('/members/$kMemberId');
     expect(find.textContaining('هتتنقل للمدرب الجديد'), findsOneWidget);
-    expect(find.widgetWithText(AppButton, 'تعيين مدرب'), findsOneWidget);
 
     await app.tap(find.byKey(const ValueKey('member-assign-package')));
     expect(find.byKey(const ValueKey('locked-coach')), findsNothing);

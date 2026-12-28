@@ -14,7 +14,6 @@ import '../providers/members_provider.dart';
 import 'member_list_screen.dart' show memberStatusLabel;
 import '../widgets/current_coach.dart';
 import '../widgets/member_packages_card.dart';
-import '../widgets/assign_trainer_form.dart';
 import '../widgets/monthly_programs_card.dart';
 import '../../../../core/close_screen.dart';
 import '../../../../core/desk_refresh.dart';
@@ -53,14 +52,11 @@ class MemberDetailScreen extends ConsumerWidget {
         authState?.hasPermission(StaffPermission.editMember) ?? false;
     final canAssignTrainer =
         authState?.hasPermission(StaffPermission.assignPackage) ?? false;
-    // One coach at a time: while the member has sessions left with a coach, show that
-    // coach instead of "Assign Trainer". On a failed lookup the button stays (the
-    // backend still refuses a second coach).
+    // One coach at a time: while the member has sessions left, the page says with whom.
     final currentCoach = canAssignTrainer
         ? ref.watch(memberCurrentCoachProvider(memberId))
         : const AsyncValue<SessionPackageModel?>.data(null);
     final coachPackage = currentCoach.valueOrNull;
-    final showAssign = canAssignTrainer && !currentCoach.isLoading && (coachPackage?.coachLeft ?? true);
 
     return Scaffold(
       appBar: AppBar(
@@ -186,22 +182,12 @@ class MemberDetailScreen extends ConsumerWidget {
                   MonthlyProgramsCard(memberId: memberId, isArabic: isArabic),
                   const SizedBox(height: 8),
                 ],
-                if (showAssign)
-                  SizedBox(
-                    width: double.infinity,
-                    child: AppButton(
-                      text: isArabic ? 'تعيين مدرب' : 'Assign Trainer',
-                      icon: Icons.fitness_center,
-                      onPressed: () => _showAssignTrainerDialog(context, ref, isArabic),
-                    ),
-                  ),
-                if (showAssign) const SizedBox(height: 8),
                 if (canAssignTrainer && flags.isEnabled(FeatureFlagKeys.ptPackages)) ...[
                   SizedBox(
                     width: double.infinity,
-                    child: AppButton.outlined(
+                    child: AppButton(
                       key: const ValueKey('member-assign-package'),
-                      text: isArabic ? 'تعيين باقة' : 'Assign package',
+                      text: isArabic ? 'بيع باقة' : 'Sell a package',
                       icon: Icons.card_membership_outlined,
                       onPressed: () => context.push('${RoutePaths.assignPackage}?memberId=$memberId'),
                     ),
@@ -289,15 +275,6 @@ class MemberDetailScreen extends ConsumerWidget {
         ),
       )),
     );
-  }
-
-  Future<void> _showAssignTrainerDialog(
-      BuildContext context, WidgetRef ref, bool isArabic) async {
-    final container = ProviderScope.containerOf(context, listen: false);
-    await showAssignTrainerDialog(context, ref, memberId: memberId);
-    // Also when the dialog was closed after a failure: a sale that was saved after all
-    // then shows as the member's coach instead of leaving "Assign Trainer" on screen.
-    refreshDeskNumbers(container, memberId);
   }
 
   Future<void> _showFreezeDialog(

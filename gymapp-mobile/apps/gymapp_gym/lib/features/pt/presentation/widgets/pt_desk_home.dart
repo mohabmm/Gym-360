@@ -64,11 +64,11 @@ class PtDeskHome extends ConsumerWidget {
             if (canAssign && flags.isEnabled(FeatureFlagKeys.ptPackages))
               _ActionTile(
                 icon: Icons.person_add_alt_1,
-                title: ar ? 'تعيين تجربة أو باقة' : 'Assign a trial or package',
+                title: ar ? 'بيع باقة أو تجربة' : 'Sell a package or a trial',
                 subtitle: ar
-                    ? 'اختر المتدرب ثم «تعيين مدرب»'
-                    : 'Pick the trainee, then “Assign trainer”',
-                onTap: () => context.go('/members'),
+                    ? 'اختار العضو والمدرب والباقة'
+                    : 'Pick the member, the coach and the package',
+                onTap: () => context.push(RoutePaths.assignPackage),
               ),
             if (hasFollowUps)
               DeskSectionLabel(ar ? 'للمتابعة اليوم' : 'To follow up today'),

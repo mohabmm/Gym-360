@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/desk_ui.dart';
-import '../../../members/presentation/widgets/assign_trainer_form.dart' show kAssignPaymentMethods;
+import '../sale_draft.dart' show kAssignPaymentMethods;
 import '../package_numbers.dart';
 
 /// How much was received, in Western or Arabic digits; more than [most] is a typing mistake.

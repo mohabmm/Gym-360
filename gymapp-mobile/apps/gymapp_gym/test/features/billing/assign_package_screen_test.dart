@@ -96,7 +96,8 @@ int _salesSent(TestApiClient t) => t.adapter.recorded.where((r) => r.method == '
 /// Whether the member's packages already show the sale. A sale saved late is missing from
 /// the two reads around the first try, and there from the third (before the second try).
 bool _saleListed(TestApiClient t, _Desk desk) {
-  final reads = t.adapter.recorded.where((r) => r.method == 'GET').length;
+  // The sale's own reads: the page also reads every package, for what is still owed.
+  final reads = t.adapter.recorded.where((r) => r.method == 'GET' && r.q('status') == 'Active').length;
   return _salesSent(t) > 0 && (!desk.savedLate || reads > 2);
 }
 
@@ -213,9 +214,9 @@ void main() {
 }
 
 /// The first try (12 sessions) gets no answer and is saved late; the desk picks 8 sessions
-/// and tries again. Nothing is sent twice, but "Package assigned" then named the wrong package.
+/// and tries again. Nothing is sent twice, but "Package sold" then named the wrong package.
 void _secondTryAfterALostAnswer() {
-  testWidgets('a second try with another package says the first try was saved, not "Package assigned"', (tester) async {
+  testWidgets('a second try with another package says the first try was saved, not "Package sold"', (tester) async {
     const lostThenSaved = _Desk(
       fromMemberProfile: 'member-1',
       currentCoach: SessionPackageModel(id: 'p0', trainerId: 'coach-1', remainingSessions: 1),
@@ -236,11 +237,11 @@ void _secondTryAfterALostAnswer() {
 
     expect(_salesSent(t), 1, reason: 'the second try sends nothing');
     expect(find.text("The first try was already saved. Check the member's package before selling again."), findsOneWidget);
-    expect(find.text('Package assigned'), findsNothing);
+    expect(find.text('Package sold'), findsNothing);
   });
 
   test('the two lines the desk can read once a sale counts as done', () {
-    expect(saleDoneText(SaleOutcome.saved, isArabic: true), 'تم تعيين الباقة');
+    expect(saleDoneText(SaleOutcome.saved, isArabic: true), 'اتباعت الباقة');
     expect(
       saleDoneText(SaleOutcome.savedByEarlierTry, isArabic: true),
       'المحاولة الأولى اتسجلت بالفعل. راجع باقة العضو قبل ما تبيع تاني.',
@@ -288,7 +289,7 @@ void _leavingDuringASale() {
 
     held.release();
     await tester.pumpAndSettle();
-    expect(find.text('Package assigned'), findsOneWidget);
+    expect(find.text('Package sold'), findsOneWidget);
   });
 
   // The reload went through the screen's own ref, which throws once the screen is gone:
@@ -304,7 +305,7 @@ void _leavingDuringASale() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Package assigned'), findsOneWidget);
+    expect(find.text('Package sold'), findsOneWidget);
     expect(_homeReads, readsBefore + 1, reason: 'the page underneath reads its numbers again');
   });
 }
@@ -407,7 +408,7 @@ void _renewalWithTheSameCoach() {
     await tester.pumpAndSettle();
 
     expect(_salesSent(t), 1);
-    expect(find.text('Package assigned'), findsOneWidget);
+    expect(find.text('Package sold'), findsOneWidget);
     expect(find.text('open'), findsOneWidget, reason: 'the screen closed: there is no button left to sell it again');
   });
 
@@ -504,6 +505,7 @@ void _confirmedSale() {
     for (final (choice, confirm, sent) in [('Card', 'Paid: Card', 'Card'), ('Not paid yet', 'Paid: not yet', null)]) {
       final t = await _pump(tester, _renewal);
       await tester.tap(find.byKey(const ValueKey('template-tpl-12')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('paid-by')));
       await tester.pumpAndSettle();
       await tester.tap(find.text(choice).last);
@@ -541,7 +543,7 @@ void _confirmedSale() {
 
     final body = t.adapter.recorded.firstWhere((r) => r.method == 'POST').bodyAsMap!;
     expect(body, {'gymId': 'gym-1', 'memberId': 'member-1', 'trainerId': 'coach-1', 'templateId': 'tpl-12', 'paymentMethod': 'Cash'});
-    expect(find.text('Package assigned'), findsOneWidget);
+    expect(find.text('Package sold'), findsOneWidget);
     expect(find.text('open'), findsOneWidget);
   });
 }

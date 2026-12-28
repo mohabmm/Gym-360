@@ -269,7 +269,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: RoutePaths.assignPackage,
             builder: (context, state) =>
-                AssignPackageScreen(initialMemberId: state.uri.queryParameters['memberId']),
+                AssignPackageScreen(
+              initialMemberId: state.uri.queryParameters['memberId'],
+              initialTemplateId: state.uri.queryParameters['templateId'],
+              initialTrainerId: state.uri.queryParameters['trainerId'],
+            ),
           ),
           GoRoute(
             path: RoutePaths.activePackages,
@@ -588,7 +592,7 @@ class _MainShellState extends ConsumerState<MainShell> {
                   on(FeatureFlagKeys.ptPackages))
                 _MoreMenuItem(
                   icon: Icons.assignment_outlined,
-                  label: isArabic ? 'تعيين باقة' : 'Assign Package',
+                  label: isArabic ? 'بيع باقة' : 'Sell a package',
                   onTap: () {
                     Navigator.pop(context);
                     context.push(RoutePaths.assignPackage);
@@ -599,7 +603,7 @@ class _MainShellState extends ConsumerState<MainShell> {
                   on(FeatureFlagKeys.ptPackages))
                 _MoreMenuItem(
                   icon: Icons.layers_outlined,
-                  label: isArabic ? 'قوالب الباقات' : 'Package Templates',
+                  label: isArabic ? 'باقات الحصص' : 'Package Templates',
                   onTap: () {
                     Navigator.pop(context);
                     context.push(RoutePaths.packageTemplates);

@@ -14,6 +14,8 @@ import '../../../trainers/presentation/providers/trainers_provider.dart';
 import '../../../trainers/presentation/screens/add_trainer_screen.dart';
 import '../../../billing/data/package_sale_guard.dart';
 import '../../../billing/presentation/package_numbers.dart';
+import '../../../billing/presentation/providers/billing_provider.dart';
+import '../../../billing/presentation/widgets/sale_fields.dart';
 import '../widgets/assign_trainer_form.dart';
 
 /// What the desk reads when the member was added after the page was closed, so there is no
@@ -51,6 +53,9 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
   final _assignment = AssignTrainerDraft();
   bool _loading = false;
 
+  /// The phone of a member this form asked for without getting an answer: the server may have made them.
+  String? _unanswered;
+
   /// Kept from the open page: adding a member goes on after the page is closed, when the
   /// page's own `ref` and `context` throw.
   late ProviderContainer _desk;
@@ -82,6 +87,8 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    if (_assignment.isGift && !await confirmGift(context)) return;
+    if (!mounted) return;
     setState(() => _loading = true);
     try {
       final sell = quickAssignSale(ref, _assignment);
@@ -114,6 +121,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
         parser: (data) => data as Map<String, dynamic>,
       );
     } on ApiException catch (e) {
+      if (saleOutcomeUnknown(e)) _unanswered = phone;
       // 409 User.Phone.AlreadyExists = the phone belongs to an existing member.
       // Offer to re-link them to this gym instead of creating a duplicate
       // (matches staff web). Other 409s (email taken, number reserved for
@@ -188,6 +196,12 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
       _tell(memberAddedText(member.login.name, withSessions: assigned, isArabic: _isArabic));
       return;
     }
+    if (member.login.reason == LoginReason.addedUnanswered) {
+      // Nobody saw their first password: the page that opens has the button for a new one.
+      _tell(memberAddedText(member.login.name, withSessions: assigned, isArabic: _isArabic));
+      context.pushReplacement('/members/$memberId');
+      return;
+    }
     await showFirstLoginDialog(context, member.login);
     if (!mounted) return;
     if (assignedAtOnce) {
@@ -200,8 +214,9 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
   /// The assign dialog after the first try failed with [error]. True when it sold the sessions.
   Future<bool> _assignAgain(Object error, String memberId, PackageSaleGuard guard) async {
     if (!mounted) return false;
-    _showError(error);
-    return showAssignTrainerDialog(context, ref, memberId: memberId, guard: guard);
+    final reason = staffErrorText(error, isArabic: _isArabic);
+    return showAssignTrainerDialog(context, ref,
+        memberId: memberId, guard: guard, firstTry: (picked: _assignment, reason: reason));
   }
 
   String? _signInEmailOf(Map<String, dynamic> answer) {
@@ -222,10 +237,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
     if (!mounted) return null;
 
     final name = '${match['firstName'] ?? ''} ${match['lastName'] ?? ''}'.trim();
-    if (match['isAlreadyMemberOfThisGym'] == true) {
-      _tell(_isArabic ? '$name عضو بالفعل في هذا الجيم' : '$name is already a member of this gym');
-      return null;
-    }
+    if (match['isAlreadyMemberOfThisGym'] == true) return _alreadyHere(match, name, phone);
 
     if (await _confirmLink(name, match['email']) != true) return null;
     // Answers with the member number the gym gave them, their full name and the email they sign in
@@ -248,6 +260,43 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
       ),
     );
   }
+
+  /// Somebody of this gym has the phone. When this very form made them a moment ago and the answer was
+  /// lost, it goes on where it stopped: their coach, sessions and money are still in it. Anybody else is
+  /// a member from before, and the desk is offered their page to sell from.
+  Future<_AddedMember?> _alreadyHere(Map<String, dynamic> match, String name, String phone) async {
+    final id = match['userId'] as String?;
+    if (id == null) {
+      _tell(_isArabic ? '$name عضو بالفعل في هذا الجيم' : '$name is already a member of this gym');
+      return null;
+    }
+    if (_unanswered == phone) {
+      return (
+        id: id,
+        login: FirstLogin(name: name, email: _emailController.text.trim(), phone: phone, reason: LoginReason.addedUnanswered),
+      );
+    }
+    if (await _askToOpen(name) == true && mounted) context.pushReplacement('/members/$id');
+    return null;
+  }
+
+  Future<bool?> _askToOpen(String name) => showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(_isArabic ? 'عضو بالفعل' : 'Already a member'),
+          content: Text(_isArabic
+              ? 'الرقم ده متسجل باسم $name في الجيم. افتح صفحته علشان تبيع باقة.'
+              : 'This phone belongs to $name, a member of this gym. Open their page to sell a package.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(_isArabic ? 'رجوع' : 'Back')),
+            FilledButton(
+              key: const ValueKey('open-member'),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(_isArabic ? 'افتح الصفحة' : 'Open the page'),
+            ),
+          ],
+        ),
+      );
 
   Future<bool?> _confirmLink(String name, Object? email) {
     final isArabic = _isArabic;
@@ -285,6 +334,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
     final canAddCoach =
         ref.watch(authProvider).valueOrNull?.hasPermission(StaffPermission.addTrainer) ?? false;
     // pt.trial_sessions: a walk-in can start on a free trial, same as "Assign Trainer".
+    final templates = [...?ref.watch(packageTemplatesProvider).valueOrNull?.where((t) => t.isActive)];
     final allowTrial = ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptTrialSessions);
 
     return Scaffold(
@@ -297,18 +347,26 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
+                  // Said before the form is filled: without a coach nobody can be added.
+                  if (trainersAsync.hasValue && trainers.isEmpty) ...[
+                    NoCoaches(isArabic: isArabic, onAddCoach: canAddCoach ? _addCoach : null),
+                    const SizedBox(height: 24),
+                  ],
                   ..._memberFields(isArabic),
-                  const SizedBox(height: 24),
-                  _CoachSection(
-                    trainersAsync: trainersAsync,
-                    trainers: trainers,
-                    draft: _assignment,
-                    isArabic: isArabic,
-                    allowTrial: allowTrial,
-                    onChanged: () => setState(() {}),
-                    onRetry: () => ref.invalidate(trainersProvider),
-                    onAddCoach: canAddCoach ? _addCoach : null,
-                  ),
+                  if (trainersAsync.isLoading || trainersAsync.hasError || trainers.isNotEmpty) ...[
+                    const SizedBox(height: 24),
+                    _CoachSection(
+                      trainersAsync: trainersAsync,
+                      trainers: trainers,
+                      templates: templates,
+                      draft: _assignment,
+                      isArabic: isArabic,
+                      allowTrial: allowTrial,
+                      onChanged: () => setState(() {}),
+                      onRetry: () => ref.invalidate(trainersProvider),
+                      onAddCoach: canAddCoach ? _addCoach : null,
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -394,6 +452,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
 class _CoachSection extends StatelessWidget {
   final AsyncValue<List<UserModel>> trainersAsync;
   final List<UserModel> trainers;
+  final List<SessionPackageTemplateModel> templates;
   final AssignTrainerDraft draft;
   final bool isArabic;
   final bool allowTrial;
@@ -404,6 +463,7 @@ class _CoachSection extends StatelessWidget {
   const _CoachSection({
     required this.trainersAsync,
     required this.trainers,
+    required this.templates,
     required this.draft,
     required this.isArabic,
     required this.allowTrial,
@@ -423,12 +483,12 @@ class _CoachSection extends StatelessWidget {
           style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
-        _body(theme),
+        _body(),
       ],
     );
   }
 
-  Widget _body(ThemeData theme) {
+  Widget _body() {
     if (trainersAsync.isLoading) return const Center(child: CircularProgressIndicator());
     if (trainersAsync.hasError) {
       return AppErrorWidget(
@@ -436,16 +496,16 @@ class _CoachSection extends StatelessWidget {
         onRetry: onRetry,
       );
     }
-    if (trainers.isEmpty) return _noCoaches(theme);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Re-keyed when the roster changes so a just-added coach shows as selected.
         KeyedSubtree(
-          key: ValueKey(trainers.map((t) => t.id).join(',')),
+          key: ValueKey([...trainers.map((t) => t.id), ...templates.map((t) => t.id)].join(',')),
           child: AssignTrainerFields(
             draft: draft,
             trainers: trainers,
+            templates: templates,
             isArabic: isArabic,
             allowTrial: allowTrial,
             onChanged: onChanged,
@@ -463,21 +523,25 @@ class _CoachSection extends StatelessWidget {
       ],
     );
   }
+}
 
-  Widget _noCoaches(ThemeData theme) {
-    final message = Text(noCoachesText(isArabic), style: TextStyle(color: theme.colorScheme.error));
-    if (onAddCoach == null) return message;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        message,
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          onPressed: onAddCoach,
-          icon: const Icon(Icons.person_add_alt_1),
-          label: Text(isArabic ? 'إضافة مدرب' : 'Add coach'),
-        ),
-      ],
-    );
-  }
+/// Why nobody can be added yet, with the way to add the first coach for whoever may.
+class NoCoaches extends StatelessWidget {
+  final bool isArabic;
+  final VoidCallback? onAddCoach;
+
+  const NoCoaches({super.key, required this.isArabic, this.onAddCoach});
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(noCoachesText(isArabic), style: TextStyle(color: Theme.of(context).colorScheme.error)),
+        if (onAddCoach != null) ...[
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: onAddCoach,
+            icon: const Icon(Icons.person_add_alt_1),
+            label: Text(isArabic ? 'إضافة مدرب' : 'Add coach'),
+          ),
+        ],
+      ]);
 }

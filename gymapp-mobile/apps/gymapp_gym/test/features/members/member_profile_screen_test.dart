@@ -50,7 +50,7 @@ void main() {
       expect(find.textContaining(text), findsOneWidget, reason: text);
     }
     expect(find.text('منى علي'), findsOneWidget);
-    expect(find.text('تعيين مدرب'), findsOneWidget);
+    expect(find.text('بيع باقة'), findsOneWidget, reason: 'one way to sell');
 
     await tester.tap(find.byKey(const ValueKey('member-assign-package')));
     await tester.pumpAndSettle();
@@ -61,8 +61,7 @@ void main() {
     await _server(packages: [_package()]).open(tester, _screen);
 
     expect(find.text('كابتن عمر'), findsOneWidget);
-    expect(find.text('باقي 4 حصص من 12'), findsOneWidget);
-    expect(find.text('تعيين مدرب'), findsNothing);
+    expect(find.text('باقي 4 حصص من 12'), findsNWidgets(2), reason: 'with the coach, and on the package itself');
   });
 
   testWidgets('a role that may not sell, edit or remove gets none of those buttons', (tester) async {
@@ -70,7 +69,6 @@ void main() {
 
     expect(find.text('منى علي'), findsOneWidget);
     expect(find.byKey(const Key('member_edit')), findsNothing);
-    expect(find.text('تعيين مدرب'), findsNothing);
     expect(find.byKey(const ValueKey('member-assign-package')), findsNothing);
     expect(find.text('حذف العضو'), findsNothing);
   });

@@ -4,6 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/close_screen.dart';
 import '../../../../core/desk_refresh.dart';
+import '../../../../core/desk_ui.dart';
 import '../../../../core/error_text.dart';
 import '../../../../core/permissions.dart';
 import '../../../../core/providers.dart';
@@ -17,17 +18,23 @@ import '../../../trainers/presentation/screens/add_trainer_screen.dart';
 import '../../data/package_sale_guard.dart';
 import '../providers/billing_provider.dart';
 import '../widgets/assign_package_sections.dart';
+import '../widgets/sale_choices.dart';
+import '../widgets/sale_fields.dart';
 import 'package_templates_screen.dart';
 import 'scan_packages_screen.dart';
 
 /// Sell a session package at the desk: 1) find the member, 2) the coach (locked to the member's
 /// current coach while they have sessions left), 3) the package, 4) how it was
 /// paid (the money goes into the gym's income with the sale); then confirm.
-/// Opened from More (search the member) or from a member's profile ([initialMemberId]).
+/// The one place the desk sells: the gym's packages, another number and price, or the free trial.
+/// Opened from More (search the member), from a member's profile ([initialMemberId]), or from what
+/// an interested member asked for ([initialTemplateId], [initialTrainerId]).
 class AssignPackageScreen extends ConsumerStatefulWidget {
   final String? initialMemberId;
+  final String? initialTemplateId;
+  final String? initialTrainerId;
 
-  const AssignPackageScreen({super.key, this.initialMemberId});
+  const AssignPackageScreen({super.key, this.initialMemberId, this.initialTemplateId, this.initialTrainerId});
 
   @override
   ConsumerState<AssignPackageScreen> createState() => _AssignPackageScreenState();
@@ -36,12 +43,21 @@ class AssignPackageScreen extends ConsumerStatefulWidget {
 class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
   UserModel? _picked;
   bool _initialCleared = false;
-  String? _pickedTrainerId;
-  String? _templateId;
+  late String? _pickedTrainerId = widget.initialTrainerId;
+  final _formKey = GlobalKey<FormState>();
 
-  /// How the member paid, a key of [kAssignPaymentMethods]; null when they have not paid yet.
-  String? _paidBy = 'Cash';
+  /// What is sold and what was received for it.
+  final _draft = AssignTrainerDraft();
+
+  /// The package the member asked for, until the desk picks: the list may still be loading.
+  late String? _askedFor = widget.initialTemplateId;
   bool _loading = false;
+
+  @override
+  void dispose() {
+    _draft.dispose();
+    super.dispose();
+  }
 
   /// One guard per member for as long as the screen is open, so a second try after a
   /// timeout first checks whether the first one was saved.
@@ -65,8 +81,16 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
 
   String? get _trainerId => _currentCoach?.trainerId ?? _pickedTrainerId;
 
-  SessionPackageTemplateModel? get _template =>
-      ref.watch(packageTemplatesProvider).valueOrNull?.where((t) => t.id == _templateId).firstOrNull;
+  /// The gym's packages for sale; the one the member asked for is picked as soon as they are here.
+  List<SessionPackageTemplateModel> _forSale(List<SessionPackageTemplateModel> all) {
+    final templates = all.where((t) => t.isActive).toList();
+    final asked = templates.where((t) => t.id == _askedFor).firstOrNull;
+    if (asked != null) _draft.pickTemplate(asked);
+    _askedFor = null;
+    return templates;
+  }
+
+  void _pick(void Function() choice) => setState(choice);
 
   /// The coach's name: the one on the member's current package when the server sent it,
   /// otherwise the one in the gym's coach list.
@@ -85,22 +109,22 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
       });
 
   Future<void> _confirmAndSubmit() async {
-    final member = _member!;
-    final template = _template!;
-    final price = NumberFormatter.formatCurrency(Egp(template.totalPrice));
+    if (!_formKey.currentState!.validate()) return;
+    if (_draft.isGift && !await confirmGift(context)) return;
+    if (!mounted) return;
     final summary = assignSummary(
-      (coach: _trainerName(_trainerId), member: memberName(member), price: price),
-      sessions: template.sessionCount,
+      (coach: _trainerName(_trainerId), member: memberName(_member!), price: _draft.isPaid ? moneyText(_draft.totalPrice!, isArabic: _ar) : null),
+      sessions: _draft.sessionCount!,
       isArabic: _ar,
     );
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(_ar ? 'تأكيد تعيين الباقة' : 'Confirm package'),
+        title: Text(_ar ? 'تأكيد البيع' : 'Confirm the sale'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: [Text(summary), const SizedBox(height: 8), Text(paidByText(_paidBy, isArabic: _ar))],
+          children: [Text(summary), const SizedBox(height: 8), Text(saleMoneyText(_draft, isArabic: _ar))],
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(_ar ? 'رجوع' : 'Back')),
@@ -118,10 +142,11 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
     final ar = _ar;
     final memberId = _member!.id;
     final guard = _guards.putIfAbsent(memberId, () => memberSaleGuard(ref.read(apiClientProvider), memberId));
-    final send = _saleRequest(memberId);
+    _draft.trainerId = _trainerId;
+    final sell = quickAssignSale(ref, _draft);
     setState(() => _loading = true);
     try {
-      final outcome = await guard.sell(send);
+      final outcome = await guard.sell(() => sell(memberId));
       messenger.showSnackBar(SnackBar(content: Text(saleDoneText(outcome, isArabic: ar))));
       if (mounted) closeScreen(context, fallback: RoutePaths.dashboard);
     } catch (e) {
@@ -133,23 +158,9 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
     }
   }
 
-  /// The sale as the desk picked it, read from the screen now: it is sent after an await,
-  /// when the screen may be gone. The backend records the signed-in staff member as
-  /// "assigned by".
-  Future<void> Function() _saleRequest(String memberId) {
-    final api = ref.read(apiClientProvider);
-    final sale = {
-      'gymId': ref.read(currentGymIdProvider),
-      'memberId': memberId,
-      'trainerId': _trainerId,
-      'templateId': _templateId,
-      if (_paidBy case final method?) 'paymentMethod': method else 'notPaidYet': true,
-    };
-    return () => api.post<void>(ApiEndpoints.assignPackage, data: sale, parser: (_) {});
-  }
-
   /// Member, coach and package are all picked.
-  bool get _allPicked => ![_member, _trainerId, _template].contains(null);
+  bool get _allPicked =>
+      _member != null && _trainerId != null && (_draft.template != null || _draft.isTyped || _draft.isTrial);
 
   /// Back stays shut while a sale is on its way: leaving then hid whether it was saved.
   @override
@@ -157,14 +168,14 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
 
   List<Widget> _paymentStep() => [
         StepTitle(number: 4, title: _ar ? 'الدفع' : 'Payment'),
-        PaidByField(value: _paidBy, isArabic: _ar, onChanged: (v) => setState(() => _paidBy = v)),
+        SalePaymentFields(draft: _draft, isArabic: _ar, onChanged: () => setState(() {})),
       ];
 
   Widget _screen() {
     final canSubmit = _allPicked && !_loading;
     return Scaffold(
-      appBar: AppBar(title: Text(_ar ? 'تعيين باقة' : 'Assign package')),
-      body: TabletBody(child: ListView(
+      appBar: AppBar(title: Text(_ar ? 'بيع باقة' : 'Sell a package')),
+      body: TabletBody(child: Form(key: _formKey, child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           StepHint(_ar
@@ -172,13 +183,14 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
               : 'Sell a personal-training package: pick the member, then the coach, then the package.'),
           StepTitle(number: 1, title: _ar ? 'العضو' : 'Member'),
           MemberPicker(selected: _member, onChanged: _selectMember, isArabic: _ar),
+          if (_member case final member?) StillOwesNote(memberId: member.id, isArabic: _ar),
           StepTitle(number: 2, title: _ar ? 'المدرب' : 'Coach', enabled: _member != null),
           _coachStep(),
           StepTitle(number: 3, title: _ar ? 'الباقة' : 'Package'),
           _templatesStep(),
-          ..._paymentStep(),
+          if (_draft.isPaid) ..._paymentStep(),
         ],
-      )),
+      ))),
       bottomNavigationBar: TabletBar(child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -194,10 +206,8 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
   }
 
   String _buttonLabel() {
-    final t = _template;
-    if (t == null) return _ar ? 'تعيين الباقة' : 'Assign package';
-    final price = NumberFormatter.formatCurrency(Egp(t.totalPrice));
-    return _ar ? 'تعيين الباقة · $price' : 'Assign package · $price';
+    final sell = _ar ? 'بيع الباقة' : 'Sell the package';
+    return _draft.isPaid ? '$sell · ${moneyText(_draft.totalPrice!, isArabic: _ar)}' : sell;
   }
 
   Widget _coachStep() {
@@ -276,21 +286,48 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
 
   Widget _templatesStep() => ref.watch(packageTemplatesProvider).when(
         data: (all) {
-          final templates = all.where((t) => t.isActive).toList();
-          if (templates.isEmpty) return _noTemplates();
-          return Column(children: [
+          final templates = _forSale(all);
+          return _choices([
+            if (templates.isEmpty) ...[_noTemplates(), const SizedBox(height: 12)],
             for (final t in templates)
               TemplateCard(
                 template: t,
-                selected: t.id == _templateId,
+                selected: t.id == _draft.template?.id,
                 isArabic: _ar,
-                onTap: () => setState(() => _templateId = t.id),
+                onTap: () => _pick(() => _draft.pickTemplate(t)),
               ),
           ]);
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => StepHint(_ar ? 'تعذر تحميل الباقات' : "Couldn't load packages"),
+        error: (_, __) => _choices([
+          StepHint(_ar ? 'تعذر تحميل الباقات' : "Couldn't load packages"),
+          const SizedBox(height: 12),
+        ]),
       );
+
+  /// The gym's packages, then another number and price, and the free trial.
+  Widget _choices(List<Widget> ofTheList) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        ...ofTheList,
+        OtherSaleCard(
+          key: const ValueKey('sell-another-size'),
+          title: anotherSizeText(_ar),
+          selected: _draft.isTyped,
+          onTap: () => _pick(_draft.pickTyped),
+        ),
+        // The free trial is for somebody with no sessions left, once.
+        if (_currentCoach == null && ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptTrialSessions)))
+          OtherSaleCard(
+            key: const ValueKey('sell-trial'),
+            title: _ar ? 'حصص تجريبية مجانية' : 'Free trial',
+            hint: _ar ? 'من 1 إلى 20 حصة، مرة واحدة لكل عضو' : '1–20 sessions, once per member',
+            selected: _draft.isTrial,
+            onTap: () => _pick(_draft.pickTrial),
+          ),
+        if (_draft.isTyped || _draft.isTrial) ...[
+          const SizedBox(height: 8),
+          TypedSaleFields(draft: _draft, isArabic: _ar, onChanged: () => setState(() {})),
+        ],
+      ]);
 
   /// No package to sell yet: staff who manage packages create one right here; anyone else is told who can.
   Widget _noTemplates() {
