@@ -157,6 +157,42 @@ void _switchingTests() {
     expect(_name('Bench press'), findsNothing);
   });
 
+  testWidgets('Undo after changing the template goes back to the first template, not only its exercises', (tester) async {
+    await _pump(tester);
+    await _openTemplates(tester);
+    await tester.tap(find.text('Upper / lower'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Change'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Full body'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+
+    expect(_name('Bench press'), findsOneWidget);
+    expect(find.text('Upper / lower'), findsOneWidget);
+    expect(find.text('Full body'), findsNothing);
+  });
+
+  testWidgets('backing out of a second template keeps the first one and its days', (tester) async {
+    await _pump(tester);
+    await _openTemplates(tester);
+    await tester.tap(find.text('Upper / lower'));
+    await tester.pumpAndSettle();
+    await tester.enterText(_name('Bench press'), 'Incline press');
+    await tester.tap(find.text('Change'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Full body'));
+    await tester.pumpAndSettle();
+    expect(find.text('Replace exercises?'), findsOneWidget);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+
+    expect(_name('Incline press'), findsOneWidget);
+    expect(find.text('Upper / lower'), findsOneWidget);
+    expect(find.text('Full body'), findsNothing);
+  });
+
   testWidgets("exercises the coach typed are replaced by a template only after asking", (tester) async {
     await _pump(tester);
     await tester.enterText(find.byType(TextFormField).first, 'My own lift');

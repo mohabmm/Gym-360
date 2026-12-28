@@ -63,6 +63,7 @@ class _PostSessionLogScreenState
 
   Future<void> _submit() async {
     if (_exercises.any((e) => e.isMissingName)) return _tellNameMissing();
+    if (_exercises.any((e) => e.isMissingCounts)) return _tellCountsMissing();
     setState(() => _isSubmitting = true);
     try {
       final trainerId = ref.read(authProvider).user?.id;
@@ -104,6 +105,15 @@ class _PostSessionLogScreenState
       content: Text(isArabic
           ? 'فيه تمرين من غير اسم. اكتب اسمه أو امسحه.'
           : 'One exercise has no name. Write it, or remove the exercise.'),
+    ));
+  }
+
+  void _tellCountsMissing() {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(isArabic
+          ? 'فيه تمرين من غير عدد المجموعات أو العدّات. اكتبهم.'
+          : 'One exercise has no sets or reps. Write them.'),
     ));
   }
 
@@ -314,6 +324,11 @@ class _ExerciseRow {
       nameController.text.trim().isEmpty &&
       (weightController.text.isNotEmpty || notesController.text.trim().isNotEmpty || !_hasFirstCounts);
 
+  /// Saved as one set of one before, which nobody did.
+  bool get isMissingCounts =>
+      nameController.text.trim().isNotEmpty &&
+      (setsController.text.trim().isEmpty || repsController.text.trim().isEmpty);
+
   bool get _hasFirstCounts => setsController.text == _firstSets && repsController.text == _firstReps;
 
   static const _firstSets = '3';
@@ -326,7 +341,7 @@ class _ExerciseRow {
       'exerciseName': nameController.text.trim(),
       'orderIndex': orderIndex,
       'sets': parseWholeNumber(setsController.text) ?? 1,
-      'reps': reps.isEmpty ? '1' : ExerciseRowDraft.westernDigits(reps),
+      'reps': ExerciseRowDraft.westernDigits(reps),
       'weight': parseDecimalNumber(weightController.text),
       'notes': notes.isEmpty ? null : notes,
     };
