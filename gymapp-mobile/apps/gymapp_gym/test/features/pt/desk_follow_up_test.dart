@@ -89,6 +89,7 @@ void _homeTests() {
   testWidgets('a gym without these lists sees no empty "to follow up" heading and asks for nothing', (tester) async {
     final desk = server();
     await desk.open(tester, const PtDeskHome(), flags: const {
+      FeatureFlagKeys.ptPackages: false,
       FeatureFlagKeys.ptPackageInterest: false,
       FeatureFlagKeys.ptTrialEndAlerts: false,
       FeatureFlagKeys.ptDualSessionLogging: false,
@@ -113,6 +114,8 @@ void _interestTests() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('إغلاق الطلب'));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('confirm-close-lead')));
+    await tester.pumpAndSettle();
 
     expect(server.writes, ['POST $_dismiss']);
     expect(find.text('لا طلبات جديدة'), findsOneWidget);
@@ -127,6 +130,8 @@ void _interestTests() {
     await tester.tap(find.byType(PopupMenuButton<String>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('إغلاق الطلب'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('confirm-close-lead')));
     await tester.pumpAndSettle();
 
     expect(find.text('تعذّر الإغلاق، حاول مرة أخرى'), findsOneWidget);

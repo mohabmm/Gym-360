@@ -251,6 +251,8 @@ void _gym(DeskServer server, GymWords w) {
     })
     ..answersGet(ApiEndpoints.kioskPin(kGym), {'isSet': true, 'hash': 'hash'})
     ..answersGet(ApiEndpoints.gymTestingMode(kGym), {'enabled': false})
+    ..answersGet(ApiEndpoints.notifications, {'items': <Object>[], 'totalCount': 0})
+    ..answersGet(ApiEndpoints.notificationsUnreadCount, {'unreadNotifications': 0})
     ..answersGet(ApiEndpoints.notificationPreferences, {'preferences': <Object>[]})
     ..answersGet(ApiEndpoints.gymAnalyticsByGym(kGym), {
       'gymId': kGymId,

@@ -7,7 +7,7 @@ import '../providers/pt_providers.dart';
 import '../widgets/pt_dashboard_card.dart';
 
 /// pt.owner_dashboard — packages sold per coach (best seller first), trial-to-paid conversion,
-/// renewals and sessions logged, for this month so far or the last 7, 30 or 90 days.
+/// renewals and sessions logged, for today, this month so far or the last 7, 30 or 90 days.
 class PtDashboardScreen extends ConsumerStatefulWidget {
   const PtDashboardScreen({super.key});
 
@@ -33,9 +33,10 @@ class _PtDashboardScreenState extends ConsumerState<PtDashboardScreen> {
           padding: EdgeInsets.all(pagePad),
           children: [
             SegmentedButton<int>(
-              // No tick on the chosen period: four periods need the whole row on a phone.
+              // No tick on the chosen period: five periods need the whole row on a phone.
               showSelectedIcon: false,
               segments: [
+                ButtonSegment(value: ptToday, label: _PeriodLabel(isArabic ? 'النهارده' : 'Today')),
                 ButtonSegment(value: ptThisMonth, label: _PeriodLabel(isArabic ? 'الشهر ده' : 'This month')),
                 for (final d in const [7, 30, 90])
                   ButtonSegment(value: d, label: _PeriodLabel(isArabic ? daysAr(d) : '$d days')),
@@ -45,6 +46,7 @@ class _PtDashboardScreenState extends ConsumerState<PtDashboardScreen> {
             ),
             const SizedBox(height: 16),
             dashboard.when(
+              skipError: true,
               data: (d) => Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

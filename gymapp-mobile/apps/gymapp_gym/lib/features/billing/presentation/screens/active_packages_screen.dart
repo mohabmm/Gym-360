@@ -51,6 +51,7 @@ class _ActivePackagesScreenState extends ConsumerState<ActivePackagesScreen> {
         _filter(),
         Expanded(
           child: ref.watch(_shown).when(
+                skipError: true,
                 data: (packages) => packages.isEmpty ? _nobody() : _list(packagesByFewestLeft(packages)),
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (e, _) => AppErrorWidget(

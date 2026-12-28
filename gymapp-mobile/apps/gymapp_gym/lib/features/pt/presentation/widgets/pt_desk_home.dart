@@ -9,6 +9,7 @@ import '../../../../core/permissions.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../providers/pt_providers.dart';
+import '../../../notices/presentation/notices_bell.dart';
 import 'pt_dashboard_card.dart';
 
 /// Dashboard for PT gyms (analytics off): what the desk does every day — assign a
@@ -35,14 +36,15 @@ class PtDeskHome extends ConsumerWidget {
     final interests = flags.isEnabled(FeatureFlagKeys.ptPackageInterest)
         ? ref.watch(pendingInterestsProvider)
         : null;
+    final finished = flags.isEnabled(FeatureFlagKeys.ptPackages) ? ref.watch(finishedPackagesProvider) : null;
     final disputed = flags.isEnabled(FeatureFlagKeys.ptDualSessionLogging)
         ? ref.watch(disputedSessionsProvider)
         : null;
 
-    final hasFollowUps = [interests, trials, disputed].any((list) => list != null);
+    final hasFollowUps = [interests, trials, finished, disputed].any((list) => list != null);
 
     return Scaffold(
-      appBar: AppBar(title: Text(ar ? 'الرئيسية' : 'Home')),
+      appBar: AppBar(title: Text(ar ? 'الرئيسية' : 'Home'), actions: const [NoticesBell()]),
       body: TabletBody(child: RefreshIndicator(
         onRefresh: () async => refreshAfterPackageChange(ref),
         child: ListView(
@@ -94,6 +96,14 @@ class PtDeskHome extends ConsumerWidget {
                     : 'Follow up and offer a package',
                 waiting: trials,
                 onTap: () => context.push('/pt/trials'),
+              ),
+            if (finished != null)
+              _ActionTile(
+                icon: Icons.autorenew,
+                title: ar ? 'خلصوا ومجددوش' : 'Finished, not renewed',
+                subtitle: ar ? 'باقتهم خلصت. ده وقت التجديد' : 'Their package is used up. Time to renew',
+                waiting: finished,
+                onTap: () => context.push(RoutePaths.ptFinished),
               ),
             if (disputed != null)
               _ActionTile(

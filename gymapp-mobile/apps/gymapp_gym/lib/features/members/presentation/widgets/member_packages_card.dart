@@ -18,6 +18,7 @@ class MemberPackagesCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     return ref.watch(memberAllPackagesProvider(memberId)).when(
+          skipError: true,
           skipLoadingOnReload: true,
           data: (packages) => packages.isEmpty ? const SizedBox.shrink() : _card(packages, isArabic),
           loading: () => const SizedBox.shrink(),

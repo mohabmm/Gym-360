@@ -120,6 +120,7 @@ class _MemberListScreenState extends ConsumerState<MemberListScreen> {
           // Member list
           Expanded(
             child: members.when(
+              skipError: true,
               skipLoadingOnReload: true,
               data: (result) {
                 if (result.items.isEmpty) {

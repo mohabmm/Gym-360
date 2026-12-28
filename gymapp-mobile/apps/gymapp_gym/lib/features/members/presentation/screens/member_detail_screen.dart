@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/contact_buttons.dart';
 import '../../../../core/desk_ui.dart';
 import '../../../../core/permissions.dart';
 import '../../../../core/error_text.dart';
@@ -74,6 +75,7 @@ class MemberDetailScreen extends ConsumerWidget {
         ],
       ),
       body: TabletBody(child: member.when(
+        skipError: true,
         data: (m) {
           final membership = m.gymMemberships?.isNotEmpty == true
               ? m.gymMemberships!.first
@@ -123,6 +125,7 @@ class MemberDetailScreen extends ConsumerWidget {
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
                             if (m.phone != null) PhoneText(m.phone!),
+                            ContactButtons(m.phone),
                             if (m.email.isNotEmpty) PhoneText(m.email),
                             if (m.nationalId != null &&
                                 m.nationalId!.isNotEmpty)
@@ -226,6 +229,7 @@ class MemberDetailScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 8),
                   payments.when(
+                    skipError: true,
                     data: (payList) {
                       if (payList.isEmpty) {
                         return Text(

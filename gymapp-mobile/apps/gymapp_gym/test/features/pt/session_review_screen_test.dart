@@ -15,7 +15,10 @@ import '../../integration/helpers/test_api_client.dart';
 const _happenedRoute = '/api/v1/scheduling/sessions/session-1/dispute/reject';
 const _reverseRoute = '/api/v1/scheduling/sessions/session-1/reverse';
 const _happened = 'الحصة حصلت';
-const _reverse = 'إلغاء الاحتساب';
+const _reverse = 'رجّع الحصة';
+
+/// The button of the question that decides, for each answer on the card.
+const _yes = {_happened: 'أيوه، حصلت', _reverse: 'رجّع الحصة'};
 const _routes = {_happened: _happenedRoute, _reverse: _reverseRoute};
 
 /// What a refusing server sends: its error code and its sentence.
@@ -61,7 +64,7 @@ class _ReviewDesk {
   Future<void> confirm(WidgetTester tester, String action) async {
     await tester.tap(find.text(action));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('تأكيد'));
+    await tester.tap(find.text(_yes[action]!).last);
     await tester.pump();
   }
 
@@ -108,14 +111,27 @@ void main() {
 }
 
 void _deciding() {
+  // D-27: "Cancel" and "Confirm" under "Reverse this session?" did not say whose session it was.
+  testWidgets('the question names the member and the day, and its buttons say what they do', (tester) async {
+    await _ReviewDesk().open(tester);
+
+    await tester.tap(find.text(_reverse));
+    await tester.pumpAndSettle();
+
+    final question = find.byType(AlertDialog);
+    expect(find.descendant(of: question, matching: find.textContaining('${shortMember.firstName} ${shortMember.lastName}')), findsOneWidget);
+    expect(find.descendant(of: question, matching: find.text('رجوع')), findsOneWidget);
+    expect(find.descendant(of: question, matching: find.text('رجّع الحصة')), findsOneWidget);
+  });
+
   for (final action in _routes.keys) {
-    testWidgets('"$action", then Cancel: nothing is sent and the session stays to review', (tester) async {
+    testWidgets('"$action", then «رجوع»: nothing is sent and the session stays to review', (tester) async {
       final desk = _ReviewDesk()..answers(action, 204);
       await desk.open(tester);
 
       await tester.tap(find.text(action));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('إلغاء'));
+      await tester.tap(find.text('رجوع'));
       await tester.pumpAndSettle();
 
       expect(desk.server.adapter.recorded, isEmpty);
@@ -133,7 +149,7 @@ void _deciding() {
     expect(find.text('الحصة حصلت فعلاً؟'), findsOneWidget);
     expect(desk.server.adapter.recorded, isEmpty, reason: 'nothing is sent before the desk confirms');
 
-    await tester.tap(find.text('تأكيد'));
+    await tester.tap(find.text(_yes[_happened]!));
     await tester.pumpAndSettle();
 
     expect(desk.server.onlyRequest.method, 'POST');

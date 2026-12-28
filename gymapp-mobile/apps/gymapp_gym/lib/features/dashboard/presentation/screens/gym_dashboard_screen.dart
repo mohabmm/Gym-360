@@ -3,18 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
-import '../../../../core/desk_refresh.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
+import '../../../notices/presentation/notices_bell.dart';
 import '../../../pt/presentation/widgets/pt_desk_home.dart';
 import '../providers/dashboard_provider.dart';
 
-/// The home tab. Its numbers reload when the app comes back to the front.
+/// The home tab.
 class GymDashboardScreen extends StatelessWidget {
   const GymDashboardScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => const DeskRefreshOnResume(child: _GymDashboard());
+  Widget build(BuildContext context) => const _GymDashboard();
 }
 
 class _GymDashboard extends ConsumerWidget {
@@ -61,6 +61,7 @@ class _GymDashboard extends ConsumerWidget {
       appBar: AppBar(
         title: Text(gymName),
         actions: [
+          const NoticesBell(),
           // Without the attendance module the kiosk's address only leads back to this page.
           if (ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.gymAttendance)))
             IconButton(

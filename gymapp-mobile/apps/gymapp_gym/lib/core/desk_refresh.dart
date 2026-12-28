@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../features/billing/data/package_payments.dart';
@@ -7,6 +10,7 @@ import '../features/billing/presentation/providers/billing_provider.dart';
 import '../features/dashboard/presentation/providers/dashboard_provider.dart';
 import '../features/members/presentation/providers/members_provider.dart';
 import '../features/members/presentation/widgets/current_coach.dart';
+import '../features/notices/data/notices.dart';
 import '../features/pt/presentation/providers/pt_providers.dart';
 
 /// Reloads every number on the desk that a sale, a new or edited member, or a reviewed
@@ -38,9 +42,12 @@ List<ProviderOrFamily> _deskNumbers(String? memberId) => [
       activePackagesProvider,
       owedPackagesProvider,
       notConvertedTrialsProvider,
+      finishedPackagesProvider,
       pendingInterestsProvider,
       disputedSessionsProvider,
       membersProvider,
+      unreadNoticesProvider,
+      noticesProvider,
       ..._memberProviders(memberId),
     ];
 
@@ -55,33 +62,81 @@ List<ProviderOrFamily> _memberProviders(String? memberId) => memberId == null
         memberPaymentsProvider(memberId),
       ];
 
-/// Reloads the desk numbers when the app comes back to the front: a tablet left on the
-/// home screen overnight would otherwise still show yesterday's follow-ups.
-class DeskRefreshOnResume extends ConsumerStatefulWidget {
+/// Keeps the desk's numbers true without anybody pulling a page down: they are read again when a page
+/// is opened, when the app comes back to the front, and every minute while it stays open. Another
+/// person at the desk, a coach or a member changes them all day, and the tablet kept the morning's.
+class DeskStaysFresh extends ConsumerStatefulWidget {
   final Widget child;
 
-  const DeskRefreshOnResume({super.key, required this.child});
+  const DeskStaysFresh({super.key, required this.child});
+
+  /// How often an open page is read again.
+  static const everyMinute = Duration(minutes: 1);
+
+  /// Two pages opened within this time are one reading.
+  static const _sameReading = Duration(seconds: 3);
 
   @override
-  ConsumerState<DeskRefreshOnResume> createState() => _DeskRefreshOnResumeState();
+  ConsumerState<DeskStaysFresh> createState() => _DeskStaysFreshState();
 }
 
-class _DeskRefreshOnResumeState extends ConsumerState<DeskRefreshOnResume> with WidgetsBindingObserver {
+class _DeskStaysFreshState extends ConsumerState<DeskStaysFresh> with WidgetsBindingObserver {
+  late final GoRouterDelegate _pages = GoRouter.of(context).routerDelegate;
+  Timer? _nextReading;
+  Timer? _justRead;
+  String? _page;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _page = _pageOnTop;
+    _pages.addListener(_pageOpened);
+    _readEveryMinute();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _pages.removeListener(_pageOpened);
+    _nextReading?.cancel();
+    _justRead?.cancel();
     super.dispose();
   }
 
+  String? get _pageOnTop {
+    final open = _pages.currentConfiguration;
+    return open.isEmpty ? null : open.last.matchedLocation;
+  }
+
+  void _pageOpened() {
+    final page = _pageOnTop;
+    if (page == _page) return;
+    _page = page;
+    if (_justRead == null) _read();
+  }
+
+  void _read() {
+    if (!mounted) return;
+    _justRead?.cancel();
+    _justRead = Timer(DeskStaysFresh._sameReading, () => _justRead = null);
+    refreshAfterPackageChange(ref);
+  }
+
+  void _readEveryMinute() {
+    _nextReading?.cancel();
+    _nextReading = Timer.periodic(DeskStaysFresh.everyMinute, (_) => _read());
+  }
+
+  /// Nothing is read while the tablet sleeps or another app is in front.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) refreshAfterPackageChange(ref);
+    if (state == AppLifecycleState.resumed) {
+      _read();
+      _readEveryMinute();
+    } else if (state == AppLifecycleState.paused) {
+      _nextReading?.cancel();
+    }
   }
 
   @override

@@ -48,6 +48,10 @@ import '../features/trainers/presentation/screens/trainer_detail_screen.dart';
 import '../features/trainers/presentation/screens/trainer_list_screen.dart';
 import '../features/pt/presentation/screens/not_converted_trials_screen.dart';
 import '../features/pt/presentation/screens/challenge_awards_screen.dart';
+import '../features/notices/presentation/notice_taps.dart';
+import '../features/notices/presentation/notices_screen.dart';
+import 'desk_refresh.dart';
+import '../features/pt/presentation/screens/finished_packages_screen.dart';
 import '../features/pt/presentation/screens/package_interests_screen.dart';
 import '../features/pt/presentation/screens/pt_dashboard_screen.dart';
 import '../features/pt/presentation/screens/session_review_screen.dart';
@@ -80,6 +84,8 @@ abstract class RoutePaths {
   static const String packageTemplates = '/billing/templates';
   static const String assignPackage = '/billing/assign';
   static const String activePackages = '/billing/packages';
+  static const String ptFinished = '/pt/finished';
+  static const String notices = '/notices';
   static const String revenueDashboard = '/billing/revenue';
   static const String announcements = '/announcements';
   static const String createAnnouncement = '/announcements/create';
@@ -274,6 +280,14 @@ final routerProvider = Provider<GoRouter>((ref) {
               initialTemplateId: state.uri.queryParameters['templateId'],
               initialTrainerId: state.uri.queryParameters['trainerId'],
             ),
+          ),
+          GoRoute(
+            path: RoutePaths.ptFinished,
+            builder: (context, state) => const FinishedPackagesScreen(),
+          ),
+          GoRoute(
+            path: RoutePaths.notices,
+            builder: (context, state) => const NoticesScreen(),
           ),
           GoRoute(
             path: RoutePaths.activePackages,
@@ -498,7 +512,7 @@ class _MainShellState extends ConsumerState<MainShell> {
     }
 
     return Scaffold(
-      body: body,
+      body: DeskStaysFresh(child: NoticeTaps(child: body)),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
         onDestinationSelected: (index) {
@@ -686,6 +700,15 @@ class _MainShellState extends ConsumerState<MainShell> {
                   onTap: () {
                     Navigator.pop(context);
                     context.push(RoutePaths.ptTrials);
+                  },
+                ),
+              if (on(FeatureFlagKeys.ptPackages))
+                _MoreMenuItem(
+                  icon: Icons.autorenew,
+                  label: isArabic ? 'خلصوا ومجددوش' : 'Finished, not renewed',
+                  onTap: () {
+                    Navigator.pop(context);
+                    context.push(RoutePaths.ptFinished);
                   },
                 ),
               if (on(FeatureFlagKeys.ptPackageInterest))
