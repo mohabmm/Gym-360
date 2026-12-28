@@ -29,4 +29,10 @@ public sealed record SessionPackageDto(
     /// is not a debt). Null for a coach.
     /// </summary>
     public string? MoneyState { get; init; }
+
+    /// <summary>
+    /// The coach is no longer in the gym: the sessions left go to the next coach the desk picks. Only
+    /// said when one member's packages are asked for.
+    /// </summary>
+    public bool CoachLeft { get; init; }
 }

@@ -41,6 +41,17 @@ public sealed class CoachLeftIntegrationTests : DeskSalesTest
         (await member.ReadAsync("api/v1/billing/me/packages")).GetProperty("items").Column<int>("remainingSessions").Sum().Should().Be(10);
     }
 
+    // The app locked the sale to the coach who had left, and the server refused it: a dead end.
+    [Fact]
+    public async Task The_desk_is_told_that_the_members_coach_left()
+    {
+        (await PackagesAsync()).Single().GetProperty("coachLeft").GetBoolean().Should().BeFalse();
+
+        await CoachLeavesAsync();
+
+        (await PackagesAsync()).Single().GetProperty("coachLeft").GetBoolean().Should().BeTrue();
+    }
+
     [Fact]
     public async Task What_the_old_coach_sold_and_gave_stays_his_in_the_owners_reports()
     {

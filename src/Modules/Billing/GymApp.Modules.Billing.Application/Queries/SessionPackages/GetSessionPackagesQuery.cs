@@ -9,8 +9,8 @@ public sealed record GetSessionPackagesQuery(
     Guid? MemberId,
     string? Status) : IQuery<List<SessionPackageDto>>
 {
-    /// <summary>What was paid of each package's price: for the desk, not for the coach.</summary>
-    public bool WithMoney { get; init; }
+    /// <summary>Asked by the desk, which also sees what was paid; a coach does not. See <see cref="DeskPackageView"/>.</summary>
+    public bool ForTheDesk { get; init; }
 
     /// <summary>Only packages with money still to come, finished ones too.</summary>
     public bool OnlyOwed { get; init; }

@@ -1,6 +1,5 @@
 using GymApp.Modules.Billing.Application.Queries.SessionPackages;
 using GymApp.Modules.Billing.Domain.Entities;
-using GymApp.Modules.Billing.Application.Services;
 using GymApp.Modules.Billing.Domain.Repositories;
 using GymApp.Modules.Billing.Domain.ValueObjects;
 using static GymApp.Tests.Application.Billing.BillingSamples;
@@ -37,7 +36,7 @@ public class CoachSeesOnlyOwnPackagesTests
         packages.GetByMemberAsync(Gym, Member, Arg.Any<CancellationToken>())
             .Returns(new List<SessionPackage> { PackageWith(coachId), PackageWith(Guid.NewGuid()) });
 
-        var result = await new GetSessionPackagesQueryHandler(packages, NoNames(), Substitute.For<IGymMembershipChecker>(), new PackageMoneyLookup(Substitute.For<IPaymentRepository>())).Handle(
+        var result = await new GetSessionPackagesQueryHandler(packages, NoNames(), Substitute.For<IGymMembershipChecker>(), BillingSamples.DeskView()).Handle(
             new GetSessionPackagesQuery(Gym, TrainerId: coachId, MemberId: Member, Status: null),
             CancellationToken.None);
 

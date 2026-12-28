@@ -36,7 +36,7 @@ internal sealed class GetSessionPackagesEndpoint : IEndpoint
 
             var query = new GetSessionPackagesQuery(resolved.Value, trainerFilter, memberId, status)
             {
-                WithMoney = seesMoney,
+                ForTheDesk = seesMoney,
                 OnlyOwed = owes ?? false,
             };
             var result = await sender.Send(query);
