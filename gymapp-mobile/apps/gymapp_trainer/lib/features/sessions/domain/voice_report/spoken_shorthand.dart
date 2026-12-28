@@ -30,8 +30,16 @@ class SpokenShorthand {
   static const _theOrdinals = {
     'التاني': 'تاني', 'التانيه': 'تاني', 'التالت': 'تالت', 'التالته': 'تالت', //
     'الرابع': 'رابع', 'الرابعه': 'رابع', 'الخامس': 'خامس', 'الخامسه': 'خامس',
+    'الثاني': 'تاني', 'الثانيه': 'تاني', 'الثالث': 'تالت', 'الثالثه': 'تالت', //
     'الاخيره': 'اخر', 'الاخير': 'اخر',
   };
+
+  /// "المجموعة التانية", "مجموعة رابعة".
+  static const _setOf = {
+    ..._theOrdinals, 'الاولي': 'اول', 'اولي': 'اول', 'تانيه': 'تاني', 'ثانيه': 'تاني', 'تالته': 'تالت', //
+    'ثالثه': 'تالت', 'رابعه': 'رابع', 'خامسه': 'خامس', 'اخيره': 'اخر',
+  };
+  static const _oneSet = {'مجموعه', 'المجموعه', 'سيت', 'السيت', 'الست', 'جوله', 'الجوله'};
   static const _one = {'واحد', 'واحده'};
   static const _failure = {'الفشل', 'فشل', 'الماكس', 'ماكس', 'failure'};
   static const _until = {'لحد', 'لغايه', 'الي', 'to'};
@@ -137,6 +145,11 @@ class SpokenShorthand {
   /// "أول واحدة 12", "والتانية 10", "وآخر واحدة 8".
   int? _ordinalAt(_Place here) {
     final bare = here.word.startsWith('و') ? here.word.substring(1) : here.word;
+    if (_oneSet.contains(bare) && _setOf.containsKey(here.next.word)) {
+      _say(_setOf[here.next.word]!, here);
+      _say('مجموعه', here.next);
+      return 2;
+    }
     final ordinal = _ordinals.contains(bare) ? bare : _theOrdinals[bare];
     if (ordinal == null) return null;
     final isOne = _one.contains(here.next.word);

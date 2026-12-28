@@ -72,10 +72,10 @@ void _savedSession() {
   test('an exercise done twice in the session comes back twice, so saving again drops neither', () {
     final opened = SessionExercisesDraft()..loadSaved(_board(squatTwice: true), 's1');
 
-    expect([for (final r in opened.rows) (r.name, _kg(r))], [
-      ('Squat', [20]),
-      ('Squat', [60, 70, 80]),
-      ('Plank', [null, 5]),
+    expect([for (final r in opened.rows) '${r.name} ${_kg(r)}'], [
+      'Squat [20.0]',
+      'Squat [60.0, 70.0, 80.0]',
+      'Plank [null, 5.0]',
     ]);
   });
 

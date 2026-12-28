@@ -158,10 +158,18 @@ class _ClauseReader {
   bool _isOwnBodyWeight(Spot i) =>
       _open.isEmpty && _gaps.last.isNotEmpty && _wordAt(i).endsWith('وزن') && _ownBody.contains(_wordAt(i + 1));
 
+  /// "وزن جسمه 80": what the member weighs, not what they lifted.
+  int _afterBodyWeight(Spot i) {
+    final kilos = _numbers.weightAt(i);
+    if (kilos == null || !kilos.isOnlyWeight) return i;
+    _lastLoad?.check = true;
+    return kilos.end;
+  }
+
   int _word(Spot i) {
     final token = _tokens[i];
     if (!token.isWord) return i + 1;
-    if (_isOwnBodyWeight(i)) return i + 2;
+    if (_isOwnBodyWeight(i)) return _afterBodyWeight(i + 2);
     final isVerb = NumberReader.matches(token, _doneVerbs);
     if (isVerb || NumberReader.matches(token, _connectives)) {
       _closePhrase();

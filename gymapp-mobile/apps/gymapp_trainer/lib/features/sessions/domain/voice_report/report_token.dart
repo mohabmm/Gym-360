@@ -1,4 +1,5 @@
 import 'arabic_words.dart';
+import 'number_words.dart';
 import 'typed_notes.dart';
 
 enum TokenKind {
@@ -56,22 +57,6 @@ abstract final class ReportTokenizer {
     r'|([.!?؟;؛\n,،:])|(-|–)',
   );
 
-  static const _units = {
-    'واحد': 1, 'واحده': 1, 'اتنين': 2, 'اثنين': 2, 'تلاته': 3, 'تلات': 3, 'تلت': 3, 'ثلاثه': 3, 'ثلاث': 3, //
-    'اربعه': 4, 'اربع': 4, 'خمسه': 5, 'خمس': 5, 'سته': 6, 'ست': 6, 'سبعه': 7, 'سبع': 7, 'تمانيه': 8, //
-    'تمنيه': 8, 'تمن': 8, 'تمان': 8, 'ثمانيه': 8, 'ثماني': 8, 'تسعه': 9, 'تسع': 9,
-  };
-  static const _teens = {
-    'عشره': 10, 'عشر': 10, 'حداشر': 11, 'اتناشر': 12, 'اطناشر': 12, 'تلتاشر': 13, 'تلاتاشر': 13, //
-    'اربعتاشر': 14, 'خمستاشر': 15, 'خمسطاشر': 15, 'ستاشر': 16, 'سطاشر': 16, 'سبعتاشر': 17, //
-    'تمنتاشر': 18, 'تسعتاشر': 19,
-  };
-  static const _tens = {
-    'عشرين': 20, 'تلاتين': 30, 'ثلاثين': 30, 'اربعين': 40, 'خمسين': 50, 'ستين': 60, 'سبعين': 70, //
-    'تمانين': 80, 'تمنين': 80, 'ثمانين': 80, 'تسعين': 90, 'ميه': 100, 'ميت': 100, 'مايه': 100, 'ميتين': 200, //
-    'تلتميه': 300, 'تلتميت': 300, 'ربعميه': 400, 'ربعميت': 400, 'خمسميه': 500, 'خمسميت': 500,
-  };
-  static const _numbers = {..._units, ..._teens, ..._tens};
   static const _kilo = {'كيلو', 'كجم', 'ك'};
 
   /// What is said after the whole kilos: "7 ونص".
@@ -82,7 +67,7 @@ abstract final class ReportTokenizer {
 
   static List<ReportToken> read(String text) {
     final out = <ReportToken>[];
-    final said = _joined(_pattern.allMatches(TypedNotes.spellOut(ArabicWords.westernDigits(text))).map(_token));
+    final said = _joined(_pattern.allMatches(TypedNotes.spellOut(ArabicWords.westernDigits(text))).map(_token).toList());
     for (final (i, token) in said.indexed) {
       final isPartOfTime = i + 1 < said.length && _timeUnits.contains(said[i + 1].word);
       isPartOfTime && _andPart.containsKey(token.word) ? out.add(token) : _append(out, token);
@@ -91,16 +76,16 @@ abstract final class ReportTokenizer {
     return out;
   }
 
-  static const _grams = {'جرام', 'غرام', 'جرامات', 'غرامات'};
+  static const _grams = {'جرام', 'غرام', 'جراما', 'غراما', 'جرامات', 'غرامات'};
 
-  /// One word written as two: "خمسة و عشرين" is "خمسة وعشرين", "كيلو جرام" is "كيلوجرام".
-  static List<ReportToken> _joined(Iterable<ReportToken> tokens) {
+  /// One word written as two: "خمسة و عشرين" is "خمسة وعشرين", "خمسة عشر" is 15, "كيلو جرام" is "كيلوجرام".
+  static List<ReportToken> _joined(List<ReportToken> tokens) {
     final out = <ReportToken>[];
-    for (final token in tokens) {
+    for (final (i, token) in tokens.indexed) {
       final last = out.lastOrNull;
-      if (last?.word == 'و' && token.spelled && token.particle.isEmpty) {
-        out.last = ReportToken(TokenKind.number, last!.start, token.end,
-            word: 'و${token.word}', value: token.value, particle: 'و', spelled: true);
+      final asOne = last == null ? null : _withAnd(last, token) ?? _teen(last, token, i + 1 < tokens.length ? tokens[i + 1].word : '');
+      if (asOne != null) {
+        out.last = asOne;
       } else if (last?.word == 'كيلو' && _grams.contains(token.word)) {
         last!.end = token.end;
       } else {
@@ -108,6 +93,26 @@ abstract final class ReportTokenizer {
       }
     }
     return out;
+  }
+
+  static ReportToken? _withAnd(ReportToken and, ReportToken number) =>
+      and.word != 'و' || !number.spelled || number.particle.isNotEmpty
+          ? null
+          : ReportToken(TokenKind.number, and.start, number.end,
+              word: 'و${number.word}', value: number.value, particle: 'و', spelled: true);
+
+  static const _manyReps = {'عدات', 'تكرارات', 'ريبس'};
+
+  /// "خمسة عشر", "بخمس عشرة", "اثنا عشر". Not "تلاتة عشر عدات", three sets of ten.
+  static ReportToken? _teen(ReportToken unit, ReportToken ten, String next) {
+    if (_manyReps.contains(next)) return null;
+    for (final particle in const ['', 'و', 'ب', 'ل']) {
+      final value = unit.word.startsWith(particle) ? NumberWords.teen(unit.word.substring(particle.length), ten.word) : null;
+      if (value == null) continue;
+      return ReportToken(TokenKind.number, unit.start, ten.end,
+          word: unit.word, value: value.toDouble(), particle: particle, spelled: true);
+    }
+    return null;
   }
 
   static const _pounds = {'باوند', 'باون', 'رطل', 'lb', 'lbs', 'pound', 'pounds'};
@@ -137,7 +142,7 @@ abstract final class ReportTokenizer {
 
   static ReportToken _word(String word, int start, int end) {
     for (final particle in const ['', 'و', 'ب', 'ل']) {
-      final value = word.startsWith(particle) ? _numbers[word.substring(particle.length)] : null;
+      final value = word.startsWith(particle) ? NumberWords.valueOf(word.substring(particle.length)) : null;
       if (value == null) continue;
       return ReportToken(TokenKind.number, start, end,
           word: word, value: value.toDouble(), particle: particle, spelled: true);

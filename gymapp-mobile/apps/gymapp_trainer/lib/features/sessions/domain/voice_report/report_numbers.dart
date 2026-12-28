@@ -26,8 +26,8 @@ class NumberReader {
   static const _oneSet = {'مجموعه', 'جوله', 'سيت', 'راوند'};
   static const _one = {'واحده', 'واحد'};
   static const _twoSets = {'مجموعتين', 'جولتين', 'سيتين', 'مرتين'};
-  static const _repWords = {'عده', 'عدات', 'عدد', 'عداد', 'تكرار', 'تكرارات', 'ريب', 'ريبس', 'ريبز', 'reps', 'rep'};
-  static const _kilos = {'كيلو', 'كجم', 'كيلوجرام', 'كيلوغرام', 'كيلوجرامات', 'كيلوغرامات', 'كيلوهات', 'ك', 'كج', 'kg', 'kgs', 'kilo', 'kilos'};
+  static const _repWords = {'عده', 'عدات', 'عدد', 'عداد', 'تكرار', 'تكرارا', 'تكرارات', 'ريب', 'ريبس', 'ريبز', 'reps', 'rep'};
+  static const _kilos = {'كيلو', 'كجم', 'كيلوجرام', 'كيلوغرام', 'كيلوجرامات', 'كيلوغرامات', 'كيلوجراما', 'كيلوغراما', 'كيلوهات', 'ك', 'كج', 'kg', 'kgs', 'kilo', 'kilos'};
   static const _weightWords = {'ب', 'بوزن', 'وزن', 'علي', 'باوزان', 'اوزان', 'بحمل', 'at', 'with'};
   static const _noise = {
     'كل', 'واحده', 'واحد', 'منهم', 'من', 'يعني', 'حوالي', 'تقريبا', 'الاولي', 'اولي', 'التانيه', 'تانيه', //
@@ -39,7 +39,7 @@ class NumberReader {
   static const _beforeLastReps = {..._did, ..._noise, ..._times};
   static const _each = {'رجل', 'ايد', 'ناحيه', 'جنب', 'دراع', 'ذراع', 'يد', 'دمبل', 'دامبل', 'دمبلز', 'دنبل'};
   static const _rest = {'راحه', 'ريست', 'rest'};
-  static const _gauges = {'سرعه', 'انحدار', 'مستوي', 'ليفل', 'level', 'speed', 'ميل', 'درجه'};
+  static const _gauges = {'سرعه', 'رقم', 'طوبه', 'بن', 'انحدار', 'مستوي', 'ليفل', 'level', 'speed', 'ميل', 'درجه'};
   static const _exerciseWords = {'تمرين', 'تمارين'};
 
   /// Plates or pins of a machine: how many kilos they are only the coach knows.
@@ -231,7 +231,7 @@ class NumberReader {
   SetLoad _afterSets(Spot i, double sets) {
     var j = _skipNoise(i);
     final setBySet = SetBySet.of(afterOrdinal: _saysFirstSet(i, j), forEach: _is(j, _times) || _is(i, _every));
-    if (_is(j, _times)) j = _skipNoise(j + 1);
+    if (_is(j, _times) || _is(j, _every)) j = _skipNoise(j + 1);
     if (_is(j, _setWords)) j = _skipNoise(j + 1);
     j = _pastComma(j);
     final time = _time(j);
