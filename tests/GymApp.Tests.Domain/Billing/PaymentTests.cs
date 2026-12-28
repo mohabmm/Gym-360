@@ -165,8 +165,7 @@ public sealed class SessionPackageTests
 
         package.RemainingSessions.Should().Be(0);
         package.Status.Should().Be(PackageStatus.Exhausted);
-        package.GetDomainEvents().Should().ContainSingle()
-            .Which.Should().BeOfType<SessionPackageExhaustedDomainEvent>();
+        package.GetDomainEvents().OfType<SessionPackageExhaustedDomainEvent>().Should().ContainSingle();
     }
 
     [Fact]

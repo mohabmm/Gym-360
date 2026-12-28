@@ -22,6 +22,9 @@ public enum PackageMilestone
 
     /// <summary>Trial finished 12 days ago and the trainee has not subscribed: last nudge (pt.trial_followups).</summary>
     TrialLastChanceDay12 = 5,
+
+    /// <summary>Paid package: all sessions used.</summary>
+    PackageFinished = 6,
 }
 
 public sealed record SessionPackageMilestoneReachedDomainEvent(

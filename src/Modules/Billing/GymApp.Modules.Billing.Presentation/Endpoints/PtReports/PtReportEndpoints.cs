@@ -2,6 +2,7 @@ using System.Security.Claims;
 using GymApp.Common.Application.FeatureFlags;
 using GymApp.Common.Presentation;
 using GymApp.Common.Presentation.FeatureFlags;
+using GymApp.Modules.Billing.Application.Queries.FinishedPackages;
 using GymApp.Modules.Billing.Application.Queries.PtReports;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
@@ -13,7 +14,8 @@ namespace GymApp.Modules.Billing.Presentation.Endpoints.PtReports;
 
 /// <summary>
 /// PT reports for gym staff:
-/// <c>GET /api/v1/billing/trials/not-converted</c> (desk, pt.trial_end_alerts) and
+/// <c>GET /api/v1/billing/trials/not-converted</c> (desk, pt.trial_end_alerts),
+/// <c>GET /api/v1/billing/packages/finished</c> (desk, pt.packages) and
 /// <c>GET /api/v1/billing/pt-dashboard</c> (owner/manager, pt.owner_dashboard).
 /// </summary>
 internal sealed class PtReportEndpoints : IEndpoint
@@ -39,6 +41,21 @@ internal sealed class PtReportEndpoints : IEndpoint
         .WithTags("Billing")
         .WithSummary("Trainees who finished a free trial and have not bought a package")
         .Produces<ApiResponse<IReadOnlyList<NotConvertedTrialDto>>>(StatusCodes.Status200OK);
+
+        app.MapGet("api/v1/billing/packages/finished", async (HttpContext httpContext, ISender sender) =>
+        {
+            var gymId = ResolveGymId(httpContext, null);
+            if (gymId is null)
+                return GymRequired();
+
+            var result = await sender.Send(new GetFinishedPackagesQuery(gymId.Value));
+            return result.IsSuccess ? ApiResults.Ok(result.Value) : ApiResults.Problem(result.Error);
+        })
+        .RequireAuthorization("gym_staff")
+        .RequireFeature(FeatureKeys.PtPackages)
+        .WithTags("Billing")
+        .WithSummary("Members whose paid package is used up and who have not renewed")
+        .Produces<ApiResponse<IReadOnlyList<FinishedPackageDto>>>(StatusCodes.Status200OK);
 
         app.MapGet("api/v1/billing/pt-dashboard", async (
             [FromQuery] DateTime? from,

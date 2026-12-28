@@ -10,7 +10,8 @@ using Milestones = GymApp.Modules.Billing.IntegrationEvents.SessionPackageMilest
 namespace GymApp.Modules.Communication.Application.IntegrationEventHandlers;
 
 /// <summary>
-/// pt.renewal_reminders — at exactly 3 and exactly 1 sessions left: trainee + coach (desk too at 1).
+/// pt.renewal_reminders — at exactly 3 and exactly 1 sessions left: trainee + coach (desk too at 1);
+/// used up with nothing newer bought: desk.
 /// pt.trial_end_alerts — last free session and trial finished: coach + desk.
 /// pt.trial_followups — trial finished, then day 3 and day 12 without a package: the trainee.
 /// Each is skipped for gyms where its flag is OFF.
@@ -37,6 +38,7 @@ internal sealed class SessionPackageMilestoneReachedIntegrationEventHandler
         {
             Milestones.TrialLastSession => NotifyTrialStaffAsync(e, cancellationToken),
             Milestones.TrialFinished => NotifyTrialFinishedAsync(e, cancellationToken),
+            Milestones.PackageFinished => NotifyPackageFinishedAsync(e, cancellationToken),
             Milestones.TrialFollowUpDay3 or Milestones.TrialLastChanceDay12 => NotifyMemberFollowUpAsync(e, cancellationToken),
             _ => NotifyRenewalAsync(e, cancellationToken),
         };
@@ -80,6 +82,19 @@ internal sealed class SessionPackageMilestoneReachedIntegrationEventHandler
         Milestones.TrialLastChanceDay12 => PtConversionTexts.LastChanceForMember(coachName),
         _ => PtConversionTexts.TrialFinishedForMember(coachName),
     };
+
+    /// <summary>The day to call the member about the next package.</summary>
+    private async Task NotifyPackageFinishedAsync(SessionPackageMilestoneReachedIntegrationEvent e, CancellationToken cancellationToken)
+    {
+        if (!await _featureFlags.IsEnabledAsync(e.GymId, FeatureKeys.PtRenewalReminders, cancellationToken))
+            return;
+
+        var memberName = await _notifier.DisplayNameAsync(e.MemberId, cancellationToken);
+        var desk = await _desk.GetDeskUserIdsAsync(e.GymId, cancellationToken);
+        await _notifier.SendAsync(
+            new PtNotification(e.GymId, desk, NotificationType.PackageLow, PtNotificationTexts.PackageFinishedForDesk(memberName), DataOf(e)),
+            cancellationToken);
+    }
 
     private async Task NotifyRenewalAsync(SessionPackageMilestoneReachedIntegrationEvent e, CancellationToken cancellationToken)
     {

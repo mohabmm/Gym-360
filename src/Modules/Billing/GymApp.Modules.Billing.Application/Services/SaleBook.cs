@@ -14,6 +14,9 @@ namespace GymApp.Modules.Billing.Application.Services;
 internal sealed record SaleMoney(string? Method, Guid? PaymentId = null)
 {
     public bool IsPaid => !string.IsNullOrWhiteSpace(Method);
+
+    /// <summary>What was received now, when it is only a part of the price; null: all of it.</summary>
+    public decimal? Received { get; init; }
 }
 
 /// <summary>The payment of a sale: just written (and still to be saved), or taken before.</summary>
@@ -87,13 +90,17 @@ internal sealed class SaleBook
         if (ReadMethod(money.Method!) is not { } method)
             return Result.Failure<MoneyTaken>(BillingErrors.InvalidPaymentMethod);
 
+        var received = money.Received ?? package.TotalPrice.Amount;
+        if (received > package.TotalPrice.Amount)
+            return Result.Failure<MoneyTaken>(BillingErrors.PaidMoreThanOwed);
+
         var payment = Payment.Create(new PaymentDetails
         {
             // Copies of one sale sent at the same moment ask for the same id, so one of them is kept.
             Id = money.PaymentId ?? StableId.From($"payment|{package.Id:N}|{recorded.Count}"),
             GymId = package.GymId,
             MemberId = package.MemberId,
-            Amount = Money.Create(package.TotalPrice.Amount),
+            Amount = Money.Create(received),
             PaymentMethod = method,
             Purpose = PaymentPurpose.SessionPackage,
             ReceiptNumber = ReceiptNumber.New(DateTime.UtcNow),

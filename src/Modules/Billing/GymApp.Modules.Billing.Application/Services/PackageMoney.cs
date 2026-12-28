@@ -22,6 +22,9 @@ internal enum PackageMoneyState
 /// <summary>What was paid of a package's price.</summary>
 internal sealed record PackageMoney(decimal Paid, PackageMoneyState State)
 {
+    /// <summary>What can still be received for it: also for a package nobody wrote anything about.</summary>
+    public decimal LeftOf(SessionPackage package) => Math.Max(0m, package.TotalPrice.Amount - Paid);
+
     public bool IsOwed => State is PackageMoneyState.PartPaid or PackageMoneyState.NotPaid;
 
     /// <param name="payments">What was recorded for this package, cancelled payments included.</param>

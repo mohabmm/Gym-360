@@ -19,11 +19,14 @@ public abstract class DeskSalesTest : BaseIntegrationTest
     protected HttpClient Desk { get; private set; } = null!;
     protected HttpClient Owner { get; private set; } = null!;
 
+    /// <summary>What the gym has switched on; everything unless a test says otherwise.</summary>
+    protected virtual string Preset => FeatureRegistry.BusinessPreset;
+
     protected DeskSalesTest(IntegrationTestWebAppFactory factory) : base(factory) { }
 
     public override async Task InitializeAsync()
     {
-        GymId = await PtTestGym.RegisterAsync(Factory.Services, Member, FeatureRegistry.BusinessPreset);
+        GymId = await PtTestGym.RegisterAsync(Factory.Services, Member, Preset);
         Desk = InTheGym(Staff("Receptionist"));
         Owner = InTheGym(CreateGymOwnerClient(gymId: GymId));
     }

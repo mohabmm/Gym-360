@@ -53,13 +53,13 @@ public sealed class SessionPackagePtTests
     }
 
     [Fact]
-    public void Paid_package_reminds_exactly_at_three_and_at_one_left()
+    public void Paid_package_is_told_at_three_left_at_one_left_and_when_it_is_used_up()
     {
         var package = Package(8);
 
         var milestones = UseAndCollectMilestones(package, 8);
 
-        milestones.Should().Equal(PackageMilestone.RenewalThreeLeft, PackageMilestone.RenewalOneLeft);
+        milestones.Should().Equal(PackageMilestone.RenewalThreeLeft, PackageMilestone.RenewalOneLeft, PackageMilestone.PackageFinished);
     }
 
     [Fact]
@@ -98,6 +98,7 @@ public sealed class SessionPackagePtTests
     [Theory]
     [InlineData(false, 3, PackageMilestone.RenewalThreeLeft)]
     [InlineData(false, 1, PackageMilestone.RenewalOneLeft)]
+    [InlineData(false, 0, PackageMilestone.PackageFinished)]
     [InlineData(true, 1, PackageMilestone.TrialLastSession)]
     [InlineData(true, 0, PackageMilestone.TrialFinished)]
     public void MilestoneFor_maps_remaining_sessions(bool isTrial, int remaining, PackageMilestone expected)
@@ -107,7 +108,6 @@ public sealed class SessionPackagePtTests
 
     [Theory]
     [InlineData(false, 2)]
-    [InlineData(false, 0)]
     [InlineData(false, 4)]
     [InlineData(true, 3)]
     [InlineData(true, 2)]

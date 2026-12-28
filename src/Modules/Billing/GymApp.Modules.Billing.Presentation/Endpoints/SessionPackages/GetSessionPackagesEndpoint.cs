@@ -11,6 +11,8 @@ namespace GymApp.Modules.Billing.Presentation.Endpoints.SessionPackages;
 
 internal sealed class GetSessionPackagesEndpoint : IEndpoint
 {
+    internal sealed record MoneyFilter(bool? Owes, bool? WithLeft);
+
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapGet("api/v1/billing/packages", async (
@@ -19,7 +21,7 @@ internal sealed class GetSessionPackagesEndpoint : IEndpoint
             Guid? trainerId,
             Guid? memberId,
             string? status,
-            bool? owes,
+            [AsParameters] MoneyFilter money,
             HttpContext http,
             ISender sender) =>
         {
@@ -37,7 +39,8 @@ internal sealed class GetSessionPackagesEndpoint : IEndpoint
             var query = new GetSessionPackagesQuery(resolved.Value, trainerFilter, memberId, status)
             {
                 ForTheDesk = seesMoney,
-                OnlyOwed = owes ?? false,
+                OnlyOwed = money.Owes ?? false,
+                WithWhoLeft = seesMoney && (money.WithLeft ?? false),
             };
             var result = await sender.Send(query);
 
@@ -47,7 +50,7 @@ internal sealed class GetSessionPackagesEndpoint : IEndpoint
         })
         .RequireAuthorization()
         .WithSummary("Get session packages")
-        .WithDescription("Returns session packages for a gym, filterable by trainer, member, and status. Staff of the gym and platform admins see all; a trainer of the gym sees only packages they coach; others get 403. Staff also get `paidAmount` and `moneyState` (Free, Paid, PartPaid, NotPaid, NotRecorded), and `owes=true` lists only packages with money still to come.")
+        .WithDescription("Returns session packages for a gym, filterable by trainer, member, and status. Staff of the gym and platform admins see all; a trainer of the gym sees only packages they coach; others get 403. Staff also get `paidAmount` and `moneyState` (Free, Paid, PartPaid, NotPaid, NotRecorded), and `owes=true` lists only packages with money still to come; with `withLeft=true` also of people no longer in the gym (`memberLeft`).")
         .WithTags("Billing")
         .Produces<ApiResponse<List<SessionPackageDto>>>(200)
         .Produces<ApiResponse<object>>(401)

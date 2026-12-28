@@ -27,4 +27,7 @@ public sealed record QuickAssignSessionPackageCommand(
 {
     /// <summary>The desk said the money is still to come, which is more than not saying how it was paid.</summary>
     public bool NotPaidYet { get; init; }
+
+    /// <summary>What was received now, when it is only a part of the price. Null: all of it.</summary>
+    public decimal? PaidAmount { get; init; }
 }
