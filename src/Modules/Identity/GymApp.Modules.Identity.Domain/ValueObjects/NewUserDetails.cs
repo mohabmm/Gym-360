@@ -12,5 +12,6 @@ public sealed record NewUserDetails
     public required string LastName { get; init; }
     public required Gender Gender { get; init; }
     public Language Language { get; init; } = Language.Arabic;
+    public DateTime? DateOfBirth { get; init; }
     public string? NationalId { get; init; }
 }

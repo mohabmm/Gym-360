@@ -11,11 +11,11 @@ import { Toggle, useConfirmedAction } from './flags-shell';
 export function PresetEditor() {
   const { t } = useFlagsText();
   const { data: presetsData, isError } = useFlagPresets();
-  const { data: catalogData } = useFlagCatalog();
+  const { data: catalogData, isError: catalogError } = useFlagCatalog();
   const presets = presetsData?.data ?? [];
   const catalog = catalogData?.data ?? [];
 
-  if (isError) return <p className="text-sm text-red-600">{t.loadError}</p>;
+  if (isError || catalogError) return <p className="text-sm text-red-600">{t.loadError}</p>;
 
   return (
     <div className="grid gap-5 xl:grid-cols-2">

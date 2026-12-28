@@ -137,9 +137,25 @@ const Map<String, _Wording> _byCode = {
     ar: 'الشخص ده مشترك في جيم تاني دلوقتي. لازم يتشال من الجيم التاني الأول.',
     en: 'This person is active at another gym. They have to be removed from that gym first.',
   ),
+  'User.AlreadyInGymInAnotherRole.Conflict': (
+    ar: 'الشخص ده موجود في الجيم بدور تاني (مدرب أو موظف). استخدم رقم وإيميل مختلفين.',
+    en: 'This person is already in this gym as a coach or staff. Use a different phone and email.',
+  ),
+  'User.AccountSuspended': (
+    ar: 'الحساب ده موقوف. كلّم مدير الجيم أو الدعم.',
+    en: 'This account is stopped. Please ask the gym manager or support.',
+  ),
+  'User.AccountDeleted': (
+    ar: 'الحساب ده اتمسح. كلّم مدير الجيم أو الدعم.',
+    en: 'This account was deleted. Please ask the gym manager or support.',
+  ),
   'User.AlreadyLinkedToGym': _alreadyInGym,
   'User.InvalidCredentials': _wrongLogin,
   'Gyms.MemberAlreadyAdded': _alreadyInGym,
+  'Gyms.MemberNumber.AlreadyExists': (
+    ar: 'رقم العضوية ده مع عضو تاني. جرّب تاني.',
+    en: 'This member number belongs to another member. Please try again.',
+  ),
   'Gyms.InvalidCheckIn': _unknownMember,
   'Gyms.DuplicateCheckIn': _checkedInToday,
   'Gyms.MemberNotOnRoster': (

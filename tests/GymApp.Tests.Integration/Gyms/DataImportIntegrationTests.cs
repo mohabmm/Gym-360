@@ -85,7 +85,7 @@ public sealed class DataImportIntegrationTests : BaseIntegrationTest
             c => c.LinkToGym(_gymId, UserRole.Trainer, null, null));
         var saraPhone = AccountSeed.NewPhone();
         var sheet = new ImportSheet()
-            .Member(new("7824", "Sara", "0" + saraPhone[3..], "sara@example.com", new DateTime(2024, 3, 1)))
+            .Member(new("7824", "Sara", "0" + saraPhone[3..], "sara@example.com") { JoinedAt = new DateTime(2024, 3, 1) })
             .Member(new("7825", "Hoda", AccountSeed.NewPhone()))
             .Payment(new("7824", 1500, "05/12/2026"))
             .Sessions(new("7824", "0" + coach.PhoneNumber.Value[3..], Total: 10, Remaining: 4))
@@ -151,6 +151,58 @@ public sealed class DataImportIntegrationTests : BaseIntegrationTest
         (await _desk.GetDataAsync($"api/v1/billing/members/{taken.Id}/payments")).GetArrayLength().Should().Be(0);
     }
 
+    // Every word we could not read was kept as "man" without telling anybody.
+    [Fact]
+    public async Task A_member_with_an_unclear_cell_still_arrives_and_the_cell_is_in_the_error_file()
+    {
+        var known = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainee, _ => { });
+        var sheet = new ImportSheet()
+            .Member(new("1", "Sara", AccountSeed.NewPhone()) { Gender = "إناث", Born = "٢٠/٥/١٩٩٨" })
+            .Member(new("2", "Noor", AccountSeed.NewPhone()) { Gender = "kids" })
+            .Member(new("3", "Hoda", AccountSeed.NewPhone()) { JoinedAt = "last summer", Gender = null })
+            .Member(new("4", "Has an account", known.PhoneNumber.Value) { Gender = "kids" });
+
+        var job = await ImportAsync(sheet.AsUpload());
+
+        Outcome(job).Should().Be(("CompletedWithErrors", 4, 2));
+        var errors = await ErrorLinesAsync(job);
+        errors.Should().Contain(e => e.StartsWith("\"Members\",3,\"Gender\"") && e.Contains("kids"));
+        errors.Should().Contain(e => e.StartsWith("\"Members\",4,\"JoinedAt\"") && e.Contains("last summer"));
+        var roster = await RosterOfAsync(4);
+        var sara = await AccountSeed.FindAsync(Factory.Services, roster["1"].GetProperty("memberId").GetGuid());
+        (sara!.Gender, sara.DateOfBirth).Should().Be((Gender.Female, new DateTime(1998, 5, 20)));
+    }
+
+    // "Sold last week" passed for today, so an old package showed as sold on the day of the upload.
+    [Fact]
+    public async Task Money_and_session_rows_with_a_hole_in_them_are_in_the_error_file_not_guessed()
+    {
+        var coach = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainer, c => c.LinkToGym(_gymId, UserRole.Trainer, null, null));
+        ImportSheet.SessionsRow Sold(string number, int? total, int? left) => new(number, "0" + coach.PhoneNumber.Value[3..], total, left);
+        var sheet = new ImportSheet()
+            .Member(new("10", "Good", AccountSeed.NewPhone()))
+            .Payment(new("", 300))
+            .Payment(new("10", 0))
+            .Sessions(Sold("10", 10, 4) with { SoldAt = "last week" })
+            .Sessions(Sold("10", 10, left: null))
+            .Sessions(Sold("", 10, 4))
+            .Sessions(Sold("10", 0, 0))
+            .Sessions(Sold("10", 20, 5) with { SoldAt = new DateTime(2026, 11, 2) })
+            .Sessions(Sold("10", 20, 5) with { SoldAt = new DateTime(2026, 11, 2) });
+
+        var job = await ImportAsync(sheet.AsUpload());
+
+        var errors = await ErrorLinesAsync(job);
+        errors.Should().Contain(e => e.StartsWith("\"Payments\",2,\"MemberNumber\""));
+        errors.Should().Contain(e => e.StartsWith("\"Payments\",3,\"Amount\""));
+        errors.Should().Contain(e => e.StartsWith("\"Sessions\",2") && e.Contains("last week"));
+        errors.Should().Contain(e => e.StartsWith("\"Sessions\",3") && e.Contains("RemainingSessions"), "nobody knows how many sessions are left");
+        errors.Should().Contain(e => e.StartsWith("\"Sessions\",4,\"MemberNumber\""));
+        errors.Should().Contain(e => e.StartsWith("\"Sessions\",5,\"TotalSessions\""));
+        errors.Should().Contain(e => e.StartsWith("\"Sessions\",7") && e.Contains("same as row 6"));
+        Outcome(job).Should().Be(("CompletedWithErrors", 2, 7));
+    }
+
     // A gym that corrects a few rows often uploads the whole sheet again: its money and its members'
     // sessions were doubled.
     [Fact]
@@ -166,7 +218,7 @@ public sealed class DataImportIntegrationTests : BaseIntegrationTest
             .Payment(new("7824", 300))
             .Payment(new("7824", 1500, "05/11/2026", Receipt: $"R-{_gymId:N}"[..20]))
             .Sessions(new("7824", coachPhone, Total: 10, Remaining: 4))
-            .Sessions(new("7824", coachPhone, Total: 10, Remaining: 10, new DateTime(2026, 6, 1)));
+            .Sessions(new("7824", coachPhone, Total: 10, Remaining: 10) { SoldAt = new DateTime(2026, 6, 1) });
         Outcome(await ImportAsync(Sheet().AsUpload())).Should().Be(("Completed", 6, 0));
         var sara = (await RosterOfAsync(1))["7824"].GetProperty("memberId").GetGuid();
         await EventuallyListAsync($"api/v1/billing/members/{sara}/payments", 3);

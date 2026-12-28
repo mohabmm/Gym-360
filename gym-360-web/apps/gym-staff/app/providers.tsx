@@ -5,6 +5,7 @@ import { QueryCache, QueryClient, QueryClientProvider, useQueryClient } from '@t
 import { SessionProvider, useSession, signOut } from 'next-auth/react';
 import type { Session } from 'next-auth';
 import { useSignalR, useInvalidateQueries, SuspensionOverlay, configureApiClient, FEATURE_FLAGS_QUERY_KEY } from '@gym360/ui';
+import { SiteAway, currentAccessToken, keepSession } from '@gym360/ui/lib/session-now';
 import { Toaster, toast } from 'sonner';
 import { apiErrorStatus } from '@/lib/api-error';
 
@@ -21,7 +22,7 @@ function useConfigureApiClient(
 ) {
   useEffect(() => {
     configureApiClient({
-      getAccessToken: () => tokenRef.current,
+      getAccessToken: currentAccessToken,
       getActiveGymId: () => gymIdRef.current,
       onUnauthorized: () => {
         if (sessionReadyRef.current && tokenRef.current) {
@@ -63,7 +64,7 @@ function useSignOutWhenTokenLost(
  * Wires the shared @gym360/ui axios client (used by usePlanFeatures / FeatureGate)
  * with the next-auth access token + active gymId. Without this the shared client
  * sent no Authorization/X-Gym-Id, so /billing/plan-features returned 401 and every
- * FeatureGate stayed stuck on the upgrade prompt. Token/gym are read through refs so
+ * FeatureGate stayed stuck on the upgrade prompt. The gym is read through a ref so
  * each request gets the latest value even before React re-renders.
  */
 function ApiClientConfigurator({ children }: { children: ReactNode }) {
@@ -76,6 +77,7 @@ function ApiClientConfigurator({ children }: { children: ReactNode }) {
   gymIdRef.current = session?.user?.gymId ?? null;
   if (status !== 'loading') sessionReadyRef.current = true;
 
+  useEffect(() => keepSession(session), [session]);
   useConfigureApiClient(tokenRef, gymIdRef, sessionReadyRef);
   useRefetchWhenAuthenticated(status, tokenRef);
   useSignOutWhenTokenLost(status, session, tokenRef);
@@ -91,25 +93,14 @@ function ApiClientConfigurator({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-function SignalRProvider({ children }: { children: ReactNode }) {
+const hubUrl = () => `${(process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080/api/v1').replace(/\/api\/v1$/, '')}/hubs/config`;
+
+type LiveConnection = ReturnType<typeof useSignalR>;
+
+/** Acts on what the server says about the gym; true while the gym is suspended. */
+function useGymNews({ connection, on, off }: LiveConnection) {
   const { invalidate } = useInvalidateQueries();
-  const { data: session } = useSession();
   const [isSuspended, setIsSuspended] = useState(false);
-
-  const gymId = session?.user?.gymId;
-
-  const { connection, connectionState, on, off, invoke } = useSignalR({
-    hubUrl: `${(process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080/api/v1').replace(/\/api\/v1$/, '')}/hubs/config`,
-    // Pass JWT so the hub's [Authorize] check succeeds. Without this,
-    // SignalR negotiate returns 401 on every page load.
-    accessToken: accessTokenOf(session),
-    gymId: session?.user?.gymId,
-  });
-
-  // The server tells a gym's own group only; it forgets the group when the line drops.
-  useEffect(() => {
-    if (connectionState === 'Connected' && gymId) void invoke('SubscribeToGym', gymId).catch(() => undefined);
-  }, [connectionState, gymId, invoke]);
 
   useEffect(() => {
     if (!connection) return;
@@ -138,11 +129,27 @@ function SignalRProvider({ children }: { children: ReactNode }) {
     };
   }, [connection, on, off, invalidate]);
 
+  return isSuspended;
+}
+
+function SignalRProvider({ children }: { children: ReactNode }) {
+  const { data: session } = useSession();
+  const user = session?.user;
+
+  const live = useSignalR({
+    hubUrl: hubUrl(),
+    // Pass JWT so the hub's [Authorize] check succeeds. Without this,
+    // SignalR negotiate returns 401 on every page load.
+    accessToken: accessTokenOf(session),
+    gymId: user?.gymId,
+  });
+  const isSuspended = useGymNews(live);
+
   return (
     <>
       {isSuspended && (
         <SuspensionOverlay
-          gymName={session?.user?.gymName || 'Your gym'}
+          gymName={user?.gymName || 'Your gym'}
           onContactSupport={() => window.open('mailto:support@gym-360.com')}
         />
       )}
@@ -152,7 +159,8 @@ function SignalRProvider({ children }: { children: ReactNode }) {
 }
 
 /** A list that did not load looks like an empty one: say so, once. Refusals (401, 403, 404) are told where they happen. */
-function tellLoadFailed(error: unknown) {
+function tellLoadFailed(error: unknown, { state }: { state: { data?: unknown } }) {
+  if (error instanceof SiteAway && state.data !== undefined) return; // what is shown stays; the page asks again by itself
   const status = apiErrorStatus(error);
   if (status !== undefined && status < 500) return;
   toast.error('Some information could not be loaded, so numbers and lists here may be incomplete. Refresh the page to try again.', { id: 'load-failed', duration: 10_000 });
@@ -174,7 +182,9 @@ export function Providers({ children }: { children: ReactNode }) {
   );
 
   return (
-    <SessionProvider>
+    // Coming back to the tab does not ask for the session again: next-auth takes a site that is away for a moment
+    // as "signed out" and never asks a second time, so the desk lost its gym. Every call asks by itself (session-now.ts).
+    <SessionProvider refetchOnWindowFocus={false}>
       <QueryClientProvider client={queryClient}>
         <ApiClientConfigurator>
           <SignalRProvider>{children}</SignalRProvider>

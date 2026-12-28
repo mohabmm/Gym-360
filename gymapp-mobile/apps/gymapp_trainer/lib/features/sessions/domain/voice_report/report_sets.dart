@@ -100,18 +100,22 @@ class ReportedSets {
   static int _countOf(SetLoad l) =>
       (l.sets?.floor() ?? max(l.reps?.length ?? 1, l.weights?.length ?? 1)).clamp(1, maxSets);
 
-  static bool _isUnusual(SetLoad l) {
-    final said = l.sets ?? _countOf(l).toDouble();
+  static bool _isUnusual(SetLoad l) =>
+      l.check || l.isLone || _leavesSetsOut(l) || _countsDisagree(l) || _isOutOfLimits(l);
+
+  /// Neither how many sets nor for how long.
+  static bool _leavesSetsOut(SetLoad l) => l.sets == null && l.seconds == null;
+
+  /// The sets, the reps and the weights don't speak of the same number of sets.
+  static bool _countsDisagree(SetLoad l) {
     final count = _countOf(l);
-    return l.check ||
-        l.isLone ||
-        (l.sets == null && l.seconds == null) ||
-        said != count ||
-        _mismatched(l.reps, count) ||
-        _mismatched(l.weights, count) ||
-        (l.reps ?? const []).any((r) => _reps(r) == null) ||
-        (l.weights ?? const []).any((w) => _weight(w) == null);
+    final said = l.sets ?? count;
+    return said != count || _mismatched(l.reps, count) || _mismatched(l.weights, count);
   }
+
+  /// Reps or a weight the app would not keep as they were said.
+  static bool _isOutOfLimits(SetLoad l) =>
+      (l.reps ?? const []).any((r) => _reps(r) == null) || (l.weights ?? const []).any((w) => _weight(w) == null);
 
   /// "12 10 8" for 4 sets.
   static bool _mismatched(List<double>? values, int count) =>

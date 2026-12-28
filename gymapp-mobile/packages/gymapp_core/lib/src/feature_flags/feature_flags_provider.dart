@@ -23,8 +23,8 @@ final isFeatureEnabledProvider = Provider.family<bool, String>(
   (ref, key) => ref.watch(featureFlagsProvider).isEnabled(key),
 );
 
-/// Keeps flags fresh: loads the cache at start, refreshes after login, when the app
-/// returns to the foreground, and every [interval] while it is open.
+/// Keeps flags fresh: loads the cache at start, refreshes after login, and from then until the
+/// logout when the app returns to the foreground and every [interval] while it is open.
 class FeatureFlagsController extends StateNotifier<FeatureFlags> with WidgetsBindingObserver {
   static const interval = Duration(minutes: 5);
 
@@ -34,12 +34,16 @@ class FeatureFlagsController extends StateNotifier<FeatureFlags> with WidgetsBin
   Timer? _timer;
   bool _active = false;
 
+  /// Somebody is signed in: the app asked for their flags and has not signed them out since. With
+  /// nobody in, the server refuses the question and the app took that for a session it ended.
+  bool _signedIn = false;
+
   FeatureFlagsController(this._service) : super(_service.current) {
     _sub = _service.changes.listen((flags) {
       if (mounted) state = flags;
     });
     // The API said a feature is off: refresh so it disappears from the UI.
-    _disabledSub = FeatureFlagSignals.featureDisabled.listen((_) => refresh());
+    _disabledSub = FeatureFlagSignals.featureDisabled.listen((_) => _refreshAgain());
   }
 
   /// Call once at app start (before or after login).
@@ -48,24 +52,30 @@ class FeatureFlagsController extends StateNotifier<FeatureFlags> with WidgetsBin
     if (_active) return;
     _active = true;
     WidgetsBinding.instance.addObserver(this);
-    _timer = Timer.periodic(interval, (_) => refresh());
+    _timer = Timer.periodic(interval, (_) => _refreshAgain());
   }
 
-  /// Fetch from the server now (after login, gym switch, FEATURE_DISABLED, resume).
+  /// Fetch from the server now (after login or a gym switch, or at start with somebody signed in).
   Future<void> refresh() async {
+    _signedIn = true;
     final flags = await _service.refresh();
     if (mounted) state = flags;
   }
 
+  void _refreshAgain() {
+    if (_signedIn) unawaited(refresh());
+  }
+
   /// Logout: forget this gym's flags.
   Future<void> reset() async {
+    _signedIn = false;
     await _service.clear();
     if (mounted) state = _service.current;
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState lifecycle) {
-    if (lifecycle == AppLifecycleState.resumed) refresh();
+    if (lifecycle == AppLifecycleState.resumed) _refreshAgain();
   }
 
   @override

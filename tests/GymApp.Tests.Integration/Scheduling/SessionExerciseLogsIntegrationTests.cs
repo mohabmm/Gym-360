@@ -124,7 +124,7 @@ public sealed class SessionExerciseLogsIntegrationTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task UpdateAndDeleteExerciseLog_AsTrainer_Succeeds()
+    public async Task The_coach_corrects_an_exercise_and_deletes_it_and_the_member_sees_that()
     {
         var trainerId = Guid.NewGuid();
         var memberId = Guid.NewGuid();
@@ -146,12 +146,18 @@ public sealed class SessionExerciseLogsIntegrationTests : BaseIntegrationTest
 
         var put = await trainerClient.PutAsJsonAsync(
             $"api/v1/scheduling/sessions/{sessionId}/exercise-logs/{logId}",
-            new { ExerciseName = "Front Squat", OrderIndex = 0, Sets = 4, Reps = "8", Weight = 90.0m, Notes = "tempo" });
+            new { ExerciseName = "Wall sit", OrderIndex = 0, Sets = 2, Measure = "Time", SetEntries = new[] { new { Seconds = 40 }, new { Seconds = 30 } }, Notes = "tempo" });
         put.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var corrected = (await CreateTraineeClient(memberId).GetDataAsync(LogsUrl(sessionId))).EnumerateArray().Single();
+        corrected.GetProperty("exerciseName").GetString().Should().Be("Wall sit");
+        corrected.GetProperty("measure").GetString().Should().Be("time", "a hold is counted in seconds, not reps");
+        corrected.GetProperty("setEntries").EnumerateArray().Select(set => set.GetProperty("seconds").GetInt32()).Should().Equal(40, 30);
 
         var del = await trainerClient.DeleteAsync(
             $"api/v1/scheduling/sessions/{sessionId}/exercise-logs/{logId}");
         del.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await CreateTraineeClient(memberId).GetDataAsync(LogsUrl(sessionId))).GetArrayLength().Should().Be(0);
+        (await trainerClient.DeleteAsync($"{LogsUrl(sessionId)}/{logId}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     private async Task<Guid> SeedCompletedSessionAsync(Guid trainerId, Guid memberId)

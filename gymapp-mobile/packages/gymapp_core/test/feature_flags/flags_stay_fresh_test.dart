@@ -43,6 +43,7 @@ void main() {
 
   testWidgets('a feature switched on from the admin panel shows within five minutes, or on coming back to the app', (tester) async {
     await flags.start();
+    await flags.refresh();
     server.nutrition = true;
     expect(shown(), isFalse);
 
@@ -62,8 +63,9 @@ void main() {
   testWidgets('starting twice does not ask the server twice as often', (tester) async {
     await flags.start();
     await flags.start();
+    await flags.refresh();
     await tester.pump(FeatureFlagsController.interval);
-    expect(server.refreshes, 1);
+    expect(server.refreshes, 2);
     flags.dispose();
   });
 
@@ -73,9 +75,11 @@ void main() {
     expect(shown(), isTrue);
     await flags.reset();
     expect(shown(), isFalse);
+    final asked = server.refreshes;
+    flags.didChangeAppLifecycleState(AppLifecycleState.resumed);
+    expect(server.refreshes, asked, reason: 'nobody is signed in to ask for');
 
     flags.dispose();
-    final asked = server.refreshes;
     FeatureFlagSignals.reportDisabled(FeatureFlagKeys.nutrition);
     server.pushed.add(FeatureFlags.ptDefaults());
     await tester.pump(FeatureFlagsController.interval * 2);

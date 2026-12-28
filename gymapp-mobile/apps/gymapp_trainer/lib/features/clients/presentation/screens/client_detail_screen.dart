@@ -655,6 +655,10 @@ class _SessionsTab extends StatelessWidget {
       case 'noshow':
       case 'no_show':
         return isArabic ? 'لم يحضر' : 'No Show';
+      case 'pending':
+        return isArabic ? 'في انتظار الرد' : 'Waiting for an answer';
+      case 'inprogress':
+        return isArabic ? 'جارية' : 'In progress';
       default:
         return isArabic ? 'مجدول' : 'Scheduled';
     }

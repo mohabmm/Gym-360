@@ -31,6 +31,14 @@ ApiException _refusal(int status, Object? body) {
 Map<String, dynamic> _errors(List<Object> errors) => {'data': null, 'errors': errors};
 
 void main() {
+  test('what is gone, and why somebody may not sign in, is kept so the screen can say it', () {
+    final gone = _refusal(404, _errors([{'code': 'Billing.TemplateNotFound', 'message': 'x'}]));
+    expect((gone.runtimeType, gone.errorCode), (NotFoundException, 'Billing.TemplateNotFound'));
+    final out = _refusal(401, _errors([{'code': 'Users.AccountDeleted', 'message': 'x'}]));
+    expect((out.runtimeType, out.errorCode), (UnauthorizedException, 'Users.AccountDeleted'));
+    expect(_refusal(404, null).errorCode, 'NOT_FOUND');
+  });
+
   test('a feature that is off for the gym says which one, and tells the app to hide it', () async {
     final hidden = expectLater(FeatureFlagSignals.featureDisabled, emitsInOrder(['nutrition', 'CLASSES']));
 

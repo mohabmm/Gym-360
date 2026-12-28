@@ -200,7 +200,10 @@ class PtDashboardCard extends ConsumerWidget {
             ],
           ),
           loading: () => const ShimmerCard(height: 160),
-          error: (_, __) => const SizedBox.shrink(),
+          error: (_, __) => DeskLoadFailed(
+            ar ? 'تعذر تحميل أرقام آخر 30 يوم' : 'Could not load the last 30 days',
+            onRetry: () => ref.invalidate(ptDashboardProvider(30)),
+          ),
         );
   }
 }

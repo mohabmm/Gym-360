@@ -151,9 +151,9 @@ void _bookingTests() {
 
 void _startSessionTests() {
   testWidgets('"Start Session" goes on with the one under way before the next one', (tester) async {
-    _today([_session('next', 'Confirmed', hour: 1), _session('later', 'Scheduled'), _session('running', 'InProgress', hour: 2)]);
+    _today([_session('next', 'Confirmed', hour: 1), _session('later', 'Scheduled'), _session('running', 'InProgress')]);
     final app = await openCoachApp(tester, t, features: {_booking});
-    expect(_onHome('In Progress'), findsOneWidget);
+    expect(_onHome('In Progress'), findsOneWidget, reason: 'begun early, before its own time');
 
     await tapAndSettle(tester, _onHome('Start Session'));
     expect(app.at, '/sessions/running/live');

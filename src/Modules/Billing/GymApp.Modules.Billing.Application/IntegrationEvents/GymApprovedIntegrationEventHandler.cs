@@ -1,4 +1,5 @@
 using GymApp.Modules.Billing.Application.Abstractions;
+using GymApp.Modules.Billing.Application.Commands.GymSubscriptions;
 using GymApp.Modules.Billing.Domain.Entities;
 using GymApp.Modules.Billing.Domain.Repositories;
 using GymApp.Modules.Billing.Domain.ValueObjects;
@@ -62,9 +63,9 @@ internal sealed class GymApprovedIntegrationEventHandler : INotificationHandler<
                 return;
 
             // This runs a little after the approval. By then the super admin may have put the gym on
-            // Free on purpose: that choice stays.
-            var chosen = await _planChanges.GetByGymIdAsync(notification.GymId, page: 1, pageSize: 1, cancellationToken);
-            if (chosen.Count > 0)
+            // Free on purpose: that choice stays. Opening one feature for the gym is not a choice of plan.
+            var changes = await _planChanges.GetByGymIdAsync(notification.GymId, page: 1, pageSize: 50, cancellationToken);
+            if (changes.Any(change => change.ChangeType == ChangeGymPlanCommandHandler.PlanChanged))
                 return;
 
             existing.ChangePlan(proPlan.Id);

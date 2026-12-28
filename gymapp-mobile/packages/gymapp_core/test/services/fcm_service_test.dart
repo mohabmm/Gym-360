@@ -163,6 +163,11 @@ void _signOutTests() {
         )));
   });
 
+  Future<void> signOut() async {
+    await fcm.unregister();
+    storage.saved.clear();
+  }
+
   test('takes this phone off the person\'s list and drops its token', () async {
     await fcm.unregister();
 
@@ -200,6 +205,19 @@ void _signOutTests() {
     expect(messaging.steps.first, 'dropped');
     expect(messaging.steps, containsAll(['token', 'joined gym_g2']));
     expect(storage.saved[SecureStorageKey.fcmToken], 'fcm-token');
+  });
+
+  // A desk phone changes hands all day: each person gets their own notifications, and only while signed in.
+  test('two people one after the other: each is registered, and each is taken off again', () async {
+    await _start(fcm);
+    await signOut();
+    await _start(fcm);
+    await signOut();
+    expect([for (final (method, _, _) in server.asked) method], ['POST', 'DELETE', 'POST', 'DELETE']);
+    expect(messaging.steps, ['token', 'dropped', 'token', 'dropped']);
+
+    await fcm.nobodySignedIn();
+    expect(messaging.steps, hasLength(4), reason: 'nothing is left to drop');
   });
 
   test('someone still signed in keeps their token when the app opens again', () async {

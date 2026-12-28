@@ -20,10 +20,12 @@ Future<void> saveSessionExercises(
   required String clientId,
   required SessionExercisesDraft draft,
 }) async {
+  // The coach may leave the page before the answer: what was saved still has to show everywhere.
+  final container = ProviderScope.containerOf(ref.context, listen: false);
   await ref.read(apiClientProvider).post<Object?>(
         ApiEndpoints.sessionExerciseLogs(SessionId(sessionId)),
         data: draft.toJson(),
         parser: (data) => data,
       );
-  ref.invalidate(clientExerciseProgressProvider(clientId));
+  container.invalidate(clientExerciseProgressProvider(clientId));
 }

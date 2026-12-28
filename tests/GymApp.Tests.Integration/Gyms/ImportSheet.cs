@@ -14,17 +14,27 @@ internal sealed class ImportSheet
             _workbook.Worksheets.Add(name).Cell(1, 1).Value = "MemberNumber";
     }
 
-    public sealed record MemberRow(string Number, string FirstName, string Phone, string? Email = null, DateTime? JoinedAt = null);
+    /// <summary>The days are a real date, or what somebody typed.</summary>
+    public sealed record MemberRow(string Number, string FirstName, string Phone, string? Email = null)
+    {
+        public object? JoinedAt { get; init; }
+        public object? Born { get; init; }
+        public string? Gender { get; init; } = "Female";
+    }
 
     /// <summary>A day is text here, because that is how gyms often type it.</summary>
     public sealed record PaymentRow(string Number, decimal Amount, string? PaidAt = null, string? Receipt = null);
 
-    public sealed record SessionsRow(string Number, string? CoachPhone, int Total, int Remaining, DateTime? SoldAt = null);
+    public sealed record SessionsRow(string Number, string? CoachPhone, int? Total, int? Remaining)
+    {
+        /// <summary>A real date, or what somebody typed.</summary>
+        public object? SoldAt { get; init; }
+    }
 
     public sealed record InBodyRow(string Number, DateTime MeasuredAt, double Weight);
 
     public ImportSheet Member(MemberRow m) =>
-        Row("Members", m.Number, m.FirstName, "Adel", m.Email, m.Phone, null, "Female", m.JoinedAt, "Ladies");
+        Row("Members", m.Number, m.FirstName, "Adel", m.Email, m.Phone, m.Born, m.Gender, m.JoinedAt, "Ladies");
 
     public ImportSheet Payment(PaymentRow p) =>
         Row("Payments", p.Number, p.Amount, "EGP", "Cash", "Membership", p.Receipt, p.PaidAt);

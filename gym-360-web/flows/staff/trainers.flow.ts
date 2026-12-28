@@ -40,6 +40,35 @@ test('rejecting a coach asks first', async ({ page, room, enter }) => {
   expect(await room.bodySent(`POST ${GYM}/trainers/t2/reject`)).toEqual({ reason: 'Rejected by manager' });
 });
 
+test('a coach the server would not reject goes back to the waiting list, with the reason', async ({ page, room, enter }) => {
+  await room.refuses(`POST ${GYM}/trainers/t2/reject`, 'The trainer request has already been approved.');
+  await enter('manager', '/trainers');
+  await button(page, 'Reject').click();
+  await button(dialog(page, 'Reject Trainer'), 'Reject').click();
+  await expect(page.getByText('The trainer request has already been approved.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pending Approval (1)' })).toBeVisible();
+});
+
+test('a new coach needs a name, a phone and an email; a refusal keeps what was typed', async ({ page, room, enter }) => {
+  await room.refuses(CREATE, 'This phone belongs to another coach.');
+  await enter('manager', '/trainers');
+  await button(page, /Add Trainer/).click();
+  const window = dialog(page, 'Add Trainer');
+  const add = button(window, 'Add Trainer');
+  for (const [label, value, missing] of [
+    ['Name', 'Hany Salah', 'Name is required.'], ['Phone', '01000000001', 'Phone is required.'], ['Email', 'hany@x.com', 'A valid email is required'],
+  ]) {
+    await add.click();
+    await expect(window).toContainText(missing);
+    await field(window, label).fill(value);
+  }
+  expect(await room.calls(CREATE)).toEqual([]);
+  await add.click();
+  await expect(window).toContainText('This phone belongs to another coach.');
+  await expect(field(window, 'Name')).toHaveValue('Hany Salah');
+  expect(await room.calls(`POST ${GYM}/trainers`)).toEqual([]);
+});
+
 test('a coach is added in two steps: an account, then a place in this gym', async ({ page, room, enter }) => {
   await room.answers({ [CREATE]: { userId: 'u5', initialPassword: 'first-pass' }, [`POST ${GYM}/trainers`]: {} });
   await enter('receptionist', '/trainers');
@@ -106,6 +135,19 @@ test.describe('the page of one coach', () => {
     expect(await room.bodySent(`PUT ${T1}/profile`)).toEqual({ bio: 'Ten years', specializations: ['Strength', 'Boxing'] });
   });
 
+  test('skills typed on an Arabic keyboard, with its own comma, are separate skills too', async ({ page, room, enter }) => {
+    await room.answers({ [`PUT ${T1}/profile`]: {} });
+    await enter('manager', '/trainers/t1');
+    await button(page, /Edit Profile/).click();
+    const window = dialog(page, 'Edit Trainer Profile');
+    await field(window, 'Specializations').fill('قوة، لياقة');
+    await field(window, 'Bio').fill('Twelve years');
+    await button(window, 'Save Changes').click();
+    await expect(page.getByText('Profile saved.')).toBeVisible();
+    await expect(window).toHaveCount(0);
+    expect(await room.bodySent(`PUT ${T1}/profile`)).toEqual({ bio: 'Twelve years', specializations: ['قوة', 'لياقة'] });
+  });
+
   test('his clients and his sessions', async ({ page, room, enter }) => {
     await room.answers({
       [`GET ${T1}/clients`]: [{ memberId: 'm1', firstName: 'Ali', lastName: 'Hassan', memberNumber: '101', phoneNumber: '010', joinedAt: '2026-12-01T10:00:00Z' }],
@@ -130,7 +172,7 @@ test('what members said about a coach is shown, the newest first', async ({ page
   await enter('manager', '/trainers/t1');
   await button(page, 'Ratings').click();
   const ratings = box(page, 'Client Ratings');
-  await expect(ratings).toContainText(/A former member.*5\/5.*Words of r2.*Ali Hassan.*2\/5.*Words of r1/s);
+  await expect(ratings).toContainText(/A former member[\s\S]*5\/5[\s\S]*Words of r2[\s\S]*Ali Hassan[\s\S]*2\/5[\s\S]*Words of r1/);
   await expect(page.getByText('No ratings submitted yet.')).toHaveCount(0);
 });
 

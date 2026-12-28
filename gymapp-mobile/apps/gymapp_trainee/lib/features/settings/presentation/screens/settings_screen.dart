@@ -4,6 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../../../core/providers.dart';
+import '../../../../core/reloads.dart';
 import '../providers/settings_providers.dart';
 import '../../../../core/friendly_error.dart';
 
@@ -249,8 +250,8 @@ class SettingsScreen extends ConsumerWidget {
         title: Text(isArabic ? 'حذف الحساب' : 'Delete Account',
             style: const TextStyle(color: Colors.red)),
         content: Text(isArabic
-            ? 'حسابك هيتقفل دلوقتي ومش هتقدر تدخل بيه. لو عايز بياناتك القديمة تتمسح كمان، اطلب ده من الجيم. متأكد؟'
-            : 'Your account closes now and you will not be able to sign in. To have your old data erased as well, ask the gym. Are you sure?'),
+            ? 'حسابك هيتقفل دلوقتي ومش هينفع ترجعه، وحصصك الجاية هتتلغي. لو عايز بياناتك القديمة تتمسح كمان، اطلب ده من الجيم. متأكد؟'
+            : 'Your account closes now and cannot be opened again, and your coming sessions are cancelled. To have your old data erased as well, ask the gym. Are you sure?'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -266,10 +267,10 @@ class SettingsScreen extends ConsumerWidget {
 
     if (confirm != true || !context.mounted) return;
 
+    final app = appOf(context);
     try {
-      final repo = ref.read(settingsRepositoryProvider);
-      await repo.deleteAccount();
-      await ref.read(authProvider.notifier).logout();
+      await app.read(settingsRepositoryProvider).deleteAccount();
+      await app.read(authProvider.notifier).logout();
     } catch (e) {
       if (context.mounted) {
         showFriendlyError(context, e);

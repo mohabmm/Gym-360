@@ -26,7 +26,11 @@ void memberTestInBothLanguages(
 void expectOneLanguage(WidgetTester tester, MemberApp app, {String? reason}) =>
     expect(problemsOn(tester, app).join('\n'), isEmpty, reason: reason);
 
-/// What is wrong on the open screen: a wait that never ends, or words of the other language.
+/// What a screen shows for something it does not have.
+final _noValue = RegExp(r'\bnull\b|\bNaN\b|Infinity|Instance of');
+
+/// What is wrong on the open screen: a wait that never ends, a missing value shown as "null", or
+/// words of the other language.
 Iterable<String> problemsOn(WidgetTester tester, MemberApp app) sync* {
   final words = app.isArabic ? _Words.arabic : _Words.english;
   if (find.byType(CircularProgressIndicator).evaluate().isNotEmpty) yield 'still loading';
@@ -34,7 +38,7 @@ Iterable<String> problemsOn(WidgetTester tester, MemberApp app) sync* {
   final texts = find.byType(RichText).evaluate().where((e) => !initials.contains(e));
   yield* texts
       .map((e) => (e.widget as RichText).text.toPlainText())
-      .where((text) => words.areWrong(text, app.server));
+      .where((text) => _noValue.hasMatch(text) || words.areWrong(text, app.server));
 }
 
 /// The language a screen must be in: what the gym typed (names, notes) may be in any.

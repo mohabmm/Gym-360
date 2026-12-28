@@ -6,12 +6,12 @@ import '../exercise_insights.dart';
 import '../exercise_progress_model.dart';
 import '../exercise_progress_strings.dart';
 import '../progress_amounts.dart';
-import '../progress_strings.dart';
 import '../recap_strings.dart';
 import '../session_insights.dart';
 import '../session_strings.dart';
 import 'exercise_sparkline.dart';
 import '../../theme/surface_tones.dart';
+import '../session_detail_strings.dart';
 
 /// One exercise of a logged session: the top set big, the change since last time, today against
 /// last time as two bars, and the set-by-set table folded behind "3 sets ▾".

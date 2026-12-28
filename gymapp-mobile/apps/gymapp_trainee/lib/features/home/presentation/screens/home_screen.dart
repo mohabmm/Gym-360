@@ -59,6 +59,7 @@ class HomeScreen extends ConsumerWidget {
           ref.invalidate(myExerciseProgressProvider);
           ref.invalidate(myPlanProvider);
           ref.invalidate(myChallengeProvider);
+          ref.invalidate(announcementsProvider);
         },
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -178,6 +179,7 @@ class _AnnouncementsFeed extends ConsumerWidget {
     final announcementsAsync = ref.watch(announcementsProvider);
 
     return announcementsAsync.when(
+      skipError: ref.watch(keepLastDataProvider),
       data: (announcements) {
         if (announcements.isEmpty) return const SizedBox.shrink();
         final recent = announcements.take(3).toList();

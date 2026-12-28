@@ -6,6 +6,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../../core/permissions.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
+import '../class_week.dart';
 import '../providers/classes_provider.dart';
 
 class ClassListScreen extends ConsumerWidget {
@@ -118,7 +119,7 @@ class _ClassCard extends StatelessWidget {
                     const Icon(Icons.access_time, size: 12),
                     const SizedBox(width: 4),
                     Text(
-                      _formatScheduleTime(gymClass.schedule?.startTime),
+                      _whenLabel(gymClass.schedule, isArabic),
                       style: theme.textTheme.labelSmall,
                     ),
                   ],
@@ -156,6 +157,12 @@ String _seatsLabel(int count, bool isArabic) {
   if (count >= 3 && count <= 10) return 'مقاعد';
   return 'مقعد';
 }
+
+/// «الجمعة · 23:15»: the classes repeat weekly, so an hour alone says nothing.
+String _whenLabel(ClassScheduleModel? schedule, bool isArabic) => [
+      classDayName(schedule, isArabic: isArabic),
+      _formatScheduleTime(schedule?.startTime),
+    ].where((part) => part.isNotEmpty).join(' · ');
 
 /// BE ships `ClassScheduleDto.startTime` as "HH:mm:ss" (TimeOnly); trim for
 /// display. Returns an em-dash when no schedule is attached.

@@ -32,7 +32,7 @@ export default function UsersPage() {
     <div className="space-y-6">
       <PageHeader
         title="Users"
-        description={isLoading ? 'Loading...' : `${allUsers.length} users across all roles`}
+        description={usersData ? `${allUsers.length} users across all roles` : undefined}
         actions={
           <ChangesOnly>
             <button

@@ -75,7 +75,7 @@ void _deleteTests() {
     await settings.open(tester);
 
     await settings.tapRow(tester, 'حذف الحساب');
-    expect(find.textContaining('حسابك هيتقفل دلوقتي'), findsOneWidget);
+    expect(find.textContaining('مش هينفع ترجعه، وحصصك الجاية هتتلغي'), findsOneWidget);
     await _answer(tester, 'إلغاء');
 
     expect(settings.sent('DELETE'), isEmpty);

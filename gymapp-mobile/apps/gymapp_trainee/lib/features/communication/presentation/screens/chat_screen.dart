@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
+import '../../../../core/last_data.dart';
 import '../../../../core/reloads.dart';
 import '../providers/communication_providers.dart';
 import '../sent_at_text.dart';
@@ -40,6 +41,7 @@ class ChatScreen extends ConsumerWidget {
       body: TabletBody(child: RefreshIndicator(
         onRefresh: () async => ref.invalidate(conversationsProvider),
         child: conversationsAsync.when(
+          skipError: ref.watch(keepLastDataProvider),
           data: (conversations) {
             if (conversations.isEmpty) {
               return EmptyState(
@@ -180,7 +182,17 @@ class _ConversationScreenState extends ConsumerState<_ConversationScreen> {
     // messages_read events.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _realtime?.joinConversation(widget.conversationId);
+      _readWhatCameSince();
     });
+  }
+
+  /// A chat opened before still holds what it held then: what the coach wrote since the member
+  /// went back to the list was marked as read and never shown.
+  Future<void> _readWhatCameSince() async {
+    final messages = messagesProvider(widget.conversationId);
+    if (!mounted || !ref.read(messages).hasValue) return;
+    await awaitReloads([ref.refresh(messages.future)]);
+    if (mounted) _scrollToBottom();
   }
 
   Future<void> _markAsRead() async {
@@ -356,6 +368,7 @@ class _ConversationScreenState extends ConsumerState<_ConversationScreen> {
                 onRefresh: () async =>
                     ref.invalidate(messagesProvider(widget.conversationId)),
                 child: messagesAsync.when(
+                  skipError: ref.watch(keepLastDataProvider),
                   data: (serverMessages) {
                     final messages = [...serverMessages, ..._pending]
                       ..sort((a, b) => a.sentAt.compareTo(b.sentAt));

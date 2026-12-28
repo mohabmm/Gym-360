@@ -45,9 +45,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             _passwordController.text,
           );
     } on ApiException catch (e) {
-      setState(() => _errorMessage = _localizeApiError(e, isArabic));
+      if (mounted) setState(() => _errorMessage = _localizeApiError(e, isArabic));
     } catch (e) {
-      setState(() => _errorMessage = _failed(e, isArabic));
+      if (mounted) setState(() => _errorMessage = _failed(e, isArabic));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }

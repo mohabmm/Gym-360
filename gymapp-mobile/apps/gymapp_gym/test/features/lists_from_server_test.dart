@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_gym/features/exercises/presentation/providers/exercises_provider.dart';
 import 'package:gymapp_gym/features/members/presentation/providers/members_provider.dart';
 import 'package:gymapp_gym/features/pt/presentation/providers/pt_providers.dart';
 import 'package:gymapp_gym/features/staff/presentation/providers/staff_provider.dart';
@@ -70,6 +71,19 @@ void _memberTests() {
     expect(server.api.adapter.recorded.single.q('search'), 'منى');
   });
 
+  // The server compares a member's number as it was typed: «١٠٤٢» found nobody.
+  test('a member number typed on an Arabic keyboard is searched as the number it is, names as typed', () async {
+    final server = twoPages();
+    final state = server.container();
+    state.listen(memberFilterProvider, (_, __) {});
+    state.read(memberFilterProvider.notifier).state = const MemberFilter(search: '١٠٤٢');
+
+    await state.read(membersProvider.future);
+    await state.read(memberSearchProvider('منى علي ٧').future);
+
+    expect(server.api.adapter.recorded.map((asked) => asked.q('search')), ['1042', 'منى علي 7']);
+  });
+
   test('a frozen member reads as frozen, whatever status came with them', () async {
     final server = DeskServer()
       ..answersGet(ApiEndpoints.gymMemberById(kGym, const MemberId('m-7')), {..._member(7), 'isFrozen': true, 'status': 'active'});
@@ -79,6 +93,27 @@ void _memberTests() {
 }
 
 void _peopleTests() {
+  // Search looks only at what was loaded: exercise 101 was "not found".
+  test('the exercise library is the whole library, not its first hundred', () async {
+    final server = DeskServer();
+    server.api.adapter.onGet(ApiEndpoints.exercises, respond: (asked) {
+      final page = int.parse(asked.q('page')!);
+      return server.api.adapter.ok({
+        'items': [
+          {'id': 'e-$page', 'name': 'Exercise $page', 'equipment': 'None', 'category': 'Strength', 'scope': 'Global'},
+        ],
+        'page': page,
+        'pageSize': 100,
+        'totalCount': 201,
+        'totalPages': 3,
+      });
+    });
+
+    final library = await server.container().read(exercisesProvider.future);
+
+    expect(library.map((e) => e.name), ['Exercise 1', 'Exercise 2', 'Exercise 3']);
+  });
+
   test('only coaches still waiting are on the approval list, whatever the server mixes in', () async {
     final server = DeskServer()
       ..answersGet(_trainers, [

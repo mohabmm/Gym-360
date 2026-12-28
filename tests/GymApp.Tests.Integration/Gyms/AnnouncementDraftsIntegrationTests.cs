@@ -41,6 +41,21 @@ public sealed class AnnouncementDraftsIntegrationTests : BaseIntegrationTest
         (await TitlesSeenByAsync(Owner)).Should().BeEquivalentTo(Published, Draft);
     }
 
+    // Drafts have no date, so they came after everything ever published: a gym with a page of news never saw them again.
+    [Fact]
+    public async Task What_is_not_published_yet_comes_first_then_the_newest_news()
+    {
+        await PostAsync("Gym closes early", isDraft: false);
+
+        (await TitlesSeenByAsync(Owner)).Should().Equal(Draft, "Gym closes early", Published);
+
+        var first = await PtTestGym.DataAsync(Owner, $"{Announcements}?page=1&pageSize=1");
+        first.GetProperty("items")[0].GetProperty("title").GetString().Should().Be(Draft);
+        var second = await PtTestGym.DataAsync(Owner, $"{Announcements}?page=2&pageSize=1");
+        second.GetProperty("items")[0].GetProperty("title").GetString().Should().Be("Gym closes early");
+        second.GetProperty("totalPages").GetInt32().Should().Be(3);
+    }
+
     private HttpClient Owner => CreateGymOwnerClient(gymId: _gymId);
 
     private string Announcements => $"api/v1/gyms/{_gymId}/announcements";

@@ -57,10 +57,12 @@ void main() {
       ref.watch(featureFlagsProvider);
       return const SizedBox();
     })));
+    final signedIn = ProviderScope.containerOf(tester.element(find.byType(Consumer)));
+    await signedIn.read(featureFlagsProvider.notifier).refresh();
 
     FeatureFlagSignals.reportDisabled(FeatureFlagKeys.nutrition);
     await tester.pump();
 
-    expect(service.refreshes, 1);
+    expect(service.refreshes, 2);
   });
 }

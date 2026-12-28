@@ -18,6 +18,7 @@ void main() {
   group('signing in', _refusedTests);
   group('a forgotten password', _forgottenPasswordTests);
   group('signing out', _signOutTests);
+  group('signing out', _nextMemberTests);
 }
 
 Future<void> _signIn(WidgetTester tester, MemberApp app, {String email = 'member@test.local', String password = 'secret-1'}) async {
@@ -36,6 +37,22 @@ void _signedOutTests() {
     }
     expect(app.server.http.recorded, isEmpty);
     expect(find.text('الجيم هو اللي بيعمل حسابك. اسأل موظف الاستقبال.'), findsOneWidget);
+  });
+
+  // The server refuses whoever asks for a gym's features without a login; the app took that for
+  // the end of a session nobody had.
+  memberTest('a new member who fetches their password from another app is not told they were signed out', (tester, app) async {
+    app.server.refuse(ApiEndpoints.featureFlagsMe, 401);
+    await app.open(tester, signedIn: false);
+    await fillFields(tester, {'البريد الإلكتروني': 'member@test.local'});
+
+    await app.leaveAndComeBack(tester);
+    await tester.pump(FeatureFlagsController.interval);
+    await tester.pump();
+
+    expect(find.textContaining('تم تسجيل خروجك'), findsNothing);
+    expect(find.text('member@test.local'), findsOneWidget);
+    expect(app.server.http.recorded, isEmpty);
   });
 
   memberTest('the member who signs in never sees the sign-in screen again, even from its address', (tester, app) async {
@@ -245,7 +262,8 @@ Future<void> _signOut(WidgetTester tester, MemberApp app) async {
   await app.tap(tester, find.text('خروج'));
 }
 
-void _signOutTests() {
+/// One phone, two members: nothing of the first is left for the second.
+void _nextMemberTests() {
   memberTest('goes back to the sign-in screen, and the next member sees only their own', (tester, app) async {
     await app.open(tester);
     expect(find.text('Mona'), findsOneWidget);
@@ -297,7 +315,9 @@ void _signOutTests() {
     await app.go(tester, AppRoutes.waterTracker);
     expect(find.text('1.5L'), findsNothing);
   });
+}
 
+void _signOutTests() {
   memberTest('forgets the photos it showed: the next one\'s phone asks the server for them itself', (tester, app) async {
     const photo = 'api/v1/progress/photos/ph-1/file';
     app.server.answers[ApiEndpoints.progressPhotos] = [

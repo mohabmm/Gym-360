@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import type { JWT } from 'next-auth/jwt';
+import { forgetRenewals } from '@gym360/ui/lib/renew-once';
 import { authOptions } from '../auth';
 import { isReadOnly } from '../read-only';
 
@@ -12,12 +13,13 @@ const calls: { path: string; body: unknown }[] = [];
 const accessToken = (claims: object = {}, expiresInMs = 60 * MINUTE) =>
   `h.${Buffer.from(JSON.stringify({ exp: (NOW + expiresInMs) / 1000, ...claims })).toString('base64url')}.s`;
 
-function api(reply: { status?: number; data?: unknown } | Error) {
+function api(reply: { status?: number; data?: unknown; errors?: { message: string }[] } | Error) {
   calls.length = 0;
+  forgetRenewals();
   globalThis.fetch = (async (url: string, init: RequestInit) => {
     calls.push({ path: String(url).split('/api/v1')[1], body: JSON.parse(String(init.body)) });
     if (reply instanceof Error) throw reply;
-    return new Response(JSON.stringify({ data: reply.data }), { status: reply.status ?? 200 });
+    return new Response(JSON.stringify({ data: reply.data, errors: reply.errors }), { status: reply.status ?? 200 });
   }) as typeof fetch;
 }
 
@@ -51,15 +53,27 @@ test('an admin with no written role is a plain admin, never a super admin', asyn
   expect(await signIn()).toMatchObject({ adminRole: 'admin' });
 });
 
-test('a wrong password, an empty form, a broken answer or no network all mean "not signed in"', async () => {
+test('a wrong password, an empty form or a broken answer all mean "not signed in"', async () => {
   api({ status: 401 });
   expect(await signIn()).toBeNull();
   expect([await signIn({ ...FORM, email: '' }), await signIn({ ...FORM, password: '' })]).toEqual([null, null]);
   expect(calls).toHaveLength(1);
   api({ data: null });
   expect(await signIn()).toBeNull();
-  api(new Error('offline'));
+  api({ data: { user: { role: 'admin' }, accessToken: 'not-a-token' } });
   expect(await signIn()).toBeNull();
+});
+
+test('while the server is down the admin is told so, not that the password is wrong', async () => {
+  for (const reply of [new Error('offline'), { status: 502 }]) {
+    api(reply);
+    await expect(signIn()).rejects.toThrow('Gym 360 could not be reached. Try again in a moment.');
+  }
+});
+
+test('a suspended admin hears that the account is suspended', async () => {
+  api({ status: 403, errors: [{ message: 'This account has been suspended.' }] });
+  await expect(signIn()).rejects.toThrow('This account has been suspended.');
 });
 
 const session = (extra: Partial<JWT> = {}) =>
@@ -108,4 +122,13 @@ test('the pages get the token and the role', async () => {
 test('support and analysts only look; an admin and the super admin may change things', () => {
   expect((['support', 'analyst', undefined] as const).map(isReadOnly)).toEqual([true, true, true]);
   expect((['admin', 'super_admin'] as const).map(isReadOnly)).toEqual([false, false]);
+});
+
+// The server takes a refresh token once, so the second call used to be refused and signed the person out.
+test('a page that wakes up after an hour asks many times at once: one renewal serves them all', async () => {
+  api(renewed);
+  const wakeUp = () => jwt({ token: session({ expiresAt: NOW - MINUTE }) });
+  const tokens = [...(await Promise.all([wakeUp(), wakeUp(), wakeUp()])), await wakeUp()];
+  for (const token of tokens) expect(token).toMatchObject(renewed.data);
+  expect(calls).toHaveLength(1);
 });

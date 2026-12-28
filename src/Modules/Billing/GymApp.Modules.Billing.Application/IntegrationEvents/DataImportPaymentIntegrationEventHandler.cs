@@ -40,9 +40,6 @@ internal sealed class DataImportPaymentIntegrationEventHandler : INotificationHa
             return;
         }
 
-        if (!Enum.TryParse<PaymentMethod>(n.PaymentMethod, ignoreCase: true, out var method) || !Enum.IsDefined(method))
-            method = PaymentMethod.Cash;
-
         if (!Enum.TryParse<PaymentPurpose>(n.Purpose, ignoreCase: true, out var purpose) || !Enum.IsDefined(purpose))
             purpose = PaymentPurpose.Membership;
 
@@ -53,7 +50,7 @@ internal sealed class DataImportPaymentIntegrationEventHandler : INotificationHa
             GymId = n.GymId,
             MemberId = memberId.Value,
             Amount = amount,
-            PaymentMethod = method,
+            PaymentMethod = ImportedPaymentMethod.Read(n.PaymentMethod),
             Purpose = purpose,
             ReceiptNumber = n.ReceiptNumber,
             RecordedBy = memberId.Value,

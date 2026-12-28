@@ -70,7 +70,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     try {
       await _submit();
       messenger.showSnackBar(SnackBar(content: Text(_mode == PlanBuilderMode.assign ? s.assigned : s.saved)));
-      router.pop(true);
+      if (mounted) router.pop(true);
     } on ApiException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(_errorText(s, e))));
     } finally {

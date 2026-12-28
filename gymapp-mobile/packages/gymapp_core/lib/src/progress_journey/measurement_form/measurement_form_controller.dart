@@ -26,6 +26,9 @@ class MeasurementFormController extends ChangeNotifier {
   Map<ProgressMetric, LastReading> _last = const {};
   ProgressGoalType? _goal;
 
+  /// What [fillFromDay] put in each field: as long as it is still there, it belongs to that day.
+  final Map<TextEditingController, String> _fromDay = {};
+
   MeasurementFormController() {
     for (final c in [...fields.values, notes]) {
       c.addListener(notifyListeners);
@@ -57,18 +60,33 @@ class MeasurementFormController extends ChangeNotifier {
   }
 
   /// The day already has a check-in: fill the empty fields with it, so saving again (which
-  /// replaces that day's entry) keeps what was recorded and only changes what is edited.
+  /// replaces that day's entry) keeps what was recorded and only changes what is edited. What an
+  /// earlier day had filled in is taken out first; what the person typed stays.
   void fillFromDay(ProgressJourney? journey, DateTime day) {
+    _takeBackFilled();
     final entry = (journey?.entries ?? const <BodyMetricEntryModel>[])
         .where((e) => _sameDay(ProgressJourney.dateOf(e), day))
         .lastOrNull;
     if (entry == null) return;
     for (final m in checkInMetrics) {
-      final v = m.valueOf(entry);
-      final field = fields[m]!;
-      if (v != null && field.text.trim().isEmpty) field.text = v.compact;
+      _fill(fields[m]!, m.valueOf(entry)?.compact);
     }
-    if (notes.text.trim().isEmpty && (entry.notes?.trim().isNotEmpty ?? false)) notes.text = entry.notes!.trim();
+    _fill(notes, entry.notes?.trim());
+  }
+
+  void _fill(TextEditingController field, String? recorded) {
+    if (recorded == null || recorded.isEmpty) return;
+    if (field.text.trim().isNotEmpty) return;
+    _fromDay[field] = recorded;
+    field.text = recorded;
+  }
+
+  void _takeBackFilled() {
+    final filled = Map.of(_fromDay);
+    _fromDay.clear();
+    filled.forEach((field, recorded) {
+      if (field.text == recorded) field.clear();
+    });
   }
 
   static bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
@@ -102,7 +120,8 @@ class MeasurementFormController extends ChangeNotifier {
 
   bool get hasErrors => checkInMetrics.any((m) => check(m).outOfRange);
 
-  bool get isDirty => fields.values.any((c) => c.text.trim().isNotEmpty) || notes.text.trim().isNotEmpty;
+  /// Something was typed, changed or cleared since the day's own numbers were filled in.
+  bool get isDirty => [...fields.values, notes].any((c) => c.text.trim() != (_fromDay[c] ?? ''));
 
   bool get canSubmit => filledCount > 0 && !hasErrors;
 

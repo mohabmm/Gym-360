@@ -12,8 +12,8 @@ String _t(BuildContext context, String ar, String en) => _isArabic(context) ? ar
 /// A forgotten password, in two steps: the server mails a 6-digit code, then the member types it
 /// with the password they want. [email] is what is already written on the sign-in form.
 Future<void> resetForgottenPassword(BuildContext context, WidgetRef ref, {required String email}) async {
-  final asked = await showDialog<String>(context: context, builder: (_) => _EmailDialog(email: email));
-  if (asked == null || asked.isEmpty || !context.mounted) return;
+  final asked = await _askForEmail(context, email);
+  if (asked == null || !context.mounted) return;
   final isSent = await _sendCode(context, ref, email: asked);
   if (!isSent || !context.mounted) return;
   final changed = await showDialog<bool>(
@@ -24,6 +24,12 @@ Future<void> resetForgottenPassword(BuildContext context, WidgetRef ref, {requir
   );
   if (changed != true || !context.mounted) return;
   _tell(context, _t(context, 'كلمة المرور اتغيّرت. سجّل دخولك بيها.', 'Your password is changed. Sign in with it.'));
+}
+
+/// The address to mail the code to; null when the member backed out or left it empty.
+Future<String?> _askForEmail(BuildContext context, String email) async {
+  final typed = await showDialog<String>(context: context, builder: (_) => _EmailDialog(email: email));
+  return typed == null || typed.isEmpty ? null : typed;
 }
 
 /// True once the server has taken the request; a failure is told on the screen.

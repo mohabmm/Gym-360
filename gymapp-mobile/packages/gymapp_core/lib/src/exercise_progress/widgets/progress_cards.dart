@@ -6,6 +6,7 @@ import '../exercise_progress_strings.dart';
 import '../progress_stats.dart';
 import '../progress_strings.dart';
 import '../../theme/surface_tones.dart';
+import '../progress_counts.dart';
 
 /// The month as coloured squares: rest days grey, training days crimson by how hard they were.
 class ConsistencyHeatmap extends StatelessWidget {

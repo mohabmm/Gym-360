@@ -109,7 +109,7 @@ void _peopleAndClassTests() {
       ]);
     await server.open(tester, const ClassListScreen());
 
-    for (final text in ['يوجا', 'سارة محمد', '18:30', '9/12']) {
+    for (final text in ['يوجا', 'سارة محمد', 'الإثنين · 18:30', '9/12']) {
       expect(find.text(text), findsOneWidget, reason: text);
     }
     expect(find.byIcon(Icons.add), findsNothing, reason: 'reception does not create classes');

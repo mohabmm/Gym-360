@@ -107,8 +107,8 @@ void main() {
   group('deleting my account', () {
     // It said every record is erased within 30 days, and nothing does that.
     for (final (locale, button, closes) in [
-      ('ar', 'حذف الحساب', 'حسابك هيتقفل دلوقتي'),
-      ('en', 'Delete my account', 'Your account closes now'),
+      ('ar', 'حذف الحساب', 'حسابك هيتقفل دلوقتي ومش هينفع ترجعه'),
+      ('en', 'Delete my account', 'Your account closes now and cannot be opened again'),
     ]) {
       testWidgets('says what really happens to the account and the old data ($locale)', (tester) async {
         await tester.pumpWidget(MaterialApp(

@@ -1,5 +1,6 @@
 using FluentValidation;
 using GymApp.Modules.Progress.Application.DTOs;
+using GymApp.Modules.Progress.Domain.Enums;
 
 namespace GymApp.Modules.Progress.Application.Commands.Shared;
 
@@ -13,6 +14,11 @@ internal sealed class BodyMeasurementsValidator : AbstractValidator<BodyMeasurem
 
     public BodyMeasurementsValidator()
     {
+        // No unit is centimetres; an unknown one is not, or a 34-inch waist would be kept as 34 cm.
+        RuleFor(x => x.MeasurementUnit)
+            .Must(unit => string.IsNullOrEmpty(unit) || ProgressNames.Read<MeasurementUnit>(unit) is not null)
+            .WithMessage("The measurement unit must be Cm or Inches.");
+
         Circumference(x => x.Chest, nameof(BodyMeasurementsDto.Chest));
         Circumference(x => x.Waist, nameof(BodyMeasurementsDto.Waist));
         Circumference(x => x.Hips, nameof(BodyMeasurementsDto.Hips));

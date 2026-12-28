@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using GymApp.Common.Application.Time;
 
 namespace GymApp.Tests.Architecture.Forms;
 
@@ -21,7 +22,7 @@ internal static class FormSamples
         ["Email"] = "mona@example.com", ["Phone"] = "+201001234567", ["PhoneNumber"] = "+201001234567",
         ["NewPin"] = "1234", ["CurrentPin"] = "1234", ["Password"] = "StrongP@ss1", ["NewPassword"] = "StrongP@ss1",
         ["OldPassword"] = "StrongP@ss1", ["CurrentPassword"] = "StrongP@ss1", ["TemporaryPassword"] = "StrongP@ss1",
-        ["DayOfWeek"] = "Sunday", ["WeightUnit"] = "Kg", ["NationalId"] = "29001011234567",
+        ["DayOfWeek"] = "Sunday", ["WeightUnit"] = "Kg", ["MeasurementUnit"] = "Cm", ["NationalId"] = "29001011234567",
         ["MuscleGroups"] = "Chest", ["Equipment"] = "Barbell", ["Category"] = "Strength", ["Gender"] = "Female", ["Code"] = "123456",
         ["BillingEmail"] = "gym@example.com", ["PlanTier"] = "Pro", ["DashboardMode"] = "Unified",
     };
@@ -89,14 +90,15 @@ internal static class FormSamples
         [typeof(Guid)] = _ => JsonValue.Create(new Guid("11111111-1111-1111-1111-111111111111")),
         [typeof(bool)] = _ => JsonValue.Create(false),
         [typeof(DateTime)] = _ => JsonValue.Create(DateTime.UtcNow),
-        [typeof(DateOnly)] = _ => JsonValue.Create(DateOnly.FromDateTime(DateTime.UtcNow)),
+        [typeof(DateOnly)] = _ => JsonValue.Create(GymCalendar.LocalDate(DateTime.UtcNow)),
         [typeof(TimeOnly)] = TimeOfDay,
         [typeof(TimeSpan)] = TimeOfDay,
         [typeof(byte[])] = _ => JsonValue.Create("AAAA"),
         [typeof(decimal)] = Number,
     };
 
-    private static JsonNode? TimeOfDay(string name) => JsonValue.Create(name.Contains("End") ? "11:00:00" : "10:00:00");
+    // Today from its first minute, in Cairo: right at any hour the tests run, also for a session that must have begun.
+    private static JsonNode? TimeOfDay(string name) => JsonValue.Create(name.Contains("End") ? "11:00:00" : "00:00:00");
 
     private static JsonNode? Number(string name) => JsonValue.Create(Numbers.GetValueOrDefault(name, 4));
 

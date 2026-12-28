@@ -14,6 +14,7 @@ import '../session_summary_model.dart';
 import 'recap_exercise_card.dart';
 import 'session_feed.dart';
 import '../../theme/surface_tones.dart';
+import '../session_detail_strings.dart';
 
 /// One logged session read back in full, proof first: the kilos lifted (and vs last time), any
 /// record (shareable), the coach's words and next focus, then every exercise (top set, change,

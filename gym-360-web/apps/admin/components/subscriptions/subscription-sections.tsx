@@ -1,13 +1,16 @@
 import type { ReactNode } from 'react';
 import { StatusBadge, CardSkeleton, formatCurrency, type GymListItem, type SubscriptionPlan } from '@gym360/ui';
 import { PlanBadge } from '@/components/plan-badge';
+import { SwitchedOff } from '@/components/plans/plans-sections';
 import { Edit } from 'lucide-react';
 import { tierOf } from '@/lib/plans';
 
-export type PlanWithGymStats = SubscriptionPlan & { gymCount: number; totalRevenue: number };
+/** Without the gyms their number and what they pay are not known, which is not zero. */
+export type PlanWithGymStats = SubscriptionPlan & { gymCount?: number; totalRevenue?: number };
 
 /** Attach per-plan gym count + summed monthly revenue. */
-export function withGymStats(plans: SubscriptionPlan[], gyms: GymListItem[]): PlanWithGymStats[] {
+export function withGymStats(plans: SubscriptionPlan[], gyms: GymListItem[] | undefined): PlanWithGymStats[] {
+  if (!gyms) return plans;
   return plans.map((plan) => {
     const planGyms = gyms.filter((g) => g.planName === plan.name);
     return {
@@ -43,16 +46,18 @@ function SubscriptionPlanCard({ plan, onEdit }: { plan: PlanWithGymStats; onEdit
         <StatusBadge variant={tierOf(plan)} className="text-sm px-3 py-1" />
         <button
           onClick={() => onEdit(plan)}
+          aria-label={`Edit ${plan.name}`}
           className="p-1.5 rounded-lg hover:bg-muted transition-colors text-muted-foreground"
         >
           <Edit className="h-4 w-4" />
         </button>
       </div>
       <h3 className="text-xl font-bold">{plan.name}</h3>
+      <SwitchedOff plan={plan} />
       <PlanPrice monthlyPriceEgp={plan.monthlyPriceEgp} />
       <div className="mt-4 space-y-2 text-sm">
-        <StatRow label="Gyms" value={plan.gymCount} />
-        <StatRow label="Revenue" value={formatCurrency(plan.totalRevenue)} />
+        <StatRow label="Gyms" value={plan.gymCount ?? '—'} />
+        <StatRow label="Revenue" value={plan.totalRevenue === undefined ? '—' : formatCurrency(plan.totalRevenue)} />
         <StatRow label="Max Members" value={plan.memberLimit} />
         <StatRow label="Max Trainers" value={plan.trainerLimit} />
         <StatRow label="Max Staff" value={plan.staffLimit} />

@@ -11,6 +11,8 @@ namespace GymApp.Modules.Billing.Application.Commands.GymSubscriptions;
 
 internal sealed class ChangeGymPlanCommandHandler : ICommandHandler<ChangeGymPlanCommand>
 {
+    internal const string PlanChanged = "PlanChanged";
+
     private readonly IGymSubscriptionRepository _subscriptionRepository;
     private readonly ISubscriptionPlanRepository _planRepository;
     private readonly IPlanChangeLogRepository _changeLogRepository;
@@ -58,7 +60,7 @@ internal sealed class ChangeGymPlanCommandHandler : ICommandHandler<ChangeGymPla
 
         var log = PlanChangeLog.Create(new PlanChangeLogDetails
         {
-            ChangeType = "PlanChanged",
+            ChangeType = PlanChanged,
             ChangedBy = request.ChangedBy,
             GymId = request.GymId,
             EntityType = "GymSubscription",

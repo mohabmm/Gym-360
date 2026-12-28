@@ -13,6 +13,9 @@ export 'recorded_request.dart';
 
 typedef Responder = MockResponse Function(RecordedRequest request);
 
+/// Says what one address of the fake server answers.
+typedef Answer = void Function(String path, {required Responder respond});
+
 class MockResponse {
   MockResponse({
     required this.statusCode,
@@ -32,25 +35,20 @@ class MockHttpAdapter implements HttpClientAdapter {
   final List<RecordedRequest> recorded = [];
   final List<MockRoute> _routes = [];
 
-  void _register(MockRoute route) => _routes.add(route);
+  late final Answer onGet = _answerTo('GET');
+  late final Answer onPost = _answerTo('POST');
+  late final Answer onPut = _answerTo('PUT');
+  late final Answer onPatch = _answerTo('PATCH');
+  late final Answer onDelete = _answerTo('DELETE');
 
-  void onGet(String path, {required Responder respond}) =>
-      _register(MockRoute(method: 'GET', path: path, respond: respond));
+  Answer _answerTo(String method) =>
+      (path, {required respond}) => _routes.add(MockRoute(method: method, path: path, respond: respond));
 
   /// What [path] answers from now on, instead of what it answered so far.
   NewAnswers instead(String path) => NewAnswers(this, path);
 
   /// Answers with [route] ahead of every other for the same address.
   void answerFirst(MockRoute route) => _routes.insert(0, route);
-
-  void onPost(String path, {required Responder respond}) =>
-      _register(MockRoute(method: 'POST', path: path, respond: respond));
-  void onPut(String path, {required Responder respond}) =>
-      _register(MockRoute(method: 'PUT', path: path, respond: respond));
-  void onPatch(String path, {required Responder respond}) =>
-      _register(MockRoute(method: 'PATCH', path: path, respond: respond));
-  void onDelete(String path, {required Responder respond}) =>
-      _register(MockRoute(method: 'DELETE', path: path, respond: respond));
 
   /// 200 OK wrapping [payload] in the BE's `{ data, errors, meta }` envelope.
   MockResponse ok(dynamic payload, {Map<String, dynamic>? meta, int statusCode = 200}) {

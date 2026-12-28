@@ -4,6 +4,15 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'journey_fixtures.dart';
 
 void main() {
+  test('a weight measured only after day one still counts as the weight now', () {
+    final journey = journeyOf([
+      entry('2026-10-01', {ProgressMetric.waist: 104}),
+      weighIn('2026-10-15', 92, self: true),
+    ], goal: ProgressGoalType.loseFat, target: 90);
+    expect(journey.currentWeight, 92);
+    expect(journey.wayToTarget!.left.amount, 2);
+  });
+
   group('day one baseline', () {
     test('is the first coach measurement, even after an earlier self-logged entry', () {
       final j = journeyOf([

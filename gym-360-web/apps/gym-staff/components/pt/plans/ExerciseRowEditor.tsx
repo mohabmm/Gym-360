@@ -63,19 +63,28 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 const label = (isArabic: boolean, x: { name: string; nameAr?: string | null }) => (isArabic && x.nameAr ? x.nameAr : x.name);
 
-/** Typing searches the library; picking a result links it, otherwise the text is a free-text exercise. */
-function ExerciseNameField({ exercise: e, t, isArabic, onChange }: {
-  exercise: PlanExercise; t: PlanText; isArabic: boolean; onChange: (p: Partial<PlanExercise>) => void;
-}) {
+/** What a result of the library writes on the exercise; a video the coach already put stays. */
+const linkedTo = (r: LibraryExercise, videoUrl: PlanExercise['videoUrl']): Partial<PlanExercise> => ({
+  name: r.name,
+  nameAr: r.nameAr ?? null,
+  exerciseId: r.id,
+  videoUrl: videoUrl || r.demoMediaUrl || null,
+});
+
+/** The search box behind an exercise's name: open while the coach types in it. */
+function useNameSearch(shown: string, takeText: (text: string) => void) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
-  const shown = label(isArabic, e);
-  const isFreeText = !open && !!e.name && !e.exerciseId;
-  const takeText = (text: string) => onChange({ name: text, nameAr: null, exerciseId: null });
+
+  const enter = () => {
+    setQuery(shown);
+    setOpen(true);
+  };
   const leave = () => {
     // Typed and moved on without choosing from the list: keep the words, do not throw them away.
     const text = query.trim();
-    if (open && text && text !== shown) takeText(text);
+    const isNewText = text !== '' && text !== shown;
+    if (open && isNewText) takeText(text);
     setOpen(false);
   };
   /** A choice from the list closes it, so leaving the box afterwards changes nothing. */
@@ -83,28 +92,44 @@ function ExerciseNameField({ exercise: e, t, isArabic, onChange }: {
     pick();
     setOpen(false);
   };
+  return { query, setQuery, open, enter, leave, choose };
+}
+
+/** Typing searches the library; picking a result links it, otherwise the text is a free-text exercise. */
+function ExerciseNameField({ exercise: e, t, isArabic, onChange }: {
+  exercise: PlanExercise; t: PlanText; isArabic: boolean; onChange: (p: Partial<PlanExercise>) => void;
+}) {
+  const shown = label(isArabic, e);
+  const takeText = (text: string) => onChange({ name: text, nameAr: null, exerciseId: null });
+  const { query, setQuery, open, enter, leave, choose } = useNameSearch(shown, takeText);
   return (
     <div className="relative flex-1">
       <input
         className={INPUT}
         placeholder={t.searchLibrary}
         value={open ? query : shown}
-        onFocus={() => { setQuery(shown); setOpen(true); }}
+        onFocus={enter}
         onChange={(ev) => setQuery(ev.target.value)}
         onBlur={leave}
       />
-      {isFreeText && <span className="text-[11px] text-muted-foreground">{t.freeText}</span>}
+      {!open && <FreeTextNote exercise={e} t={t} />}
       {open && (
         <SearchResults
           query={query}
           t={t}
           isArabic={isArabic}
           onFreeText={() => choose(() => takeText(query.trim()))}
-          onPick={(r) => choose(() => onChange({ name: r.name, nameAr: r.nameAr ?? null, exerciseId: r.id, videoUrl: e.videoUrl || r.demoMediaUrl || null }))}
+          onPick={(r) => choose(() => onChange(linkedTo(r, e.videoUrl)))}
         />
       )}
     </div>
   );
+}
+
+/** Says that the name is the coach's own words, not an exercise of the library. */
+function FreeTextNote({ exercise: e, t }: { exercise: PlanExercise; t: PlanText }) {
+  if (!e.name || e.exerciseId) return null;
+  return <span className="text-[11px] text-muted-foreground">{t.freeText}</span>;
 }
 
 function SearchResults({ query, t, isArabic, onFreeText, onPick }: {

@@ -6,7 +6,7 @@ class JoinedLoads {
   final _out = <SetLoad>[];
 
   /// The weight said before any sets.
-  List<double>? _waiting;
+  SetLoad? _waiting;
 
   JoinedLoads._();
 
@@ -27,25 +27,32 @@ class JoinedLoads {
     }
   }
 
-  List<SetLoad> _finish() => _waiting == null ? _out : [..._out, SetLoad(weights: _waiting, isLone: true)];
+  List<SetLoad> _finish() => _waiting == null ? _out : [..._out, SetLoad(weights: _waiting!.weights, isLone: true)];
 
   void _addWeight(SetLoad? sets, SetLoad weight) {
-    _waiting = sets == null ? weight.weights : null;
+    if (sets == null) {
+      _waiting = _waiting == null ? weight : SetLoad(weights: [..._waiting!.weights!, ...weight.weights!], check: true);
+      return;
+    }
     sets
-      ?..check = sets.check || weight.check || sets.weights != null
+      ..check = sets.check || weight.check || sets.weights != null
       ..weights ??= weight.weights;
   }
 
   void _addSets(SetLoad load) {
     final waiting = _waiting;
     final both = load.weights != null && waiting != null;
-    if (both && load.sets == null && load.reps?.length == 1) {
-      _addSetForEach([...waiting, ...load.weights!], load);
+    if (both && _isOneCountOfReps(load)) {
+      _addSetForEach([...waiting.weights!, ...load.weights!], load);
     } else {
-      _out.add(_copy(load, weights: load.weights ?? waiting, check: both));
+      final check = both || (waiting?.check ?? false);
+      _out.add(_copy(load, weights: load.weights ?? waiting?.weights, check: check));
     }
     _waiting = null;
   }
+
+  /// "في 10": one count of reps, and no word of how many sets.
+  static bool _isOneCountOfReps(SetLoad load) => load.sets == null && load.reps?.length == 1;
 
   /// "ب 40 وب 50 وب 60 في 10": a set of 10 with each weight.
   void _addSetForEach(List<double> weights, SetLoad load) =>

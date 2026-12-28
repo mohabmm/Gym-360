@@ -10,6 +10,8 @@ import '../progress_strings.dart';
 import '../session_summary_model.dart';
 import '../../theme/surface_tones.dart';
 import '../../utils/extensions.dart';
+import '../progress_counts.dart';
+import '../session_detail_strings.dart';
 
 /// The month's sessions, newest first, grouped by week ("This week · 3 sessions"); each card opens
 /// the session's recap.

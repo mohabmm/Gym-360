@@ -5,6 +5,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/friendly_error.dart';
+import '../../../../core/last_data.dart';
 import '../../../../core/router.dart';
 import '../../../plan/presentation/trainee_plan_strings.dart';
 import '../providers/workouts_providers.dart';
@@ -105,6 +106,7 @@ class ExerciseLibraryScreen extends ConsumerWidget {
               // Assigned workouts section
               SliverToBoxAdapter(
                 child: assignmentsAsync.when(
+                  skipError: ref.watch(keepLastDataProvider),
                   data: (assignments) {
                     if (assignments.isEmpty) return const SizedBox.shrink();
                     return Column(
@@ -161,6 +163,7 @@ class ExerciseLibraryScreen extends ConsumerWidget {
               ),
 
               logsAsync.when(
+                skipError: ref.watch(keepLastDataProvider),
                 data: (logs) {
                   if (logs.isEmpty) {
                     return SliverToBoxAdapter(

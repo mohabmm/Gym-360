@@ -29,6 +29,22 @@ ExerciseProgressModel _board(List<num> weights, {String key = 'squat'}) => Exerc
     });
 
 void main() {
+  // Last trained on 16 November: eight weeks on is 11 January.
+  test('a member back after a long break is not promised a weight for a month already gone', () {
+    final board = _board([60, 62.5, 65]);
+    expect(StrengthProjection.of(board, now: DateTime(2027, 1, 11, 20)), isNotNull);
+    expect(StrengthProjection.of(board, now: DateTime(2027, 1, 12)), isNull);
+  });
+
+  test('the day is eight weeks on, also when the clocks change in between', () {
+    final json = _boardJson('squat', [60, 62.5, 65]);
+    // The clocks go back on 30 October.
+    for (final (i, day) in const ['2026-10-03', '2026-10-10', '2026-10-17'].indexed) {
+      ((json['entries'] as List)[i] as Map)['date'] = day;
+    }
+    expect(StrengthProjection.of(ExerciseProgressModel.fromJson({'exercises': [json]}))!.targetDate, DateTime(2026, 12, 12));
+  });
+
   test('fewer than 3 sessions: no estimate', () {
     expect(StrengthProjection.of(_board([60, 65])), isNull);
   });

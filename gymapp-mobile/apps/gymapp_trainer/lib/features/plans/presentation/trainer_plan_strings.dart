@@ -133,6 +133,7 @@ class TrainerPlanStrings extends PlanStrings {
 
   // Exercise sheet
   String get exercise => _t('التمرين', 'Exercise');
+  String get searchFailed => _t('ما قدرناش ندور في المكتبة. جرّب تاني أو اكتب الاسم.', 'Could not search the library. Try again, or write the name.');
   String get searchLibrary => _t('ابحث في مكتبة التمارين', 'Search the exercise library');
   String useFreeText(String text) => _t('استخدم «$text» كتمرين حر', 'Use "$text" as a free-text exercise');
   String get fromLibrary => _t('من المكتبة', 'From the library');

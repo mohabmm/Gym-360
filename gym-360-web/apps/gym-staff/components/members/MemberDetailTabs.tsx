@@ -3,14 +3,13 @@ import type { MemberListItem, PaymentListItem } from '@gym360/ui';
 import type { MemberPackage } from '@/lib/hooks/useMembers';
 import { UnderlineTabs } from '@/components/UnderlineTabs';
 
-export const MEMBER_TABS = ['Profile', 'Payments', 'Sessions', 'Progress'] as const;
+export const MEMBER_TABS = ['Profile', 'Payments', 'Sessions'] as const;
 export type MemberTab = (typeof MEMBER_TABS)[number];
 
-/** Flag that owns each tab; Profile is always on. Progress here is the photos/workout view (mobile has PT measurements). */
+/** Flag that owns each tab; Profile is always on. */
 const TAB_FLAGS: Partial<Record<MemberTab, readonly string[]>> = {
   Payments: [K.GYM_FINANCE],
   Sessions: [K.PT_PACKAGES, K.PT_TRIAL_SESSIONS],
-  Progress: [K.PROGRESS_PHOTOS, K.TRAINING_WORKOUTS],
 };
 
 export function visibleMemberTabs(isEnabled: (key: string) => boolean): MemberTab[] {
@@ -139,15 +138,6 @@ function SessionsTab(props: SessionsTabProps) {
   );
 }
 
-function ProgressTab() {
-  return (
-    <div className="rounded-xl border bg-card p-6 shadow-sm">
-      <h3 className="text-sm font-semibold mb-4">Progress Tracking</h3>
-      <p className="text-sm text-muted-foreground">Body metrics, progress photos, and workout history will load here.</p>
-    </div>
-  );
-}
-
 interface MemberTabBarProps {
   tabs: readonly MemberTab[];
   active: MemberTab;
@@ -172,7 +162,5 @@ export function MemberTabContent({ tab, member, payments, ...sessions }: MemberT
       return <PaymentsTab payments={payments} />;
     case 'Sessions':
       return <SessionsTab {...sessions} />;
-    case 'Progress':
-      return <ProgressTab />;
   }
 }

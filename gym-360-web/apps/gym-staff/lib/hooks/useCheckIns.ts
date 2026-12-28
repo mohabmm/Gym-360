@@ -21,6 +21,9 @@ async function visitsSince(gymId: string | undefined, from: string) {
   return [...visits.values()];
 }
 
+/** Members come in through the door's tablet while the desk's page stays open. */
+const LOOK_AGAIN_MS = 60_000;
+
 /** Today's visits on the gym's clock; `daysBack` = 1 adds yesterday's. */
 export function useCheckIns(enabled = true, daysBack = 0) {
   const gymId = useGymId();
@@ -28,6 +31,7 @@ export function useCheckIns(enabled = true, daysBack = 0) {
   return useQuery<MemberCheckIn[]>({
     queryKey: ['check-ins', gymId, from],
     enabled: enabled && !!gymId,
+    refetchInterval: LOOK_AGAIN_MS,
     queryFn: async () => (await visitsSince(gymId, from)).map((c) => ({ ...c, checkInTime: c.checkedInAt ?? c.checkInTime ?? '' })),
   });
 }

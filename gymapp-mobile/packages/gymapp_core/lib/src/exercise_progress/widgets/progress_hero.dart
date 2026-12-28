@@ -4,6 +4,7 @@ import '../../theme/app_colors.dart';
 import '../exercise_progress_strings.dart';
 import '../progress_stats.dart';
 import '../progress_amounts.dart';
+import '../progress_counts.dart';
 import '../progress_strings.dart';
 
 /// Top of "My Progress": the month in four numbers on the navy band, with a month switcher and,

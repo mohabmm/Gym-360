@@ -48,6 +48,17 @@ test('a session the member denies is reversed after a question, back to the pack
   await room.sent('POST /scheduling/sessions/s1/reverse');
 });
 
+test('a session that could not be reversed says why and stays in the list', async ({ page, room, enter }) => {
+  await room.answers({ 'GET /scheduling/sessions/review': [REVIEW] });
+  await room.refuses('POST /scheduling/sessions/s1/reverse', 'This session was already reversed.');
+  await enter('receptionist', '/pt/review');
+  await button(page, 'Reverse').click();
+  await button(dialog(page, 'Reverse this session?'), 'Reverse').click();
+  await expect(page.getByText('This session was already reversed.')).toBeVisible();
+  await expect(page.getByText('Session reversed and returned to the package.')).toHaveCount(0);
+  await expect(row(page, 'Ali Hassan')).toBeVisible();
+});
+
 test('finished trials show whether there is still time to convert', async ({ page, room, enter }) => {
   const trial = { packageId: 'p1', memberId: 'm1', memberName: 'Ali Hassan', trainerName: 'Omar Fathy', finishedAt: '2026-12-20T10:00:00Z', daysSinceFinished: 6, conversionWindowClosed: false };
   await room.answers({ 'GET /billing/trials/not-converted': [trial, { ...trial, packageId: 'p2', memberName: 'Mona Adel', daysSinceFinished: 20, conversionWindowClosed: true }] });

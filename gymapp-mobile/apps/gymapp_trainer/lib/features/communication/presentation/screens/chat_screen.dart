@@ -95,6 +95,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     // The keyboard's send key bypasses the disabled button, so guard here too.
     if (content.isEmpty || _isSending) return;
 
+    final messenger = ScaffoldMessenger.of(context);
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final myId = ref.read(authProvider).user?.id ?? '';
     final optimistic = MessageModel(
       id: '$_optimisticPrefix${DateTime.now().microsecondsSinceEpoch}',
@@ -121,16 +123,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         data: {'content': content},
       );
     } catch (e) {
-      if (!mounted) return;
-      // The send itself failed: roll back the bubble and restore the text
-      // for a retry.
-      setState(() {
-        _pending.removeWhere((m) => m.id == optimistic.id);
-        _messageController.text = content;
-        _isSending = false;
-      });
-      final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      // The send itself failed: roll back the bubble and restore the text for a retry, before
+      // whatever was typed since. A coach who left the chat is told too.
+      if (mounted) {
+        setState(() {
+          _pending.removeWhere((m) => m.id == optimistic.id);
+          _messageController.text = [content, _messageController.text.trim()].where((t) => t.isNotEmpty).join('\n');
+          _isSending = false;
+        });
+      }
+      messenger.showSnackBar(SnackBar(
         content: Text(isArabic
             ? 'تعذر إرسال الرسالة. حاول مرة أخرى.'
             : 'Could not send the message. Try again.'),
