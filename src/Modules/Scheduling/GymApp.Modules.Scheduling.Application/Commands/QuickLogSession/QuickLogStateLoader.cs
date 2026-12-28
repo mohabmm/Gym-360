@@ -51,6 +51,16 @@ internal sealed class QuickLogStateLoader
         return new QuickLogState(nowLocal, schedule, remaining, recent, turn);
     }
 
+    /// <summary>A session of this client, with any coach, that was going on during <paramref name="schedule"/>.</summary>
+    public async Task<Session?> FindOverlappingAsync(
+        QuickLogSessionCommand request, SessionSchedule schedule, CancellationToken cancellationToken)
+    {
+        // A session before or after midnight can reach into this day.
+        var aroundThatDay = new GymDateRange(request.GymId, schedule.Date.AddDays(-1), schedule.Date.AddDays(1));
+        var sessions = await _sessions.GetByMemberAsync(request.MemberId, aroundThatDay, cancellationToken);
+        return sessions.FirstOrDefault(s => s.TookPlaceDuring(schedule));
+    }
+
     private Task<int?> RemainingAsync(QuickLogSessionCommand request, CancellationToken cancellationToken) =>
         _packages.GetRemainingWithTrainerAsync(ParticipantsOf(request), cancellationToken);
 

@@ -40,6 +40,9 @@ class SessionModel with _$SessionModel {
 
     /// What the member wrote when they said it did not happen; the desk's review list only.
     String? disputeReason,
+
+    /// The coach recorded it today and may still undo it himself; after that the desk takes it back.
+    @Default(false) bool canUndo,
   }) = _SessionModel;
 
   factory SessionModel.fromJson(Map<String, dynamic> json) =>

@@ -21,4 +21,6 @@ public sealed record SessionDto(
     string MemberConfirmation = "None",
     bool IsQuickLog = false,
     // What the member wrote when they said the session did not happen: sent to the desk's review list only.
-    string? DisputeReason = null);
+    string? DisputeReason = null,
+    // The coach who recorded it may still undo it himself (the same day); after that the desk takes it back.
+    bool CanUndo = false);

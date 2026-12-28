@@ -34,12 +34,13 @@ internal sealed class GetSessionsQueryHandler
         var pageSize = Math.Clamp(request.PageSize, 1, 100);
         var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
 
+        var gymDay = GymLocalTime.DayAt(DateTime.UtcNow);
         var pagedSessions = sessions
             .OrderBy(s => s.ScheduledDate)
             .ThenBy(s => s.ScheduledTime)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(MapToDto)
+            .Select(s => MapToDto(s, gymDay))
             .ToList();
 
         return Result.Success(new PagedResponse<SessionDto>(
@@ -81,7 +82,7 @@ internal sealed class GetSessionsQueryHandler
         return !string.IsNullOrWhiteSpace(value) && Enum.TryParse(value, true, out result);
     }
 
-    private static SessionDto MapToDto(Domain.Entities.Session session) =>
+    private static SessionDto MapToDto(Domain.Entities.Session session, GymDay today) =>
         new(
             session.Id,
             session.GymId,
@@ -95,5 +96,6 @@ internal sealed class GetSessionsQueryHandler
             session.IsRecurring,
             session.CreatedAt,
             session.MemberConfirmation.ToString(),
-            session.IsQuickLog);
+            session.IsQuickLog,
+            CanUndo: session.MayBeUndoneOn(today));
 }

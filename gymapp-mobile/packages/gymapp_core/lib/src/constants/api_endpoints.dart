@@ -365,6 +365,9 @@ class ApiEndpoints {
 
   static String sessionMemberConfirm(String id) => '$basePrefix/scheduling/sessions/$id/member-confirm';
   static String sessionMemberDispute(String id) => '$basePrefix/scheduling/sessions/$id/member-dispute';
+  /// The coach undoes a session he recorded today.
+  static String sessionUndo(String id) => '$basePrefix/scheduling/sessions/$id/undo';
+  /// The desk takes a session back: { reason } unless the member disputed it.
   static String sessionReverse(String id) => '$basePrefix/scheduling/sessions/$id/reverse';
   static const String sessionsForReview = '$basePrefix/scheduling/sessions/review';
   static const String trialsNotConverted = '$basePrefix/billing/trials/not-converted';

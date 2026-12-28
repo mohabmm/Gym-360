@@ -6,9 +6,6 @@ import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
-import '../../../../core/router.dart';
-import '../../../../core/session_status.dart';
-import '../../../../core/session_type_l10n.dart';
 import '../../../communication/presentation/providers/communication_providers.dart';
 import '../providers/client_providers.dart';
 import '../../../sessions/presentation/pt/client_tile.dart';
@@ -17,6 +14,7 @@ import '../../../sessions/presentation/pt/pt_coach_widgets.dart';
 import '../widgets/client_exercise_progress_tab.dart';
 import '../widgets/client_intake_card.dart';
 import '../widgets/client_profile_labels.dart';
+import '../widgets/client_sessions_tab.dart';
 import '../widgets/client_whatsapp_button.dart';
 import '../widgets/client_workouts_tab.dart';
 import '../../../plans/presentation/client_plan_tab.dart';
@@ -83,7 +81,7 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
         (
           'الحصص',
           'Sessions',
-          (d) => d.sessionsFailed ? _PartFailed(clientId: widget.clientId) : _SessionsTab(data: d, isArabic: isArabic)
+          (d) => d.sessionsFailed ? _PartFailed(clientId: widget.clientId) : ClientSessionsTab(data: d, isArabic: isArabic)
         ),
       if (on(FeatureFlagKeys.trainingWorkouts))
         (
@@ -462,223 +460,6 @@ class _ProgressTab extends ConsumerWidget {
     } on ApiException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(_goalNotSaved(e))));
     }
-  }
-}
-
-class _SessionsTab extends StatelessWidget {
-  final ClientDetailData data;
-  final bool isArabic;
-
-  const _SessionsTab({required this.data, required this.isArabic});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    if (data.sessions.isEmpty) {
-      return EmptyState(
-        icon: Icons.event_outlined,
-        title: isArabic ? 'لا توجد حصص بعد' : 'No sessions yet',
-      );
-    }
-
-    final now = DateTime.now();
-    final sorted = [...data.sessions]
-      ..sort((a, b) => b.scheduledAt.compareTo(a.scheduledAt));
-    final upcoming = sorted
-        .where((s) => s.scheduledAt.isAfter(now))
-        .toList()
-        .reversed
-        .toList();
-    final past = sorted.where((s) => !s.scheduledAt.isAfter(now)).toList();
-
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        if (upcoming.isNotEmpty) ...[
-          Text(isArabic ? 'القادمة' : 'Upcoming',
-              style: theme.textTheme.titleSmall
-                  ?.copyWith(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          ...upcoming.map(
-              (s) => _SessionRow(session: s, isArabic: isArabic, parent: this)),
-          const SizedBox(height: 16),
-        ],
-        if (past.isNotEmpty) ...[
-          Text(isArabic ? 'السابقة' : 'Past',
-              style: theme.textTheme.titleSmall
-                  ?.copyWith(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          ...past.map(
-              (s) => _SessionRow(session: s, isArabic: isArabic, parent: this)),
-        ],
-      ],
-    );
-  }
-
-  bool _isReady(String status) => status == 'confirmed' || status == 'inprogress';
-
-  /// From ten minutes before its time; while the gym is testing, at any time and before it is confirmed too.
-  bool _canStart(String status, DateTime scheduledAt, {required bool testMode}) => testMode
-      ? _isReady(status) || status == 'pending'
-      : _isReady(status) && !DateTime.now().isBefore(scheduledAt.subtract(const Duration(minutes: 10)));
-
-  void showDetailSheet(BuildContext context, SessionModel session) {
-    showModalBottomSheet(
-      context: context,
-      showDragHandle: true,
-      builder: (ctx) {
-        final theme = Theme.of(ctx);
-        return Consumer(builder: (ctx, ref, _) {
-          final testMode = ref.watch(testModeProvider);
-          final s = shownStatusOf(session);
-          final canStart = _canStart(s, session.scheduledAt, testMode: testMode);
-          return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    DateFormat(isArabic ? 'EEEE، d MMMM yyyy' : 'EEEE, MMM dd yyyy', isArabic ? 'ar' : 'en')
-                        .format(session.scheduledAt),
-                    style: theme.textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${DateFormat('h:mm a', isArabic ? 'ar' : 'en').format(session.scheduledAt)} • '
-                    '${session.durationMinutes} ${isArabic ? 'دقيقة' : 'min'} • '
-                    '${sessionTypeLabel(session.sessionType, isArabic)}',
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '${isArabic ? 'الحالة:' : 'Status:'} ${_statusLabel(s, isArabic)}',
-                    style: TextStyle(color: _statusColor(s)),
-                  ),
-                  if ((session.focus ?? '').isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Text(isArabic ? 'التركيز' : 'Focus',
-                        style: theme.textTheme.labelMedium),
-                    Text(session.focus!),
-                  ],
-                  const SizedBox(height: 16),
-                  // pt.voice_session_log: a voice report for a session logged earlier, too.
-                  if (s == 'completed' &&
-                      ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptVoiceSessionLog))
-                    OutlinedButton.icon(
-                      key: const ValueKey('session-voice-note'),
-                      icon: const Icon(Icons.mic_none),
-                      label: Text(VoiceNoteStrings.of(ctx).recordTitle),
-                      onPressed: () {
-                        Navigator.pop(ctx);
-                        context.push(AppRoutes.sessionVoiceNoteFor(session.id));
-                      },
-                    ),
-                  if (canStart)
-                    FilledButton.icon(
-                      icon: const Icon(Icons.play_arrow),
-                      label: Text(isArabic ? 'ابدأ الحصة' : 'Start session'),
-                      onPressed: () {
-                        Navigator.pop(ctx);
-                        context.push('/sessions/${session.id}/live');
-                      },
-                    )
-                  else if (_isReady(s))
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        isArabic
-                            ? 'لا يمكن بدء الحصة قبل موعدها'
-                            : 'Session cannot start before its scheduled time',
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          );
-        });
-      },
-    );
-  }
-
-  // The spelling differs by server version ("LateCancelled", "late_cancelled"): both read the same.
-  _StatusLook _look(String status) => _statusLooks[status.toLowerCase().replaceAll('_', '')] ?? _planned;
-
-  Color _statusColor(String status) => _look(status).color;
-
-  IconData _statusIcon(String status) => _look(status).icon;
-
-  String _statusLabel(String status, bool isArabic) => isArabic ? _look(status).ar : _look(status).en;
-}
-
-typedef _StatusLook = ({Color color, IconData icon, String ar, String en});
-
-const _StatusLook _planned = (color: AppColors.info, icon: Icons.schedule, ar: 'مجدولة', en: 'Scheduled');
-const _StatusLook _cancelled = (color: AppColors.error, icon: Icons.cancel, ar: 'ملغية', en: 'Cancelled');
-
-/// How a session's state reads to the coach, by its name in small letters. Any other state is still planned.
-const Map<String, _StatusLook> _statusLooks = {
-  'completed': (color: AppColors.success, icon: Icons.check_circle, ar: 'مكتملة', en: 'Completed'),
-  kSessionUnderReview: (color: AppColors.warning, icon: Icons.help_outline, ar: 'قيد المراجعة', en: 'Under review'),
-  kSessionTakenBack: (color: AppColors.error, icon: Icons.cancel, ar: 'لم تُحتسب', en: 'Taken back'),
-  'pending': (color: AppColors.info, icon: Icons.schedule, ar: 'في انتظار الرد', en: 'Waiting for an answer'),
-  'inprogress': (color: AppColors.info, icon: Icons.schedule, ar: 'جارية', en: 'In progress'),
-  'cancelled': _cancelled,
-  'cancelledbytrainer': _cancelled,
-  'cancelledbymember': (color: AppColors.error, icon: Icons.cancel, ar: 'ألغاها المتدرب', en: 'Cancelled by trainee'),
-  'latecancelled': (color: AppColors.error, icon: Icons.cancel, ar: 'إلغاء متأخر', en: 'Late Cancel'),
-  'noshow': (color: AppColors.grey500, icon: Icons.person_off, ar: 'لم يحضر', en: 'No Show'),
-};
-
-class _SessionRow extends StatelessWidget {
-  final SessionModel session;
-  final bool isArabic;
-  final _SessionsTab parent;
-
-  const _SessionRow({
-    required this.session,
-    required this.isArabic,
-    required this.parent,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final status = shownStatusOf(session);
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        onTap: () => parent.showDetailSheet(context, session),
-        leading: CircleAvatar(
-          backgroundColor: parent._statusColor(status).withOpacity(0.1),
-          child: Icon(
-            parent._statusIcon(status),
-            color: parent._statusColor(status),
-          ),
-        ),
-        title: Text(
-          DateFormat('dd/MM/yyyy hh:mm a', isArabic ? 'ar' : 'en')
-              .format(session.scheduledAt),
-          style: theme.textTheme.titleSmall,
-        ),
-        subtitle: Text(
-            '${session.durationMinutes} ${isArabic ? "دقيقة" : "min"} • ${sessionTypeLabel(session.sessionType, isArabic)}'),
-        trailing: Text(
-          parent._statusLabel(status, isArabic),
-          style: TextStyle(
-            color: parent._statusColor(status),
-            fontWeight: FontWeight.w600,
-            fontSize: 12,
-          ),
-        ),
-      ),
-    );
   }
 }
 

@@ -58,18 +58,83 @@ public sealed class SessionDualLoggingTests
 
         session.DisputeByMember(new MemberResponse(MemberId, DateTime.UtcNow, "I was not there")).IsSuccess.Should().BeTrue();
         session.DisputeReason.Should().Be("I was not there");
-        session.ReverseDisputed().IsSuccess.Should().BeTrue();
+        session.TakeBack().IsSuccess.Should().BeTrue();
 
         session.MemberConfirmation.Should().Be(MemberConfirmationStatus.Reversed);
         session.GetDomainEvents().Should().ContainSingle(e => e is SessionReversedDomainEvent);
     }
 
     [Fact]
-    public void Only_disputed_sessions_can_be_reversed()
+    public void Without_a_reason_only_a_disputed_session_is_taken_back()
     {
         var session = QuickLogged();
 
-        session.ReverseDisputed().IsFailure.Should().BeTrue();
+        session.TakeBack().Error.Should().Be(SchedulingErrors.SessionNotDisputed);
+        session.TakeBack("  ").Error.Should().Be(SchedulingErrors.SessionNotDisputed);
+    }
+
+    [Fact]
+    public void The_desk_takes_back_a_session_the_trainee_already_confirmed_with_a_written_reason_once()
+    {
+        var session = QuickLogged();
+        session.ConfirmByMember(new MemberResponse(MemberId, DateTime.UtcNow));
+
+        session.TakeBack(" The wrong client ").IsSuccess.Should().BeTrue();
+
+        session.MemberConfirmation.Should().Be(MemberConfirmationStatus.Reversed);
+        session.CancellationReason.Should().Be("The wrong client");
+        session.TakeBack("again").Error.Should().Be(SchedulingErrors.SessionNotRecorded);
+        session.GetDomainEvents().Should().ContainSingle(e => e is SessionReversedDomainEvent, "one session is given back");
+    }
+
+    [Fact]
+    public void A_session_that_never_took_place_cannot_be_taken_back()
+    {
+        var booked = Session.Create(
+            new SessionParticipants(Guid.NewGuid(), Guid.NewGuid(), MemberId),
+            new SessionSchedule(new DateOnly(2030, 1, 1), new TimeOnly(10, 0), 60),
+            SessionType.PersonalTraining);
+
+        booked.TakeBack("a mistake").Error.Should().Be(SchedulingErrors.SessionNotRecorded);
+        booked.UndoByCoach(DayOf(DateTime.UtcNow)).Error.Should().Be(SchedulingErrors.SessionNotRecorded);
+    }
+
+    // It is the day he pressed the button that counts: yesterday's session written today is undone today.
+    [Fact]
+    public void The_coach_undoes_a_session_on_the_day_he_recorded_it_and_not_after()
+    {
+        var session = QuickLogged();
+        var recordedAt = session.CreatedAt;
+
+        session.MayBeUndoneOn(DayOf(recordedAt.AddMinutes(1))).Should().BeFalse("the next day has begun");
+        session.UndoByCoach(DayOf(recordedAt.AddMinutes(1))).Error.Should().Be(SchedulingErrors.SessionUndoTooLate);
+        session.MayBeUndoneOn(DayOf(recordedAt)).Should().BeTrue();
+        session.UndoByCoach(DayOf(recordedAt)).IsSuccess.Should().BeTrue();
+
+        session.MemberConfirmation.Should().Be(MemberConfirmationStatus.Reversed);
+        session.MayBeUndoneOn(DayOf(recordedAt)).Should().BeFalse("it is undone already");
+    }
+
+    /// <summary>A gym day that began at <paramref name="startedAtUtc"/>.</summary>
+    private static GymDay DayOf(DateTime startedAtUtc) => new(DateOnly.FromDateTime(startedAtUtc), startedAtUtc);
+
+    [Theory]
+    [InlineData("19:00", 60, false)] // starts as the 18:00 one ends
+    [InlineData("17:00", 60, false)] // ends as it starts
+    [InlineData("18:45", 60, true)]
+    [InlineData("17:30", 45, true)]
+    [InlineData("18:15", 15, true)]
+    public void Two_sessions_overlap_when_both_were_going_on_at_some_moment(string start, int minutes, bool expected) =>
+        QuickLogged().TookPlaceDuring(new SessionSchedule(new DateOnly(2026, 11, 12), TimeOnly.Parse(start), minutes))
+            .Should().Be(expected);
+
+    [Fact]
+    public void A_session_taken_back_overlaps_nothing()
+    {
+        var session = QuickLogged();
+        session.TakeBack("the wrong client");
+
+        session.TookPlaceDuring(new SessionSchedule(new DateOnly(2026, 11, 12), new TimeOnly(18, 0), 60)).Should().BeFalse();
     }
 
     // The desk checked and the session did happen: before, a dispute could only be reversed,
@@ -86,7 +151,7 @@ public sealed class SessionDualLoggingTests
         session.MemberConfirmation.Should().Be(MemberConfirmationStatus.Confirmed);
         session.Status.Should().Be(SessionStatus.Completed);
         session.GetDomainEvents().Should().BeEmpty("nothing is given back to the package");
-        session.ReverseDisputed().Error.Should().Be(SchedulingErrors.SessionNotDisputed);
+        session.TakeBack().Error.Should().Be(SchedulingErrors.SessionNotDisputed);
     }
 
     [Fact]

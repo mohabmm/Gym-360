@@ -1,5 +1,6 @@
 using System.Globalization;
 using GymApp.Modules.Communication.Domain.ValueObjects;
+using GymApp.Modules.Scheduling.IntegrationEvents;
 
 namespace GymApp.Modules.Communication.Application.Notifications;
 
@@ -79,6 +80,28 @@ internal static class PtNotificationTexts
         $"الاستقبال راجع اعتراض {memberName} وألغى الحصة، فهي مش محسوبة.",
         "Session taken back",
         $"Reception checked the objection of {memberName} and took the session back: it does not count.");
+
+    /// <summary>A session recorded by mistake: said to the member with its day and who corrected it.</summary>
+    public static NotificationText SessionTakenBackForMember(string coachName, SessionTakenBack back)
+    {
+        var (byAr, byEn) = back.ByCoach ? ($"كابتن {coachName}", $"Coach {coachName}") : ("الاستقبال", "the front desk");
+        return new(
+            "حصة رجعت لباقتك",
+            $"اتلغت حصة {DayText.Arabic(back.Day)} مع كابتن {coachName}، ورجعت لباقتك. التعديل من {byAr}.",
+            "A session is back in your package",
+            $"Your session on {DayText.English(back.Day)} with Coach {coachName} was removed and returned to your package by {byEn}.");
+    }
+
+    /// <summary>The desk took back a session the coach recorded.</summary>
+    public static NotificationText SessionTakenBackForCoach(string memberName, SessionTakenBack back)
+    {
+        var hasReason = !string.IsNullOrWhiteSpace(back.Reason);
+        return new(
+            "حصة اتلغت",
+            $"الاستقبال لغى حصة {memberName} يوم {DayText.Arabic(back.Day)}، ورجعت للباقة.{(hasReason ? $" السبب: {back.Reason}" : "")}",
+            "Session taken back",
+            $"Reception took back {memberName}'s session on {DayText.English(back.Day)}: it does not count.{(hasReason ? $" Reason: {back.Reason}" : "")}");
+    }
 
     public static NotificationText SessionDisputed(string memberName) => new(
         "اعتراض على حصة",

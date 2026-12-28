@@ -17,7 +17,14 @@ public sealed record QuickLogSessionCommand(
     DateOnly? Date = null,
     TimeOnly? StartTime = null,
     int? DurationMinutes = null,
-    QuickLogPlanDay? PlanDay = null) : ICommand<QuickLogSessionResult>;
+    QuickLogPlanDay? PlanDay = null) : ICommand<QuickLogSessionResult>
+{
+    /// <summary>
+    /// The app can ask the coach: when the time overlaps another session of the same client, answer
+    /// with that session instead of recording. Off for apps that do not know the question.
+    /// </summary>
+    public bool AskIfOverlaps { get; init; }
+}
 
 /// <summary>Which day of the trainee's training plan the session covered.</summary>
 public sealed record QuickLogPlanDay(Guid PlanId, string DayKey);

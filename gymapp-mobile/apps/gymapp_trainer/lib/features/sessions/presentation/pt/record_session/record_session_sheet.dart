@@ -4,6 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../../plans/data/session_plan_days.dart';
 import '../pt_coach_widgets.dart' show TrialBadge;
 import 'record_session_strings.dart';
+import 'session_overlap.dart';
 import 'session_time_draft.dart';
 
 /// Sends the session (payload = time + note); throws [ApiException] on failure.
@@ -70,21 +71,34 @@ class _RecordSessionSheetState extends State<RecordSessionSheet> with SavesOnce 
     if (picked != null) _update(() => _draft.setStart(picked));
   }
 
-  Future<void> _submit() => saveOnce(_record);
+  Future<void> _submit() async {
+    ApiException? overlap;
+    await saveOnce(() async => overlap = await _record({..._payload, 'askIfOverlaps': true}));
+    if (overlap == null || !mounted) return;
+    // A no leaves the sheet open: the other session may be right and this time wrong.
+    if (await askAboutOverlap(context, overlap!, strings: _s)) await saveOnce(() => _record(_payload));
+  }
 
-  Future<void> _record() async {
+  /// Records and closes the sheet, or says why not. Answers with the refusal when the client
+  /// already has a session at that time: that one is the coach's to decide.
+  Future<ApiException?> _record(Map<String, dynamic> payload) async {
     try {
-      final note = _note.text.trim();
-      final planDay = _planDayKey;
-      final result = await widget.onSubmit({
-        ..._draft.toPayload(),
-        if (note.isNotEmpty) 'notes': note,
-        if (planDay != null && widget.planDays != null) 'planDay': widget.planDays!.payload(planDay),
-      });
-      closeSelf(result);
+      closeSelf(await widget.onSubmit(payload));
     } on ApiException catch (e) {
+      if (isSessionOverlap(e)) return e;
       if (mounted) setState(() => _error = _friendly(e));
     }
+    return null;
+  }
+
+  Map<String, dynamic> get _payload {
+    final note = _note.text.trim();
+    final planDay = _planDayKey;
+    return {
+      ..._draft.toPayload(),
+      if (note.isNotEmpty) 'notes': note,
+      if (planDay != null && widget.planDays != null) 'planDay': widget.planDays!.payload(planDay),
+    };
   }
 
   String _friendly(ApiException e) {

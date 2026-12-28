@@ -49,7 +49,8 @@ internal sealed class GetSessionDetailQueryHandler
             session.MemberConfirmation.ToString(),
             session.IsQuickLog,
             session.DisputeReason,
-            session.DayLabel);
+            session.DayLabel,
+            session.MayBeUndoneOn(GymLocalTime.DayAt(DateTime.UtcNow)));
 
         return Result.Success(detail);
     }
