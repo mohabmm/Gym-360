@@ -155,7 +155,7 @@ class _TrialCompleteScreenState extends ConsumerState<TrialCompleteScreen> {
                 const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
             error: (_, __) => AppErrorWidget(
               message: "Couldn't load the packages",
-              messageAr: 'تعذر تحميل الباقات',
+              messageAr: 'ماقدرناش نحمّل الباقات',
               onRetry: () => ref.invalidate(gymPackageTemplatesProvider),
             ),
             data: (list) {

@@ -126,7 +126,7 @@ class ClassScheduleView extends ConsumerWidget {
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => AppErrorWidget(
                 message: isArabic
-                    ? 'تعذر تحميل الحصص. يرجى المحاولة مرة أخرى.'
+                    ? 'ماقدرناش نحمّل الحصص. جرّب تاني.'
                     : 'Could not load classes. Please try again.',
                 onRetry: () => ref.invalidate(gymClassesProvider),
               ),

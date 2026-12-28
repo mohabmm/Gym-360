@@ -102,22 +102,23 @@ public sealed class Session : Entity
         return session;
     }
 
-    /// <summary>Trainee confirms the coach's log.</summary>
+    /// <summary>Trainee confirms the coach's log, also after a "not me" the desk has not answered yet.</summary>
     public Result ConfirmByMember(MemberResponse response)
     {
-        var check = EnsureAwaiting(response);
+        var check = EnsureStillOpen(response, MemberConfirmationStatus.Pending, MemberConfirmationStatus.Disputed);
         if (check.IsFailure)
             return check;
 
         MemberConfirmation = MemberConfirmationStatus.Confirmed;
         MemberRespondedAt = response.AtUtc;
+        DisputeReason = null;
         return Result.Success();
     }
 
     /// <summary>Trainee says the session did not happen; the desk reviews it.</summary>
     public Result DisputeByMember(MemberResponse response)
     {
-        var check = EnsureAwaiting(response);
+        var check = EnsureStillOpen(response, MemberConfirmationStatus.Pending);
         if (check.IsFailure)
             return check;
 
@@ -151,12 +152,12 @@ public sealed class Session : Entity
         return Result.Success();
     }
 
-    private Result EnsureAwaiting(MemberResponse response)
+    private Result EnsureStillOpen(MemberResponse response, params MemberConfirmationStatus[] open)
     {
         if (response.MemberId != MemberId)
             return Result.Failure(SchedulingErrors.NotSessionParticipant);
 
-        return MemberConfirmation is MemberConfirmationStatus.Pending
+        return open.Contains(MemberConfirmation)
             ? Result.Success()
             : Result.Failure(SchedulingErrors.MemberConfirmationNotPending);
     }

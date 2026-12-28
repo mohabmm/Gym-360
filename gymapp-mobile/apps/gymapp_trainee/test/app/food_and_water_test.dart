@@ -169,7 +169,7 @@ void _waterTroubleTests() {
     await app.go(tester, AppRoutes.waterTracker);
     app.server.refuse(ApiEndpoints.waterLog, 500);
     await app.tap(tester, find.text('250 مل'));
-    expect(find.text('تعذر حفظ الإضافة. يرجى المحاولة مرة أخرى.'), findsOneWidget);
+    expect(find.text('ماقدرناش نحفظ الإضافة. جرّب تاني.'), findsOneWidget);
 
     app.server.recover(ApiEndpoints.waterLog);
     await app.tap(tester, find.text('250 مل'));
@@ -181,7 +181,7 @@ void _waterTroubleTests() {
     app.server.refuse(ApiEndpoints.waterLog, 500);
     await app.open(tester);
     await app.go(tester, AppRoutes.waterTracker);
-    expect(find.text('تعذر تحميل متابعة الماء. يرجى المحاولة مرة أخرى.'), findsOneWidget);
+    expect(find.text('ماقدرناش نحمّل متابعة الماء. جرّب تاني.'), findsOneWidget);
 
     app.server.recover(ApiEndpoints.waterLog);
     await app.tap(tester, find.text('إعادة المحاولة'));
@@ -277,7 +277,7 @@ void _dayAndSearchTests() {
     app.server.refuse(ApiEndpoints.foodLog, 500);
     await app.open(tester);
     await app.go(tester, AppRoutes.nutrition);
-    expect(find.text('تعذر تحميل سجل التغذية. يرجى المحاولة مرة أخرى.'), findsOneWidget);
+    expect(find.text('ماقدرناش نحمّل سجل التغذية. جرّب تاني.'), findsOneWidget);
 
     app.server.recover(ApiEndpoints.foodLog);
     await app.tap(tester, find.text('إعادة المحاولة'));

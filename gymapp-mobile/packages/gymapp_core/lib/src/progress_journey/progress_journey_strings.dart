@@ -102,7 +102,7 @@ class ProgressJourneyStrings {
 
   String get coach => _t('المدرب', 'Coach');
   String coachNamed(String name) => _t('الكابتن $name', 'Coach $name');
-  String get you => _t('أنت', 'You');
+  String get you => _t('انت', 'You');
   String get client => _t('العميل', 'Client');
   String get inBody => 'InBody';
   String get range1m => _t('شهر', '1M');
@@ -146,7 +146,7 @@ class ProgressJourneyStrings {
   String get bodyWater => _t('مياه الجسم', 'Body water');
   String get bmi => _t('مؤشر كتلة الجسم', 'BMI');
   String get height => _t('الطول', 'Height');
-  String get measuredByPrefix => _t('القياس بواسطة', 'Measured by');
+  String get measuredByPrefix => _t('اللي قاس:', 'Measured by');
 
   String goal(ProgressGoalType? g) => switch (g) {
         ProgressGoalType.loseFat => _t('خسارة الدهون', 'Lose fat'),

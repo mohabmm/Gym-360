@@ -34,7 +34,7 @@ class WaterTrackerScreen extends ConsumerWidget {
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => AppErrorWidget(
             message: isArabic
-                ? 'تعذر تحميل متابعة الماء. يرجى المحاولة مرة أخرى.'
+                ? 'ماقدرناش نحمّل متابعة الماء. جرّب تاني.'
                 : 'Could not load the water tracker. Please try again.',
             onRetry: () => ref.invalidate(waterLogProvider),
           ),
@@ -248,7 +248,7 @@ class _WaterButtonState extends ConsumerState<_WaterButton> {
             Localizations.localeOf(context).languageCode == 'ar';
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(isArabic
-              ? 'تعذر حفظ الإضافة. يرجى المحاولة مرة أخرى.'
+              ? 'ماقدرناش نحفظ الإضافة. جرّب تاني.'
               : 'Could not save the entry. Please try again.'),
         ));
       }

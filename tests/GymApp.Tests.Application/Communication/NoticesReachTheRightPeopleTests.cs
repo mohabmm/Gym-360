@@ -75,6 +75,17 @@ public class NoticesReachTheRightPeopleTests
     }
 
     [Fact]
+    public async Task An_objection_taken_back_is_told_to_everyone_who_heard_of_it()
+    {
+        await new SessionDisputedIntegrationEventHandler(_flags, _desk, _notifier)
+            .Handle(new SessionDisputeTakenBackIntegrationEvent(Guid.NewGuid(), Coach, Member, Gym), CancellationToken.None);
+
+        ToldInOrder.Should().BeEquivalentTo(new[] { Desk, Coach });
+        _received.Should().OnlyContain(n => n.Body.Contains("Ahmed Ali") && n.Body.Contains("اتأكدت"));
+        _received.Should().NotContain(n => n.Data["type"] == "session_disputed", "there is nothing left to review");
+    }
+
+    [Fact]
     public async Task An_interested_member_is_passed_to_the_desk_and_the_coach_with_the_package_they_picked()
     {
         var handler = new PackageInterestCreatedIntegrationEventHandler(_flags, _desk, _notifier);
@@ -108,7 +119,7 @@ public class NoticesReachTheRightPeopleTests
         await (flag switch
         {
             FeatureKeys.PtDualSessionLogging => new SessionDisputedIntegrationEventHandler(_flags, _desk, _notifier)
-                .Handle(new(Guid.NewGuid(), Coach, Member, Gym), default),
+                .Handle(new SessionDisputedIntegrationEvent(Guid.NewGuid(), Coach, Member, Gym), default),
             FeatureKeys.PtPackageInterest => new PackageInterestCreatedIntegrationEventHandler(_flags, _desk, _notifier)
                 .Handle(new(Guid.NewGuid(), Gym, Member, Coach, "Renewal", 8), default),
             _ => new TrialRecapSentIntegrationEventHandler(_flags, _notifier)

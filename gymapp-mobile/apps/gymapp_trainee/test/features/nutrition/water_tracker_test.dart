@@ -48,7 +48,7 @@ void main() {
     await _openWater(tester, refuses: true);
     await tapAndSettle(tester, find.text('500 مل'));
 
-    expect(find.text('تعذر حفظ الإضافة. يرجى المحاولة مرة أخرى.'), findsOneWidget);
+    expect(find.text('ماقدرناش نحفظ الإضافة. جرّب تاني.'), findsOneWidget);
     expect(find.text('0.25 لتر'), findsOneWidget);
   });
 }

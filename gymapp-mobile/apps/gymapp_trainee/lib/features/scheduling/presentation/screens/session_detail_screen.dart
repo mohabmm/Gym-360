@@ -15,6 +15,7 @@ import '../providers/scheduling_providers.dart';
 import 'session_feedback_screen.dart';
 import '../session_status_l10n.dart';
 import '../widgets/pt_session_widgets.dart';
+import '../widgets/take_back_objection.dart';
 import '../../../../core/last_data.dart';
 
 const _disputed = 'Disputed';
@@ -46,7 +47,7 @@ class SessionDetailScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
           message: ConnectionErrorText.of(e, isArabic: false) ?? "Couldn't load this session",
-          messageAr: ConnectionErrorText.of(e, isArabic: true) ?? 'تعذر تحميل الحصة',
+          messageAr: ConnectionErrorText.of(e, isArabic: true) ?? 'ماقدرناش نحمّل الحصة',
           onRetry: () => ref.invalidate(sessionDetailProvider(sessionId)),
         ),
         data: (s) => _RecapOrDetail(session: s, isArabic: isArabic),
@@ -534,6 +535,7 @@ class _SummaryCard extends StatelessWidget {
                 style: text.bodySmall?.copyWith(color: context.mutedText),
               ),
             ),
+            if (session.memberConfirmation == _disputed) TakeBackObjection(sessionId: session.id),
           ],
         ],
       ),

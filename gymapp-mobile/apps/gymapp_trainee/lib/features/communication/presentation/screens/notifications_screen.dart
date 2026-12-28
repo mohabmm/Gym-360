@@ -89,7 +89,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => AppErrorWidget(
             message: isArabic
-                ? 'تعذر تحميل الإشعارات. يرجى المحاولة مرة أخرى.'
+                ? 'ماقدرناش نحمّل الإشعارات. جرّب تاني.'
                 : 'Could not load notifications. Please try again.',
             onRetry: () => ref.invalidate(notificationsProvider),
           ),

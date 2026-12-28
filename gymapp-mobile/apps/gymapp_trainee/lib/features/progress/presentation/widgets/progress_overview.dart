@@ -43,7 +43,7 @@ class ProgressOverview extends ConsumerWidget {
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, __) => AppErrorWidget(
             message: "Couldn't load your progress",
-            messageAr: 'تعذر تحميل تقدمك',
+            messageAr: 'ماقدرناش نحمّل تقدمك',
             onRetry: () => ref.invalidate(myExerciseProgressProvider),
           ),
           data: (board) {

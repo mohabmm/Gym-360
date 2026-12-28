@@ -132,7 +132,7 @@ class _JourneySection extends ConsumerWidget {
           loading: () => const Column(children: [ShimmerCard(height: 160), ShimmerCard(height: 220)]),
           error: (_, __) => AppErrorWidget(
             message: "Couldn't load your progress",
-            messageAr: 'تعذر تحميل تقدمك',
+            messageAr: 'ماقدرناش نحمّل تقدمك',
             onRetry: () => ref.invalidate(progressJourneyProvider),
           ),
         );

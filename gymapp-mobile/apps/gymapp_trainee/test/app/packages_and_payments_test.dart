@@ -30,7 +30,7 @@ void _notLoadedTests() {
     app.server.refuse(ApiEndpoints.myPackages, 500);
   }, (tester, app, isArabic) async {
     await app.go(tester, AppRoutes.schedule);
-    final says = find.text(isArabic ? 'تعذر تحميل باقاتك' : "Couldn't load your packages");
+    final says = find.text(isArabic ? 'ماقدرناش نحمّل باقاتك' : "Couldn't load your packages");
     expect(says, findsOneWidget);
     expectOneLanguage(tester, app);
 
@@ -140,7 +140,7 @@ void _finishedTests() {
     await app.go(tester, AppRoutes.schedule);
 
     expect(find.byKey(const Key('session_card_s3')), findsOneWidget);
-    expect(find.text('لم يتم تعيين مدرب بعد'), findsNothing);
+    expect(find.text('لسه مفيش مدرب معاك'), findsNothing);
   });
 
   memberTest('and a request already sent: the packages page has the one the member asked for ticked', (tester, app) async {

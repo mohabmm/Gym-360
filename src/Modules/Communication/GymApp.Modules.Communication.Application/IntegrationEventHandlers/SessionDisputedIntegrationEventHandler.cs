@@ -1,14 +1,18 @@
 using GymApp.Common.Application.FeatureFlags;
 using GymApp.Modules.Communication.Application.Notifications;
 using GymApp.Modules.Communication.Domain.Enums;
+using GymApp.Modules.Communication.Domain.ValueObjects;
 using GymApp.Modules.Gyms.Shared;
 using GymApp.Modules.Scheduling.IntegrationEvents;
 using MediatR;
 
 namespace GymApp.Modules.Communication.Application.IntegrationEventHandlers;
 
-/// <summary>pt.dual_session_logging — the trainee said "not me": alert the desk and the coach.</summary>
-internal sealed class SessionDisputedIntegrationEventHandler : INotificationHandler<SessionDisputedIntegrationEvent>
+/// <summary>
+/// pt.dual_session_logging — the trainee said "not me", or took it back: alert the desk and the coach.
+/// </summary>
+internal sealed class SessionDisputedIntegrationEventHandler
+    : INotificationHandler<SessionDisputedIntegrationEvent>, INotificationHandler<SessionDisputeTakenBackIntegrationEvent>
 {
     private readonly IFeatureFlagService _featureFlags;
     private readonly IGymDeskLookup _desk;
@@ -21,31 +25,40 @@ internal sealed class SessionDisputedIntegrationEventHandler : INotificationHand
         _notifier = notifier;
     }
 
-    public async Task Handle(SessionDisputedIntegrationEvent e, CancellationToken cancellationToken)
+    public Task Handle(SessionDisputedIntegrationEvent e, CancellationToken cancellationToken) =>
+        TellAsync(
+            new Dispute(e.GymId, e.TrainerId, e.MemberId, e.SessionId, "session_disputed"),
+            PtNotificationTexts.SessionDisputed, PtNotificationTexts.SessionDisputedForCoach, cancellationToken);
+
+    public Task Handle(SessionDisputeTakenBackIntegrationEvent e, CancellationToken cancellationToken) =>
+        TellAsync(
+            new Dispute(e.GymId, e.TrainerId, e.MemberId, e.SessionId, "session_dispute_taken_back"),
+            PtNotificationTexts.SessionDisputeTakenBack, PtNotificationTexts.SessionDisputeTakenBack, cancellationToken);
+
+    private async Task TellAsync(
+        Dispute about, Func<string, NotificationText> forDesk, Func<string, NotificationText> forCoach, CancellationToken cancellationToken)
     {
-        if (!await _featureFlags.IsEnabledAsync(e.GymId, FeatureKeys.PtDualSessionLogging, cancellationToken))
+        if (!await _featureFlags.IsEnabledAsync(about.GymId, FeatureKeys.PtDualSessionLogging, cancellationToken))
             return;
 
-        var desk = await _desk.GetDeskUserIdsAsync(e.GymId, cancellationToken);
-        var memberName = await _notifier.DisplayNameAsync(e.MemberId, cancellationToken);
-        var data = new Dictionary<string, string>
-        {
-            ["type"] = "session_disputed",
-            ["sessionId"] = e.SessionId.ToString(),
-            ["memberId"] = e.MemberId.ToString(),
-            ["gymId"] = e.GymId.ToString(),
-        };
+        var desk = await _desk.GetDeskUserIdsAsync(about.GymId, cancellationToken);
+        var memberName = await _notifier.DisplayNameAsync(about.MemberId, cancellationToken);
 
-        await _notifier.SendAsync(
-            new PtNotification(e.GymId, desk, NotificationType.SessionDisputed,
-                PtNotificationTexts.SessionDisputed(memberName), data),
-            cancellationToken);
-
+        await _notifier.SendAsync(about.Notice(desk, forDesk(memberName)), cancellationToken);
         // Someone who is both desk and coach hears it once, as the desk.
-        if (!desk.Contains(e.TrainerId))
-            await _notifier.SendAsync(
-                new PtNotification(e.GymId, new[] { e.TrainerId }, NotificationType.SessionDisputed,
-                    PtNotificationTexts.SessionDisputedForCoach(memberName), data),
-                cancellationToken);
+        if (!desk.Contains(about.TrainerId))
+            await _notifier.SendAsync(about.Notice(new[] { about.TrainerId }, forCoach(memberName)), cancellationToken);
+    }
+
+    private sealed record Dispute(Guid GymId, Guid TrainerId, Guid MemberId, Guid SessionId, string Type)
+    {
+        public PtNotification Notice(IReadOnlyCollection<Guid> to, NotificationText text) =>
+            new(GymId, to, NotificationType.SessionDisputed, text, new Dictionary<string, string>
+            {
+                ["type"] = Type,
+                ["sessionId"] = SessionId.ToString(),
+                ["memberId"] = MemberId.ToString(),
+                ["gymId"] = GymId.ToString(),
+            });
     }
 }

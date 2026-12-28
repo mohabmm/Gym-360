@@ -65,7 +65,7 @@ class MeasurementFormStrings {
       : _t('تم حفظ القياس', 'Check-in saved');
   String savedSubtitle(bool first) => first
       ? _t('هذه نقطة البداية — كل قياس قادم سيُقارن بها.', 'This is your starting point — every next check-in compares to it.')
-      : _t('الثبات هو السر. نراك في القياس القادم!', 'Consistency wins. See you at the next check-in!');
+      : _t('الثبات هو السر. نتقابل في القياس الجاي!', 'Consistency wins. See you at the next check-in!');
 
   String saveCount(int n) => n == 0 ? save : _t('حفظ $n', 'Save $n');
   static const _improvements = ArabicNoun(one: 'تحسّن واحد', two: 'تحسّنين', few: 'تحسّنات', many: 'تحسّن');

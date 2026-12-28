@@ -71,7 +71,7 @@ class NutritionLogScreen extends ConsumerWidget {
               const Center(child: CircularProgressIndicator()),
           error: (e, _) => AppErrorWidget(
             message: isArabic
-                ? 'تعذر تحميل سجل التغذية. يرجى المحاولة مرة أخرى.'
+                ? 'ماقدرناش نحمّل سجل التغذية. جرّب تاني.'
                 : 'Could not load the nutrition log. Please try again.',
             onRetry: () => ref.invalidate(foodLogProvider),
           ),
@@ -415,7 +415,7 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
       final isArabic = Localizations.localeOf(context).languageCode == 'ar';
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(isArabic
-            ? 'الرجاء إدخال كمية أكبر من صفر'
+            ? 'الكمية لازم تكون أكبر من صفر'
             : 'Enter a quantity greater than zero'),
       ));
       return;

@@ -58,7 +58,7 @@ class SessionPackagesSection extends ConsumerWidget {
 /// "Couldn't load your packages" with the reason under it, so the member (and whoever they
 /// show the screen to) can tell a bad connection from a refusal by the API.
 String _loadFailed(Object error, {required bool isArabic}) {
-  final title = isArabic ? 'تعذر تحميل باقاتك' : "Couldn't load your packages";
+  final title = isArabic ? 'ماقدرناش نحمّل باقاتك' : "Couldn't load your packages";
   final code = error is ApiException && ConnectionErrorText.of(error, isArabic: isArabic) == null
       ? ' (${error.errorCode ?? error.statusCode})'
       : '';

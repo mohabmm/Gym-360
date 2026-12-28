@@ -38,6 +38,7 @@ public sealed class NoticesAreForMenAndWomenTests
         PtNotificationTexts.SessionConfirmRequest(Coach),
         PtNotificationTexts.SessionDisputedForCoach(Member),
         PtNotificationTexts.SessionDisputed(Member),
+        PtNotificationTexts.SessionDisputeTakenBack(Member),
         PtNotificationTexts.SessionReversedForMember(),
         PtNotificationTexts.SessionReversedForCoach(Member),
         PtNotificationTexts.SessionKeptForMember(),

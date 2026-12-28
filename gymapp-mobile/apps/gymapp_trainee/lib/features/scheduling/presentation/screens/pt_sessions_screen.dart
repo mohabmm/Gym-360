@@ -58,7 +58,7 @@ class PtSessionsScreen extends ConsumerWidget {
               loading: () => const [_HistoryLoading()],
               error: (_, __) => [
                 AppErrorWidget(
-                  message: isArabic ? 'تعذر تحميل الحصص.' : 'Could not load sessions.',
+                  message: isArabic ? 'ماقدرناش نحمّل الحصص.' : 'Could not load sessions.',
                   onRetry: () => ref.invalidate(mySessionsAllProvider),
                 ),
               ],

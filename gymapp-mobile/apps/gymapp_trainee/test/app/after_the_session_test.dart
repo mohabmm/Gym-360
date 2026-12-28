@@ -20,7 +20,7 @@ void _confirmTests() {
   memberTestInBothLanguages('that was not theirs: the member says so, with or without a reason', given: (app) {
     app.server.answers[ApiEndpoints.featureFlagsMe] = ptGymFlags();
   }, (tester, app, isArabic) async {
-    await app.tap(tester, find.text(isArabic ? 'ليست لي' : 'Not me'));
+    await app.tap(tester, find.text(isArabic ? 'ماحضرتش' : 'I was not there'));
     expectOneLanguage(tester, app);
     await app.tap(tester, find.text(isArabic ? 'إرسال' : 'Send'));
 
@@ -28,6 +28,27 @@ void _confirmTests() {
       {'reason': ''},
     ]);
     expect(find.text(isArabic ? 'تم إبلاغ الاستقبال' : 'The desk has been told'), findsOneWidget);
+  });
+
+  memberTestInBothLanguages('and "not there" was a mistake: until reception has answered, the session page takes it back',
+      given: (app) {
+    app.server.answers[ApiEndpoints.sessionById(const SessionId('x5'))] = {
+      ...sessionDetailJson('x5'),
+      'memberConfirmation': 'Disputed',
+    };
+  }, (tester, app, isArabic) async {
+    await app.go(tester, '/schedule/sessions/x5');
+    app.server.answers[ApiEndpoints.sessionById(const SessionId('x5'))] = {
+      ...sessionDetailJson('x5'),
+      'memberConfirmation': 'Confirmed',
+    };
+
+    await app.tap(tester, find.text(isArabic ? 'لا، حضرتها' : 'No, I was there'));
+
+    expect(app.server.sent('POST', ApiEndpoints.sessionMemberConfirm('x5')), hasLength(1));
+    expect(find.text(isArabic ? 'لا، حضرتها' : 'No, I was there'), findsNothing);
+    expect(find.text(isArabic ? 'قيد المراجعة' : 'Under review'), findsNothing);
+    expectOneLanguage(tester, app);
   });
 
   memberTest('confirmed goes off the list, and the sessions left are read again', (tester, app) async {
@@ -38,7 +59,7 @@ void _confirmTests() {
 
     await app.tap(tester, find.text('تأكيد'));
 
-    expect(find.text('ليست لي'), findsNothing);
+    expect(find.text('ماحضرتش'), findsNothing);
     await app.go(tester, AppRoutes.membership);
     expect(app.server.reads(ApiEndpoints.myPackages), before + 2);
   });
@@ -62,7 +83,7 @@ void _answeredElsewhereTests() {
     await app.tap(tester, find.text(isArabic ? 'تأكيد' : 'Confirm'));
 
     expect(find.text(isArabic ? 'الحصة دي اترد عليها قبل كده' : 'This session was already answered'), findsOneWidget);
-    expect(find.text(isArabic ? 'ليست لي' : 'Not me'), findsNothing);
+    expect(find.text(isArabic ? 'ماحضرتش' : 'I was not there'), findsNothing);
     expectOneLanguage(tester, app);
   });
 }

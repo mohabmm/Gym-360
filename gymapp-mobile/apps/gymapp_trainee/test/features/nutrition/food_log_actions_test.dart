@@ -130,7 +130,7 @@ void _addTests() {
       await log.addRice(tester, grams);
 
       expect(log.sent('POST'), isEmpty);
-      expect(find.text('الرجاء إدخال كمية أكبر من صفر'), findsOneWidget);
+      expect(find.text('الكمية لازم تكون أكبر من صفر'), findsOneWidget);
     });
   }
 }

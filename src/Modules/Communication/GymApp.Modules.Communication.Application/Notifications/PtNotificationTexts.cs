@@ -75,6 +75,12 @@ internal static class PtNotificationTexts
         "Session disputed",
         $"{memberName} says a session you logged did not happen. The front desk will check it.");
 
+    public static NotificationText SessionDisputeTakenBack(string memberName) => new(
+        "الاعتراض اتسحب",
+        $"الحصة اللي كان عليها اعتراض من {memberName} اتأكدت. مفيش مراجعة مطلوبة.",
+        "Objection taken back",
+        $"{memberName} confirmed the session after all. There is nothing to review.");
+
     /// <summary>The answer to the member's objection: without it they never knew what became of it.</summary>
     public static NotificationText SessionReversedForMember() => new(
         "الحصة اتلغت",
