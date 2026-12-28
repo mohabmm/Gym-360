@@ -56,11 +56,11 @@ public sealed class DeskMoneyDecisionsIntegrationTests : BaseIntegrationTest
         return package.Id;
     }
 
-    private async Task TrainAsync(Guid coach)
+    private async Task TrainAsync(Guid coach, Guid? member = null)
     {
         using var scope = Factory.Services.CreateScope();
         await scope.ServiceProvider.GetRequiredService<IPublisher>()
-            .Publish(new SessionCompletedIntegrationEvent(Guid.NewGuid(), coach, _member, _gym));
+            .Publish(new SessionCompletedIntegrationEvent(Guid.NewGuid(), coach, member ?? _member, _gym));
     }
 
     private async Task<Dictionary<Guid, int>> SessionsLeftAsync() =>
@@ -124,6 +124,28 @@ public sealed class DeskMoneyDecisionsIntegrationTests : BaseIntegrationTest
         await TrainAsync(_coach);
         (await SessionsLeftAsync()).Should().BeEquivalentTo(
             new Dictionary<Guid, int> { [free] = 0, [bought] = 9, [renewed] = 10, [someoneElses] = 10 });
+    }
+
+    [Fact]
+    public async Task The_owner_reads_how_many_free_trials_turned_into_sales_and_how_many_are_running()
+    {
+        var (bought, thinking, stillTrying) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        async Task<JsonElement> TotalsAsync() => (await Owner.GetDataAsync("api/v1/billing/pt-dashboard")).GetProperty("totals");
+        (await TotalsAsync()).GetProperty("conversionRate").GetDecimal().Should().Be(0m, "nobody finished a trial yet");
+        foreach (var member in new[] { _member, bought, thinking })
+        {
+            await SellAsync(day: 20, sessions: 1, free: true, to: member);
+            await TrainAsync(_coach, member);
+        }
+        await SellAsync(day: 20, free: true, to: stillTrying);
+        await SellAsync(day: 30, to: bought);
+
+        var totals = await TotalsAsync();
+
+        totals.GetProperty("trialsFinished").GetInt32().Should().Be(3);
+        totals.GetProperty("trialsConverted").GetInt32().Should().Be(1);
+        totals.GetProperty("conversionRate").GetDecimal().Should().Be(33.3m);
+        totals.GetProperty("activeTrials").GetInt32().Should().Be(1);
     }
 
     [Fact]
