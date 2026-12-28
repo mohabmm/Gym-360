@@ -22,6 +22,7 @@ public class GetCoachSessionScopeQueryHandlerTests
     public GetCoachSessionScopeQueryHandlerTests()
     {
         _assignments.IsClientOfTrainerAsync(Coach, Gym, Client, Arg.Any<CancellationToken>()).Returns(true);
+        _assignments.GetClientsForTrainerAsync(Coach, Gym, Arg.Any<CancellationToken>()).Returns(new List<Guid> { Client });
     }
 
     private Task<GymApp.Common.Domain.Result<SessionListScope>> Scope(Guid? trainerId, Guid? memberId) =>
@@ -35,6 +36,16 @@ public class GetCoachSessionScopeQueryHandlerTests
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().Be(new SessionListScope(null, Client));
+    }
+
+    [Fact]
+    public async Task A_client_who_moved_to_another_coach_shows_only_the_sessions_they_had_together()
+    {
+        _assignments.GetClientsForTrainerAsync(Coach, Gym, Arg.Any<CancellationToken>()).Returns(new List<Guid>());
+
+        var result = await Scope(trainerId: null, memberId: Client);
+
+        result.Value.Should().Be(new SessionListScope(Coach, Client));
     }
 
     [Fact]
@@ -85,7 +96,6 @@ public class GetCoachSessionScopeQueryHandlerTests
     {
         var scope = SessionListScope.OwnSessionsOfMember(Client);
 
-        // No trainer filter: once a trainer is set the list ignores the member.
         scope.Should().Be(new SessionListScope(null, Client));
     }
 }

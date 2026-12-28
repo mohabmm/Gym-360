@@ -62,13 +62,15 @@ internal sealed class GetSessionsQueryHandler
     }
 
     /// <summary>
-    /// Optional status filter, and the pt.dual_session_logging confirmation filter
+    /// The member (also of one coach's sessions), the optional status filter, and the pt.dual_session_logging confirmation filter
     /// (e.g. ?memberConfirmation=Pending for the trainee's "confirm" list).
     /// </summary>
     private static IReadOnlyList<Domain.Entities.Session> Filter(
         IReadOnlyList<Domain.Entities.Session> sessions, GetSessionsQuery request)
     {
         IEnumerable<Domain.Entities.Session> filtered = sessions;
+        if (request.MemberId is { } member)
+            filtered = filtered.Where(s => s.MemberId == member);
         if (TryParse<SessionStatus>(request.Status, out var status))
             filtered = filtered.Where(s => s.Status == status);
         if (TryParse<MemberConfirmationStatus>(request.MemberConfirmation, out var confirmation))

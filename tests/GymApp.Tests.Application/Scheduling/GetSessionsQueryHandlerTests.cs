@@ -39,6 +39,20 @@ public class GetSessionsQueryHandlerTests
         await _sessions.DidNotReceiveWithAnyArgs().GetByTrainerAsync(default, default!, default);
     }
 
+    // X-11: a coach reads his own sessions with one member; the member used to be ignored next to a coach.
+    [Fact]
+    public async Task A_coach_and_a_member_together_list_the_sessions_they_had_with_each_other()
+    {
+        var together = Booked();
+        _sessions.GetByTrainerAsync(together.TrainerId, Arg.Any<GymDateRange>(), Arg.Any<CancellationToken>())
+            .Returns(new[] { together, Booked() });
+
+        var result = await new GetSessionsQueryHandler(_sessions).Handle(
+            new GetSessionsQuery(Gym, together.TrainerId, together.MemberId, null, null, null, 1, 20), CancellationToken.None);
+
+        result.Value.Items.Should().ContainSingle().Which.Id.Should().Be(together.Id);
+    }
+
     // Three sessions: waiting for the coach, done and waiting for the member, done and confirmed.
     [Theory]
     [InlineData("Pending", null, 1)]

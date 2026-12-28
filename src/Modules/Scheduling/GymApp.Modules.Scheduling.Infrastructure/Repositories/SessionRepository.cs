@@ -79,7 +79,7 @@ internal sealed class SessionRepository : ISessionRepository
                     && s.GymId == member.GymId
                     && s.Status == SessionStatus.Completed
                     && s.MemberConfirmation != MemberConfirmationStatus.Reversed))
-            .Select(s => new AttendedSession(s.Id, s.ScheduledDate))
+            .Select(s => new AttendedSession(s.Id, s.ScheduledDate, s.TrainerId))
             .ToListAsync(cancellationToken);
 
     public Task<bool> HasSessionWithMemberAsync(

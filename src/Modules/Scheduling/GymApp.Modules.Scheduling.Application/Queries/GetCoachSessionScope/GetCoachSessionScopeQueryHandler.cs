@@ -17,16 +17,19 @@ internal sealed class GetCoachSessionScopeQueryHandler : IQueryHandler<GetCoachS
     public async Task<Result<SessionListScope>> Handle(
         GetCoachSessionScopeQuery request, CancellationToken cancellationToken)
     {
-        // The coach's own sessions. The list ignores memberId once a trainer is set, as before.
+        // The coach's own sessions.
         if (!AsksForOneMember(request.Asked, out var memberId))
             return Result.Success(request.Asked with { TrainerId = request.CoachId });
 
         var isClient = await _assignments.IsClientOfTrainerAsync(
             request.CoachId, request.GymId, memberId, cancellationToken);
 
-        return isClient
-            ? Result.Success(request.Asked)
-            : Result.Failure<SessionListScope>(SchedulingErrors.MemberNotYourClient);
+        if (!isClient)
+            return Result.Failure<SessionListScope>(SchedulingErrors.MemberNotYourClient);
+
+        // A client who left for another coach: his own sessions with them, not the next coach's.
+        var current = await _assignments.GetClientsForTrainerAsync(request.CoachId, request.GymId, cancellationToken);
+        return Result.Success(current.Contains(memberId) ? request.Asked : request.Asked with { TrainerId = request.CoachId });
     }
 
     // memberId alone: the coach opened a client's page and wants that member's sessions.
