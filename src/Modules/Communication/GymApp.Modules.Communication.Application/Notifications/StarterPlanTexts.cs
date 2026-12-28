@@ -16,7 +16,7 @@ internal static class StarterPlanTexts
             $"{memberName} is booked with you for {sessions.ToString(Inv)} trial sessions. Open their profile and start a 3-day plan.")
         : new(
             "عضو جديد معاك 💪",
-            $"{memberName} اشترك معاك في باقة {sessions.ToString(Inv)} حصة. افتح ملفه وابدأ له خطة ٣ أيام.",
+            $"{memberName} اشترك معاك في باقة {ArabicSessions.Count(sessions)}. افتح ملفه وابدأ له خطة ٣ أيام.",
             "New member for you 💪",
             $"{memberName} has a {sessions.ToString(Inv)}-session package with you. Open their profile and start a 3-day plan.");
 

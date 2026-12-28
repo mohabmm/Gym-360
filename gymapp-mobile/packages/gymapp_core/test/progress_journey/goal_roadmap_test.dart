@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_core/src/progress_journey/widgets/goal_roadmap_fields.dart';
 
 void main() {
   group('phases', () {
@@ -102,10 +103,25 @@ void main() {
     expect(json['roadmap'], containsPair('eventType', 'Summer'));
   });
 
+  // After the wedding day neither the date nor the goal could be saved any more: the server takes
+  // only a day to come, and the date picker cannot open on a day before its first one.
+  test('an occasion that has passed is not sent again with a new goal', () {
+    GoalRoadmapSelection? edited(DateTime day) => GoalRoadmapDraft(
+          ProgressGoalModel(goal: ProgressGoalType.loseFat, eventType: GoalEventType.wedding, eventDate: day, eventLabel: 'فرح', expectedMinKg: 6, expectedMaxKg: 10),
+          today: DateTime(2026, 12, 27, 21),
+        ).build(coach: true);
+
+    final over = edited(DateTime(2026, 12, 27))!;
+    expect((over.eventType, over.eventDate, over.eventLabel, over.expectedMinKg), (null, null, null, 6));
+    expect(edited(DateTime(2026, 12, 28))!.eventType, GoalEventType.wedding);
+  });
+
   test('the coach range input needs both numbers, smallest first, within 0.5–50', () {
     expect(ExpectedRangeInput.parse('', '').isValid, isTrue);
     expect(ExpectedRangeInput.parse('7', '11').isValid, isTrue);
     expect(ExpectedRangeInput.parse('7', '').isValid, isFalse);
+    final arabicKeyboard = ExpectedRangeInput.parse('٣٫٥', '٦');
+    expect((arabicKeyboard.isValid, arabicKeyboard.min, arabicKeyboard.max), (true, 3.5, 6));
     expect(ExpectedRangeInput.parse('11', '7').isValid, isFalse);
     expect(ExpectedRangeInput.parse('5', '60').isValid, isFalse);
   });

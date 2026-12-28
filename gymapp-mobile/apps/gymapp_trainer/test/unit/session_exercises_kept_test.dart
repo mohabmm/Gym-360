@@ -63,6 +63,31 @@ void _savedSession() {
     expect(_opened().dayLabel, 'Leg Day');
   });
 
+  // Warm-up sets, then the working sets later on: editing kept the last one only, and saving
+  // deleted the other from the session.
+  test('an exercise done twice in the session comes back twice', () {
+    Map<String, dynamic> bench(String session, double kg) => _entry(session, [{'reps': 8, 'weight': kg}]);
+    final board = ExerciseProgressModel.fromJson({
+      'exercises': [
+        {'key': 'bench press', 'name': 'Bench Press', 'entries': [bench('s1', 40), bench('s1', 80), bench('s0', 70)]},
+      ],
+      'sessions': [
+        {'sessionId': 's1', 'sessionNumber': 2, 'date': '2026-11-02', 'exerciseKeys': ['bench press']},
+      ],
+    });
+
+    final rows = (SessionExercisesDraft()..loadSaved(board, 's1')).rows;
+
+    expect([for (final r in rows) '${r.name} ${_kg(r).first}'], ['Bench Press 40.0', 'Bench Press 80.0']);
+  });
+
+  test('taking the day off a saved session is sent, not left out', () {
+    final draft = _opened()..clearDay();
+
+    expect(draft.dayLabel, isNull);
+    expect(draft.toJson()['dayLabel'], '', reason: 'nothing sent means "leave the day as it is"');
+  });
+
   test('every set comes back with its own reps, kilos and note, and is sent again unchanged', () {
     final squat = (_opened().toJson()['items'] as List).first as Map;
 

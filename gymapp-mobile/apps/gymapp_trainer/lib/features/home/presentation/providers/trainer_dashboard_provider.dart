@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/session_status.dart';
 import '../../../../core/providers.dart';
 import '../../../revenue/presentation/providers/revenue_providers.dart';
 import '../../../scheduling/presentation/providers/scheduling_providers.dart';
@@ -88,6 +89,7 @@ class _HomeApi {
     'cancelledbymember',
     'latecancelled',
     'noshow',
+    kSessionTakenBack,
   };
 
   Future<List<SessionModel>> today(DateTime now) async {
@@ -98,7 +100,7 @@ class _HomeApi {
     );
     return sessions
         .map((e) => SessionModel.fromJson(e as Map<String, dynamic>))
-        .where((s) => !_notToday.contains(s.status.toLowerCase()))
+        .where((s) => !_notToday.contains(shownStatusOf(s)))
         .toList();
   }
 

@@ -5,13 +5,14 @@ namespace GymApp.Modules.Scheduling.Application.Queries.GetExerciseProgress;
 
 /// <summary>
 /// First → latest change, personal best and target check for one exercise's entries (oldest first).
-/// Only entries counted the same way as the latest one (reps or time) are compared.
+/// Only entries counted the same way as the latest one (reps or time) are compared, and a session
+/// that did the exercise twice (warm-up, then working sets) counts once, with its best entry.
 /// </summary>
 internal static class ExerciseTrendCalculator
 {
     public static ExerciseTrendDto Calculate(IReadOnlyList<ExerciseEntryDto> all)
     {
-        var entries = ComparableWithLatest(all);
+        var entries = BestOfEachSession(ComparableWithLatest(all));
         var first = entries[0];
         var latest = entries[^1];
 
@@ -32,12 +33,23 @@ internal static class ExerciseTrendCalculator
 
     /// <summary>Each entry flagged as it stood that day: a new best, and whether it met the target set the time before.</summary>
     public static IReadOnlyList<ExerciseEntryDto> FlagEachSession(IReadOnlyList<ExerciseEntryDto> all) =>
-        all.Select((entry, i) =>
-            {
-                var upToThen = ComparableWithLatest(all.Take(i + 1).ToList());
-                return entry with { IsPersonalBest = IsPersonalBest(upToThen), HitPreviousTarget = HitPreviousTarget(upToThen) };
-            })
-            .ToList();
+        all.Select((entry, i) => IsBestOfItsSession(all, entry) ? Flagged(entry, all.Take(i)) : entry).ToList();
+
+    private static ExerciseEntryDto Flagged(ExerciseEntryDto entry, IEnumerable<ExerciseEntryDto> before)
+    {
+        var upToThen = before.Where(e => e.SessionId != entry.SessionId).Append(entry).ToList();
+        var entries = BestOfEachSession(ComparableWithLatest(upToThen));
+        return entry with { IsPersonalBest = IsPersonalBest(entries), HitPreviousTarget = HitPreviousTarget(entries) };
+    }
+
+    private static bool IsBestOfItsSession(IReadOnlyList<ExerciseEntryDto> all, ExerciseEntryDto entry) =>
+        ReferenceEquals(entry, BestOf(all.Where(e => e.SessionId == entry.SessionId && e.Measure == entry.Measure)));
+
+    private static List<ExerciseEntryDto> BestOfEachSession(IEnumerable<ExerciseEntryDto> entries) =>
+        entries.GroupBy(e => e.SessionId).Select(BestOf).ToList();
+
+    private static ExerciseEntryDto BestOf(IEnumerable<ExerciseEntryDto> session) =>
+        session.OrderByDescending(e => e.Weight ?? 0).ThenByDescending(e => e.BestSeconds ?? 0).ThenByDescending(e => e.TotalReps).First();
 
     private static List<ExerciseEntryDto> ComparableWithLatest(IReadOnlyList<ExerciseEntryDto> all) =>
         all.Where(e => e.Measure == all[^1].Measure).ToList();

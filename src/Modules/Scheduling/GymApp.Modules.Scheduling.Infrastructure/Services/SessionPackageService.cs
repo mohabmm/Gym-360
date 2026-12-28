@@ -1,6 +1,9 @@
+using System.Text.Json;
+using GymApp.Modules.Billing.Shared;
 using GymApp.Modules.Scheduling.Application.Contracts;
 using GymApp.Modules.Scheduling.Domain.Enums;
 using GymApp.Modules.Scheduling.Infrastructure.Persistence;
+using GymApp.Modules.Scheduling.IntegrationEvents;
 using Microsoft.EntityFrameworkCore;
 
 namespace GymApp.Modules.Scheduling.Infrastructure.Services;
@@ -15,10 +18,12 @@ internal sealed class SessionPackageService : ISessionPackageService
     };
 
     private readonly SchedulingDbContext _dbContext;
+    private readonly ITrainerAssignmentLookup _clients;
 
-    public SessionPackageService(SchedulingDbContext dbContext)
+    public SessionPackageService(SchedulingDbContext dbContext, ITrainerAssignmentLookup clients)
     {
         _dbContext = dbContext;
+        _clients = clients;
     }
 
     public async Task<SessionPackageStatusDto?> GetPackageStatusAsync(
@@ -77,6 +82,48 @@ internal sealed class SessionPackageService : ISessionPackageService
             .Select(p => p.RemainingSessions)
             .ToListAsync(cancellationToken);
 
-        return remaining.Count == 0 ? null : remaining.Sum();
+        if (remaining.Count == 0 || !await IsStillInTheGymAsync(memberId, trainerId, gymId, cancellationToken))
+            return null;
+
+        var waiting = await CountRecordedNotYetTakenOffAsync(memberId, trainerId, cancellationToken);
+        return Math.Max(0, remaining.Sum() - waiting);
+    }
+
+    // The gym may remove a member who still has sessions left.
+    private async Task<bool> IsStillInTheGymAsync(
+        Guid memberId, Guid trainerId, Guid gymId, CancellationToken cancellationToken) =>
+        (await _clients.GetClientsForTrainerAsync(trainerId, gymId, cancellationToken)).Contains(memberId);
+
+    /// <summary>
+    /// Billing takes a recorded session off the package a few seconds later, when the outbox delivers
+    /// it. Until then the package still shows the old count, so a coach recording the day's sessions
+    /// one after the other read the same number each time and could go past the last one bought.
+    /// </summary>
+    private async Task<int> CountRecordedNotYetTakenOffAsync(
+        Guid memberId, Guid trainerId, CancellationToken cancellationToken)
+    {
+        var (member, trainer) = (memberId.ToString(), trainerId.ToString());
+        var undelivered = await _dbContext.OutboxMessages
+            .AsNoTracking()
+            .Where(m => m.ProcessedOnUtc == null && m.Type == nameof(SessionCompletedIntegrationEvent))
+            .Where(m => m.Content.Contains(member) && m.Content.Contains(trainer))
+            .Select(m => m.Content)
+            .ToListAsync(cancellationToken);
+        if (undelivered.Count == 0)
+            return 0;
+
+        var sessionIds = undelivered.Select(SessionIdOf).ToList();
+        var takenOff = await _dbContext.PackageUsages
+            .Where(u => sessionIds.Contains(u.SessionId))
+            .Select(u => u.SessionId)
+            .Distinct()
+            .CountAsync(cancellationToken);
+        return sessionIds.Count - takenOff;
+    }
+
+    private static Guid SessionIdOf(string sessionCompleted)
+    {
+        using var json = JsonDocument.Parse(sessionCompleted);
+        return json.RootElement.GetProperty(nameof(SessionCompletedIntegrationEvent.SessionId)).GetGuid();
     }
 }

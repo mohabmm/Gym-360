@@ -23,7 +23,8 @@ public sealed class Session : Entity
     private Session(
         SessionParticipants participants,
         SessionSchedule schedule,
-        SessionType sessionType) : base(Guid.NewGuid())
+        SessionType sessionType,
+        Guid? id = null) : base(id ?? Guid.NewGuid())
     {
         GymId = participants.GymId;
         TrainerId = participants.TrainerId;
@@ -85,11 +86,13 @@ public sealed class Session : Entity
     /// <summary>
     /// Coach logs a session that already happened in one step (pt.dual_session_logging): the
     /// session is created completed, counts against the package like any completed session,
-    /// and waits for the trainee to confirm.
+    /// and waits for the trainee to confirm. Its <paramref name="id"/> may come from
+    /// <see cref="QuickLogSlot"/>, so the same tap sent twice is one row.
     /// </summary>
-    public static Session LogCompleted(SessionParticipants participants, SessionSchedule schedule, string? notes)
+    public static Session LogCompleted(
+        SessionParticipants participants, SessionSchedule schedule, string? notes, Guid? id = null)
     {
-        var session = new Session(participants, schedule, SessionType.PersonalTraining)
+        var session = new Session(participants, schedule, SessionType.PersonalTraining, id)
         {
             Focus = notes,
             IsQuickLog = true,

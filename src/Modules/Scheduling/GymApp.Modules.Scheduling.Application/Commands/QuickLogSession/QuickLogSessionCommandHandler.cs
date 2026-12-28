@@ -43,8 +43,7 @@ internal sealed class QuickLogSessionCommandHandler : ICommandHandler<QuickLogSe
 
         var (nowLocal, schedule, remaining, recent) = await _state.LoadAsync(request, DoubleTapWindow, cancellationToken);
         if (recent is not null)
-            return Result.Success(new QuickLogSessionResult(
-                recent.Id, remaining ?? 0, AlreadyLogged: true, recent.ScheduledDate, recent.ScheduledTime));
+            return AlreadyLogged(recent, remaining);
 
         if (QuickLogSchedule.Check(schedule, nowLocal) is { } outOfWindow)
             return Result.Failure<QuickLogSessionResult>(outOfWindow);
@@ -54,9 +53,10 @@ internal sealed class QuickLogSessionCommandHandler : ICommandHandler<QuickLogSe
             return Result.Failure<QuickLogSessionResult>(SchedulingErrors.NoSessionsRemaining);
 
         var session = Session.LogCompleted(
-            new SessionParticipants(request.GymId, request.TrainerId, request.MemberId),
+            QuickLogStateLoader.ParticipantsOf(request),
             schedule,
-            string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim());
+            string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim(),
+            await _state.SessionIdAsync(request, schedule, cancellationToken));
 
         await _sessions.AddAsync(session, cancellationToken);
 
@@ -66,11 +66,23 @@ internal sealed class QuickLogSessionCommandHandler : ICommandHandler<QuickLogSe
         _integrationEvents.Enqueue(new SessionCompletedIntegrationEvent(
             session.Id, session.TrainerId, session.MemberId, session.GymId, PlanDayOf(request, schedule.Date), schedule.Date));
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        catch (SessionAlreadySavedException)
+        {
+            // Another copy of this very tap was saved between our check and our save.
+            return AlreadyLogged(session, await _state.RemainingAsync(request, cancellationToken));
+        }
 
         return Result.Success(new QuickLogSessionResult(
             session.Id, remaining.Value - 1, AlreadyLogged: false, schedule.Date, schedule.Time));
     }
+
+    private static Result<QuickLogSessionResult> AlreadyLogged(Session session, int? remaining) =>
+        Result.Success(new QuickLogSessionResult(
+            session.Id, remaining ?? 0, AlreadyLogged: true, session.ScheduledDate, session.ScheduledTime));
 
     private static PlanDayLink? PlanDayOf(QuickLogSessionCommand request, DateOnly sessionDate) =>
         request.PlanDay is { } day ? new PlanDayLink(day.PlanId, day.DayKey.Trim(), sessionDate) : null;

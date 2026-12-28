@@ -16,7 +16,7 @@ public class NotificationTextsTests
 
     public static IEnumerable<object[]> SystemTexts() => new[]
     {
-        new object[] { NotificationTexts.SessionCompletedForTrainer() },
+        new object[] { NotificationTexts.SessionCompletedForTrainer("Mona") },
         new object[] { NotificationTexts.SessionCompletedForMember() },
         new object[] { NotificationTexts.SessionBooked(When) },
         new object[] { NotificationTexts.WorkoutAssigned("Push Day") },
@@ -81,7 +81,7 @@ public class NotificationTextsTests
                 GymId = null,
                 Data = new Dictionary<string, string> { ["sessionId"] = "s-1" }
             },
-            NotificationTexts.SessionCompletedForTrainer());
+            NotificationTexts.SessionCompletedForTrainer("Mona"));
         var repository = Substitute.For<INotificationRepository>();
         repository.GetByUserAsync(userId, null, new PageRequest(1, 20), Arg.Any<CancellationToken>())
             .Returns(new List<Notification> { stored });

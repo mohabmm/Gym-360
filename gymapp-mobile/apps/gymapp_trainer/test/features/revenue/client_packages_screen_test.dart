@@ -35,7 +35,7 @@ void main() {
 
       expect(find.text('متبقي $left من 12'), findsOneWidget);
       expect(find.text(label), findsOneWidget);
-      expect(find.text('منخفض!'), isLow ? findsOneWidget : findsNothing);
+      expect(find.text('قرّبت تخلص'), isLow ? findsOneWidget : findsNothing);
       expect(_bar(tester), closeTo(left / 12, 0.001));
     });
   }

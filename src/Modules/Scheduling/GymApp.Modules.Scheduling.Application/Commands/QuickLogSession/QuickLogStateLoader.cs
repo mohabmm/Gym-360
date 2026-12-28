@@ -41,11 +41,34 @@ internal sealed class QuickLogStateLoader
         var nowUtc = _clock.UtcNow;
         var nowLocal = QuickLogSchedule.NowLocal(nowUtc);
         var schedule = QuickLogSchedule.Resolve(request, nowLocal);
-        var remaining = await _packages.GetRemainingWithTrainerAsync(
-            request.MemberId, request.TrainerId, request.GymId, cancellationToken);
+        // Counted after looking for the session: another copy of this tap may be saved in between, and
+        // its session must be off the number the coach reads.
         var recent = await FindAlreadyLoggedAsync(request, schedule, nowUtc - doubleTapWindow, cancellationToken);
+        var remaining = await RemainingAsync(request, cancellationToken);
         return new QuickLogState(nowLocal, schedule, remaining, recent);
     }
+
+    public Task<int?> RemainingAsync(QuickLogSessionCommand request, CancellationToken cancellationToken) =>
+        _packages.GetRemainingWithTrainerAsync(request.MemberId, request.TrainerId, request.GymId, cancellationToken);
+
+    /// <summary>
+    /// The id the session is saved under: the slot's own when the coach picked the time, so copies of
+    /// one tap are one row. Old one-tap apps name no time; two of their taps in one quarter hour, more
+    /// than <c>doubleTapWindow</c> apart, are two sessions and each gets a new id.
+    /// </summary>
+    public async Task<Guid> SessionIdAsync(
+        QuickLogSessionCommand request, SessionSchedule schedule, CancellationToken cancellationToken)
+    {
+        if (!QuickLogSchedule.IsExplicit(request))
+            return Guid.NewGuid();
+
+        var participants = ParticipantsOf(request);
+        var reversed = await _sessions.CountReversedQuickLogsAtAsync(participants, schedule, cancellationToken);
+        return new QuickLogSlot(participants, schedule, reversed).SessionId();
+    }
+
+    internal static SessionParticipants ParticipantsOf(QuickLogSessionCommand request) =>
+        new(request.GymId, request.TrainerId, request.MemberId);
 
     private async Task<Session?> FindAlreadyLoggedAsync(
         QuickLogSessionCommand request, SessionSchedule schedule, DateTime justLoggedSinceUtc, CancellationToken cancellationToken)
@@ -56,7 +79,7 @@ internal sealed class QuickLogStateLoader
             return justLogged;
 
         var sameSlot = await _sessions.FindQuickLogAtAsync(
-            new SessionParticipants(request.GymId, request.TrainerId, request.MemberId), schedule, cancellationToken);
+            ParticipantsOf(request), schedule, cancellationToken);
         return sameSlot ?? RetryOf(justLogged, schedule);
     }
 

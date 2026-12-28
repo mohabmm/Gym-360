@@ -23,7 +23,8 @@ public interface ISessionPackageService
 
     /// <summary>
     /// Sessions left across the member's Active packages with this trainer, or null when the
-    /// member has no Active package with the trainer (not their client).
+    /// member has no Active package with the trainer (not their client). A session recorded a
+    /// moment ago is already counted, even while the package itself still shows the old number.
     /// </summary>
     Task<int?> GetRemainingWithTrainerAsync(
         Guid memberId,

@@ -40,7 +40,7 @@ void _serverHasCheckIn(DateTime? day) =>
     t.adapter.onGet(ApiEndpoints.clientProgressJourney(kClient), respond: (_) => t.adapter.ok({
           'userId': kClientId,
           'entries': [
-            if (day != null) {...Samples.bodyMetric(), 'date': apiDate(day)},
+            if (day != null) {...Samples.bodyMetric(), 'date': apiDate(day), 'source': 'TrainerMeasured'},
           ],
           'goal': null,
         }));

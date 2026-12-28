@@ -5,6 +5,7 @@ using GymApp.Common.Infrastructure.Tenancy.Registry;
 using GymApp.Modules.Gyms.Domain.Entities;
 using GymApp.Modules.Gyms.Domain.ValueObjects;
 using GymApp.Modules.Gyms.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace GymApp.Tests.Integration.Pt;
@@ -43,7 +44,7 @@ internal static class PtTestGym
             OwnerId = Guid.NewGuid(),
             Name = $"PT Gym {suffix}",
             Slug = $"pt-{suffix}",
-            SchemaPrefix = $"g{Random.Shared.Next(100000, 999999)}",
+            SchemaPrefix = $"g{Random.Shared.Next(100_000_000, 999_999_999)}",
             Status = "Active",
             CreatedAt = DateTime.UtcNow,
         });
@@ -54,6 +55,16 @@ internal static class PtTestGym
             .IsSuccess.Should().BeTrue();
 
         return gym.Id;
+    }
+
+    /// <summary>One more member of a gym that is already open.</summary>
+    public static async Task AddMemberAsync(IServiceProvider services, Guid gymId, Guid memberId)
+    {
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<GymsDbContext>();
+        var gym = await db.Gyms.SingleAsync(g => g.Id == gymId);
+        gym.AddMember(new MemberId(memberId));
+        await db.SaveChangesAsync();
     }
 
     /// <summary>GETs the URL, asserts success and returns the <c>data</c> element.</summary>

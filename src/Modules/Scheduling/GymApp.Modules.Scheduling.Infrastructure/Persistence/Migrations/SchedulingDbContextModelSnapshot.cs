@@ -495,6 +495,23 @@ namespace GymApp.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("GymApp.Modules.Scheduling.Infrastructure.Persistence.ReadModels.PackageUsageReadModel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("package_usage", "billing", t =>
+                        {
+                            t.ExcludeFromMigrations();
+                        });
+                });
+
             modelBuilder.Entity("GymApp.Modules.Scheduling.Infrastructure.Persistence.ReadModels.SessionPackageReadModel", b =>
                 {
                     b.Property<Guid>("Id")

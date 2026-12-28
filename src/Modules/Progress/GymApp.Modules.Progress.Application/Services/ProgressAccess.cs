@@ -35,6 +35,17 @@ internal static class ProgressAccess
         return clients.Contains(subject.MemberId) ? Error.None : ProgressErrors.NotClientOfTrainer;
     }
 
+    /// <summary>Error.None when the caller may look back at the member's progress (<see cref="CoachReading"/>).</summary>
+    public static async Task<Error> CheckReaderAsync(
+        ITrainerAssignmentLookup assignments, ProgressSubject subject, CancellationToken cancellationToken)
+    {
+        if (subject.TrainerId is not { } trainerId)
+            return Error.None;
+
+        var pair = new CoachedMember(trainerId, subject.GymId, subject.MemberId);
+        return await assignments.MayReadAsync(pair, cancellationToken) ? Error.None : ProgressErrors.NotClientOfTrainer;
+    }
+
     /// <summary>Runs both checks in order; Error.None when allowed.</summary>
     public static async Task<Error> CheckAsync(
         IGymPlanService planService,

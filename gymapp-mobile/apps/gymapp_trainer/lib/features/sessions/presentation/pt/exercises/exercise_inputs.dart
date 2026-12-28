@@ -89,6 +89,7 @@ class WeightField extends StatelessWidget {
   final bool isArabic;
   final ValueChanged<double?> onChanged;
   final String? label;
+  final String? errorText;
 
   /// The set this weight belongs to, so each field has its own label ("Set 2 kg").
   final int? semanticSet;
@@ -99,6 +100,7 @@ class WeightField extends StatelessWidget {
     required this.isArabic,
     required this.onChanged,
     this.label,
+    this.errorText,
     this.semanticSet,
   });
 
@@ -112,6 +114,7 @@ class WeightField extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ExerciseTextField(
         label: _label,
+        errorText: errorText,
         initial: weight == null ? '' : _plain(weight!),
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         inputFormatters: const [WeightInputFormatter()],

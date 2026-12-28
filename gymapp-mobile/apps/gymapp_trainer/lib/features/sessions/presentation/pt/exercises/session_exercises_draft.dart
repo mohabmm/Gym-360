@@ -345,12 +345,15 @@ class SessionExercisesDraft {
   /// has to open on these.
   static List<ExerciseRowDraft> savedFor(ExerciseProgressModel? board, String sessionId) {
     if (board == null) return const [];
-    ExerciseEntryModel? entryOf(ExerciseHistoryModel e) => e.entries.where((x) => x.sessionId == sessionId).lastOrNull;
     final order = board.sessions.where((s) => s.sessionId == sessionId).firstOrNull?.exerciseKeys ?? const <String>[];
-    final saved = board.exercises.where((e) => entryOf(e) != null).toList();
     int rank(ExerciseHistoryModel e) => order.contains(e.key) ? order.indexOf(e.key) : order.length;
-    final sorted = [...saved]..sort((a, b) => rank(a).compareTo(rank(b)));
-    return [for (final e in sorted) ExerciseRowDraft.fromSaved(e, entryOf(e)!)];
+    final sorted = [...board.exercises]..sort((a, b) => rank(a).compareTo(rank(b)));
+    // An exercise trained twice in the session (warm-up, then working sets) has two entries: both come back.
+    return [
+      for (final e in sorted)
+        for (final entry in e.entries)
+          if (entry.sessionId == sessionId) ExerciseRowDraft.fromSaved(e, entry),
+    ];
   }
 
   /// True when [sessionId] already has exercises on the client's board.
@@ -469,7 +472,8 @@ class SessionExercisesDraft {
   bool get canSave => hasEntries && firstInvalid == null;
 
   Map<String, dynamic> toJson() => {
-        'dayLabel': dayLabel,
+        // The API reads null as "leave the day as it is" and an empty text as "no day".
+        'dayLabel': dayLabel ?? '',
         'items': [for (final (i, row) in filled.indexed) row.toJson(i)],
       };
 }

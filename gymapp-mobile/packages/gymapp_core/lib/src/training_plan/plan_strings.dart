@@ -26,7 +26,7 @@ class PlanStrings {
 
   /// "3 × 10-12", "3 × 45 ث" — what the exercise asks for.
   String prescription(PlanExerciseModel e) {
-    final dose = e.isTimed ? _t('${e.seconds} ث', '${e.seconds}s') : (e.reps ?? '');
+    final dose = e.isTimed ? _time(e.seconds!) : (e.reps ?? '');
     final target = [
       if (e.targetWeightKg != null) _t('${_num(e.targetWeightKg!)} كجم', '${_num(e.targetWeightKg!)} kg'),
       if (e.rpe != null) 'RPE ${_num(e.rpe!)}',
@@ -34,7 +34,14 @@ class PlanStrings {
     return target.isEmpty ? '${e.sets} × $dose' : '${e.sets} × $dose · $target';
   }
 
-  String rest(int seconds) => _t('راحة $seconds ث', 'Rest ${seconds}s');
+  String rest(int seconds) => seconds == 0 ? _t('من غير راحة', 'No rest') : '${_t('راحة', 'Rest')} ${_time(seconds)}';
+
+  static const _minutes = ArabicNoun(one: 'دقيقة', two: 'دقيقتين', few: 'دقايق', many: 'دقيقة');
+
+  /// Seconds as gyms say them, up to two minutes; whole minutes past that ("10 دقايق", not "600 ث").
+  String _time(int seconds) => seconds > 120 && seconds % 60 == 0
+      ? _t(_minutes.of(seconds ~/ 60), '${seconds ~/ 60} min')
+      : _t('$seconds ث', '${seconds}s');
 
   static String _num(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toString();
 }
