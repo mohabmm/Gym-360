@@ -1,5 +1,6 @@
 using System.Net;
 using GymApp.Tests.Integration.Abstractions;
+using GymApp.Tests.Integration.Pt;
 
 namespace GymApp.Tests.Integration.Billing;
 
@@ -72,6 +73,20 @@ public sealed class SaleSentTwiceIntegrationTests : DeskSalesTest
 
         paid.Should().OnlyContain(id => id == payment.paymentId);
         await MemberPaidOnceAsync(300m);
+    }
+
+    [Fact]
+    public async Task A_number_that_belongs_to_another_members_payment_is_refused_and_not_a_crash()
+    {
+        var other = Guid.NewGuid();
+        await PtTestGym.AddMemberAsync(Factory.Services, GymId, other);
+        var number = Guid.NewGuid();
+        object PaymentOf(Guid member) => new { paymentId = number, gymId = GymId, memberId = member, amount = 300m, paymentMethod = "Cash", purpose = "Membership" };
+        await Desk.CreateAsync("api/v1/billing/payments", PaymentOf(other));
+
+        await PayAsync(PaymentOf(Member)).ShouldBeAsync(HttpStatusCode.Conflict);
+
+        (await IncomeAsync()).Should().Be(300m);
     }
 
     // Reception pressed "not paid yet", the member then pulled out the cash, and she sold it again

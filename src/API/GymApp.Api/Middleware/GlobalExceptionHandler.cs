@@ -57,6 +57,9 @@ internal sealed class GlobalExceptionHandler : IExceptionHandler
         // in-memory domain guard (translated in the module DbContext). Surface as 409.
         ConflictException conflict => Single(StatusCodes.Status409Conflict, conflict.Code, conflict.Message),
 
+        // The same id kept being there after every retry (see SameMoment): it belongs to something else.
+        AlreadySavedException => Single(StatusCodes.Status409Conflict, "ALREADY_SAVED", "This was already saved."),
+
         UnauthorizedAccessException => Single(StatusCodes.Status401Unauthorized, "UNAUTHORIZED", "Authentication is required."),
 
         KeyNotFoundException => Single(StatusCodes.Status404NotFound, "NOT_FOUND", exception.Message),
