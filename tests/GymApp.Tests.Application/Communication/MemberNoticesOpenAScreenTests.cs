@@ -62,7 +62,6 @@ public class MemberNoticesOpenAScreenTests
             .Handle(new SessionCompletedIntegrationEvent(Guid.NewGuid(), Coach, Member, Gym), default);
 
         OpensFor(Member).Should().Be("/schedule");
-        OpensFor(Coach).Should().BeNull();
     }
 
     [Fact]
@@ -104,15 +103,16 @@ public class MemberNoticesOpenAScreenTests
 
     // The member objected, the desk checked and kept the session: he only saw his objection disappear.
     [Fact]
-    public async Task A_session_the_desk_kept_is_explained_to_the_member_and_opens_that_session()
+    public async Task A_session_the_desk_kept_is_explained_to_the_member_and_the_coach_hears_how_it_ended()
     {
         var session = Guid.NewGuid();
 
         await new SessionDisputeRejectedIntegrationEventHandler(_flags, _notifier)
             .Handle(new SessionDisputeRejectedIntegrationEvent(session, Coach, Member, Gym), default);
 
-        _received.Should().ContainSingle("the coach has nothing to do").Which.UserId.Should().Be(Member);
-        _received[0].Body.Should().Contain("اتأكد إنها تمت").And.Contain("كلّم الاستقبال");
+        _received.Single(n => n.UserId == Member).Body.Should().Contain("اتأكد إنها تمت").And.Contain("كلّم الاستقبال");
+        _received.Single(n => n.UserId == Coach).Body.Should().Contain("اتأكد إنها تمت").And.Contain("محسوبة");
+        OpensFor(Coach).Should().BeNull("his app finds the client by the member's id");
         OpensFor(Member).Should().Be($"/schedule/sessions/{session}");
     }
 

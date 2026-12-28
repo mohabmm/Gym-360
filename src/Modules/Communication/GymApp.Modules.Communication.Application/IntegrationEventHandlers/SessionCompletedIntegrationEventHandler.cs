@@ -6,6 +6,10 @@ using MediatR;
 
 namespace GymApp.Modules.Communication.Application.IntegrationEventHandlers;
 
+/// <summary>
+/// The member hears of a session that was recorded. The coach does not: he has just recorded it, and a
+/// day of his own work in the list hid the client who objected and the one who wants a package.
+/// </summary>
 internal sealed class SessionCompletedIntegrationEventHandler : INotificationHandler<SessionCompletedIntegrationEvent>
 {
     private readonly IFeatureFlagService _featureFlags;
@@ -19,9 +23,6 @@ internal sealed class SessionCompletedIntegrationEventHandler : INotificationHan
 
     public async Task Handle(SessionCompletedIntegrationEvent notification, CancellationToken cancellationToken)
     {
-        var memberName = await _notifier.DisplayNameAsync(notification.MemberId, cancellationToken);
-        await _notifier.SendAsync(ForCoach(notification, memberName), cancellationToken);
-
         // pt.dual_session_logging: ask the trainee to confirm (in-app + push) instead of the
         // plain "session completed" note.
         var memberConfirms = await _featureFlags.IsEnabledAsync(
@@ -29,15 +30,6 @@ internal sealed class SessionCompletedIntegrationEventHandler : INotificationHan
 
         await _notifier.SendAsync(memberConfirms ? ConfirmRequest(notification) : ForMember(notification), cancellationToken);
     }
-
-    private static PtNotification ForCoach(SessionCompletedIntegrationEvent e, string memberName) =>
-        new(e.GymId, new[] { e.TrainerId }, NotificationType.TrainerFeedback,
-            NotificationTexts.SessionCompletedForTrainer(memberName),
-            new Dictionary<string, string>(DataOf(e)) { ["memberId"] = e.MemberId.ToString() })
-        {
-            // The coach has just logged it themselves.
-            Delivery = NotificationDelivery.ListOnly,
-        };
 
     private static PtNotification ForMember(SessionCompletedIntegrationEvent e) =>
         new(e.GymId, new[] { e.MemberId }, NotificationType.SessionReminder,

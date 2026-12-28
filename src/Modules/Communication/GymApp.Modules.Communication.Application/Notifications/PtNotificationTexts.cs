@@ -75,6 +75,13 @@ internal static class PtNotificationTexts
         "We checked the session you asked about",
         "Reception checked and the session did take place, so it stays counted in your package. Tap to see when it was. If something still looks wrong, please talk to reception.");
 
+    /// <summary>The coach heard of the objection, so he hears how it ended. No word on who was right.</summary>
+    public static NotificationText SessionKeptForCoach(string memberName) => new(
+        "الحصة متأكدة",
+        $"الاستقبال راجع حصتك مع {memberName} اللي كان عليها اعتراض، واتأكد إنها تمت. الحصة محسوبة.",
+        "Session confirmed",
+        $"Reception checked your session with {memberName} that was objected to: it took place, and it counts.");
+
     public static NotificationText SessionReversedForCoach(string memberName) => new(
         "حصة اتلغت بعد اعتراض",
         $"الاستقبال راجع اعتراض {memberName} وألغى الحصة، فهي مش محسوبة.",

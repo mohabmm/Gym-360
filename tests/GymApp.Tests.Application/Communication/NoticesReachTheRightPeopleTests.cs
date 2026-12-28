@@ -119,21 +119,15 @@ public class NoticesReachTheRightPeopleTests
     [Theory]
     [InlineData(true, NotificationType.SessionConfirmation)]
     [InlineData(false, NotificationType.SessionReminder)]
-    public async Task A_logged_session_is_told_to_the_coach_and_to_the_member(bool memberConfirms, NotificationType memberNotice)
+    public async Task A_logged_session_is_told_to_the_member_and_not_to_the_coach_who_logged_it(bool memberConfirms, NotificationType memberNotice)
     {
         if (!memberConfirms) SwitchedOff(FeatureKeys.PtDualSessionLogging);
         var handler = new SessionCompletedIntegrationEventHandler(_flags, _notifier);
 
         await handler.Handle(new SessionCompletedIntegrationEvent(Guid.NewGuid(), Coach, Member, Gym), CancellationToken.None);
 
-        _received.Select(n => (n.UserId, n.Type)).Should().BeEquivalentTo(new[]
-        {
-            (Coach, NotificationType.TrainerFeedback), (Member, memberNotice),
-        });
-        // Eight sessions a day gave eight identical rows that opened nothing.
-        var coachRow = _received.Single(n => n.UserId == Coach);
-        coachRow.Body.Should().Contain("Ahmed Ali");
-        coachRow.Data["memberId"].Should().Be(Member.ToString(), "the tap opens this client");
+        // C-25: 20 of the 26 on his bell were his own sessions, and he stopped looking.
+        _received.Select(n => (n.UserId, n.Type)).Should().Equal((Member, memberNotice));
         _received.Single(n => n.UserId == Member).Data.Values.Contains("session_confirm").Should().Be(memberConfirms, "the tap opens the confirm screen");
         await _push.ReceivedWithAnyArgs(memberConfirms ? 1 : 0).SendAsync(default, default!, default);
         await _unitOfWork.Received().SaveChangesAsync(Arg.Any<CancellationToken>());
