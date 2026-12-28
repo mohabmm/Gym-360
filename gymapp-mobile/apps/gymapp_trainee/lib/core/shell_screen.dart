@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../features/membership/presentation/providers/membership_providers.dart';
 import 'gym_suspended.dart';
 import 'router.dart';
 
@@ -18,8 +19,8 @@ class ShellScreen extends ConsumerWidget {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
 
     if (isSuspended) {
-      return const Scaffold(
-        body: GymSuspensionOverlay(),
+      return Scaffold(
+        body: GymSuspensionOverlay(onRetry: () => ref.invalidate(allPackagesProvider)),
       );
     }
 

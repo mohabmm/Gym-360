@@ -117,7 +117,7 @@ void _featureTests() {
 }
 
 void _suspendedTests() {
-  final notice = find.text('تم تعليق اشتراك الصالة الرياضية. يرجى التواصل مع إدارة الصالة.');
+  final notice = find.textContaining('التطبيق مش شغال في الجيم بتاعك دلوقتي');
 
   memberTest('says so once, in place of an error on every screen, until the gym is back', (tester, app) async {
     app.server.refuse(ApiEndpoints.myPackages, 403, 'GYM_SUSPENDED');
@@ -130,6 +130,18 @@ void _suspendedTests() {
 
     expect(notice, findsNothing);
     expect(find.text('باقي 7 من 10 حصص'), findsOneWidget);
+  });
+
+  memberTest('"try again" opens the app once the gym is back', (tester, app) async {
+    app.server.refuse(ApiEndpoints.myPackages, 403, 'GYM_SUSPENDED');
+    await app.open(tester);
+    await app.tap(tester, find.text('جرّب تاني'));
+    expect(notice, findsOneWidget);
+
+    app.server.recover(ApiEndpoints.myPackages);
+    await app.tap(tester, find.text('جرّب تاني'));
+
+    expect(notice, findsNothing);
   });
 
   memberTest('any other refusal is not a stopped gym', (tester, app) async {
