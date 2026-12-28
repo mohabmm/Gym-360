@@ -15,6 +15,7 @@ import '../../../sessions/presentation/pt/finished_packages.dart';
 import '../../../sessions/presentation/pt/pt_coach_widgets.dart';
 import '../widgets/client_exercise_progress_tab.dart';
 import '../widgets/client_intake_card.dart';
+import '../widgets/client_occasion.dart';
 import '../widgets/client_profile_labels.dart';
 import '../widgets/client_sessions_tab.dart';
 import '../widgets/client_whatsapp_button.dart';
@@ -296,6 +297,7 @@ class _OverviewTab extends StatelessWidget {
           _ClientHeaderCard(user: data.user, fitnessLevel: data.intake?.fitnessLevel, isArabic: isArabic),
           const SizedBox(height: 16),
           _PackagePart(clientId: data.user.id, isArabic: isArabic),
+          ClientOccasion(clientId: data.user.id),
           if (data.intake case final intake?) ClientIntakeCard(form: intake, isArabic: isArabic),
           if (data.intakeFailed) _IntakeFailed(clientId: data.user.id),
         ],
@@ -420,6 +422,7 @@ class _ProgressTab extends ConsumerWidget {
             data: (journey) => ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                ClientOccasion(clientId: clientId),
                 // After the first check-in the member logs measurements, not the coach.
                 if (!journey.coachMayMeasure(DateTime.now())) ...[
                   Text(ProgressJourneyStrings(isArabic).memberLogsNext,
