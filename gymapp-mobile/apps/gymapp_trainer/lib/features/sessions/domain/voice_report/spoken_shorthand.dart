@@ -41,13 +41,13 @@ class SpokenShorthand {
   static const _weights = {'وزن', 'اوزان'};
   static const _bars = {'دمبل', 'دامبل', 'دمبلز', 'دنبل', 'بدمبل', 'بدامبل', 'بدمبلز', 'بدنبل', 'بار', 'ببار'};
   static const _countsSomething = {
-    'x', 'في', 'عده', 'عدات', 'مجموعه', 'مجموعات', 'سيت', 'سيتات', 'reps', 'sets', 'مرات', //
+    'x', 'في', 'عده', 'عدات', 'مجموعه', 'مجموعات', 'مجاميع', 'سيت', 'سيتات', 'جولات', 'reps', 'sets', 'مرات', //
   };
 
   void _read() {
     for (var i = 0; i < _said.length;) {
       final here = _Place(_said, i);
-      i += _failureAt(here) ?? _withoutWeightAt(here) ?? _ordinalAt(here) ?? _barAt(here) ?? _asSaid(here);
+      i += _countedAt(here) ?? _repsWithAt(here) ?? _labelAt(here) ?? _failureAt(here) ?? _withoutWeightAt(here) ?? _ordinalAt(here) ?? _barAt(here) ?? _asSaid(here);
     }
   }
 
@@ -58,6 +58,59 @@ class SpokenShorthand {
 
   void _say(String word, _Place place) =>
       _out.add(ReportToken(TokenKind.word, place.token!.start, place.token!.end, word: word));
+
+  static const _plurals = {
+    'خمسات': 5.0, 'سبعات': 7.0, 'تمانيات': 8.0, 'تمنيات': 8.0, 'ثمانيات': 8.0, 'تسعات': 9.0, 'عشرات': 10.0, //
+    'اتناشرات': 12.0, 'خمستاشرات': 15.0, 'عشرينات': 20.0,
+  };
+
+  /// "تلات عشرات" and "4 مجموعات تمانيات": so many sets of ten, of eight.
+  int? _countedAt(_Place here) {
+    final reps = _plurals[here.word];
+    final afterSets = here.before.isNumber || _countsSomething.contains(here.before.word);
+    if (reps == null || !afterSets) return null;
+    _say('x', here);
+    _out.add(ReportToken(TokenKind.number, here.token!.start, here.token!.end, value: reps));
+    return 1;
+  }
+
+  static const _reps = {'عده', 'عدات', 'تكرار', 'تكرارات', 'reps'};
+
+  /// "3 مجموعات ب 10 عدات", "بعشر عدات": with ten reps, not ten kilos. Not "ب 40 عدات 12".
+  int? _repsWithAt(_Place here) {
+    final isApart = here.word == 'ب';
+    final number = isApart ? here.next : here;
+    final isWith = isApart || here.token?.particle == 'ب';
+    if (!isWith || !number.isNumber || !_reps.contains(number.next.word) || _namesReps(number.next)) return null;
+    final said = number.token!;
+    _out.add(ReportToken(TokenKind.number, said.start, said.end, value: said.value, spelled: said.spelled));
+    return isApart ? 2 : 1;
+  }
+
+  /// "عدات 12" and not "10 عدات 3 مجموعات": the word goes with the number after it.
+  static bool _namesReps(_Place word) => word.next.isNumber && !_countsSomething.contains(word.next.next.word);
+
+  static const _weightLabels = {'الاوزان', 'والاوزان'};
+  static const _repsLabels = {'العدات', 'والعدات'};
+  static const _weightWords = {'ب', 'وب', 'وزن', 'ووزن', 'بوزن', 'وبوزن', 'اوزان', 'باوزان', 'علي', 'وعلي'};
+
+  /// "الاوزان 40 50 60 والعدات 12 10 8" and "وزن 40 عدات 12". A full stop keeps the two lists apart.
+  int? _labelAt(_Place here) {
+    if (!here.next.isNumber) return null;
+    if (_weightLabels.contains(here.word)) {
+      _say('اوزان', here);
+      return 1;
+    }
+    if (!_repsLabels.contains(here.word) && !_isAfterWeight(here)) return null;
+    _out.add(ReportToken(TokenKind.stop, here.token!.start, here.token!.end));
+    return 1;
+  }
+
+  static bool _isAfterWeight(_Place here) {
+    final weight = here.before;
+    if (!weight.isNumber || !_reps.contains(here.word) || !_namesReps(here)) return false;
+    return weight.token!.particle == 'ب' || _weightWords.contains(weight.before.word);
+  }
 
   /// "لحد الفشل" adds nothing to the reps; in "3 في الفشل" they are not known.
   int? _failureAt(_Place here) {

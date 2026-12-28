@@ -27,7 +27,7 @@ class NumberReader {
   static const _one = {'واحده', 'واحد'};
   static const _twoSets = {'مجموعتين', 'جولتين', 'سيتين', 'مرتين'};
   static const _repWords = {'عده', 'عدات', 'عدد', 'عداد', 'تكرار', 'تكرارات', 'ريب', 'ريبس', 'ريبز', 'reps', 'rep'};
-  static const _kilos = {'كيلو', 'كجم', 'كيلوجرام', 'كيلوغرام', 'كيلوهات', 'ك', 'كج', 'kg', 'kgs', 'kilo', 'kilos'};
+  static const _kilos = {'كيلو', 'كجم', 'كيلوجرام', 'كيلوغرام', 'كيلوجرامات', 'كيلوغرامات', 'كيلوهات', 'ك', 'كج', 'kg', 'kgs', 'kilo', 'kilos'};
   static const _weightWords = {'ب', 'بوزن', 'وزن', 'علي', 'باوزان', 'اوزان', 'بحمل', 'at', 'with'};
   static const _noise = {
     'كل', 'واحده', 'واحد', 'منهم', 'من', 'يعني', 'حوالي', 'تقريبا', 'الاولي', 'اولي', 'التانيه', 'تانيه', //
@@ -160,6 +160,8 @@ class NumberReader {
     // "مجموعة واحدة": one set, not one rep.
     if (_is(i, _oneSet) && _one.contains(_at(i + 1)?.word)) return _afterSets(i + 2, 1);
     if (!_number(i)) return null;
+    final pairs = _pairs(i);
+    if (pairs != null) return pairs;
     final value = tokens[i].value;
     if (_unit(i + 1, _kilos) || _startsWeights(i)) return _weight(i, tied: false);
     if (_unit(i + 1, _setWords)) return _afterSets(i + 2, value);
@@ -183,6 +185,21 @@ class NumberReader {
       check: list.isRange,
       end: _afterRepWord(list.end),
     );
+  }
+
+  /// "عشرة ستين، تمانية سبعين" and "60 10 70 8": the reps and the kilos of each set, one after the other.
+  SetLoad? _pairs(Spot i) {
+    final values = <double>[];
+    var end = i;
+    for (var j = i; _continuesList(j, const {}); j = _listNext(end)) {
+      final inKilos = _is(j + 1, _kilos);
+      if (inKilos && tokens[j].value < RepsThenWeights.leastHeavy) return null;
+      values.add(tokens[j].value);
+      end = inKilos ? j + 2 : j + 1;
+    }
+    final pairs = RepsThenWeights.inPairs(values);
+    if (pairs == null) return null;
+    return SetLoad(sets: pairs.reps.length.toDouble(), reps: pairs.reps, weights: pairs.weights, check: true, end: end);
   }
 
   static const _fewSets = 5;

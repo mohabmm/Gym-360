@@ -68,7 +68,7 @@ abstract final class ReportTokenizer {
   };
   static const _tens = {
     'عشرين': 20, 'تلاتين': 30, 'ثلاثين': 30, 'اربعين': 40, 'خمسين': 50, 'ستين': 60, 'سبعين': 70, //
-    'تمانين': 80, 'ثمانين': 80, 'تسعين': 90, 'ميه': 100, 'مايه': 100, 'ميتين': 200, //
+    'تمانين': 80, 'تمنين': 80, 'ثمانين': 80, 'تسعين': 90, 'ميه': 100, 'ميت': 100, 'مايه': 100, 'ميتين': 200, //
     'تلتميه': 300, 'تلتميت': 300, 'ربعميه': 400, 'ربعميت': 400, 'خمسميه': 500, 'خمسميت': 500,
   };
   static const _numbers = {..._units, ..._teens, ..._tens};
@@ -82,12 +82,31 @@ abstract final class ReportTokenizer {
 
   static List<ReportToken> read(String text) {
     final out = <ReportToken>[];
-    final said = _pattern.allMatches(TypedNotes.spellOut(ArabicWords.westernDigits(text))).map(_token).toList();
+    final said = _joined(_pattern.allMatches(TypedNotes.spellOut(ArabicWords.westernDigits(text))).map(_token));
     for (final (i, token) in said.indexed) {
       final isPartOfTime = i + 1 < said.length && _timeUnits.contains(said[i + 1].word);
       isPartOfTime && _andPart.containsKey(token.word) ? out.add(token) : _append(out, token);
     }
     _poundsToKilos(out);
+    return out;
+  }
+
+  static const _grams = {'جرام', 'غرام', 'جرامات', 'غرامات'};
+
+  /// One word written as two: "خمسة و عشرين" is "خمسة وعشرين", "كيلو جرام" is "كيلوجرام".
+  static List<ReportToken> _joined(Iterable<ReportToken> tokens) {
+    final out = <ReportToken>[];
+    for (final token in tokens) {
+      final last = out.lastOrNull;
+      if (last?.word == 'و' && token.spelled && token.particle.isEmpty) {
+        out.last = ReportToken(TokenKind.number, last!.start, token.end,
+            word: 'و${token.word}', value: token.value, particle: 'و', spelled: true);
+      } else if (last?.word == 'كيلو' && _grams.contains(token.word)) {
+        last!.end = token.end;
+      } else {
+        out.add(token);
+      }
+    }
     return out;
   }
 

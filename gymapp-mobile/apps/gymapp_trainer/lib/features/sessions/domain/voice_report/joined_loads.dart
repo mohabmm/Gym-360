@@ -30,9 +30,12 @@ class JoinedLoads {
   List<SetLoad> _finish() => _waiting == null ? _out : [..._out, SetLoad(weights: _waiting!.weights, isLone: true)];
 
   void _addWeight(SetLoad? sets, SetLoad weight) {
-    _waiting = sets == null ? weight : null;
+    if (sets == null) {
+      _waiting = _waiting == null ? weight : SetLoad(weights: [..._waiting!.weights!, ...weight.weights!], check: true);
+      return;
+    }
     sets
-      ?..check = sets.check || weight.check || sets.weights != null
+      ..check = sets.check || weight.check || sets.weights != null
       ..weights ??= weight.weights;
   }
 
