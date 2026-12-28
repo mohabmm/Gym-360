@@ -25,8 +25,7 @@ export default function LoginPage() {
     });
 
     if (result?.error) {
-      // next-auth's own word for a wrong password or someone who is no admin; anything else is a reason lib/auth.ts gives.
-      setError(result.error === 'CredentialsSignin' ? 'Invalid credentials or insufficient permissions' : result.error);
+      setError('Invalid credentials or insufficient permissions');
       setIsLoading(false);
       return;
     }

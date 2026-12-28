@@ -2,9 +2,8 @@
 
 import { useState, useEffect, useRef, type MutableRefObject, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
-import { SessionProvider, useSession, signOut } from 'next-auth/react';
+import { SessionProvider, getSession, useSession, signOut } from 'next-auth/react';
 import { configureApiClient } from '@gym360/ui';
-import { currentAccessToken, keepSession } from '@gym360/ui/lib/session-now';
 
 type SessionStatus = ReturnType<typeof useSession>['status'];
 
@@ -23,7 +22,9 @@ function useApiClientRegistration(
 ) {
   useEffect(() => {
     configureApiClient({
-      getAccessToken: currentAccessToken,
+      // Asked anew each time: the page's own copy is not renewed while its tab stays open, so an hour later
+      // the next call was refused and the admin thrown out. That copy serves while the site itself is away.
+      getAccessToken: async () => (await getSession())?.accessToken || tokenRef.current,
       onUnauthorized: () => {
         // Only bounce to /login if we actually had a session to begin with. If the
         // session is still loading (or never existed), the request races ahead of
@@ -46,7 +47,6 @@ function ApiClientConfigurator({ children }: { children: ReactNode }) {
   tokenRef.current = accessToken ?? null;
   if (status !== 'loading') sessionReadyRef.current = true;
 
-  useEffect(() => keepSession(session), [session]);
   useApiClientRegistration(tokenRef, sessionReadyRef);
 
   // Once the session finishes loading with a valid token, refetch any queries that
@@ -93,9 +93,7 @@ export function Providers({ children }: { children: ReactNode }) {
   );
 
   return (
-    // next-auth takes a site that is away for a moment as "signed out" and never asks a second time, so coming back
-    // to the tab does not ask for the session again. Every call asks by itself (session-now.ts).
-    <SessionProvider refetchOnWindowFocus={false}>
+    <SessionProvider>
       <QueryClientProvider client={queryClient}>
         <ApiClientConfigurator>{children}</ApiClientConfigurator>
       </QueryClientProvider>

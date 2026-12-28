@@ -1,6 +1,6 @@
 import axios, { type AxiosRequestConfig, type AxiosResponse } from 'axios';
+import { getSession } from 'next-auth/react';
 import { handleFeatureDisabledError } from '@gym360/ui';
-import { sessionNow } from '@gym360/ui/lib/session-now';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080/api/v1';
 
@@ -12,8 +12,9 @@ export const apiClient = axios.create({
 });
 
 apiClient.interceptors.request.use(async (config) => {
+  // In client context, get session from next-auth
   if (typeof window !== 'undefined') {
-    const session = await sessionNow();
+    const session = await getSession();
     if (session?.accessToken) {
       config.headers.Authorization = `Bearer ${session.accessToken}`;
     }
