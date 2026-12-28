@@ -19,4 +19,6 @@ public sealed record SessionDto(
     DateTime CreatedAt,
     // pt.dual_session_logging: None | Pending | Confirmed | Disputed | Reversed
     string MemberConfirmation = "None",
-    bool IsQuickLog = false);
+    bool IsQuickLog = false,
+    // What the member wrote when they said the session did not happen: sent to the desk's review list only.
+    string? DisputeReason = null);

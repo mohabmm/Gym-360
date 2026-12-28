@@ -227,6 +227,7 @@ class _DisputedCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final focus = (session.focus ?? '').trim();
+    final reason = (session.disputeReason ?? '').trim();
     return AppCard(
       key: ValueKey('disputed-${session.id}'),
       margin: const EdgeInsets.only(bottom: 10),
@@ -242,6 +243,10 @@ class _DisputedCard extends ConsumerWidget {
                 const SizedBox(height: 2),
                 Text(_coachAndTime(ref), style: theme.textTheme.bodySmall?.copyWith(color: AppColors.grey500)),
                 if (focus.isNotEmpty) Text(focus, style: theme.textTheme.bodySmall),
+                if (reason.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text('«$reason»', style: theme.textTheme.bodyMedium),
+                ],
               ]),
             ),
           ]),

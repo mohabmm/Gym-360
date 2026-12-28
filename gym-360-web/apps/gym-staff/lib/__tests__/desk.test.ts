@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import apiClient from '../api-client';
 import {
-  emptyRow, useDismissInterest, useNotConvertedTrials, usePendingInterests, usePtDashboard, useReverseSession,
+  emptyRow, useDismissInterest, useKeepSession, useNotConvertedTrials, usePendingInterests, usePtDashboard, useReverseSession,
   useSessionsForReview, whatsAppUrl,
 } from '../hooks/usePt';
 import { useChallengeAwards, usePlanSummary, useSetAwardDelivered } from '../hooks/useChallenge';
@@ -14,6 +14,13 @@ test('disputed sessions are listed, and giving one back refreshes the list and t
   const { refreshed } = await runMutation(useReverseSession, 's1');
   expect(sent[1]).toEqual({ method: 'POST', url: '/scheduling/sessions/s1/reverse' });
   expect(refreshed).toEqual([['pt-review'], ['packages']]);
+});
+
+test('a disputed session that did happen can be kept, so it leaves the list', async () => {
+  const sent = fakeNetwork(apiClient, {});
+  const { refreshed } = await runMutation(useKeepSession, 's1');
+  expect(sent).toEqual([{ method: 'POST', url: '/scheduling/sessions/s1/dispute/reject' }]);
+  expect(refreshed).toContainEqual(['pt-review']);
 });
 
 test('the desk gets the open "I am interested" leads and can close one', async () => {
