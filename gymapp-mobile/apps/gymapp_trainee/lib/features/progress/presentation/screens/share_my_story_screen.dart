@@ -57,7 +57,7 @@ class _ShareMyStoryScreenState extends ConsumerState<ShareMyStoryScreen> {
 
   /// Adds the photo the button named, and picks it as that: the first is before, the next after.
   Future<void> _addMissing(List<StoryPhotoChoice> photos) async {
-    final id = await addProgressPhoto(context);
+    final id = await addProgressPhoto(context, isOld: photos.isEmpty);
     if (id == null || !mounted) return;
     if (photos.isEmpty) return _pickBefore(id);
     _pickBefore(photos.first.id);

@@ -1,7 +1,9 @@
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainee/features/progress/presentation/widgets/add_progress_photo.dart';
 import 'package:image_picker/image_picker.dart';
@@ -75,6 +77,15 @@ class PhotoServer {
 
   /// The forms uploaded so far.
   List<String> get uploads => app.sent('POST', ApiEndpoints.progressPhotoUpload).cast<String>();
+}
+
+/// Types [day] in the open calendar, the way the phone's language writes it, and accepts it.
+Future<void> pickDay(WidgetTester tester, DateTime day) async {
+  Finder inCalendar(Finder what) => find.descendant(of: find.byType(DatePickerDialog), matching: what);
+  await tapAndSettle(tester, inCalendar(find.byIcon(Icons.edit_outlined)));
+  final words = MaterialLocalizations.of(tester.element(find.byType(DatePickerDialog)));
+  await tester.enterText(inCalendar(find.byType(TextField)), words.formatCompactDate(day));
+  await tapAndSettle(tester, inCalendar(find.text(words.okButtonLabel)));
 }
 
 /// The gallery hands back one photo, as a chat app leaves it: with no day inside. Or [file], a

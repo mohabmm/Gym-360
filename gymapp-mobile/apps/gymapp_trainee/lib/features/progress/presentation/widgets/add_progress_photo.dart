@@ -31,8 +31,9 @@ final _photoUploadApiProvider = Provider((ref) => ProgressPhotoUploadApi(ref.wat
 const photoAngles = [('front', 'من قدام', 'Front'), ('side', 'من الجنب', 'Side'), ('back', 'من ورا', 'Back')];
 
 /// The member picks a photo, says which side it shows, and it is kept on the server. Returns its
-/// id, or null when nothing was added; what went wrong has been said by then.
-Future<String?> addProgressPhoto(BuildContext context) async {
+/// id, or null when nothing was added; what went wrong has been said by then. With [isOld], for a
+/// photo from before, a photo that does not know its own day is not taken to be of today.
+Future<String?> addProgressPhoto(BuildContext context, {bool isOld = false}) async {
   final change = _PhotoChange(context);
   try {
     final file = await change.app.read(progressPhotoPickerProvider)();
@@ -41,7 +42,10 @@ Future<String?> addProgressPhoto(BuildContext context) async {
     if (!context.mounted) return null;
     final shown = await showDialog<_Shown>(
       context: context,
-      builder: (_) => _PhotoDialog(isArabic: change.isArabic, takenOn: photo.takenOn(today: DateTime.now())),
+      builder: (_) => _PhotoDialog(
+        isArabic: change.isArabic,
+        day: photo.takenOn(today: DateTime.now()) ?? (isOld ? null : DateTime.now()),
+      ),
     );
     if (shown == null) return null;
 
@@ -90,8 +94,9 @@ Future<bool> changeProgressPhotoDay(BuildContext context, ProgressPhotoModel pho
   }
 }
 
-Future<DateTime?> _askDay(BuildContext context, DateTime from) {
+Future<DateTime?> _askDay(BuildContext context, DateTime? day) {
   final today = DateTime.now();
+  final from = day ?? today;
   return showDatePicker(
     context: context,
     initialDate: from.isAfter(today) ? today : from,
@@ -144,31 +149,44 @@ class _PhotoChange {
 typedef _Shown = ({String angle, DateTime day});
 
 /// Which side of the member a new photo shows; one tap on it sends the photo. The day is filled
-/// in from the photo, or today, and can be changed first.
+/// in from the photo, or today, and can be changed first; when it is not known, it is asked for.
 class _PhotoDialog extends StatefulWidget {
   final bool isArabic;
 
-  /// The day the camera says, when the photo has one.
-  final DateTime? takenOn;
+  /// The day it is of, as far as we know.
+  final DateTime? day;
 
-  const _PhotoDialog({required this.isArabic, required this.takenOn});
+  const _PhotoDialog({required this.isArabic, required this.day});
 
   @override
   State<_PhotoDialog> createState() => _PhotoDialogState();
 }
 
 class _PhotoDialogState extends State<_PhotoDialog> {
-  late DateTime _day = widget.takenOn ?? DateTime.now();
+  late DateTime? _day = widget.day;
 
   String get _dayText {
-    if (DateFormatter.isToday(_day)) return widget.isArabic ? 'متصورة النهارده' : 'Taken today';
-    final day = DateFormatter.formatLong(_day, locale: widget.isArabic ? 'ar' : 'en');
+    final known = _day;
+    if (known == null) return widget.isArabic ? 'اتصورت يوم إيه؟' : 'When was it taken?';
+    if (DateFormatter.isToday(known)) return widget.isArabic ? 'متصورة النهارده' : 'Taken today';
+    final day = DateFormatter.formatLong(known, locale: widget.isArabic ? 'ar' : 'en');
     return widget.isArabic ? 'متصورة يوم $day' : 'Taken on $day';
   }
 
   Future<void> _changeDay() async {
     final day = await _askDay(context, _day);
     if (day != null && mounted) setState(() => _day = day);
+  }
+
+  Future<void> _choose(String angle) async {
+    if (_day == null) await _changeDay();
+    final day = _day;
+    if (day != null && mounted) Navigator.pop(context, (angle: angle, day: day));
+  }
+
+  String get _dayHint {
+    if (_day == null) return widget.isArabic ? 'اختار اليوم' : 'Pick the day';
+    return widget.isArabic ? 'غيّر اليوم' : 'Change the day';
   }
 
   @override
@@ -179,14 +197,14 @@ class _PhotoDialogState extends State<_PhotoDialog> {
             contentPadding: const EdgeInsets.symmetric(horizontal: 24),
             leading: const Icon(Icons.calendar_today_outlined),
             title: Text(_dayText),
-            subtitle: Text(widget.isArabic ? 'غيّر اليوم' : 'Change the day', style: TextStyle(color: context.linkText)),
+            subtitle: Text(_dayHint, style: TextStyle(color: context.linkText)),
             onTap: _changeDay,
           ),
           const Divider(),
           for (final (angle, ar, en) in photoAngles)
             SimpleDialogOption(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-              onPressed: () => Navigator.pop(context, (angle: angle, day: _day)),
+              onPressed: () => _choose(angle),
               child: Text(widget.isArabic ? ar : en),
             ),
         ],
