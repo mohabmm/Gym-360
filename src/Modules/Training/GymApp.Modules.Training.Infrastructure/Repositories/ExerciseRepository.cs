@@ -1,3 +1,4 @@
+using GymApp.Modules.Training.Application.Exercises;
 using GymApp.Modules.Training.Domain.Entities;
 using GymApp.Modules.Training.Domain.Enums;
 using GymApp.Modules.Training.Domain.Repositories;
@@ -31,20 +32,13 @@ internal sealed class ExerciseRepository : IExerciseRepository
             .OrderBy(e => e.Name)
             .ToListAsync(cancellationToken);
 
-        var muscleGroup = filter.MuscleGroup;
+        // In memory: MuscleGroups is persisted as a comma-joined string via a value converter, so EF
+        // cannot translate a filter on it, and the search knows what the gym calls each exercise. The
+        // handler already pages in memory, and a library is a few hundred rows.
+        if (filter.MuscleGroup is { } muscleGroup)
+            exercises = exercises.Where(e => e.MuscleGroups.Contains(muscleGroup)).ToList();
 
-        // MuscleGroups is persisted as a comma-joined string via a value
-        // converter, so EF cannot translate a server-side filter on it — the
-        // previous EF.Property<string>(e, "muscle_groups") referenced the
-        // column name (not a model property) and threw at query translation.
-        // Filter in memory after materialisation; the handler already
-        // paginates in memory, so this changes no observable behaviour.
-        if (muscleGroup.HasValue)
-            return exercises
-                .Where(e => e.MuscleGroups.Contains(muscleGroup.Value))
-                .ToList();
-
-        return exercises;
+        return new ExerciseSearch(filter.SearchTerm).In(exercises);
     }
 
     private static IQueryable<Exercise> ApplyServerSideFilters(IQueryable<Exercise> query, ExerciseFilter filter)
@@ -55,15 +49,8 @@ internal sealed class ExerciseRepository : IExerciseRepository
         if (filter.Equipment is { } equipment)
             query = query.Where(e => e.Equipment == equipment);
 
-        if (!string.IsNullOrWhiteSpace(filter.SearchTerm))
-            query = WhereNameMatches(query, filter.SearchTerm);
-
         return query;
     }
-
-    // Match either language: Arabic-UI users search by the Arabic name.
-    private static IQueryable<Exercise> WhereNameMatches(IQueryable<Exercise> query, string searchTerm) =>
-        query.Where(e => e.Name.Contains(searchTerm) || (e.NameAr != null && e.NameAr.Contains(searchTerm)));
 
     public async Task AddAsync(Exercise exercise, CancellationToken cancellationToken = default)
     {

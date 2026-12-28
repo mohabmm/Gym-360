@@ -155,6 +155,12 @@ public sealed class TrainingPlanIntegrationTests : BaseIntegrationTest
         var page = await PtTestGym.DataAsync(coach, "api/v1/training/plan-exercises?search=" + Uri.EscapeDataString("سكوات"));
 
         page.GetProperty("items").GetArrayLength().Should().BeGreaterThan(0);
+        foreach (var (said, name) in new[] { ("بنش", "Barbell Bench Press"), ("ديدليفت", "Conventional Deadlift"), ("سحب ضهر", "Lat Pulldown"), ("ليج بريس", "Leg Press"), ("كروس", "Cable Crossover"), ("شولدر برس", "Dumbbell Shoulder Press") })
+        {
+            var found = await PtTestGym.DataAsync(coach, "api/v1/training/plan-exercises?pageSize=20&search=" + Uri.EscapeDataString(said));
+            found.GetProperty("items").EnumerateArray().Select(e => e.GetProperty("name").GetString()).Should().Contain(name, said);
+        }
+
         var owner = Client(CreateGymOwnerClient(Guid.NewGuid(), _gymId));
         (await owner.GetAsync("api/v1/training/plan-exercises?search=squat")).StatusCode
             .Should().Be(HttpStatusCode.OK, "the staff web template editor searches the library too");
