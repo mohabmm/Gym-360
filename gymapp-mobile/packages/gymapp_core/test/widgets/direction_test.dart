@@ -11,14 +11,14 @@ void main() {
     await _showArabic(tester, const AppTextField(textDirection: TextDirection.ltr));
 
     final field = tester.widget<TextField>(find.byType(TextField));
-    expect((field.textDirection, field.textAlign), (TextDirection.ltr, TextAlign.end));
+    expect((field.textDirection, field.textAlign), (TextDirection.ltr, TextAlign.right));
   });
 
   testWidgets('a field with no direction follows the screen', (tester) async {
     await _showArabic(tester, const AppTextField());
 
     final field = tester.widget<TextField>(find.byType(TextField));
-    expect((field.textDirection, field.textAlign), (null, TextAlign.start));
+    expect((field.textDirection, field.textAlign), (null, TextAlign.right));
   });
 
   testWidgets('a section header wraps a long title instead of cutting it', (tester) async {

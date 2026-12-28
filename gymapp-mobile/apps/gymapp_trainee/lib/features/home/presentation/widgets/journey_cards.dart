@@ -465,9 +465,10 @@ class _StatsRow extends StatelessWidget {
     final heavy = journey.tonnes >= 1;
     // A broken streak reads as the best run so far: a number to beat, never a zero.
     final streakNow = journey.streak.current > 0;
-    return Row(
+    return IntrinsicHeight(
       key: const Key('journey_stats'),
-      crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
           child: _Stat(
@@ -496,7 +497,7 @@ class _StatsRow extends StatelessWidget {
           ),
         ),
       ],
-    );
+    ));
   }
 }
 
@@ -531,7 +532,7 @@ class _Stat extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.labelSmall?.copyWith(color: _muted)),
+          Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: text.labelSmall?.copyWith(color: _muted)),
         ],
       ),
     );

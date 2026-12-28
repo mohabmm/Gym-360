@@ -11,19 +11,19 @@ internal static class StarterPlanTexts
     public static NotificationText NewClient(string memberName, bool isTrial, int sessions) => isTrial
         ? new(
             "عضو جديد معاك 💪",
-            $"{memberName} اتسجّل معاك في حصص تجريبية ({sessions.ToString(Inv)}). افتح ملفه وابدأ له خطة ٣ أيام.",
+            $"{memberName} اتسجّل معاك في حصص تجريبية ({sessions.ToString(Inv)}). افتح ملفه وابدأ له خطة 3 أيام.",
             "New member for you 💪",
             $"{memberName} is booked with you for {sessions.ToString(Inv)} trial sessions. Open their profile and start a 3-day plan.")
         : new(
             "عضو جديد معاك 💪",
-            $"{memberName} اشترك معاك في باقة {ArabicSessions.Count(sessions)}. افتح ملفه وابدأ له خطة ٣ أيام.",
+            $"{memberName} اشترك معاك في باقة {ArabicSessions.Count(sessions)}. افتح ملفه وابدأ له خطة 3 أيام.",
             "New member for you 💪",
             $"{memberName} has a {sessions.ToString(Inv)}-session package with you. Open their profile and start a 3-day plan.");
 
     public static NotificationText ProgramsUnlocked(string memberName, int lengthDays) => lengthDays >= 30
         ? new(
-            "اتفتح لك برنامج ٣٠ يوم ✅",
-            $"ادّي {memberName} برنامج ٣٠ يوم من القوالب أو البرامج الجاهزة، ومعاه الأكل.",
+            "اتفتح لك برنامج 30 يوم ✅",
+            $"ادّي {memberName} برنامج 30 يوم من القوالب أو البرامج الجاهزة، ومعاه الأكل.",
             "30-day program unlocked ✅",
             $"Give {memberName} a 30-day program from the templates or ready programs, with a diet.")
         : new(

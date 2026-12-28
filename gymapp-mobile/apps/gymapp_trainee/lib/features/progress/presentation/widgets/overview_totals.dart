@@ -209,9 +209,9 @@ extension on ExerciseProgressStrings {
   String _o(String ar, String en) => isArabic ? ar : en;
 
   String sessionsTile(int n) => _o(ArabicCount.sessions.noun(n), n == 1 ? 'Session' : 'Sessions');
-  String get kgMovedTile => _o('كجم اترفعت (عدات × وزن)', 'kg moved (reps × kg)');
+  String get kgMovedTile => _o('الوزن اللي رفعته (عدات × وزن)', 'Weight lifted (reps × kg)');
   String get kgMovedExplained => _o(
-        'كل جولة: العدات × الوزن، ومجموعهم لكل التمارين اللي سجلها مدربك. تمارين الوقت (زي البلانك) مش محسوبة.',
+        'كل مجموعة: العدات × الوزن، ومجموعهم لكل التمارين اللي سجلها مدربك. تمارين الوقت (زي البلانك) مش محسوبة.',
         'Each set is reps × weight, added up over every exercise your coach logged. Timed exercises (like plank) are not counted.',
       );
   String get totalLabel => _o('الإجمالي', 'Total');

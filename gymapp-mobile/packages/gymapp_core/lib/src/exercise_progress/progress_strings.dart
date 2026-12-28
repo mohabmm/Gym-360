@@ -90,7 +90,7 @@ extension ProgressStrings on ExerciseProgressStrings {
   }
 
   String get muscleBalance => _p('توازن العضلات', 'Muscle balance');
-  String get setsThisMonth => _p('عدد الجولات هذا الشهر', 'sets this month');
+  String get setsThisMonth => _p('عدد المجموعات هذا الشهر', 'sets this month');
   String muscle(String group) => isArabic ? _musclesAr[group] ?? group : _musclesEn[group] ?? group;
 
   String behindNudge(String group, ProgressAudience a) => a == ProgressAudience.member

@@ -166,6 +166,8 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
           ],
           bottom: TabBar(
             isScrollable: true,
+            // From the screen edge: the last tab shows enough of itself to be noticed.
+            tabAlignment: TabAlignment.start,
             tabs: [for (final t in tabs) Tab(text: isArabic ? t.$1 : t.$2)],
           ),
         ),
@@ -535,14 +537,14 @@ class _SessionsTab extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    DateFormat('EEEE, MMM dd yyyy', isArabic ? 'ar' : 'en')
+                    DateFormat(isArabic ? 'EEEE، d MMMM yyyy' : 'EEEE, MMM dd yyyy', isArabic ? 'ar' : 'en')
                         .format(session.scheduledAt),
                     style: theme.textTheme.titleMedium
                         ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${DateFormat('HH:mm').format(session.scheduledAt)} • '
+                    '${DateFormat('h:mm a', isArabic ? 'ar' : 'en').format(session.scheduledAt)} • '
                     '${session.durationMinutes} ${isArabic ? 'دقيقة' : 'min'} • '
                     '${sessionTypeLabel(session.sessionType, isArabic)}',
                   ),
@@ -614,12 +616,12 @@ class _SessionsTab extends StatelessWidget {
 
 typedef _StatusLook = ({Color color, IconData icon, String ar, String en});
 
-const _StatusLook _planned = (color: AppColors.info, icon: Icons.schedule, ar: 'مجدول', en: 'Scheduled');
-const _StatusLook _cancelled = (color: AppColors.error, icon: Icons.cancel, ar: 'ملغي', en: 'Cancelled');
+const _StatusLook _planned = (color: AppColors.info, icon: Icons.schedule, ar: 'مجدولة', en: 'Scheduled');
+const _StatusLook _cancelled = (color: AppColors.error, icon: Icons.cancel, ar: 'ملغية', en: 'Cancelled');
 
 /// How a session's state reads to the coach, by its name in small letters. Any other state is still planned.
 const Map<String, _StatusLook> _statusLooks = {
-  'completed': (color: AppColors.success, icon: Icons.check_circle, ar: 'مكتمل', en: 'Completed'),
+  'completed': (color: AppColors.success, icon: Icons.check_circle, ar: 'مكتملة', en: 'Completed'),
   kSessionUnderReview: (color: AppColors.warning, icon: Icons.help_outline, ar: 'قيد المراجعة', en: 'Under review'),
   kSessionTakenBack: (color: AppColors.error, icon: Icons.cancel, ar: 'لم تُحتسب', en: 'Taken back'),
   'cancelled': _cancelled,

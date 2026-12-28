@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
+import '../../utils/extensions.dart';
 import '../../widgets/app_card.dart';
 import '../exercise_progress_model.dart';
 import '../exercise_progress_strings.dart';
@@ -128,13 +129,15 @@ class _Header extends StatelessWidget {
             if (cars != null) Text(cars, key: const Key('recap_cars'), style: text.bodySmall?.copyWith(color: const Color(0xFFFCD34D))),
           ],
           const SizedBox(height: 14),
-          Row(
+          IntrinsicHeight(
+              child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _HeaderStat(label: strings.wentUp, value: strings.ofTotal(highlights.recap.improved, rows.length)),
               _HeaderStat(label: strings.sets, value: '${highlights.totals.sets}'),
               _HeaderStat(label: strings.effort, value: effort > 0 ? strings.effortOutOf(effort) : '-', note: effort > 0 ? strings.byCoach : null),
             ],
-          ),
+          )),
         ],
       ),
     );
@@ -310,11 +313,7 @@ class _CoachRecapCard extends StatelessWidget {
 
   const _CoachRecapCard({required this.recap, required this.strings, this.coachName});
 
-  String get _initials {
-    final parts = (coachName ?? '').trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
-    if (parts.isEmpty) return '';
-    return parts.take(2).map((p) => p.characters.first.toUpperCase()).join();
-  }
+  String get _initials => (coachName ?? '').initials;
 
   @override
   Widget build(BuildContext context) {

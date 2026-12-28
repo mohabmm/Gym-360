@@ -35,14 +35,11 @@ class ReviewRowNotes extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final arabicName = row.isOpen ? row.arabicName : null;
     return Padding(
       padding: const EdgeInsets.only(bottom: 6, top: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (strings.isArabic && arabicName != null)
-            Text(arabicName, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
           Text(_origin, style: text.bodySmall),
           if (row.nameNeedsLook) _nameNote(context),
           if (_numbersNote case final note?) ReviewWarning(note),

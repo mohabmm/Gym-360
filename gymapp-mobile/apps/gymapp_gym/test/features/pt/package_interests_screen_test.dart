@@ -31,7 +31,7 @@ void leadTests() {
         requestedSessions: requested,
         requestedPackageName: name,
         state: 'pending',
-        createdAt: DateTime(2026, 12, 2, 10),
+        createdAt: DateTime(2026, 12, 2, 22),
       );
 
   setUpAll(() => initializeDateFormatting('en'));
@@ -47,6 +47,12 @@ void leadTests() {
   testWidgets('a lead with a picked package shows what the member wants', (tester) async {
     await pump(tester, lead(requested: 16, name: '16 sessions'));
     expect(find.textContaining('Wants 16 sessions (16 sessions)'), findsOneWidget);
+  });
+
+  testWidgets('the hour the member asked at is written 10:00 PM, not 22:00', (tester) async {
+    await pump(tester, lead());
+    expect(find.textContaining('10:00'), findsOneWidget);
+    expect(find.textContaining('22:00'), findsNothing);
   });
 
   testWidgets('without a pick the coach-recommended size shows', (tester) async {

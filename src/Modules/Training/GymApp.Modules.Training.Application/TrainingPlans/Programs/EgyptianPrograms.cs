@@ -11,7 +11,7 @@ namespace GymApp.Modules.Training.Application.TrainingPlans.Programs;
 /// </summary>
 internal static class EgyptianPrograms
 {
-    private const string WarmUp = "ابدأ بإحماء خفيف ٥–١٠ دقايق";
+    private const string WarmUp = "ابدأ بإحماء خفيف 5–10 دقايق";
     private const string Squeeze = "اعصر العضلة فوق ثانية";
     private const string LessRest = "قلّل الراحة شوية كل أسبوع";
     private const string GluteSqueeze = "ركّزي على عصر الجلوتس فوق";
@@ -96,7 +96,7 @@ internal static class EgyptianPrograms
     private static readonly SampleDay LadiesGlutes = Day("جلوتس", "Glutes",
         R("Barbell Hip Thrust", "هيب ثرست", 4, "10-12", 90, GluteSqueeze),
         R("Sumo Squat", "سومو سكوات", 3, "12", 60),
-        R("Cable Kickback", "كيك باك كابل", 3, "15", 45, "١٥ لكل رجل"),
+        R("Cable Kickback", "كيك باك كابل", 3, "15", 45, "15 لكل رجل"),
         R("Machine Hip Abduction", "جهاز الأبدكتور (خارجي)", 3, "15-20", 45),
         R("Dumbbell Romanian Deadlift", "رومانيان ديدلفت بالدمبل", 3, "12", 60),
         T("Plank", "بلانك", 3, 30, 30));
@@ -111,28 +111,28 @@ internal static class EgyptianPrograms
 
     private static readonly SampleDay LadiesLegs = Day("رجل", "Legs",
         R("Leg Press", "ليج برس", 4, "12", 90),
-        R("Dumbbell Bulgarian Split Squat", "بلغاري سكوات", 3, "10", 60, "١٠ لكل رجل"),
+        R("Dumbbell Bulgarian Split Squat", "بلغاري سكوات", 3, "10", 60, "10 لكل رجل"),
         R("Glute Bridge", "رفع الحوض", 3, "15", 45, GluteSqueeze),
         R("Lying Leg Curl Machine", "رجل خلفي", 3, "12", 60),
-        R("Banded Lateral Walk", "مشي جانبي بالأستك", 3, "12", 45, "١٢ خطوة لكل ناحية"),
+        R("Banded Lateral Walk", "مشي جانبي بالأستك", 3, "12", 45, "12 خطوة لكل ناحية"),
         T("Stair Climber", "جهاز السلالم", 1, 600, 0));
 
     public static IReadOnlyList<ReadyProgram> All { get; } = new[]
     {
         new ReadyProgram("classic_split_5d",
-            new ProgramText("التقسيمة – ٥ أيام (صدر، ضهر، كتف، رجل، دراع)", "Classic split – 5 days (chest, back, shoulders, legs, arms)",
+            new ProgramText("التقسيمة – 5 أيام (صدر، ضهر، كتف، رجل، دراع)", "Classic split – 5 days (chest, back, shoulders, legs, arms)",
                 "التقسيمة المشهورة في الجيمات: عضلة كل يوم بتمارين أجهزة وأوزان حرة.",
                 "The split every gym knows: one muscle group a day, machines and free weights."),
             new ProgramProfile(ProgramCategory.Egyptian, ProgramLevel.Intermediate, PlanGoal.MuscleGain, 8),
             EveryWeek(Chest, Back, Shoulders, Legs, Arms)),
         new ReadyProgram("summer_shred_5d",
-            new ProgramText("تنشيف الصيف – ٥ أيام", "Summer shred – 5 days",
+            new ProgramText("تنشيف الصيف – 5 أيام", "Summer shred – 5 days",
                 "عدّات عالية وراحة قصيرة وكارديو كل يوم قبل الصيف؛ مع نظام أكل مناسب.",
                 "High reps, short rests and cardio every day before summer, with the right diet."),
             new ProgramProfile(ProgramCategory.Egyptian, ProgramLevel.Intermediate, PlanGoal.FatLoss, 6),
             EveryWeek(ShredChest, ShredBack, ShredLegs, ShredShoulders, ShredCircuit)),
         new ReadyProgram("ladies_glutes_legs_3d",
-            new ProgramText("جلوتس ورجل للسيدات – ٣ أيام", "Glutes & legs for ladies – 3 days",
+            new ProgramText("جلوتس ورجل للسيدات – 3 أيام", "Glutes & legs for ladies – 3 days",
                 "شد الجسم وتقوية الجلوتس والرجل، مع يوم للجزء العلوي.",
                 "Tone up and build glutes and legs, with one upper-body day."),
             new ProgramProfile(ProgramCategory.Egyptian, ProgramLevel.Beginner, PlanGoal.GeneralFitness, 8),

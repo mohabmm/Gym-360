@@ -105,16 +105,28 @@ void _profileTests() {
     });
   });
 
-  memberTest('show a dash for what nobody typed', (tester, app) async {
+  // The desk is never asked, and the server keeps "Male" for everyone it was not told about: every
+  // woman the desk added read «ذكر» here.
+  memberTest('do not call a member a man when nobody said so', (tester, app) async {
+    app.server.answers[ApiEndpoints.profile] = {...member(), 'gender': 'Male'};
+    await app.open(tester);
+
+    await _openSettings(tester, app, 'Mona Ali');
+
+    expect(find.text('رقم الهاتف'), findsOneWidget);
+    expect(find.text('ذكر'), findsNothing);
+    expect(find.text('الجنس'), findsNothing);
+  });
+
+  memberTest('leave out what nobody typed', (tester, app) async {
     app.server.answers[ApiEndpoints.profile] = {...member(), 'phone': null, 'gender': null, 'gymMemberships': <dynamic>[]};
     await app.open(tester);
 
     await _openSettings(tester, app, 'Mona Ali');
 
-    for (final label in ['رقم الهاتف', 'الجنس', 'تاريخ الميلاد', 'الطول', 'الوزن']) {
-      expect(valueOf(tester, label), '—', reason: label);
+    for (final label in ['رقم الهاتف', 'الجنس', 'تاريخ الميلاد', 'الطول', 'الوزن', 'رقم العضوية', '—']) {
+      expect(find.text(label), findsNothing, reason: label);
     }
-    expect(find.text('رقم العضوية'), findsNothing);
   });
 }
 

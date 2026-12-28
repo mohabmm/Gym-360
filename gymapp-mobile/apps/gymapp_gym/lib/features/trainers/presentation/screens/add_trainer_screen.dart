@@ -139,7 +139,7 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
     final alreadyAdded =
         error is ApiException && error.message.trim() == trainerAlreadyAddedMessage;
     final text = alreadyAdded && _isArabic
-        ? 'هذا المدرب مضاف بالفعل إلى الصالة.'
+        ? 'هذا المدرب مضاف بالفعل إلى الجيم.'
         : staffErrorText(error, isArabic: _isArabic);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }

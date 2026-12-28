@@ -78,7 +78,7 @@ class ReportReviewStrings {
   String reason(LeftOutReason reason) => switch (reason) {
         LeftOutReason.nextSession => _r('عن الحصة الجاية', 'About the next session'),
         LeftOutReason.notDone => _r('ما اتعملش أو ملاحظة', 'Not done, or a remark'),
-        LeftOutReason.tooLong => _r('أطول من ١٦ دقيقة و٣٩ ثانية، والتطبيق ما بيسجلش أطول من كده', 'Longer than the 16:39 the app can record'),
+        LeftOutReason.tooLong => _r('أطول من 16 دقيقة و39 ثانية، والتطبيق ما بيسجلش أطول من كده', 'Longer than the 16:39 the app can record'),
         LeftOutReason.notUnderstood => _r('مش باين إنه تمرين', "Doesn't look like an exercise"),
       };
 

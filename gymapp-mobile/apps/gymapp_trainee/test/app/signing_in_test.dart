@@ -283,7 +283,7 @@ void _nextMemberTests() {
     await app.go(tester, AppRoutes.nutrition);
     expect(find.text('Ful medames'), findsOneWidget);
     await app.go(tester, AppRoutes.waterTracker);
-    expect(find.text('1.5L'), findsOneWidget);
+    expect(find.text('1.5 لتر'), findsOneWidget);
     await _signOut(tester, app);
 
     expect([foodLogProvider, waterLogProvider, todaysWaterProvider].where(app.container.exists), isEmpty,
@@ -297,7 +297,7 @@ void _nextMemberTests() {
     await app.go(tester, AppRoutes.nutrition);
     expect(find.text('Ful medames'), findsNothing);
     await app.go(tester, AppRoutes.waterTracker);
-    expect(find.text('1.5L'), findsNothing);
+    expect(find.text('1.5 لتر'), findsNothing);
   });
 }
 

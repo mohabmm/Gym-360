@@ -24,7 +24,7 @@ class GymProfileScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'ملف الصالة' : 'Gym Profile'),
+        title: Text(isArabic ? 'ملف الجيم' : 'Gym Profile'),
       ),
       body: TabletBody(child: gym.when(
         data: (g) {
@@ -115,7 +115,7 @@ class GymProfileScreen extends ConsumerWidget {
               if (can(StaffPermission.editAmenities))
                 _SettingsTile(
                   icon: Icons.hotel_outlined,
-                  title: isArabic ? 'مرافق الصالة' : 'Gym Amenities',
+                  title: isArabic ? 'مرافق الجيم' : 'Gym Amenities',
                   onTap: () => context.push(RoutePaths.amenities),
                 ),
               if (can(StaffPermission.editSessionPolicies) &&
@@ -128,7 +128,7 @@ class GymProfileScreen extends ConsumerWidget {
               if (can(StaffPermission.editSections))
                 _SettingsTile(
                   icon: Icons.meeting_room_outlined,
-                  title: isArabic ? 'اقسام الصالة' : 'Gym Sections',
+                  title: isArabic ? 'أقسام الجيم' : 'Gym Sections',
                   onTap: () => context.push(RoutePaths.gymSections),
                 ),
               if (can(StaffPermission.editSeasonalHours))
@@ -232,14 +232,14 @@ class _NotLinkedNotice extends StatelessWidget {
         Icon(Icons.store_mall_directory_outlined, size: 56, color: theme.colorScheme.outline),
         const SizedBox(height: 16),
         Text(
-          isArabic ? 'هذا الحساب غير مرتبط بصالة' : 'This account is not linked to a gym',
+          isArabic ? 'هذا الحساب غير مرتبط بجيم' : 'This account is not linked to a gym',
           textAlign: TextAlign.center,
           style: theme.textTheme.titleMedium,
         ),
         const SizedBox(height: 8),
         Text(
           isArabic
-              ? 'اطلب من مالك الصالة اضافتك كموظف ثم سجل الدخول مرة أخرى.'
+              ? 'اطلب من مالك الجيم اضافتك كموظف ثم سجل الدخول مرة أخرى.'
               : 'Ask the gym owner to add you as staff, then sign in again.',
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium,

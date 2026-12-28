@@ -80,7 +80,7 @@ const TEXT = {
     goals: { GeneralFitness: 'لياقة عامة', FatLoss: 'حرق دهون', MuscleGain: 'بناء عضل', Other: 'هدف آخر' } as Record<PlanGoal, string>,
     duration: 'الأسابيع',
     sameEveryWeek: 'نفس الأيام كل أسبوع',
-    copyWeekOne: 'انسخ الأسبوع ١ لكل الأسابيع',
+    copyWeekOne: 'انسخ الأسبوع 1 لكل الأسابيع',
     week: (n: number) => `الأسبوع ${n}`,
     weeks: (n: number) => `${n} أسابيع`,
     daysPerWeek: (n: number) => `${n} أيام في الأسبوع`,

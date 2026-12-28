@@ -137,9 +137,10 @@ class _ProgressTab extends ConsumerWidget {
               padding: const EdgeInsets.all(16),
               children: [
                 _StatsRow(progress: progress, s: s),
-                const SizedBox(height: 16),
-                SectionHeader(title: s.weights, icon: TrendIcons.upRounded),
-                if (progress.exercises.isEmpty) Text(s.noWeights, style: Theme.of(context).textTheme.bodySmall),
+                if (progress.exercises.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  SectionHeader(title: s.weights, icon: TrendIcons.upRounded),
+                ],
                 for (final trend in progress.exercises) _TrendTile(trend: trend, s: s),
                 const SizedBox(height: 16),
                 SectionHeader(title: s.history, icon: Icons.history_rounded),
@@ -210,7 +211,7 @@ class _HistoryTile extends StatelessWidget {
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.check_circle_rounded, color: Colors.green),
       title: Text('${s.weekLabel(workout.week)} · ${workout.displayTitle(s.isArabic)}'),
-      subtitle: Text('$date · ${s.setsDone(workout)}'),
+      subtitle: Text(workout.setsDone > 0 ? '$date · ${s.setsDone(workout)}' : date),
       trailing: workout.fromCoachSession ? Chip(label: Text(s.withCoach)) : null,
     );
   }

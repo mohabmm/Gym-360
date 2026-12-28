@@ -100,7 +100,7 @@ public class ReadyDietCatalogTests
         {
             var breakfast = diet.ScaleTo(calories)[0].Meals[0];
             var eggs = breakfast.FoodItems.Single(f => f.Name.StartsWith("بيض")).Quantity;
-            (breakfast.Name.Contains("٣ بيضات"), breakfast.Description!.Contains("3 eggs")).Should().Be((eggs == 3, eggs == 3), $"{eggs} eggs at {calories}");
+            (breakfast.Name.Contains("3 بيضات"), breakfast.Description!.Contains("3 eggs")).Should().Be((eggs == 3, eggs == 3), $"{eggs} eggs at {calories}");
         }
     }
 }

@@ -136,7 +136,7 @@ void _existingTests() {
   testWidgets('a phone of a member who is already in this gym: said by name, nothing is sold', (tester) async {
     final app = await takenPhone(tester, alreadyHere: true);
 
-    expect(find.text('منى علي عضو بالفعل في هذه الصالة'), findsOneWidget);
+    expect(find.text('منى علي عضو بالفعل في هذا الجيم'), findsOneWidget);
     expect(app.server.writes, ['POST $_create']);
     await app.close();
   });

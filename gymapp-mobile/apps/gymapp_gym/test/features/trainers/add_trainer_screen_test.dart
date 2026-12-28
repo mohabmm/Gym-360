@@ -164,7 +164,7 @@ void _loginDetailsTests() {
     );
 
     expect(find.byKey(const ValueKey('first-login-dialog')), findsNothing);
-    expect(find.text('هذا المدرب مضاف بالفعل إلى الصالة.'), findsOneWidget);
+    expect(find.text('هذا المدرب مضاف بالفعل إلى الجيم.'), findsOneWidget);
   });
 }
 

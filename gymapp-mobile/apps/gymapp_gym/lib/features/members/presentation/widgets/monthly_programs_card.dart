@@ -103,7 +103,7 @@ class _MonthlyProgramsCardState extends ConsumerState<MonthlyProgramsCard> {
   }
 
   String _lengthName(String length) =>
-      length == 'ThirtyDays' ? _t('برنامج ٣٠ يوم', '30-day program') : _t('برنامج أسبوع', 'One-week program');
+      length == 'ThirtyDays' ? _t('برنامج 30 يوم', '30-day program') : _t('برنامج أسبوع', 'One-week program');
 
   String _status(BuildContext context, ProgramUnlockRow row) {
     if (row.unlocked) {
@@ -111,7 +111,7 @@ class _MonthlyProgramsCardState extends ConsumerState<MonthlyProgramsCard> {
     }
     final endsOn = row.planEndsOn;
     if (row.planLimit == null || endsOn == null) return _t('مفيش خطة دلوقتي', 'No plan right now');
-    final name = row.planLimit == 'Starter' ? _t('خطة البداية ٣ أيام', 'The 3-day starter plan') : _lengthName(row.planLimit!);
+    final name = row.planLimit == 'Starter' ? _t('خطة البداية 3 أيام', 'The 3-day starter plan') : _lengthName(row.planLimit!);
     if (row.planEnded) {
       return row.planLimit == 'Starter'
           ? _t('خلصت $name', '$name is over')
@@ -129,10 +129,10 @@ class _MonthlyProgramsCardState extends ConsumerState<MonthlyProgramsCard> {
     return AppCard(
       key: const ValueKey('monthly-programs-card'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(_t('برنامج للمدرب: أسبوع أو ٣٠ يوم', "Coach's program: one week or 30 days"),
+        Text(_t('برنامج للمدرب: أسبوع أو 30 يوم', "Coach's program: one week or 30 days"),
             style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
         const SizedBox(height: 4),
-        Text(_t('العضو غاب؟ افتح للمدرب أسبوع أو ٣٠ يوم من القوالب عشان يدّيله خطة وأكل ويرجع الجيم.',
+        Text(_t('العضو غاب؟ افتح للمدرب أسبوع أو 30 يوم من القوالب عشان يدّيله خطة وأكل ويرجع الجيم.',
             'Member stopped coming? Unlock one week or 30 days from the templates so the coach gives a plan and a diet to bring them back.')),
         for (final row in list) _CoachRow(row: row, status: _status(context, row), saving: _saving == row.trainerId, onSet: _set, t: _t),
       ]),
@@ -174,7 +174,7 @@ class _CoachRow extends StatelessWidget {
                   FilledButton.tonal(
                     key: ValueKey('unlock-month-${row.trainerId}'),
                     onPressed: saving ? null : () => onSet(row, 'ThirtyDays'),
-                    child: Text(t('٣٠ يوم', '30 days')),
+                    child: Text(t('30 يوم', '30 days')),
                   ),
                 ]),
         ]),

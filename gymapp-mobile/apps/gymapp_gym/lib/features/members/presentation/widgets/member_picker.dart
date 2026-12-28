@@ -143,9 +143,6 @@ class _Initials extends StatelessWidget {
   const _Initials({required this.member});
 
   @override
-  Widget build(BuildContext context) {
-    final first = member.firstName.isEmpty ? '' : member.firstName[0];
-    final last = member.lastName.isEmpty ? '' : member.lastName[0];
-    return CircleAvatar(child: Text('$first$last'.toUpperCase()));
-  }
+  Widget build(BuildContext context) =>
+      CircleAvatar(child: Text('${member.firstName} ${member.lastName}'.initials));
 }

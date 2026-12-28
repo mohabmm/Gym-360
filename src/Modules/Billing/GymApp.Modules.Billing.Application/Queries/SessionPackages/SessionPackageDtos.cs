@@ -4,20 +4,20 @@ using GymApp.Modules.Identity.Shared;
 
 namespace GymApp.Modules.Billing.Application.Queries.SessionPackages;
 
-/// <summary>Packages as the desk's and the coach's lists show them, each with its member's name.</summary>
+/// <summary>Packages as the desk's and the coach's lists show them, each with its member's and its coach's name.</summary>
 internal static class SessionPackageDtos
 {
-    public static async Task<List<SessionPackageDto>> WithMemberNamesAsync(
+    public static async Task<List<SessionPackageDto>> WithNamesAsync(
         this IUserDisplayLookup users, IReadOnlyCollection<SessionPackage> packages, CancellationToken cancellationToken)
     {
-        // A package's member is the trainee's Identity user id. Someone unknown has no name.
+        // Members and coaches are Identity user ids. Someone unknown has no name.
         var names = await users.GetDisplayNamesAsync(
-            packages.Select(p => p.MemberId).Distinct(), cancellationToken);
+            packages.SelectMany(p => new[] { p.MemberId, p.TrainerId }).Distinct(), cancellationToken);
 
-        return packages.Select(p => ToDto(p, names.GetValueOrDefault(p.MemberId)?.FullName)).ToList();
+        return packages.Select(p => ToDto(p, id => names.GetValueOrDefault(id)?.FullName)).ToList();
     }
 
-    private static SessionPackageDto ToDto(SessionPackage p, string? memberName) => new(
+    private static SessionPackageDto ToDto(SessionPackage p, Func<Guid, string?> nameOf) => new(
         p.Id,
         p.GymId,
         p.TrainerId,
@@ -39,5 +39,6 @@ internal static class SessionPackageDtos
         p.AssignedBy,
         p.CreatedAt,
         p.IsTrial,
-        memberName);
+        nameOf(p.MemberId),
+        nameOf(p.TrainerId));
 }

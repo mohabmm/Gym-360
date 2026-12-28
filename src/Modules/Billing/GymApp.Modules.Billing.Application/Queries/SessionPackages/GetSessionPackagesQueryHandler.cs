@@ -38,7 +38,7 @@ internal sealed class GetSessionPackagesQueryHandler : IQueryHandler<GetSessionP
             filteredPackages = await _gym.OnlyTheirsAsync(request.GymId, filteredPackages, cancellationToken);
 
         return Result.Success(
-            await _users.WithMemberNamesAsync(filteredPackages.ToList(), cancellationToken));
+            await _users.WithNamesAsync(filteredPackages.ToList(), cancellationToken));
     }
 
     private async Task<IReadOnlyList<SessionPackage>> LoadAsync(

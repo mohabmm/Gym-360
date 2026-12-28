@@ -1,3 +1,4 @@
+import '../utils/arabic_counts.dart';
 import 'exercise_progress_strings.dart';
 
 /// How amounts are written on "My Progress": percent, kilos, time and a set's weight and reps.
@@ -15,11 +16,12 @@ extension ProgressAmounts on ExerciseProgressStrings {
     return out.toString();
   }
 
-  /// "11h 40m" / "11 س 40 د"
+  /// "11h 40m" / "11 س 40 د", and whole hours alone: "5h" / "5 ساعات"
   String hoursMinutes(int minutes) {
     final h = minutes ~/ 60;
     final m = minutes % 60;
     if (h == 0) return isArabic ? '$m د' : '${m}m';
+    if (m == 0) return isArabic ? ArabicNoun.hours.of(h) : '${h}h';
     return isArabic ? '$h س $m د' : '${h}h ${m}m';
   }
 

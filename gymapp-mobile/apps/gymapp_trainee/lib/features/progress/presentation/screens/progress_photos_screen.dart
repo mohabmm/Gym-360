@@ -140,17 +140,6 @@ class _PhotoDetailSheet extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey[300],
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
               Text(
                 DateFormatter.formatLong(set.date, locale: isArabic ? 'ar' : 'en'),
                 style: Theme.of(context)

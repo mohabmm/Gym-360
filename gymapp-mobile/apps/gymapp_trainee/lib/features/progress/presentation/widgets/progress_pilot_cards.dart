@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -203,6 +205,12 @@ class _PhaseStrip extends StatelessWidget {
 
   const _PhaseStrip({required this.roadmap, required this.strings, required this.locked});
 
+  /// By its weeks, but never under a fifth of the strip: a one-week phase cut its own name off.
+  int _widthOf(RoadmapPhaseSpan span) {
+    final total = roadmap.phases.fold(0, (sum, p) => sum + p.weeks);
+    return max(span.weeks * 5, total);
+  }
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -213,7 +221,7 @@ class _PhaseStrip extends StatelessWidget {
           children: [
             for (final span in roadmap.phases)
               Expanded(
-                flex: span.weeks,
+                flex: _widthOf(span),
                 child: Padding(
                   padding: const EdgeInsetsDirectional.only(end: 4),
                   child: Column(

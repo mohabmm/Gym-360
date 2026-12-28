@@ -75,7 +75,7 @@ class _LinkGymScreenState extends ConsumerState<LinkGymScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'ربط الصالة الرياضية' : 'Link Your Gym'),
+        title: Text(isArabic ? 'ربط الجيم' : 'Link Your Gym'),
         actions: [
           TextButton(
             onPressed: () => context.go(AppRoutes.home),
@@ -97,7 +97,7 @@ class _LinkGymScreenState extends ConsumerState<LinkGymScreen> {
             const SizedBox(height: 24),
             Text(
               isArabic
-                  ? 'أدخل كود الصالة المكون من 6 أحرف'
+                  ? 'أدخل كود الجيم المكون من 6 أحرف'
                   : 'Enter the 6-character gym code',
               textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium,
@@ -105,7 +105,7 @@ class _LinkGymScreenState extends ConsumerState<LinkGymScreen> {
             const SizedBox(height: 8),
             Text(
               isArabic
-                  ? 'احصل على الكود من موظفي الصالة'
+                  ? 'احصل على الكود من موظفي الجيم'
                   : 'Get this code from your gym staff',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
@@ -132,7 +132,7 @@ class _LinkGymScreenState extends ConsumerState<LinkGymScreen> {
               ),
             const SizedBox(height: 16),
             AppButton(
-              text: isArabic ? 'ربط الصالة' : 'Link Gym',
+              text: isArabic ? 'ربط الجيم' : 'Link Gym',
               isLoading: _isLoading,
               onPressed: _isLoading ? null : _linkWithCode,
             ),

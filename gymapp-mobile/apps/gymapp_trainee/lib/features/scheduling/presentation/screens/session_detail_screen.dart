@@ -76,7 +76,7 @@ class _RecapOrDetail extends ConsumerWidget {
             if (summary == null) return detail;
             final strings = ExerciseProgressStrings(isArabic);
             final meta = [
-              DateFormat(isArabic ? 'EEEE d MMMM · HH:mm' : 'EEE, MMM d · HH:mm', isArabic ? 'ar' : 'en')
+              DateFormat(isArabic ? 'EEEE d MMMM · h:mm a' : 'EEE, MMM d · h:mm a', isArabic ? 'ar' : 'en')
                   .format(session.scheduledAt),
               '${session.durationMinutes} ${isArabic ? 'دقيقة' : 'min'}',
               sessionTypeLabel(session.sessionType, isArabic),

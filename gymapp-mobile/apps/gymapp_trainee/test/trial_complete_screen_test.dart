@@ -197,10 +197,11 @@ void main() {
     expect(line, contains('the desk will contact you'));
   });
 
-  testWidgets('no packages set up: the desk will explain, no button', (tester) async {
+  // "Pick your package" over nothing to pick: the member who wants to go on had no way to say so.
+  testWidgets('no packages set up: the desk will explain, and the member can still say they want to go on', (tester) async {
     await _pump(tester, templates: const []);
     expect(find.byKey(const Key('trial_no_packages')), findsOneWidget);
-    expect(find.byKey(const Key('trial_continue')), findsNothing);
+    expect(find.byKey(const Key('trial_continue')), findsOneWidget);
   });
 }
 

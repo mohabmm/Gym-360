@@ -25,6 +25,8 @@ bool _isArabic(BuildContext context) => Localizations.localeOf(context).language
 class ConfirmSessionsCard extends ConsumerWidget {
   const ConfirmSessionsCard({super.key});
 
+  static const _shownAtOnce = 3;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pending = ref.watch(pendingConfirmationsProvider);
@@ -47,7 +49,14 @@ class ConfirmSessionsCard extends ConsumerWidget {
           const SizedBox(height: 8),
           // Keyed by session: a newly logged one goes on top, and a row without a key would
           // then answer for that session instead of the one the member tapped.
-          for (final s in pending.take(3)) _PendingSessionRow(key: ValueKey(s.id), session: s),
+          for (final s in pending.take(_shownAtOnce)) _PendingSessionRow(key: ValueKey(s.id), session: s),
+          if (pending.length > _shownAtOnce)
+            Text(
+              isArabic
+                  ? 'وبعدهم ${sessionsAr(pending.length - _shownAtOnce)} كمان'
+                  : 'and ${pending.length - _shownAtOnce} more after these',
+              style: theme.textTheme.bodySmall?.copyWith(color: context.mutedText),
+            ),
         ],
       ),
     );
@@ -103,7 +112,7 @@ class _PendingSessionRowState extends ConsumerState<_PendingSessionRow> {
   @override
   Widget build(BuildContext context) {
     final isArabic = _isArabic(context);
-    final date = DateFormat('EEE d MMM · HH:mm', isArabic ? 'ar' : 'en').format(widget.session.scheduledAt);
+    final date = DateFormat('EEE d MMM · h:mm a', isArabic ? 'ar' : 'en').format(widget.session.scheduledAt);
 
     // The date on its own line and the two answers under it: side by side they ran off the
     // card on a small phone with large text.

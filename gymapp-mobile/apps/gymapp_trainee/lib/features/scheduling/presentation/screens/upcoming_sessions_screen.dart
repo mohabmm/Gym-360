@@ -308,7 +308,7 @@ class _SessionTile extends ConsumerWidget {
             isArabic ? 'ar' : 'en')
         .format(session.scheduledAt);
     final timeStr =
-        DateFormat('HH:mm').format(session.scheduledAt);
+        DateFormat('h:mm a', isArabic ? 'ar' : 'en').format(session.scheduledAt);
 
     final statusColor = _statusColor(session.status);
     final trainerDisplay = _trainerDisplayName(ref);

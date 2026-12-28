@@ -94,7 +94,7 @@ void main() {
 
     // 240 + 700 + 700 + 260 — shown in kilograms, never as "1.9 tonnes".
     expect(_text(tester, 'overview_kg_moved'), '1,900 kg');
-    expect(find.text('kg moved (reps × kg)'), findsOneWidget);
+    expect(find.text('Weight lifted (reps × kg)'), findsOneWidget);
     expect(_text(tester, 'overview_records'), '—');
     expect(find.text('Personal bests — from session 2'), findsOneWidget);
 

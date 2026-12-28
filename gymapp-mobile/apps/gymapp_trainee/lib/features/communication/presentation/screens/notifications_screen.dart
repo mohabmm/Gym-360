@@ -156,7 +156,7 @@ class _NotificationTile extends ConsumerWidget {
     }
     if (!context.mounted) return;
     final route = _routeFor(notification);
-    if (route != null) context.go(route);
+    if (route != null) context.push(route);
   }
 
   /// Deep-link target per notification type. Returns null when there is no

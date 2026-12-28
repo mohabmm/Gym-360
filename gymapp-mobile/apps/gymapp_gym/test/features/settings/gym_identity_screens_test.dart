@@ -49,7 +49,7 @@ void _profileTests() {
     final server = DeskServer()..refusesGet(_gym, 503, 'SERVER_ERROR');
     await server.open(tester, const GymProfileScreen());
 
-    expect(find.text('هذا الحساب غير مرتبط بصالة'), findsNothing);
+    expect(find.text('هذا الحساب غير مرتبط بجيم'), findsNothing);
     expect(find.text('خطأ في التحميل'), findsOneWidget);
     expect(find.text('تسجيل الخروج'), findsOneWidget, reason: 'nobody is stuck in the app');
   });

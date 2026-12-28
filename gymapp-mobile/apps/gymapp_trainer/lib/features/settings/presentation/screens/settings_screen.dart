@@ -77,7 +77,7 @@ class SettingsScreen extends ConsumerWidget {
                   icon: Icons.bug_report_outlined,
                   title: isArabic ? 'وضع الاختبار' : 'Test Mode',
                   subtitle: isArabic
-                      ? 'يضبطه فريق الصالة من تطبيق الموظفين'
+                      ? 'يضبطه فريق الجيم من تطبيق الموظفين'
                       : 'Controlled by gym staff app',
                   trailing: IgnorePointer(
                     child: Switch(value: enabled, onChanged: (_) {}),

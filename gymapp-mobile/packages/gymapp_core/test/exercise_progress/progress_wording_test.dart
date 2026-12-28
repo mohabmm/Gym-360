@@ -47,12 +47,24 @@ void _against() => group('against last month', () {
       });
     });
 
+/// The big number of the "weekly streak" tile and the word beside it.
+void _streakTile() => test('a streak of two weeks reads «أسبوعين», never "2 أسبوع"', () {
+      expect([1, 2, 3, 12].map(_ar.streakTile), [('أسبوع واحد', null), ('أسبوعين', null), ('3', 'أسابيع'), ('12', 'أسبوع')]);
+      expect(_en.streakTile(2), ('2', 'weeks'));
+    });
+
+void _sets() => test('a set is «مجموعة» on every screen, as in the coach app, never sometimes «جولة»', () {
+      expect([_ar.sets, _ar.setColumn, _ar.trendOver(5), _ar.setsThisMonth].where((t) => t.contains('جول')), isEmpty);
+    });
+
 void _amounts() => group('amounts', () {
       test('kilos are grouped in thousands, and time is hours and minutes', () {
         expect([950.4, 18420, 1234567].map((v) => _en.thousands(v.toDouble())), ['950', '18,420', '1,234,567']);
-        expect([40, 60, 700].map(_en.hoursMinutes), ['40m', '1h 0m', '11h 40m']);
+        expect([40, 60, 700].map(_en.hoursMinutes), ['40m', '1h', '11h 40m']);
         _reads([
           (_ar.hoursMinutes(700), '11 س 40 د'),
+          (_ar.hoursMinutes(300), '5 ساعات'),
+          (_ar.hoursMinutes(60), 'ساعة'),
           (_en.averagePerSession(175, 3), 'Avg 58 min / session'),
           (_ar.averagePerSession(176, 3), 'متوسط 59 دقيقة للحصة'),
         ]);
@@ -137,6 +149,8 @@ void _people() => group('names', () {
 
 void main() {
   _against();
+  _streakTile();
+  _sets();
   _amounts();
   _counted();
   _people();

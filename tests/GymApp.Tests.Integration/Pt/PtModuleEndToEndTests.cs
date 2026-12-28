@@ -123,7 +123,8 @@ public sealed class PtModuleEndToEndTests : BaseIntegrationTest
         (await trainee.PostAsJsonAsync($"api/v1/scheduling/sessions/{sessionId}/member-dispute", new { reason = "Not me" }))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
         var review = await DataAsync(desk, "api/v1/scheduling/sessions/review");
-        review.EnumerateArray().Select(s => s.GetProperty("id").GetGuid()).Should().Contain(sessionId);
+        review.EnumerateArray().Should().ContainSingle(s => s.GetProperty("id").GetGuid() == sessionId)
+            .Which.GetProperty("disputeReason").GetString().Should().Be("Not me", "the desk decides on what the member said");
 
         // The gym pays the coach per session, and the session counts as completed until it is reversed.
         await SeedEarningsAsync(sessionId);

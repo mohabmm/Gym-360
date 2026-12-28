@@ -144,6 +144,21 @@ void _disputeTests() {
 }
 
 void _listTests() {
+  // Five waited in the list of sessions, the card showed three and said nothing of the others.
+  testWidgets('more than three waiting: three at a time, and how many come after them', (tester) async {
+    await _Card([for (var day = 9; day < 14; day++) _waiting('s$day', DateTime(2026, 11, day, 18))]).show(tester);
+
+    expect(find.text('تأكيد'), findsNWidgets(3));
+    expect(find.text('وبعدهم حصتين كمان'), findsOneWidget);
+  });
+
+  testWidgets('the hour is written the way people say it (6:00 م), not 18:00', (tester) async {
+    await _Card([_monday]).show(tester);
+
+    expect(find.textContaining('6:00 م'), findsOneWidget);
+    expect(find.textContaining('18:00'), findsNothing);
+  });
+
   testWidgets('only sessions still waiting are asked about, the newest first', (tester) async {
     final card = _Card([_monday, loggedSession('done', DateTime(2026, 11, 10)), _wednesday]);
     await card.show(tester);

@@ -67,7 +67,7 @@ class _AmenitiesScreenState extends ConsumerState<AmenitiesScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'مرافق الصالة' : 'Gym Amenities'),
+        title: Text(isArabic ? 'مرافق الجيم' : 'Gym Amenities'),
       ),
       body: TabletBody(child: Column(
         children: [

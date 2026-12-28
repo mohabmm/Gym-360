@@ -11,7 +11,7 @@ import 'package:gymapp_gym/features/members/presentation/providers/members_provi
 /// As the gym-wide list sends them: no member name, no used count, in no useful order.
 const _packages = [
   SessionPackageModel(id: 'p-plenty', memberId: 'm1', name: '12 sessions', totalSessions: 12, remainingSessions: 10),
-  SessionPackageModel(id: 'p-last', memberId: 'm2', name: '8 sessions', totalSessions: 8, remainingSessions: 1),
+  SessionPackageModel(id: 'p-last', memberId: 'm2', name: '8 sessions', totalSessions: 8, remainingSessions: 1, trainerName: 'Karim Adel'),
   SessionPackageModel(id: 'p-mid', memberId: 'm3', name: '12 sessions', totalSessions: 12, remainingSessions: 4),
 ];
 
@@ -45,11 +45,6 @@ void main() {
     expect(packagesByFewestLeft(_packages).map((p) => p.id), ['p-last', 'p-mid', 'p-plenty']);
   });
 
-  test('used sessions come from total and left when the API sends no used count', () {
-    expect(usedSessionsOf(_packages[0]), 2);
-    expect(usedSessionsOf(const SessionPackageModel(id: 'x', totalSessions: 12, remainingSessions: 4, usedSessions: 7)), 7);
-  });
-
   testWidgets('the list starts with the member about to run out, by name, with real numbers', (tester) async {
     await _pump(tester);
 
@@ -60,6 +55,15 @@ void main() {
     expect(find.text('Member'), findsNothing);
     expect(find.text('1 of 8 sessions left'), findsOneWidget);
     expect(find.text('10 of 12 sessions left'), findsOneWidget);
+  });
+
+  // It was the part used: a member with all 12 left had an empty bar under "12 of 12 left".
+  testWidgets('the bar is what is left, as the member and the coach see it, and the coach is named', (tester) async {
+    await _pump(tester);
+
+    Finder on(String id, Type part) => find.descendant(of: find.byKey(ValueKey('active-package-$id')), matching: find.byType(part));
+    expect(tester.widget<LinearProgressIndicator>(on('p-last', LinearProgressIndicator)).value, 1 / 8);
+    expect(find.text('8 sessions · Coach Karim Adel'), findsOneWidget);
   });
 
   testWidgets("a card opens that member's profile", (tester) async {

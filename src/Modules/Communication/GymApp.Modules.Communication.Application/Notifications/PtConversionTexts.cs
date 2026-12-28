@@ -48,7 +48,7 @@ internal static class PtConversionTexts
 
     public static NotificationText FollowUpDay3ForMember(string coachName) => new(
         "لا تفقد حماسك",
-        $"مرت ٣ أيام على آخر حصة مع {coachName}. استمر الآن قبل أن تفقد ما حققته.",
+        $"مرت 3 أيام على آخر حصة مع {coachName}. استمر الآن قبل أن تفقد ما حققته.",
         "Keep your momentum",
         $"It's been 3 days since your last session with {coachName}. Continue now before you lose your progress.");
 

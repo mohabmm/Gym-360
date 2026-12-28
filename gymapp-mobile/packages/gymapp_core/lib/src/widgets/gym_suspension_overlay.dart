@@ -45,7 +45,7 @@ class GymSuspensionOverlay extends StatelessWidget {
               const SizedBox(height: 24),
               Text(
                 isArabic
-                    ? 'هذه الصالة غير متاحة حاليا'
+                    ? 'هذا الجيم غير متاح حاليا'
                     : 'This gym is temporarily unavailable',
                 style: const TextStyle(
                   fontSize: 28,
@@ -57,7 +57,7 @@ class GymSuspensionOverlay extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 isArabic
-                    ? 'يرجى التواصل مع إدارة الصالة'
+                    ? 'يرجى التواصل مع إدارة الجيم'
                     : 'Please contact gym management',
                 style: TextStyle(
                   fontSize: 18,

@@ -83,7 +83,7 @@ void main() {
     await _tap(tester, _save);
 
     expect(find.text('تعذر الحفظ، حاول مرة أخرى'), findsOneWidget);
-    expect(find.text('Bench press'), findsOneWidget);
+    expect(find.text('ضغط صدر'), findsOneWidget);
     expect(tester.widget<FilledButton>(_save).onPressed, isNotNull);
   });
 
@@ -111,7 +111,7 @@ void main() {
 
     online = true;
     await _tap(tester, find.descendant(of: find.byType(AppErrorWidget), matching: find.bySubtype<ButtonStyleButton>()));
-    expect(find.text('Bench press'), findsOneWidget, reason: 'the recorded exercises, ready to edit');
+    expect(find.text('ضغط صدر'), findsOneWidget, reason: 'the recorded exercises, ready to edit');
     expect(_save, findsOneWidget);
   });
 
@@ -214,7 +214,7 @@ void _leavingTests() {
     await tester.pumpWidget(const SizedBox());
     await _open(tester, session: 's9');
     await _tap(tester, find.text('يوم الدفع'));
-    expect(find.text('Bench press'), findsOneWidget);
+    expect(find.text('ضغط صدر'), findsOneWidget);
     await _tap(tester, back);
     expect(find.text('the client'), findsOneWidget);
   });

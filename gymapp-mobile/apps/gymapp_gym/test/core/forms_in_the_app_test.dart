@@ -224,7 +224,7 @@ void _loginTests() {
     await app.open(form.page);
     await form.fill(tester, app);
     await app.send();
-    expect(find.text('هذا المدرب مضاف بالفعل إلى الصالة.'), findsOneWidget);
+    expect(find.text('هذا المدرب مضاف بالفعل إلى الجيم.'), findsOneWidget);
 
     app.answers('POST', ApiEndpoints.gymTrainers(kGym));
     await app.messageGone();

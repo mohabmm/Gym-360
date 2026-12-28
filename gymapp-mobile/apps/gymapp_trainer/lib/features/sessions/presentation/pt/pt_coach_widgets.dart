@@ -170,7 +170,13 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
     final onPressed = finished ? null : _open;
     return widget.compact
         ? FilledButton.tonalIcon(key: const ValueKey('log-session'), onPressed: onPressed, icon: icon, label: label)
-        : FilledButton.icon(key: const ValueKey('log-session'), onPressed: onPressed, icon: icon, label: label);
+        : FilledButton.icon(
+            key: const ValueKey('log-session'),
+            // As tall as the outlined "measurements" button beside it.
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            onPressed: onPressed,
+            icon: icon,
+            label: label);
   }
 }
 

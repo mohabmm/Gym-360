@@ -47,6 +47,12 @@ void main() {
     expect(tester.getTopLeft(coach).dy, lessThan(tester.getTopLeft(firstExercise).dy));
   });
 
+  testWidgets("the coach's two letters stay apart in Arabic instead of making a word", (tester) async {
+    await pump(tester, _recap(coach: 'منى عادل', arabic: true));
+
+    expect(find.text('م\u200Cع'), findsOneWidget);
+  });
+
   testWidgets('without a coach name (coach app) the card keeps its neutral title', (tester) async {
     await pump(tester, _recap(coach: null));
     expect(tester.widget<Text>(find.byKey(const Key('recap_coach_name'))).data, ExerciseProgressStrings(false).coachRecap);

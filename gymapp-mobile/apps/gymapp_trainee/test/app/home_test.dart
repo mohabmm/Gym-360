@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainee/core/router.dart';
+import 'package:gymapp_trainee/features/home/presentation/widgets/journey_cards.dart';
 import 'package:gymapp_trainee/features/home/presentation/screens/home_screen.dart';
 import 'package:gymapp_trainee/features/scheduling/presentation/widgets/pt_conversion_widgets.dart';
 
@@ -134,7 +135,7 @@ void _announcementTests() {
     app.server.answers[path] = {'items': <dynamic>[]};
     await app.open(tester);
 
-    expect(find.text('إعلانات الصالة'), findsNothing);
+    expect(find.text('إعلانات الجيم'), findsNothing);
   });
 }
 
@@ -248,6 +249,21 @@ void _renewedTests() {
       await app.go(tester, path);
       expect(find.byType(InterestButton), findsNothing, reason: path);
     }
+  });
+
+  // It came eighth, under the plan, the challenge and the diet: at the one moment that matters
+  // the screen said «كمّل» with nothing to press.
+  memberTest('after the free trial, the offer to go on comes right under the first card', (tester, app) async {
+    app.server.answers[ApiEndpoints.featureFlagsMe] = ptGymFlags();
+    app.server.answers[ApiEndpoints.myPackages] = {
+      'items': [trialPackageJson()],
+    };
+    await app.open(tester);
+    await app.go(tester, AppRoutes.home);
+
+    final offer = tester.getTopLeft(find.byType(InterestButton).first).dy;
+    expect(offer, greaterThan(tester.getTopLeft(find.byKey(const Key('journey_hero'))).dy));
+    expect(offer, lessThan(tester.getTopLeft(find.byType(LatestSessionCard, skipOffstage: false).first).dy));
   });
 
   memberTest('a new trial beside a running package is not called a free trial', (tester, app) async {

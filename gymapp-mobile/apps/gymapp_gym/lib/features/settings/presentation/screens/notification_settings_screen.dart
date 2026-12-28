@@ -197,7 +197,7 @@ class _NotificationSettingsScreenState
                           contentPadding: EdgeInsets.zero,
                           title: Text(isArabic ? 'الإعلانات' : 'Announcements'),
                           subtitle: Text(isArabic
-                              ? 'إشعار بالاعلانات الجديدة'
+                              ? 'إشعار بالإعلانات الجديدة'
                               : 'Notify about new announcements'),
                           value: _checkInNotif,
                           onChanged: (v) => setState(() => _checkInNotif = v),

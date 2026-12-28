@@ -23,13 +23,14 @@ const _pushB = PlanDayModel(key: 'w2d1', title: 'Push B', exercises: [
   PlanExerciseModel(key: 'e4', name: 'Incline press', sets: 3, reps: '10'),
 ]);
 
-SessionPlanDays _plan({String? suggested}) => SessionPlanDays(
+SessionPlanDays _plan({String? suggested, Map<String, String> countedFor = const {}}) => SessionPlanDays(
       planId: 'p1',
       slots: PlanSlot.of(const PlanDocumentModel(weeks: [
         PlanWeekModel(week: 1, days: [_push, _legs]),
         PlanWeekModel(week: 2, days: [_pushB]),
       ])),
       suggestedKey: suggested,
+      countedFor: countedFor,
     );
 
 Future<void> _pump(WidgetTester tester, {SessionPlanDays? plan, String? planDayKey, String locale = 'en'}) async {
@@ -64,6 +65,14 @@ void main() {
 }
 
 void _openingTests() {
+  // Recorded with "Push"; opened later from the client's page, it was filled with the day after.
+  testWidgets('a session already counted as a plan day opens on that day, not on the next one', (tester) async {
+    await _pump(tester, plan: _plan(suggested: 'w1d2', countedFor: {'s9': 'w1d1'}));
+
+    expect(_name('Bench press'), findsOneWidget);
+    expect(_name('Leg press'), findsNothing);
+  });
+
   testWidgets("with a plan the exercises open on the member's next plan day, filled in", (tester) async {
     await _pump(tester, plan: _plan(suggested: 'w1d2'));
 
