@@ -53,6 +53,10 @@ void _streakTile() => test('a streak of two weeks reads «أسبوعين», neve
       expect(_en.streakTile(2), ('2', 'weeks'));
     });
 
+void _sets() => test('a set is «مجموعة» on every screen, as in the coach app, never sometimes «جولة»', () {
+      expect([_ar.sets, _ar.setColumn, _ar.trendOver(5), _ar.setsThisMonth].where((t) => t.contains('جول')), isEmpty);
+    });
+
 void _amounts() => group('amounts', () {
       test('kilos are grouped in thousands, and time is hours and minutes', () {
         expect([950.4, 18420, 1234567].map((v) => _en.thousands(v.toDouble())), ['950', '18,420', '1,234,567']);
@@ -146,6 +150,7 @@ void _people() => group('names', () {
 void main() {
   _against();
   _streakTile();
+  _sets();
   _amounts();
   _counted();
   _people();

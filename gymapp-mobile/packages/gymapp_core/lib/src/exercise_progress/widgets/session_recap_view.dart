@@ -129,13 +129,15 @@ class _Header extends StatelessWidget {
             if (cars != null) Text(cars, key: const Key('recap_cars'), style: text.bodySmall?.copyWith(color: const Color(0xFFFCD34D))),
           ],
           const SizedBox(height: 14),
-          Row(
+          IntrinsicHeight(
+              child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _HeaderStat(label: strings.wentUp, value: strings.ofTotal(highlights.recap.improved, rows.length)),
               _HeaderStat(label: strings.sets, value: '${highlights.totals.sets}'),
               _HeaderStat(label: strings.effort, value: effort > 0 ? strings.effortOutOf(effort) : '-', note: effort > 0 ? strings.byCoach : null),
             ],
-          ),
+          )),
         ],
       ),
     );

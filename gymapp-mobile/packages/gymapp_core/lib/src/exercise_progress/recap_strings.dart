@@ -39,7 +39,7 @@ extension RecapStrings on ExerciseProgressStrings {
   String setsToggle(int n, bool open) => open
       ? _r('إخفاء المجموعات', 'Hide sets')
       : _r(ArabicNoun.sets.of(n), n == 1 ? '1 set' : '$n sets');
-  String get topSet => _r('أفضل مجموعة', 'Top set');
+  String get topSet => _r('أقوى مجموعة', 'Top set');
   /// The session being read, which may be weeks old: never "today".
   String get thisSession => _r('الحصة دي', 'This session');
   String get lastTime => _r('المرة اللي فاتت', 'Last time');

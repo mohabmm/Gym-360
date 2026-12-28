@@ -209,7 +209,7 @@ extension on ExerciseProgressStrings {
   String get sessionsTile => _o('حصص', 'Sessions');
   String get kgMovedTile => _o('الوزن اللي رفعته (عدات × وزن)', 'Weight lifted (reps × kg)');
   String get kgMovedExplained => _o(
-        'كل جولة: العدات × الوزن، ومجموعهم لكل التمارين اللي سجلها مدربك. تمارين الوقت (زي البلانك) مش محسوبة.',
+        'كل مجموعة: العدات × الوزن، ومجموعهم لكل التمارين اللي سجلها مدربك. تمارين الوقت (زي البلانك) مش محسوبة.',
         'Each set is reps × weight, added up over every exercise your coach logged. Timed exercises (like plank) are not counted.',
       );
   String get totalLabel => _o('الإجمالي', 'Total');

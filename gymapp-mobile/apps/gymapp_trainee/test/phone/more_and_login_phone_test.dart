@@ -85,7 +85,7 @@ void main() {
 
     final email = tester.widget<TextField>(find.byType(TextField).first);
     expect(email.textDirection, TextDirection.ltr);
-    expect(email.textAlign, TextAlign.end);
+    expect(email.textAlign, TextAlign.right);
   });
 
   test('a dropped connection at sign-in reads in Arabic, not as a raw error', () {

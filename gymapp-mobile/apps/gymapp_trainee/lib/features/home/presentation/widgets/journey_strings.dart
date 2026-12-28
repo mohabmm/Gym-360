@@ -143,14 +143,14 @@ class JourneyStrings {
       },
       recap.improved == 1 ? '1 exercise improved' : '${recap.improved} improved');
 
-  /// "أقوى جولة: 62.5 كجم × 10 · ضغط صدر"; null when nothing was weighted.
+  /// "أقوى مجموعة: 62.5 كجم × 10 · ضغط صدر"; null when nothing was weighted.
   String? topSet(SessionHighlights h) {
     final row = h.topRow;
     final weight = h.topWeight;
     if (row == null || weight == null) return null;
     final value = ExerciseProgressStrings(isArabic).topSetWithUnit(weight, h.topReps);
     final exercise = row.exercise.displayName(isArabic);
-    return _t('أقوى جولة: $value · $exercise', 'Top set: $value · $exercise');
+    return _t('أقوى مجموعة: $value · $exercise', 'Top set: $value · $exercise');
   }
 
   String coachSaid(JourneySnapshot j) =>
