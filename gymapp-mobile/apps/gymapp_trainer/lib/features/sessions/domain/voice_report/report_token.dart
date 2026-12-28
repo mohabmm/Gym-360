@@ -1,4 +1,5 @@
 import 'arabic_words.dart';
+import 'number_parts.dart';
 import 'number_words.dart';
 import 'typed_notes.dart';
 
@@ -57,62 +58,11 @@ abstract final class ReportTokenizer {
     r'|([.!?؟;؛\n,،:])|(-|–)',
   );
 
-  static const _kilo = {'كيلو', 'كجم', 'ك'};
-
-  /// What is said after the whole kilos: "7 ونص".
-  static const _andPart = {'ونص': 0.5, 'ونصف': 0.5, 'وربع': 0.25};
-
-  /// "3 في 10 ونص ساعة مشاية": the half is the hour's.
-  static const _timeUnits = {'ساعه', 'دقيقه'};
-
   static List<ReportToken> read(String text) {
-    final out = <ReportToken>[];
-    final said = _joined(_pattern.allMatches(TypedNotes.spellOut(ArabicWords.westernDigits(text))).map(_token).toList());
-    for (final (i, token) in said.indexed) {
-      final isPartOfTime = i + 1 < said.length && _timeUnits.contains(said[i + 1].word);
-      isPartOfTime && _andPart.containsKey(token.word) ? out.add(token) : _append(out, token);
-    }
+    final said = _pattern.allMatches(TypedNotes.spellOut(ArabicWords.westernDigits(text))).map(_token).toList();
+    final out = NumberParts.add(NumberParts.join(said));
     _poundsToKilos(out);
     return out;
-  }
-
-  static const _grams = {'جرام', 'غرام', 'جراما', 'غراما', 'جرامات', 'غرامات'};
-
-  /// One word written as two: "خمسة و عشرين" is "خمسة وعشرين", "خمسة عشر" is 15, "كيلو جرام" is "كيلوجرام".
-  static List<ReportToken> _joined(List<ReportToken> tokens) {
-    final out = <ReportToken>[];
-    for (final (i, token) in tokens.indexed) {
-      final last = out.lastOrNull;
-      final asOne = last == null ? null : _withAnd(last, token) ?? _teen(last, token, i + 1 < tokens.length ? tokens[i + 1].word : '');
-      if (asOne != null) {
-        out.last = asOne;
-      } else if (last?.word == 'كيلو' && _grams.contains(token.word)) {
-        last!.end = token.end;
-      } else {
-        out.add(token);
-      }
-    }
-    return out;
-  }
-
-  static ReportToken? _withAnd(ReportToken and, ReportToken number) =>
-      and.word != 'و' || !number.spelled || number.particle.isNotEmpty
-          ? null
-          : ReportToken(TokenKind.number, and.start, number.end,
-              word: 'و${number.word}', value: number.value, particle: 'و', spelled: true);
-
-  static const _manyReps = {'عدات', 'تكرارات', 'ريبس'};
-
-  /// "خمسة عشر", "بخمس عشرة", "اثنا عشر". Not "تلاتة عشر عدات", three sets of ten.
-  static ReportToken? _teen(ReportToken unit, ReportToken ten, String next) {
-    if (_manyReps.contains(next)) return null;
-    for (final particle in const ['', 'و', 'ب', 'ل']) {
-      final value = unit.word.startsWith(particle) ? NumberWords.teen(unit.word.substring(particle.length), ten.word) : null;
-      if (value == null) continue;
-      return ReportToken(TokenKind.number, unit.start, ten.end,
-          word: unit.word, value: value.toDouble(), particle: particle, spelled: true);
-    }
-    return null;
   }
 
   static const _pounds = {'باوند', 'باون', 'رطل', 'lb', 'lbs', 'pound', 'pounds'};
@@ -148,53 +98,5 @@ abstract final class ReportTokenizer {
           word: word, value: value.toDouble(), particle: particle, spelled: true);
     }
     return ReportToken(TokenKind.word, start, end, word: word);
-  }
-
-  static const _one = {'واحد', 'واحده'};
-  static const _notCounted = {'ايد', 'دراع', 'ذراع', 'رجل', 'كل', 'بذراع', 'بدراع', 'بايد', 'برجل'};
-
-  static void _append(List<ReportToken> out, ReportToken next) {
-    // "دراع واحدة", "كل واحدة": not a number.
-    if (_one.contains(next.word) && out.isNotEmpty && _notCounted.contains(out.last.word)) {
-      out.add(ReportToken(TokenKind.word, next.start, next.end, word: next.word));
-      return;
-    }
-    final number = _partOf(out, next) ?? _sumWith(out, next);
-    if (number == null) {
-      out.add(next);
-      return;
-    }
-    number.value += next.isNumber ? next.value : _andPart[next.word]!;
-    out.last.end = next.end;
-    if (next.isNumber) _joinHundred(out);
-  }
-
-  /// "مية خمسة وعشرين": 125, said without "و" after the hundred.
-  static void _joinHundred(List<ReportToken> out) {
-    if (out.length < 2 || out.last.value >= 100 || out.last.particle.isNotEmpty) return;
-    final hundred = out[out.length - 2];
-    if (!hundred.spelled || !_isHundreds(hundred.value)) return;
-    hundred.value += out.last.value;
-    hundred.end = out.removeLast().end;
-  }
-
-  /// "خمسة" or "مية وخمسة" then "وعشرين", or "مية" then "وعشرة": one number. "عشرة وتمانية" stays two (reps per set).
-  static ReportToken? _sumWith(List<ReportToken> out, ReportToken next) {
-    final last = out.lastOrNull;
-    if (last == null || !last.spelled || !next.spelled || next.particle != 'و' || next.value >= 100) return null;
-    return _endsInUnits(last.value) && next.value >= 20 || _isHundreds(last.value) ? last : null;
-  }
-
-  static bool _endsInUnits(double value) => value % 100 > 0 && value % 100 < 10;
-
-  static bool _isHundreds(double value) => value >= 100 && value % 100 == 0;
-
-  /// "7 ونص", "7 كيلو ونص" or "7 وربع".
-  static ReportToken? _partOf(List<ReportToken> out, ReportToken next) {
-    if (!_andPart.containsKey(next.word) || out.isEmpty) return null;
-    if (out.last.isNumber) return out.last;
-    if (!_kilo.contains(out.last.word) || out.length < 2) return null;
-    final before = out[out.length - 2];
-    return before.isNumber ? before : null;
   }
 }
