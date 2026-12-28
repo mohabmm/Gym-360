@@ -164,6 +164,7 @@ class TrainerPlanStrings extends PlanStrings {
   String get rpeLabel => _t('RPE (اختياري)', 'RPE (optional)');
   String get notesLabel => _t('ملاحظات للمتدرب', 'Notes for the trainee');
   String get videoError => _t('الصق رابط الفيديو أو سيبه فاضي', 'Paste a link, or leave it empty');
+  String get repsError => _t('اكتب رقم أو من كام لكام، زي 10 أو 8-12', 'A number or a range, like 10 or 8-12');
   String timeError(int max) => _t('من 1 لـ $max ثانية', '1 to $max seconds');
   String weightError(int max) => _t('$max كجم بالكتير', '$max kg at most');
   String get videoLabel => _t('رابط فيديو الأداء (اختياري)', 'How-to video link (optional)');

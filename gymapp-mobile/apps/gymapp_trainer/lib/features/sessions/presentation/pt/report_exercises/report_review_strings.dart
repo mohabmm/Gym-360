@@ -1,3 +1,5 @@
+import 'package:gymapp_core/gymapp_core.dart';
+
 import '../../../domain/voice_report/report_exercises.dart';
 import '../exercises/session_exercises_draft.dart';
 
@@ -50,10 +52,10 @@ class ReportReviewStrings {
   String get edit => _r('عدّل', 'Edit');
   String get remove => _r('حذف', 'Remove');
 
-  /// "3 مجموعات × 10 عدات، 60 كجم" or "12، 10، 8 عدات": what is saved, in one line.
+  /// "3 مجموعات × 12 عدة، 60 كجم" or "12، 10، 8 عدات": what is saved, in one line.
   String summary(ExerciseRowDraft row) {
     final done = [for (final s in row.sets) row.isTimed ? s.time : s.reps];
-    final unit = row.isTimed ? _timeUnit(done) : _r('عدات', 'reps');
+    final unit = row.isTimed ? _timeUnit(done) : _repsUnit(done.last);
     final same = done.toSet().length == 1;
     final sets = same ? '${_sets(done.length)} × ${done.first} $unit' : '${done.join(_comma)} $unit';
     if (row.sets.every((s) => s.weight == null)) return sets;
@@ -61,6 +63,9 @@ class ReportReviewStrings {
     final kilos = [for (final s in row.sets) s.weight == null ? '—' : _plain(s.weight!)];
     return '$sets$_comma${kilos.toSet().length == 1 ? kilos.first : kilos.join(_comma)} ${_r('كجم', 'kg')}';
   }
+
+  /// The word that goes with the number before it: "10 عدات", "12 عدة".
+  String _repsUnit(String reps) => _r(ArabicNoun.reps.beside(int.tryParse(reps) ?? 0), 'reps');
 
   /// "1:30" is minutes and seconds, "45" seconds.
   String _timeUnit(List<String> times) => times.any((t) => t.contains(':')) ? _r('دقيقة', 'min') : _r('ثانية', 'sec');

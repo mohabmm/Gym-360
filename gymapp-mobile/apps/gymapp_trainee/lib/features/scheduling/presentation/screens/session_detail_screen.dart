@@ -355,7 +355,7 @@ class _SetLine extends StatelessWidget {
       final time = s < 60 ? '$s${isArabic ? 'ث' : 's'}' : '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
       return kg == null ? time : '$time + $kg';
     }
-    final reps = '${set.reps ?? 0} ${isArabic ? 'عدة' : 'reps'}';
+    final reps = '${set.reps ?? 0} ${isArabic ? ArabicNoun.reps.beside(set.reps ?? 0) : 'reps'}';
     return kg == null ? reps : '$reps × $kg';
   }
 

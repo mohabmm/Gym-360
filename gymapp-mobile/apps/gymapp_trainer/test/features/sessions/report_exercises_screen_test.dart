@@ -138,7 +138,7 @@ void main() {
     expect(find.text('Barbell Bench Press'), findsOneWidget);
     expect(find.text('السحب العالي'), findsOneWidget);
     expect(find.text('قلت: «بنش بريس، 3 في 10»'), findsOneWidget);
-    expect(find.text('3 مجموعات × 20 عدات'), findsOneWidget);
+    expect(find.text('3 مجموعات × 20 عدة'), findsOneWidget);
     expect(server.posts, isEmpty);
 
     await _confirm(tester);
@@ -154,7 +154,7 @@ void main() {
   testWidgets('opening an exercise shows its fields, and an edited number is what is saved', (tester) async {
     final server = _Server('ليج بريس 3 في 12 ب 100 كيلو');
     await _open(tester, server);
-    expect(find.text('3 مجموعات × 12 عدات، 100 كجم'), findsOneWidget);
+    expect(find.text('3 مجموعات × 12 عدة، 100 كجم'), findsOneWidget);
 
     await tester.tap(find.byTooltip('عدّل'));
     await tester.pumpAndSettle();
@@ -327,7 +327,7 @@ void _fixingTests() {
     await _open(tester, server);
     await _confirm(tester);
     expect(find.text('التمارين ما اتحفظتش. جرب تاني.'), findsOneWidget);
-    expect(find.text('3 مجموعات × 12 عدات'), findsOneWidget);
+    expect(find.text('3 مجموعات × 12 عدة'), findsOneWidget);
 
     server.saveFails = false;
     await _confirm(tester);

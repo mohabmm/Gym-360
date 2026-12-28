@@ -425,7 +425,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
   }
 
   static String _setText(LiveSetEntry s, bool isArabic) {
-    final reps = isArabic ? '${s.reps} عدة' : '${s.reps} reps';
+    final reps = isArabic ? '${s.reps} ${ArabicNoun.reps.beside(s.reps)}' : '${s.reps} reps';
     final weight = s.weight?.toString().replaceFirst(RegExp(r'\.0$'), '');
     if (weight == null) return reps;
     return isArabic ? '$reps • $weight كج' : '$reps • $weight kg';
