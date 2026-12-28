@@ -56,7 +56,7 @@ class EarningsDashboardScreen extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: StatCard(
-                        label: isArabic ? 'الحصص المحسوبة هذا الشهر' : 'Sessions Counted This Month',
+                        label: isArabic ? 'حصص اتحسبت لك' : 'Sessions Counted This Month',
                         value: '${summary.totalSessions}',
                         icon: Icons.event,
                         iconColor: AppColors.info,
