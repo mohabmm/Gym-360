@@ -1,4 +1,5 @@
 import 'arabic_words.dart';
+import 'typed_notes.dart';
 
 enum TokenKind {
   word,
@@ -72,12 +73,19 @@ abstract final class ReportTokenizer {
   };
   static const _numbers = {..._units, ..._teens, ..._tens};
   static const _kilo = {'كيلو', 'كجم', 'ك'};
-  static const _half = 'ونص';
+
+  /// What is said after the whole kilos: "7 ونص".
+  static const _andPart = {'ونص': 0.5, 'ونصف': 0.5, 'وربع': 0.25};
+
+  /// "3 في 10 ونص ساعة مشاية": the half is the hour's.
+  static const _timeUnits = {'ساعه', 'دقيقه'};
 
   static List<ReportToken> read(String text) {
     final out = <ReportToken>[];
-    for (final match in _pattern.allMatches(ArabicWords.westernDigits(text))) {
-      _append(out, _token(match));
+    final said = _pattern.allMatches(TypedNotes.spellOut(ArabicWords.westernDigits(text))).map(_token).toList();
+    for (final (i, token) in said.indexed) {
+      final isPartOfTime = i + 1 < said.length && _timeUnits.contains(said[i + 1].word);
+      isPartOfTime && _andPart.containsKey(token.word) ? out.add(token) : _append(out, token);
     }
     _poundsToKilos(out);
     return out;
@@ -127,12 +135,12 @@ abstract final class ReportTokenizer {
       out.add(ReportToken(TokenKind.word, next.start, next.end, word: next.word));
       return;
     }
-    final number = _halfOf(out, next) ?? _sumWith(out, next);
+    final number = _partOf(out, next) ?? _sumWith(out, next);
     if (number == null) {
       out.add(next);
       return;
     }
-    number.value += next.isNumber ? next.value : 0.5;
+    number.value += next.isNumber ? next.value : _andPart[next.word]!;
     out.last.end = next.end;
     if (next.isNumber) _joinHundred(out);
   }
@@ -158,9 +166,9 @@ abstract final class ReportTokenizer {
 
   static bool _isHundreds(double value) => value >= 100 && value % 100 == 0;
 
-  /// "7 ونص" or "7 كيلو ونص".
-  static ReportToken? _halfOf(List<ReportToken> out, ReportToken next) {
-    if (next.word != _half || out.isEmpty) return null;
+  /// "7 ونص", "7 كيلو ونص" or "7 وربع".
+  static ReportToken? _partOf(List<ReportToken> out, ReportToken next) {
+    if (!_andPart.containsKey(next.word) || out.isEmpty) return null;
     if (out.last.isNumber) return out.last;
     if (!_kilo.contains(out.last.word) || out.length < 2) return null;
     final before = out[out.length - 2];

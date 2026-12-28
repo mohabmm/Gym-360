@@ -45,7 +45,11 @@ class NumberReader {
   /// Plates or pins of a machine: how many kilos they are only the coach knows.
   static const _plates = {
     'طوب', 'طوبه', 'طوبات', 'بلاطه', 'بلاطات', 'بلاط', 'بليت', 'بليتات', 'قرص', 'اقراص', 'حديده', 'حدايد', 'درجه', 'درجات', //
+    ..._discs,
   };
+
+  /// Plates put on a bar. "طارة 20" says how heavy one is, not what was lifted.
+  static const _discs = {'طاره', 'طارات', 'طارتين', 'بليته', 'بليتين'};
 
   ReportToken? _at(Spot i) => i < tokens.length ? tokens[i] : null;
   bool _number(Spot i) => _at(i)?.isNumber ?? false;
@@ -80,14 +84,29 @@ class NumberReader {
   SetLoad? _aside(Spot i) {
     if (_perSide(i)) return SetLoad(isOdd: true, end: i + 2);
     if (_number(i) && _unit(i + 1, _exerciseWords)) return SetLoad(isOdd: true, end: i + 2);
-    final plates = _is(i, _weightWords) ? i + 1 : i;
-    if (_number(plates) && _unit(plates + 1, _plates)) return SetLoad(isOdd: true, end: plates + 2);
+    final plates = _platesAt(i);
+    if (plates != null) return plates;
     final rest = _is(i, _rest);
     if (!rest && !_is(i, _gauges)) return null;
     final j = _skipNoise(rest ? _pastBetween(i + 1) : i + 1);
     final time = rest ? _time(j) : null;
     if (time != null) return SetLoad(isOdd: true, end: _pastBetween(time.end));
     return _number(j) ? SetLoad(isOdd: true, end: rest ? _pastBetween(j + 1) : j + 1) : null;
+  }
+
+  /// "على 8 بلاطات", "ب 2 طارة 20", "بطارتين" and "طارة 20 كيلو".
+  SetLoad? _platesAt(Spot i) {
+    final at = _is(i, _weightWords) ? i + 1 : i;
+    final kind = _number(at) ? at + 1 : at;
+    final arePlates = kind > at ? _unit(kind, _plates) : _is(kind, _discs);
+    if (!arePlates) return null;
+    return SetLoad(isOdd: true, end: _is(kind, _discs) ? _afterDiscSize(kind + 1) : kind + 1);
+  }
+
+  /// Past "20" or "20 كيلو".
+  Spot _afterDiscSize(Spot i) {
+    if (!_plain(i)) return i;
+    return _is(i + 1, _kilos) ? i + 2 : i + 1;
   }
 
   static const _between = {'بين', 'مابين'};
@@ -153,6 +172,7 @@ class NumberReader {
   /// "12", "12 عدة", "12 و 10 و 8", "8-12".
   SetLoad _justNumbers(Spot i) {
     final list = _repList(i);
+    if (_startsWithSets(i, list)) return _setsThenReps(list);
     final isOne = list.values.length == 1;
     return SetLoad(
       reps: list.values,
@@ -164,6 +184,31 @@ class NumberReader {
       end: _afterRepWord(list.end),
     );
   }
+
+  static const _fewSets = 5;
+
+  /// "تلاتة عشرة بستين" and "3 12 10 8": nobody does a set of 3 and then one of 10.
+  bool _startsWithSets(Spot i, _RepList list) {
+    final areApart = !_number(i + 1) || tokens[i + 1].particle.isNotEmpty;
+    if (areApart || list.isRange || list.values.length < 2) return false;
+    final [sets, reps, ...] = list.values;
+    final canBeSets = sets > 1 && sets <= _fewSets && reps > sets;
+    return canBeSets && (list.values.length == sets + 1 || _isOneCount(list));
+  }
+
+  /// Not "5 8 ب 100 و80": there each count has its own weight.
+  bool _isOneCount(_RepList list) {
+    final weights = list.weights ?? _taggedWeight(_afterRepWord(list.end))?.weights ?? const [];
+    return list.values.length == 2 && weights.length < 2;
+  }
+
+  SetLoad _setsThenReps(_RepList list) => SetLoad(
+        sets: list.values.first,
+        reps: list.values.sublist(1),
+        weights: list.weights,
+        check: true,
+        end: _afterRepWord(list.end),
+      );
 
   /// "3 مجموعات" … "في 10" / "كل مجموعة 10" / "12 10 8" / "30 ثانية".
   SetLoad _afterSets(Spot i, double sets) {

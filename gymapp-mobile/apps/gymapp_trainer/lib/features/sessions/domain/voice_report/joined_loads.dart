@@ -6,7 +6,7 @@ class JoinedLoads {
   final _out = <SetLoad>[];
 
   /// The weight said before any sets.
-  List<double>? _waiting;
+  SetLoad? _waiting;
 
   JoinedLoads._();
 
@@ -27,10 +27,10 @@ class JoinedLoads {
     }
   }
 
-  List<SetLoad> _finish() => _waiting == null ? _out : [..._out, SetLoad(weights: _waiting, isLone: true)];
+  List<SetLoad> _finish() => _waiting == null ? _out : [..._out, SetLoad(weights: _waiting!.weights, isLone: true)];
 
   void _addWeight(SetLoad? sets, SetLoad weight) {
-    _waiting = sets == null ? weight.weights : null;
+    _waiting = sets == null ? weight : null;
     sets
       ?..check = sets.check || weight.check || sets.weights != null
       ..weights ??= weight.weights;
@@ -40,9 +40,10 @@ class JoinedLoads {
     final waiting = _waiting;
     final both = load.weights != null && waiting != null;
     if (both && _isOneCountOfReps(load)) {
-      _addSetForEach([...waiting, ...load.weights!], load);
+      _addSetForEach([...waiting.weights!, ...load.weights!], load);
     } else {
-      _out.add(_copy(load, weights: load.weights ?? waiting, check: both));
+      final check = both || (waiting?.check ?? false);
+      _out.add(_copy(load, weights: load.weights ?? waiting?.weights, check: check));
     }
     _waiting = null;
   }

@@ -71,9 +71,10 @@ class ExerciseMatcher {
   ExerciseMatcher(Iterable<LibraryName> library) : _entries = [for (final e in library) _Entry(e)];
 
   static const _muscles = {'chest', 'back', 'shoulder', 'bicep', 'tricep', 'leg', 'glute', 'core', 'cardio', 'lat'};
+  static const _equipment = {'dumbbell', 'barbell', 'machine', 'cable', 'smith', 'kettlebell', 'rope'};
   static const _details = {
-    ..._muscles, 'dumbbell', 'barbell', 'machine', 'cable', 'seated', 'standing', 'single', 'arm', 'wide', 'close', //
-    'grip', 'bodyweight', 'reverse', 'side', 'front', 'incline', 'decline', 'hanging', 'lying', 'smith', 'kettlebell', 'rope', 'up', 'walking',
+    ..._muscles, ..._equipment, 'seated', 'standing', 'single', 'arm', 'wide', 'close', //
+    'grip', 'bodyweight', 'reverse', 'side', 'front', 'incline', 'decline', 'hanging', 'lying', 'up', 'walking',
   };
 
   static const _minCover = 0.6;
@@ -113,8 +114,10 @@ class ExerciseMatcher {
     final exact = [for (final r in ranked) if (r.isExact) r.entry];
     final chosen = usual ?? (exact.length == 1 ? exact.first : ranked.firstOrNull?.entry);
     if (chosen == null) return _onlyMuscle(ideas) ? PhraseMatch(isOnlyMuscle: true, unknownWords: unknown) : null;
-    if (usual == null && exact.length != 1 && _onlyMuscle(ideas)) {
-      return PhraseMatch(isOnlyMuscle: true, unknownWords: unknown);
+    if (usual == null && exact.length != 1) {
+      if (_onlyMuscle(ideas)) return PhraseMatch(isOnlyMuscle: true, unknownWords: unknown);
+      // "بدأنا بالبار": a bar is in a dozen exercises, so it names none of them.
+      if (ideas.every(_equipment.contains)) return null;
     }
     final namesMovement = !spellingGuess && ideas.any((i) => !_details.contains(i));
     final covered = ranked.where((r) => r.entry == chosen).every((r) => r.cover == 1);
