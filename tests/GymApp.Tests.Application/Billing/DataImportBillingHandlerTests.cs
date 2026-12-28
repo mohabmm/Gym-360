@@ -107,6 +107,13 @@ public class DataImportBillingHandlerTests
 
     [Theory]
     [InlineData("Card", PaymentMethod.Card)]
+    [InlineData("card", PaymentMethod.Card)]
+    [InlineData("فيزا", PaymentMethod.Card)]
+    [InlineData("Visa", PaymentMethod.Card)]
+    [InlineData("Bank Transfer", PaymentMethod.BankTransfer)] // it was kept as cash
+    [InlineData("تحويل بنكي", PaymentMethod.BankTransfer)]
+    [InlineData("InstaPay", PaymentMethod.BankTransfer)]
+    [InlineData("كاش", PaymentMethod.Cash)]
     [InlineData("Vodafone", PaymentMethod.Cash)]
     [InlineData("99", PaymentMethod.Cash)]
     public async Task An_imported_payment_with_a_method_we_do_not_know_counts_as_cash(string inFile, PaymentMethod saved)

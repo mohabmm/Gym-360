@@ -1,3 +1,4 @@
+using GymApp.Common.Application.Text;
 using GymApp.Modules.Identity.Application.Common;
 using GymApp.Modules.Gyms.IntegrationEvents;
 using GymApp.Modules.Identity.Application.Abstractions;
@@ -101,6 +102,10 @@ internal sealed class DataImportMemberIntegrationEventHandler : INotificationHan
         return emailResult.IsSuccess ? emailResult.Value : null;
     }
 
+    // As written after SearchText.Fold: «أنثى» is "انثي" and «سيدة» is "سيده".
+    private static readonly HashSet<string> Woman = ["female", "f", "انثي", "سيده", "بنت"];
+
+    // A gym's own sheet says it in Arabic or with one letter as often as "Female"; anything else is a man.
     private static Gender ParseGenderOrDefault(string? raw) =>
-        Enum.TryParse<Gender>(raw, ignoreCase: true, out var gender) && Enum.IsDefined(gender) ? gender : Gender.Male;
+        Woman.Contains(SearchText.Fold(raw)) ? Gender.Female : Gender.Male;
 }

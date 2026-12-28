@@ -59,6 +59,20 @@ public class DataImportMemberIntegrationEventHandlerTests
         member.GymMemberships.Should().ContainSingle(m => m.IsActiveAs(Gym, UserRole.Trainee) && m.MemberNumber == "M-7");
     }
 
+    // An Egyptian gym's sheet says «أنثى»: every woman in it was kept as a man.
+    [Theory]
+    [InlineData("female", Gender.Female)]
+    [InlineData("F", Gender.Female)]
+    [InlineData("أنثى", Gender.Female)]
+    [InlineData(" انثي ", Gender.Female)]
+    [InlineData("سيدة", Gender.Female)]
+    [InlineData("ذكر", Gender.Male)]
+    [InlineData("m", Gender.Male)]
+    [InlineData("", Gender.Male)]
+    [InlineData("7", Gender.Male)]
+    public async Task The_sheet_may_say_woman_or_man_in_arabic_or_with_one_letter(string inSheet, Gender expected) =>
+        (await ImportAsync(Row("+201001596189") with { Gender = inSheet }))!.Gender.Should().Be(expected);
+
     [Theory]
     [InlineData(null)]
     [InlineData("not an email")]
