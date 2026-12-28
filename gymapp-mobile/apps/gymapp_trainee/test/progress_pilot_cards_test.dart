@@ -173,6 +173,25 @@ void _roadmapTests() {
       expect(find.textContaining('تقدير تلقائي بمعدل آمن'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('a one-week phase keeps room for its name beside the long ones', (tester) async {
+      await _pump(
+        tester,
+        GoalRoadmapCard(onEditGoal: () {}),
+        _Member(
+          goal: ProgressGoalModel(
+            goal: ProgressGoalType.loseFat,
+            eventType: GoalEventType.summer,
+            eventDate: DateTime.now().add(const Duration(days: 84)),
+          ),
+          locale: 'ar',
+        ),
+      );
+      double start(String phase) => tester.getTopRight(find.text(phase)).dx;
+
+      final strip = start('التجربة') - tester.getTopLeft(find.byType(GoalRoadmapCard)).dx;
+      expect(start('التجربة') - start('تأسيس'), greaterThan(strip / 8));
+    });
   }
 }
 
