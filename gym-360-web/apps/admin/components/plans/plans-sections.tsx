@@ -240,6 +240,7 @@ function MatrixRow({ feature, plans, featureMatrix, togglingCell, onToggle }: Ma
               onClick={() => onToggle(planId, feature.id, enabled)}
               disabled={togglingCell === matrixCellKey(planId, feature.id)}
               aria-label={`Toggle ${feature.name}`}
+              aria-pressed={enabled}
               className="mx-auto disabled:opacity-50"
             >
               <MatrixIcon enabled={enabled} />

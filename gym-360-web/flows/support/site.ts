@@ -15,6 +15,16 @@ export const useSession = (page: Page, { value, url, lang }: SessionCookie) =>
     { name: 'gymapp_locale', value: lang, url },
   ]);
 
+/**
+ * The page as it is an hour after it was opened: it still holds the token it was given then, which has run
+ * out. What the site gives when asked again is the token of now.
+ */
+export const openedAnHourAgo = (page: Page, oldToken: string) =>
+  page.route('**/api/auth/session', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), accessToken: oldToken } });
+  }, { times: 1 });
+
 interface SiteFixtures {
   /** The pretend API of this test, already answering like on a quiet day. */
   room: Room;

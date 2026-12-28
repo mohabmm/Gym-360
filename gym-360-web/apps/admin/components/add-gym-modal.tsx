@@ -65,11 +65,16 @@ function AddGymFooter({ submitting, canSubmit, onCancel, onSubmit }: FooterProps
 
 interface OwnerSelectProps {
   value: string;
+  notLoaded: boolean;
   owners: Owner[];
   onChange: (ownerId: string) => void;
 }
 
-function OwnerSelect({ value, owners, onChange }: OwnerSelectProps) {
+/** Accounts that could not be read are not "none": the admin would create an owner twice. */
+const noOwners = (notLoaded: boolean) =>
+  notLoaded ? 'The gym owners could not be loaded. Refresh the page and try again.' : 'No gym owner accounts found. Create an owner account first.';
+
+function OwnerSelect({ value, owners, notLoaded, onChange }: OwnerSelectProps) {
   return (
     <div>
       <label className="block text-sm font-medium mb-1.5">Owner</label>
@@ -82,7 +87,7 @@ function OwnerSelect({ value, owners, onChange }: OwnerSelectProps) {
         ))}
       </select>
       {owners.length === 0 && (
-        <p className="text-xs text-muted-foreground mt-1">No gym owner accounts found. Create an owner account first.</p>
+        <p className="text-xs text-muted-foreground mt-1">{noOwners(notLoaded)}</p>
       )}
     </div>
   );
@@ -91,10 +96,11 @@ function OwnerSelect({ value, owners, onChange }: OwnerSelectProps) {
 interface Props {
   open: boolean;
   owners: Owner[];
+  ownersNotLoaded: boolean;
   onClose: () => void;
 }
 
-export function AddGymModal({ open, owners, onClose }: Props) {
+export function AddGymModal({ open, owners, ownersNotLoaded, onClose }: Props) {
   const [newGym, setNewGym] = useState(EMPTY_GYM);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -166,7 +172,7 @@ export function AddGymModal({ open, owners, onClose }: Props) {
             className={INPUT_CLASS}
           />
         </div>
-        <OwnerSelect value={newGym.ownerId} owners={owners} onChange={selectOwner} />
+        <OwnerSelect value={newGym.ownerId} owners={owners} notLoaded={ownersNotLoaded} onChange={selectOwner} />
       </div>
     </Modal>
   );

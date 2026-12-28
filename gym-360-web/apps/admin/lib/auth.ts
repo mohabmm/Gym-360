@@ -2,6 +2,7 @@ import type { NextAuthOptions, User } from 'next-auth';
 import type { JWT } from 'next-auth/jwt';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import type { AdminRole } from '@gym360/ui';
+import { renewOnce } from '@gym360/ui/lib/renew-once';
 
 declare module 'next-auth' {
   interface Session {
@@ -53,32 +54,36 @@ function decodeJwtExpMs(accessToken: string): number | null {
   }
 }
 
-// Exchange a long-lived refresh token for a fresh access/refresh pair.
-// The backend rotates (revokes) the old refresh token, so the new value MUST
-// be persisted. Mutates `token`; returns true on success. The admin role
-// claim does not change across refreshes, so it is preserved as-is.
-async function rotateTokens(token: JWT): Promise<boolean> {
-  if (!token.refreshToken) return false;
+type TokenPair = Pick<JWT, 'accessToken' | 'refreshToken'>;
+
+// Exchange a long-lived refresh token for a fresh access/refresh pair; null when refused.
+async function fetchNewTokens(refreshToken: string): Promise<TokenPair | null> {
   try {
     const res = await fetch(
       `${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080/api/v1'}/identity/refresh-token`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken: token.refreshToken }),
+        body: JSON.stringify({ refreshToken }),
       }
     );
-    if (!res.ok) return false;
-    const body = await res.json();
-    const d = body?.data;
-    if (!d?.accessToken || !d?.refreshToken) return false;
-    token.accessToken = d.accessToken;
-    token.refreshToken = d.refreshToken;
-    token.expiresAt = decodeJwtExpMs(d.accessToken) ?? 0;
-    return true;
+    if (!res.ok) return null;
+    const d = (await res.json())?.data;
+    return d?.accessToken && d?.refreshToken ? { accessToken: d.accessToken, refreshToken: d.refreshToken } : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+// The backend rotates (revokes) the old refresh token, so the new value MUST
+// be persisted. Mutates `token`; returns true on success. The admin role
+// claim does not change across refreshes, so it is preserved as-is.
+async function rotateTokens(token: JWT): Promise<boolean> {
+  const { refreshToken } = token;
+  const pair = await renewOnce(refreshToken, () => fetchNewTokens(refreshToken));
+  if (!pair) return false;
+  Object.assign(token, pair, { expiresAt: decodeJwtExpMs(pair.accessToken) ?? 0 });
+  return true;
 }
 
 // Copy the freshly signed-in user's credentials and role claims onto the JWT.

@@ -11,7 +11,7 @@ import { buildFeatureMatrix, planNameOf, summarizeGymPlan, type GymDetailModal, 
 import { ActionErrorBanner, GymHeaderActions, GymStatusBadges, GymTabBar } from '@/components/gym-detail/gym-detail-header';
 import { GymOverviewTab } from '@/components/gym-detail/gym-overview-tab';
 import { GymMembersTab, GymStaffTab, GymTrainersTab } from '@/components/gym-detail/gym-people-tabs';
-import { GymSubscriptionTab } from '@/components/gym-detail/gym-subscription-tab';
+import { GymSubscriptionTab, type FeaturesLoad } from '@/components/gym-detail/gym-subscription-tab';
 import {
   ChangePlanModal,
   DeleteGymModal,
@@ -23,18 +23,25 @@ import { LoadErrorBanner } from '@/components/plans/load-error-banner';
 import { AddStaffModal } from '@/components/gym-detail/add-staff-modal';
 import { useGymDetailActions, type GymDetailActions } from '@/components/gym-detail/use-gym-detail-actions';
 
+/** What a gym may use is known once its plan's features and its own exceptions are both here. */
+function featuresLoadOf(queries: { isError: boolean; data?: unknown }[]): FeaturesLoad {
+  if (queries.some((q) => q.isError)) return 'failed';
+  return queries.every((q) => q.data) ? 'ready' : 'loading';
+}
+
 /** Plans + features + per-gym overrides backing the Subscription & Features tab and Change Plan modal. */
 function useGymCatalog(gymId: string) {
   const { data: plansData } = usePlans();
   const { data: featuresData } = useFeatures();
-  const { data: matrixData } = usePlanFeatureMatrix();
-  const { data: overridesData } = useGymFeatureOverrides(gymId);
-  const matrix = matrixData?.data;
+  const matrixQuery = usePlanFeatureMatrix();
+  const overridesQuery = useGymFeatureOverrides(gymId);
+  const matrix = matrixQuery.data?.data;
   return {
     subscriptionPlans: matrix?.plans ?? plansData?.data ?? [],
     features: matrix?.features ?? featuresData?.data ?? [],
     featureMatrix: buildFeatureMatrix(matrix?.matrix ?? []),
-    gymOverrides: overridesData?.data ?? [],
+    gymOverrides: overridesQuery.data?.data ?? [],
+    featuresLoad: featuresLoadOf([matrixQuery, overridesQuery]),
   };
 }
 
@@ -65,6 +72,7 @@ function GymTabContent({ activeTab, gymId, gym, summary, catalog, openModal }: G
         features={catalog.features}
         featureMatrix={catalog.featureMatrix}
         gymOverrides={catalog.gymOverrides}
+        featuresLoad={catalog.featuresLoad}
         onChangePlan={() => openModal('changePlan')}
       />
     ),

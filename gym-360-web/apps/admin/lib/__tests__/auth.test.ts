@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import type { JWT } from 'next-auth/jwt';
+import { forgetRenewals } from '@gym360/ui/lib/renew-once';
 import { authOptions } from '../auth';
 import { isReadOnly } from '../read-only';
 
@@ -14,6 +15,7 @@ const accessToken = (claims: object = {}, expiresInMs = 60 * MINUTE) =>
 
 function api(reply: { status?: number; data?: unknown } | Error) {
   calls.length = 0;
+  forgetRenewals();
   globalThis.fetch = (async (url: string, init: RequestInit) => {
     calls.push({ path: String(url).split('/api/v1')[1], body: JSON.parse(String(init.body)) });
     if (reply instanceof Error) throw reply;
@@ -108,4 +110,13 @@ test('the pages get the token and the role', async () => {
 test('support and analysts only look; an admin and the super admin may change things', () => {
   expect((['support', 'analyst', undefined] as const).map(isReadOnly)).toEqual([true, true, true]);
   expect((['admin', 'super_admin'] as const).map(isReadOnly)).toEqual([false, false]);
+});
+
+// The server takes a refresh token once, so the second call used to be refused and signed the person out.
+test('a page that wakes up after an hour asks many times at once: one renewal serves them all', async () => {
+  api(renewed);
+  const wakeUp = () => jwt({ token: session({ expiresAt: NOW - MINUTE }) });
+  const tokens = [...(await Promise.all([wakeUp(), wakeUp(), wakeUp()])), await wakeUp()];
+  for (const token of tokens) expect(token).toMatchObject(renewed.data);
+  expect(calls).toHaveLength(1);
 });
