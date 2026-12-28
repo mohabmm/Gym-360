@@ -2,12 +2,12 @@ name: Mobile checks
 
 # Every change to the Flutter apps must keep working on phones and on the web.
 # For each app: analyze, run its tests, build an Android debug APK and a web build.
+# A pull request may only be merged into develop when "Mobile apps" is green, so this starts on every
+# one: with a path filter that check would never arrive, and the merge would wait for ever. When no
+# phone file changed, the long checks are skipped and "Mobile apps" says so in a few seconds.
 on:
   pull_request:
     branches: [main, develop]
-    paths:
-      - "gymapp-mobile/**"
-      - ".github/workflows/mobile-checks.yml"
   push:
     branches: [develop]
     paths:
@@ -27,8 +27,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Were the phone apps touched?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mobile: ${{ steps.look.outputs.mobile }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The merge that GitHub tests, and develop as it was before it.
+          fetch-depth: 2
+      - name: Look at the changed files
+        id: look
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          mobile=true
+          if [ "$EVENT" = "pull_request" ]; then
+            changed=$(git diff --name-only HEAD^1 HEAD)
+            grep -qE '^(gymapp-mobile/|\.github/workflows/mobile-checks\.yml$)' <<< "$changed" || mobile=false
+          fi
+          echo "mobile=$mobile" >> "$GITHUB_OUTPUT"
+
   core:
     name: Shared package tests
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -48,6 +73,8 @@ jobs:
 
   app:
     name: ${{ matrix.app }} (Android + web)
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -83,3 +110,25 @@ jobs:
         run: flutter build apk --debug --target-platform android-arm64
       - name: Web build
         run: flutter build web --release
+
+  # The one check that develop asks for: the jobs above have no result of their own when they are skipped.
+  gate:
+    name: Mobile apps
+    if: always()
+    needs: [changes, core, app]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every phone check passed, or none was needed
+        env:
+          LOOKED: ${{ needs.changes.result }}
+          MOBILE: ${{ needs.changes.outputs.mobile }}
+          CORE: ${{ needs.core.result }}
+          APPS: ${{ needs.app.result }}
+        run: |
+          echo "changed files read: $LOOKED, phone apps touched: $MOBILE, shared package: $CORE, apps: $APPS"
+          case "$LOOKED/$MOBILE/$CORE/$APPS" in
+            success/true/success/success) ;;
+            success/false/skipped/skipped) ;;
+            *) exit 1 ;;
+          esac
