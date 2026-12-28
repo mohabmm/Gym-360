@@ -107,6 +107,20 @@ void _longHistoryTests() {
 }
 
 void _finishedTests() {
+  memberTest('leaves the member their sessions: they are not told that no coach was ever set', (tester, app) async {
+    app.server.answers
+      ..[ApiEndpoints.featureFlagsMe] = ptGymFlags()
+      ..[ApiEndpoints.myPackages] = (RecordedRequest request) => {
+            'items': request.q('status') == 'All' ? finishedPackagesJson() : <dynamic>[],
+          };
+    await app.open(tester);
+
+    await app.go(tester, AppRoutes.schedule);
+
+    expect(find.byKey(const Key('session_card_s3')), findsOneWidget);
+    expect(find.text('لم يتم تعيين مدرب بعد'), findsNothing);
+  });
+
   memberTest('and a request already sent: the packages page has the one the member asked for ticked', (tester, app) async {
     app.server.answers
       ..[ApiEndpoints.myPackages] = {'items': finishedPackagesJson()}

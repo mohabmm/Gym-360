@@ -69,6 +69,8 @@ void main() {
     });
   });
 
+  group('a member whose coach has no name anywhere reads "your coach"', _namelessTests);
+
   group('a member who picked English never meets Arabic', () {
     memberTest('in the middle of a package', (tester, app) async {
       await app.open(tester, language: 'en');
@@ -94,6 +96,34 @@ void main() {
     });
   });
 }
+
+void _namelessTests() {
+  for (final language in ['ar', 'en']) {
+    memberTest('and never "Coach null" ($language)', (tester, app) async {
+      _nobodyNamed(app.server);
+      await app.open(tester, language: language);
+      await _visitAll(tester, app);
+    });
+  }
+}
+
+/// The desk wrote no coach on the packages or on the membership.
+void _nobodyNamed(GymServer server) => server.answers
+  ..[ApiEndpoints.profile] = {
+    ...member(),
+    'gymMemberships': [
+      {'gymId': 'gym-1', 'gymName': 'Test Gym', 'isActive': true},
+    ],
+  }
+  ..[ApiEndpoints.myPackages] = {
+    'items': [
+      for (final package in [
+        {...runningPackageJson(), 'remainingSessions': 2},
+        ...finishedPackagesJson(),
+      ])
+        {...package, 'trainerName': null, 'trainerId': '00000000-0000-0000-0000-000000000000'},
+    ],
+  };
 
 /// A PT gym: no booking, the coach logs. The member's free sessions are used up, the coach sent
 /// a plan, and one session waits for the member's word.
