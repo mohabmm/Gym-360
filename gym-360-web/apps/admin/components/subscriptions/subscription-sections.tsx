@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { StatusBadge, CardSkeleton, formatCurrency, type GymListItem, type SubscriptionPlan } from '@gym360/ui';
+import { PlanBadge } from '@/components/plan-badge';
 import { Edit } from 'lucide-react';
 import { tierOf } from '@/lib/plans';
 
@@ -102,7 +103,7 @@ export function ActiveSubscriptionsTable({ gyms }: { gyms: GymListItem[] }) {
                   <p className="font-medium">{gym.name}</p>
                   <p className="text-xs text-muted-foreground">{gym.city}</p>
                 </td>
-                <td className="py-2.5 px-4"><StatusBadge variant={(gym.planName ?? '').toLowerCase()} /></td>
+                <td className="py-2.5 px-4"><PlanBadge name={gym.planName} /></td>
                 <td className="py-2.5 px-4"><StatusBadge variant={gym.status} dot /></td>
                 <td className="py-2.5 px-4 text-right font-medium">{formatCurrency(gym.monthlyRevenue)}</td>
                 <td className="py-2.5 px-4"><StatusBadge variant={gym.paymentStatus} /></td>

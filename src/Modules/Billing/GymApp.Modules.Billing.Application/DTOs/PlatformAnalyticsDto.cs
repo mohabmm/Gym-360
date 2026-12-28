@@ -40,6 +40,9 @@ public sealed record AtRiskGymDto(
     int MemberCount,
     decimal MonthlyRevenue);
 
+/// <summary>The plan a gym is on now and what it pays the platform for it each month.</summary>
+public sealed record GymPlanDto(Guid GymId, string PlanName, decimal MonthlyPriceEgp);
+
 public sealed record ChurnAnalyticsDto(
     ChurnMetricsDto Metrics,
     List<ChurnByPlanDto> ChurnByPlan,

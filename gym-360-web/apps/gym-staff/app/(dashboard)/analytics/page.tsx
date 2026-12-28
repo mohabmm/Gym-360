@@ -11,8 +11,7 @@ import { useGymName } from '@/lib/hooks/query-helpers';
 
 export default function AnalyticsPage() {
   const gymName = useGymName();
-  const { data: revenueData } = useRevenue();
-  const monthlyRevenue = revenueData?.monthlyRevenue ?? [];
+  const { data: monthlyRevenue = [] } = useRevenue();
   const totalRevenue = monthlyRevenue.reduce((sum, m) => sum + m.revenue, 0);
   const { data: analytics } = useGymAnalytics();
   const { data: classes } = useClassesForUtilization();

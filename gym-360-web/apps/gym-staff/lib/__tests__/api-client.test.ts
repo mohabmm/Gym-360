@@ -35,6 +35,21 @@ test('without a reason the page uses its own words', async () => {
   expect([apiErrorMessage(null, 'Failed.'), apiErrorStatus(new Error('offline'))]).toEqual(['Failed.', undefined]);
 });
 
+test('a double click sends a payment once; the same payment later is a new one, and two different ones both go', async () => {
+  const sent = fakeNetwork(apiClient, { 'POST /billing/payments': 'p1' });
+  const pay = (amount: number) => apiClient.post('/billing/payments', { memberId: 'm1', amount });
+  const [first, again] = await Promise.all([pay(800), pay(800)]);
+  expect([first.data.data, again.data.data, sent.length]).toEqual(['p1', 'p1', 1]);
+  await Promise.all([pay(800), pay(900)]);
+  expect(sent.map((r) => (r.body as { amount: number }).amount)).toEqual([800, 800, 900]);
+});
+
+test('a payment that failed can be sent again', async () => {
+  const sent = fakeNetwork(apiClient, { 'POST /billing/payments': new ApiFailure(503) });
+  const pay = () => apiClient.post('/billing/payments', { amount: 800 }).then(() => 'taken', () => 'failed');
+  expect([await pay(), await pay(), sent.length]).toEqual(['failed', 'failed', 2]);
+});
+
 test('a switched-off feature is explained in plain words', async () => {
   const err = await failWith(403, { errors: [{ code: 'FEATURE_DISABLED:classes', message: 'raw' }] });
   expect(err?.message).toContain('not available for your gym');

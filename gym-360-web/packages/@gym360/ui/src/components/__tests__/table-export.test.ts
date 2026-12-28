@@ -1,13 +1,18 @@
 import { test, expect } from '@playwright/test';
-import type { Row, Table } from '@tanstack/react-table';
+import { createTable, getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, type Table } from '@tanstack/react-table';
 import { displayedRowCount, exportRowsToCsv, searchBinding, serverPageCount, type SearchBindingOptions } from '../data-table-utils';
 
 type Person = Record<string, unknown>;
 
 const table = (columns: string[], shown = 0) =>
   ({ getVisibleLeafColumns: () => columns.map((id) => ({ id })), getFilteredRowModel: () => ({ rows: Array.from({ length: shown }) }) }) as unknown as Table<Person>;
-const row = (person: Person) =>
-  ({ getAllCells: () => Object.entries(person).map(([id, value]) => ({ column: { id }, getValue: () => value })) }) as unknown as Row<Person>;
+
+/** The real table behind the lists of the sites, ten rows a page. */
+const listOf = (columns: string[], people: Person[]) =>
+  createTable<Person>({
+    data: people, columns: columns.map((id) => ({ id, accessorFn: (person: Person) => person[id] })), state: { pagination: { pageIndex: 0, pageSize: 10 }, columnFilters: [], sorting: [] },
+    onStateChange: () => {}, renderFallbackValue: null, getCoreRowModel: getCoreRowModel(), getFilteredRowModel: getFilteredRowModel(), getSortedRowModel: getSortedRowModel(), getPaginationRowModel: getPaginationRowModel(),
+  });
 
 /** The file the Export button saves. */
 async function exported(columns: string[], people: Person[]) {
@@ -16,7 +21,7 @@ async function exported(columns: string[], people: Person[]) {
   const realUrl = globalThis.URL;
   Object.assign(globalThis, { document: { createElement: () => link }, URL: { createObjectURL: (b: Blob) => { file = b; return 'blob:x'; }, revokeObjectURL() {} } });
   try {
-    exportRowsToCsv(table(columns), people.map(row));
+    exportRowsToCsv(listOf(columns, people));
     return { name: link.download, lines: new TextDecoder().decode(await file!.arrayBuffer()).split('\n') };
   } finally {
     globalThis.URL = realUrl;
@@ -28,6 +33,13 @@ test('exporting members keeps every value in its own column, even a name with a 
   const { name, lines } = await exported(['name', 'phone', 'section'], [{ name: 'Hassan, Ali', phone: '0100' }, { name: 'منى', phone: null, section: 'Womens' }]);
   expect(name).toBe('export.csv');
   expect(lines).toEqual(['name,phone,section', '"Hassan, Ali",0100,', 'منى,,Womens']);
+});
+
+// The list showed ten people a page, and Export saved those ten without a word.
+test('the exported file holds everyone in the list, not only the page on screen', async () => {
+  const { lines } = await exported(['name'], Array.from({ length: 12 }, (_, i) => ({ name: `Member ${i + 1}` })));
+  expect(lines).toHaveLength(13);
+  expect(lines.at(-1)).toBe('Member 12');
 });
 
 const search = (extra: Partial<SearchBindingOptions>) => {

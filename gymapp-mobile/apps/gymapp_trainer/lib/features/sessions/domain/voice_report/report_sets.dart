@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'joined_loads.dart';
 import 'same_as_before.dart';
 import 'set_load.dart';
 
@@ -86,7 +87,7 @@ class ReportedSets {
       );
 
   factory ReportedSets.from(List<SetLoad> loads) {
-    final groups = _joined(loads);
+    final groups = JoinedLoads.of(loads);
     final sets = [for (final g in groups) ..._expand(g)];
     final mixed = sets.any((s) => s.seconds != null) && sets.any((s) => s.reps != null);
     return ReportedSets(
@@ -95,80 +96,38 @@ class ReportedSets {
     );
   }
 
-  /// Puts a weight said apart ("ليج بريس 100 كيلو") and "3 مجموعات … كل مجموعة 10" onto their sets.
-  static List<SetLoad> _joined(List<SetLoad> loads) {
-    final out = <SetLoad>[];
-    List<double>? waiting;
-    for (final load in loads) {
-      final last = out.lastOrNull;
-      if (load.isOnlyWeight) {
-        waiting = last == null ? load.weights : null;
-        if (last != null) _addWeight(last, load);
-      } else if (_canComplete(last, load)) {
-        _complete(last!, load);
-      } else {
-        out.add(_copy(load, weights: load.weights ?? waiting, check: load.weights != null && waiting != null));
-        waiting = null;
-      }
-    }
-    return waiting == null ? out : [...out, SetLoad(weights: waiting, isLone: true)];
-  }
-
-  static void _addWeight(SetLoad sets, SetLoad weight) => sets
-    ..check = sets.check || sets.weights != null
-    ..weights ??= weight.weights;
-
-  static bool _canComplete(SetLoad? sets, SetLoad rest) =>
-      sets != null && sets.isOnlySets && rest.completesSets;
-
-  static void _complete(SetLoad sets, SetLoad rest) {
-    sets
-      ..reps = rest.reps
-      ..seconds = rest.seconds
-      ..weights ??= rest.weights
-      ..lastReps = rest.lastReps
-      ..isRange = rest.isRange
-      ..check = sets.check || rest.check;
-  }
-
-  static SetLoad _copy(SetLoad l, {required List<double>? weights, required bool check}) => SetLoad(
-        sets: l.sets,
-        reps: l.reps,
-        weights: weights,
-        seconds: l.seconds,
-        lastReps: l.lastReps,
-        isRange: l.isRange,
-        isLone: l.isLone,
-        check: l.check || check,
-      );
-
+  /// "10 عدات ب 40 و45 و50" is a set for each weight.
   static int _countOf(SetLoad l) =>
-      (l.sets ?? l.reps?.length ?? l.weights?.length ?? 1).floor().clamp(1, maxSets);
+      (l.sets?.floor() ?? max(l.reps?.length ?? 1, l.weights?.length ?? 1)).clamp(1, maxSets);
 
-  static bool _isUnusual(SetLoad l) {
-    final said = l.sets ?? _countOf(l).toDouble();
+  static bool _isUnusual(SetLoad l) =>
+      l.check || l.isLone || _leavesSetsOut(l) || _countsDisagree(l) || _isOutOfLimits(l);
+
+  /// Neither how many sets nor for how long.
+  static bool _leavesSetsOut(SetLoad l) => l.sets == null && l.seconds == null;
+
+  /// The sets, the reps and the weights don't speak of the same number of sets.
+  static bool _countsDisagree(SetLoad l) {
     final count = _countOf(l);
-    return l.check ||
-        l.isLone ||
-        (l.sets == null && l.seconds == null) ||
-        said != count ||
-        _mismatched(l.reps, count) ||
-        _mismatched(l.weights, count) ||
-        (l.reps ?? const []).any((r) => _reps(r) == null) ||
-        (l.weights ?? const []).any((w) => _weight(w) == null);
+    final said = l.sets ?? count;
+    return said != count || _mismatched(l.reps, count) || _mismatched(l.weights, count);
   }
+
+  /// Reps or a weight the app would not keep as they were said.
+  static bool _isOutOfLimits(SetLoad l) =>
+      (l.reps ?? const []).any((r) => _reps(r) == null) || (l.weights ?? const []).any((w) => _weight(w) == null);
 
   /// "12 10 8" for 4 sets.
   static bool _mismatched(List<double>? values, int count) =>
       values != null && values.length > 1 && values.length != count;
 
   static List<ReportedSet> _expand(SetLoad l) {
-    final count = _countOf(l);
+    final last = _countOf(l) - 1;
     return [
-      for (var i = 0; i < count; i++)
+      for (var i = 0; i <= last; i++)
         ReportedSet(
-          reps: _reps(i == count - 1 && l.reps != null ? l.lastReps ?? _valueAt(l.reps, i) : _valueAt(l.reps, i)),
-          weight: _weight(_valueAt(l.weights, i)),
+          reps: _reps((i == last && l.reps != null ? l.lastReps : null) ?? _valueAt(l.reps, i)),
+          weight: _weight((i == last ? l.lastWeight : null) ?? _valueAt(l.weights, i)),
           seconds: l.seconds?.round(),
         ),
     ];

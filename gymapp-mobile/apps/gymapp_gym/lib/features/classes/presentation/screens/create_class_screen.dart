@@ -9,6 +9,7 @@ import '../../../../core/error_text.dart';
 import '../../../members/presentation/widgets/assign_trainer_form.dart';
 import '../../../../core/close_screen.dart';
 import '../../../../core/router.dart';
+import '../../../billing/presentation/package_numbers.dart';
 
 class CreateClassScreen extends ConsumerStatefulWidget {
   const CreateClassScreen({super.key});
@@ -110,7 +111,7 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen> {
             'durationMinutes': duration,
             'isRecurring': true,
           },
-          'capacity': int.tryParse(_capacityController.text) ?? 20,
+          'capacity': PackageNumbers.sessions(_capacityController.text),
           'waitlistEnabled': false,
         },
         parser: (_) {},
@@ -129,10 +130,12 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen> {
     }
   }
 
+  /// Back stays shut while the form is being sent: leaving hid whether it was saved.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(canPop: !_loading, child: _page());
+
+  Widget _page() {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final theme = Theme.of(context);
     final trainers = ref.watch(trainersProvider);
 
     return Scaffold(
@@ -152,7 +155,7 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen> {
                     label: isArabic ? 'اسم الحصة' : 'Class Name',
                     hint: isArabic ? 'مثال: يوجا للمبتدئين' : 'e.g. Beginner Yoga',
                     validator: (v) =>
-                        v == null || v.isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
+                        v == null || v.trim().isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
                   ),
                   const SizedBox(height: 16),
                   trainers.when(
@@ -183,7 +186,7 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen> {
                     keyboardType: TextInputType.number,
                     validator: (v) {
                       if (v == null || v.isEmpty) return isArabic ? 'مطلوب' : 'Required';
-                      final n = int.tryParse(v);
+                      final n = PackageNumbers.sessions(v);
                       if (n == null) return isArabic ? 'رقم غير صالح' : 'Invalid number';
                       if (n < 1) {
                         return isArabic

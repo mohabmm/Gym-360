@@ -45,7 +45,6 @@ Future<void> main() async {
     Hive.openBox(HiveFeatureFlagCache.boxName),
     Hive.openBox(StorageKeys.settingsBox),
     Hive.openBox(StorageKeys.offlineQueueBox),
-    Hive.openBox(StorageKeys.consentBox),
   ]);
   await WebCacheOwner.claim('gymapp-gym', const [
     StorageKeys.userBox,
@@ -53,7 +52,6 @@ Future<void> main() async {
     StorageKeys.planFeaturesBox,
     HiveFeatureFlagCache.boxName,
     StorageKeys.offlineQueueBox,
-    StorageKeys.consentBox,
     StorageKeys.telemetryQueueBox,
   ]);
 

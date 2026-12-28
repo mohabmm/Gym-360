@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { PageHeader, ConfirmModal } from '@gym360/ui';
-import { usePlans, useFeatures, usePlanFeatureMatrix, usePlanChangeLogs } from '@/lib/hooks';
+import { PageHeader, PageSkeleton, ConfirmModal, type FeatureMatrixResponse } from '@gym360/ui';
+import { useAdminUsers, useGyms, usePlanFeatureMatrix, usePlanChangeLogs } from '@/lib/hooks';
+import { planChangeLine, type Names } from '@/lib/plan-changes';
 import { buildFeatureMatrix } from '@/lib/plans';
 import { ActionErrorBanner } from '@/components/gym-detail/gym-detail-header';
 import { useGuardedSave } from '@/components/plans/use-guarded-save';
@@ -18,31 +19,25 @@ import {
 import { CreateFeatureModal, EditFeatureModal, PlanFormModal } from '@/components/plans/plan-modals';
 import { useFeatureEditor, useMatrixDeploy, usePlanEditor } from '@/components/plans/use-plans-page';
 
-function usePlansData() {
-  const { data: plansData, isError: plansError } = usePlans();
-  const { data: featuresData, isError: featuresError } = useFeatures();
-  const { data: matrixData } = usePlanFeatureMatrix();
-
-  // Backend GetFeatureMatrix returns { plans, features, matrix }. Prefer that shape when it's
-  // available so we don't need two separate calls; fall back to the standalone lists otherwise.
-  const matrix = matrixData?.data;
-  return {
-    hasError: plansError || featuresError,
-    subscriptionPlans: matrix?.plans ?? plansData?.data ?? [],
-    features: matrix?.features ?? featuresData?.data ?? [],
-    featureMatrix: buildFeatureMatrix(matrix?.matrix ?? []),
-  };
-}
-
-function usePlanChangeLogItems() {
-  const { data: changeLogsData } = usePlanChangeLogs();
-  return changeLogsData?.data?.items ?? [];
+/** The change log in words. Gyms and people are read for their names only. */
+function usePlanChanges(plans: Names['plans'], features: Names['features']) {
+  const { data: log } = usePlanChangeLogs();
+  const { data: gyms } = useGyms();
+  const { data: people } = useAdminUsers();
+  const names = { plans, features, gyms: gyms?.data ?? [], people: (people?.data ?? []).map((u) => ({ id: u.id, name: `${u.firstName} ${u.lastName}` })) };
+  return (log?.data.items ?? []).map((entry) => planChangeLine(entry, names));
 }
 
 export default function PlansPage() {
+  const { data, isError, refetch } = usePlanFeatureMatrix();
+  if (isError) return <LoadErrorBanner message="Failed to load plans data. Please refresh the page." onRetry={() => void refetch()} />;
+  return data ? <PlansAndFeatures {...data.data} /> : <PageSkeleton />;
+}
+
+function PlansAndFeatures({ plans, features, matrix }: FeatureMatrixResponse) {
   const { busy, saveError, clearSaveError, run } = useGuardedSave();
-  const { hasError, subscriptionPlans, features, featureMatrix } = usePlansData();
-  const planChangeLogs = usePlanChangeLogItems();
+  const featureMatrix = buildFeatureMatrix(matrix);
+  const planChanges = usePlanChanges(plans, features);
   const deploy = useMatrixDeploy(run);
   const planEditor = usePlanEditor(run);
   const featureEditor = useFeatureEditor(run);
@@ -51,7 +46,6 @@ export default function PlansPage() {
   return (
     <div className="space-y-6">
       <ActionErrorBanner message={saveError} onDismiss={clearSaveError} />
-      {hasError && <LoadErrorBanner message="Failed to load plans data. Please refresh the page." />}
       <PageHeader
         title="Plans & Features"
         description="Manage subscription plans, features, and the feature matrix"
@@ -67,7 +61,7 @@ export default function PlansPage() {
       <DeployBar pendingChanges={deploy.pendingChanges} onDeploy={deploy.openDeployModal} />
 
       <PlansSection
-        plans={subscriptionPlans}
+        plans={plans}
         onCreate={planEditor.openCreatePlan}
         onEdit={planEditor.openEditPlan}
         onDelete={planEditor.setDeletePlan}
@@ -76,7 +70,7 @@ export default function PlansPage() {
       <FeaturesSection features={features} onAdd={featureEditor.openCreateFeature} onEdit={featureEditor.openEditFeature} />
 
       <FeatureMatrixSection
-        plans={subscriptionPlans}
+        plans={plans}
         features={features}
         featureMatrix={featureMatrix}
         togglingCell={deploy.togglingCell}
@@ -84,7 +78,7 @@ export default function PlansPage() {
       />
 
       {/* Override Audit */}
-      <PlanChangeLogSection logs={planChangeLogs} />
+      <PlanChangeLogSection lines={planChanges} />
 
       {/* Deploy Modal */}
       <ConfirmModal

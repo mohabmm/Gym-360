@@ -4,9 +4,15 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:percent_indicator/percent_indicator.dart';
 
 import '../../../../core/providers.dart';
+import '../../../../core/reloads.dart';
 import '../../../home/presentation/providers/home_providers.dart';
 import '../../data/models/nutrition_requests.dart';
 import '../providers/nutrition_providers.dart';
+
+String _fmtLiters(double liters) {
+  final s = liters.toStringAsFixed(2);
+  return s.endsWith('0') ? liters.toStringAsFixed(1) : s;
+}
 
 class WaterTrackerScreen extends ConsumerWidget {
   const WaterTrackerScreen({super.key});
@@ -25,7 +31,7 @@ class WaterTrackerScreen extends ConsumerWidget {
           title: Text(isArabic ? 'متابعة الماء' : 'Water Tracker'),
         ),
         body: TabletBody(child: RefreshIndicator(
-        onRefresh: () async => ref.invalidate(waterLogProvider),
+        onRefresh: () => awaitReloads([ref.refresh(waterLogProvider.future)]),
         child: waterAsync.when(
           data: (log) => _WaterTrackerContent(log: log, isArabic: isArabic),
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -42,7 +48,7 @@ class WaterTrackerScreen extends ConsumerWidget {
   }
 }
 
-class _WaterTrackerContent extends ConsumerWidget {
+class _WaterTrackerContent extends StatelessWidget {
   final WaterLogModel log;
   final bool isArabic;
 
@@ -50,49 +56,15 @@ class _WaterTrackerContent extends ConsumerWidget {
       {required this.log, required this.isArabic});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final s = DietStrings(isArabic);
-    // Guard targetMl == 0 (a user with no target set): 0/0 = NaN, and
-    // CircularPercentIndicator asserts 0 <= percent <= 1, so NaN crashes the
-    // screen.
-    final percentage = (log.targetMl > 0
-            ? log.totalMl / log.targetMl
-            : 0.0)
-        .clamp(0.0, 1.0);
-
+  Widget build(BuildContext context) {
     return SingleChildScrollView(
+      // Always pullable: a day with few glasses does not fill the screen.
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(24),
       child: Column(
         children: [
           // Circular progress
-          CircularPercentIndicator(
-            radius: 120.0,
-            lineWidth: 16.0,
-            percent: percentage,
-            center: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.water_drop, color: Colors.cyan, size: 32),
-                const SizedBox(height: 4),
-                Text(
-                  s.litres(log.totalMl),
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: Colors.cyan,
-                      ),
-                ),
-                Text(
-                  isArabic ? 'من ${s.litres(log.targetMl)}' : 'of ${s.litres(log.targetMl)}',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-            ),
-            progressColor: Colors.cyan,
-            backgroundColor: Colors.cyan.withOpacity(0.1),
-            animation: true,
-            animationDuration: 800,
-            circularStrokeCap: CircularStrokeCap.round,
-          ),
+          _ring(context),
 
           const SizedBox(height: 32),
 
@@ -112,61 +84,115 @@ class _WaterTrackerContent extends ConsumerWidget {
                 ?.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 12),
-          // 2×2 grid so we never get the 3-then-1 wrap that fell out of
-          // WrapAlignment.center when 4 chips couldn't fit one row (BUG-18).
-          GridView.count(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisCount: 2,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: 3.2,
-            children: [
-              _WaterButton(amount: 150, label: s.millilitres(150)),
-              _WaterButton(amount: 250, label: s.millilitres(250)),
-              _WaterButton(amount: 350, label: s.millilitres(350)),
-              _WaterButton(amount: 500, label: s.millilitres(500)),
-            ],
-          ),
+          _quickAdd(),
 
           const SizedBox(height: 24),
 
           // Recent entries
-          if (log.entries.isNotEmpty) ...[
-            Align(
-              alignment: isArabic
-                  ? Alignment.centerRight
-                  : Alignment.centerLeft,
-              child: Text(
-                isArabic ? 'السجل اليومي' : 'Today\'s Log',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleSmall
-                    ?.copyWith(fontWeight: FontWeight.w600),
-              ),
-            ),
-            const SizedBox(height: 8),
-            ...log.entries.reversed.take(8).map(
-                  (e) {
-                    // BE ships loggedAt as UTC; render in the device's local
-                    // zone so a 19:51 entry doesn't read as 17:51 (BUG-17).
-                    final local = e.loggedAt.toLocal();
-                    final hh = local.hour.toString().padLeft(2, '0');
-                    final mm = local.minute.toString().padLeft(2, '0');
-                    return ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.water_drop,
-                          color: Colors.cyan, size: 20),
-                      title: Text(s.millilitres(e.amountMl)),
-                      subtitle: Text('$hh:$mm'),
-                    );
-                  },
-                ),
-          ],
+          if (log.entries.isNotEmpty) ..._todaysLog(context),
         ],
       ),
     );
   }
+
+  Widget _ring(BuildContext context) {
+    // Guard targetMl == 0 (a user with no target set): 0/0 = NaN, and
+    // CircularPercentIndicator asserts 0 <= percent <= 1, so NaN crashes the
+    // screen.
+    final percentage = (log.targetMl > 0
+            ? log.totalMl / log.targetMl
+            : 0.0)
+        .clamp(0.0, 1.0);
+    return CircularPercentIndicator(
+      radius: 120.0,
+      lineWidth: 16.0,
+      percent: percentage,
+      center: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.water_drop, color: Colors.cyan, size: 32),
+          const SizedBox(height: 4),
+          Text(
+            '${_fmtLiters(log.totalMl / 1000)}L',
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: Colors.cyan,
+                ),
+          ),
+          Text(
+            '/ ${_fmtLiters(log.targetMl / 1000)}L',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
+      progressColor: Colors.cyan,
+      backgroundColor: Colors.cyan.withOpacity(0.1),
+      animation: true,
+      animationDuration: 800,
+      circularStrokeCap: CircularStrokeCap.round,
+    );
+  }
+
+  // 2×2 grid so we never get the 3-then-1 wrap that fell out of
+  // WrapAlignment.center when 4 chips couldn't fit one row (BUG-18).
+  Widget _quickAdd() => GridView.count(
+    shrinkWrap: true,
+    physics: const NeverScrollableScrollPhysics(),
+    crossAxisCount: 2,
+    mainAxisSpacing: 12,
+    crossAxisSpacing: 12,
+    childAspectRatio: 3.2,
+    children: [
+      _WaterButton(
+          amount: 150,
+          label: '150ml',
+          isArabic: isArabic),
+      _WaterButton(
+          amount: 250,
+          label: '250ml',
+          isArabic: isArabic),
+      _WaterButton(
+          amount: 350,
+          label: '350ml',
+          isArabic: isArabic),
+      _WaterButton(
+          amount: 500,
+          label: '500ml',
+          isArabic: isArabic),
+    ],
+  );
+
+  List<Widget> _todaysLog(BuildContext context) => [
+      Align(
+        alignment: isArabic
+            ? Alignment.centerRight
+            : Alignment.centerLeft,
+        child: Text(
+          isArabic ? 'السجل اليومي' : 'Today\'s Log',
+          style: Theme.of(context)
+              .textTheme
+              .titleSmall
+              ?.copyWith(fontWeight: FontWeight.w600),
+        ),
+      ),
+      const SizedBox(height: 8),
+      ...log.entries.reversed.take(8).map(
+            (e) {
+              // BE ships loggedAt as UTC; render in the device's local
+              // zone so a 19:51 entry doesn't read as 17:51 (BUG-17).
+              final local = e.loggedAt.toLocal();
+              final hh = local.hour.toString().padLeft(2, '0');
+              final mm = local.minute.toString().padLeft(2, '0');
+              return ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.water_drop,
+                    color: Colors.cyan, size: 20),
+                title: Text('${e.amountMl} ml'),
+                subtitle: Text('$hh:$mm'),
+              );
+            },
+          ),
+      ];
 }
 
 /// Pluralised "N glasses today" label. Arabic follows its own plural rules
@@ -188,8 +214,12 @@ String _glassesLabel(int count, {required bool isArabic}) {
 class _WaterButton extends ConsumerStatefulWidget {
   final int amount;
   final String label;
+  final bool isArabic;
 
-  const _WaterButton({required this.amount, required this.label});
+  const _WaterButton(
+      {required this.amount,
+      required this.label,
+      required this.isArabic});
 
   @override
   ConsumerState<_WaterButton> createState() => _WaterButtonState();

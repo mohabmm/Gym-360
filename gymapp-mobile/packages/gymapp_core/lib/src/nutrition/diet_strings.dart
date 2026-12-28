@@ -12,14 +12,6 @@ class DietStrings {
 
   String kcal(num n) => _t('${n.round()} سعرة', '${n.round()} kcal');
   String grams(num n) => _t('${n.round()} جم', '${n.round()} g');
-  String millilitres(int ml) => _t('$ml مل', '$ml ml');
-
-  /// 250 ml of water is "0.25 لتر"; two litres are "2 لتر".
-  String litres(int ml) {
-    final amount = (ml / 1000).toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
-    return _t('$amount لتر', '$amount L');
-  }
-
   String get protein => _t('بروتين', 'Protein');
   String get carbs => _t('كارب', 'Carbs');
   String get fat => _t('دهون', 'Fat');

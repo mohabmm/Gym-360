@@ -81,25 +81,6 @@ class SessionCancellation {
       };
 }
 
-/// A trainer's open slots at a gym on one day.
-class AvailabilitySlotsQuery {
-  const AvailabilitySlotsQuery({
-    required this.trainerId,
-    required this.gymId,
-    required this.date,
-  });
-
-  final String trainerId;
-  final String gymId;
-  final DateTime date;
-
-  Map<String, dynamic> toQueryParameters() => {
-        'trainerId': trainerId,
-        'gymId': gymId,
-        'date': date.toIso8601String().split('T')[0],
-      };
-}
-
 /// A trainer's weekly availability window, optionally scoped to a member.
 class WeeklyAvailabilityQuery {
   const WeeklyAvailabilityQuery({

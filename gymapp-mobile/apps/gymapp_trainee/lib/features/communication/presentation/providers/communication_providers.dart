@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/last_data.dart';
 import '../../../../core/providers.dart';
 import '../../data/datasources/communication_remote_datasource.dart';
 import '../../data/datasources/notifications_remote_datasource.dart';
@@ -34,7 +35,8 @@ final notificationsRepositoryProvider =
 });
 
 final conversationsProvider =
-    FutureProvider<List<ConversationModel>>((ref) async {
+    FutureProvider.autoDispose<List<ConversationModel>>((ref) async {
+  ref.keepForMember();
   final authState = ref.watch(authProvider).valueOrNull;
   final userId = authState?.user?.id;
   final gymId = authState?.currentGymId;
@@ -44,14 +46,16 @@ final conversationsProvider =
 });
 
 final messagesProvider =
-    FutureProvider.family<List<MessageModel>, String>(
+    FutureProvider.autoDispose.family<List<MessageModel>, String>(
         (ref, conversationId) async {
+  ref.keepForMember();
   final repo = ref.watch(communicationRepositoryProvider);
   return repo.getMessages(conversationId);
 });
 
 final announcementsProvider =
-    FutureProvider<List<AnnouncementModel>>((ref) async {
+    FutureProvider.autoDispose<List<AnnouncementModel>>((ref) async {
+  ref.keepForMember();
   final authState = ref.watch(authProvider).valueOrNull;
   final gymId = authState?.currentGymId;
   if (gymId == null) return const [];
@@ -60,7 +64,8 @@ final announcementsProvider =
 });
 
 final notificationsProvider =
-    FutureProvider<List<NotificationModel>>((ref) async {
+    FutureProvider.autoDispose<List<NotificationModel>>((ref) async {
+  ref.keepForMember();
   final authState = ref.watch(authProvider).valueOrNull;
   if (authState?.user == null) return const [];
   final gymId = authState?.currentGymId;
@@ -69,23 +74,13 @@ final notificationsProvider =
 });
 
 /// Unread notification count for the bell badge. Caller derived from JWT.
-final unreadNotificationCountProvider = FutureProvider<int>((ref) async {
+final unreadNotificationCountProvider = FutureProvider.autoDispose<int>((ref) async {
+  ref.keepForMember();
   final authState = ref.watch(authProvider).valueOrNull;
   if (authState?.user == null) return 0;
   final gymId = authState?.currentGymId;
   final repo = ref.watch(notificationsRepositoryProvider);
   return repo.getUnreadNotificationCount(gymId: gymId);
-});
-
-final notificationPreferencesProvider =
-    FutureProvider<NotificationPreferenceModel>((ref) async {
-  final authState = ref.watch(authProvider).valueOrNull;
-  if (authState?.user == null) {
-    throw Exception('No authenticated user');
-  }
-  final gymId = authState?.currentGymId;
-  final repo = ref.watch(notificationsRepositoryProvider);
-  return repo.getNotificationPreferences(gymId: gymId);
 });
 
 /// Active conversation ID for the chat screen

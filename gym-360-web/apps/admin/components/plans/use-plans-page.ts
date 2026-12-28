@@ -58,6 +58,7 @@ export function usePlanEditor(run: GuardedSave) {
     await run(async () => {
       await apiDelete(BILLING.PLAN(deletePlan.id));
       invalidate(['plans']);
+      invalidate(['plan-features']);
       setDeletePlan(null);
     });
   };

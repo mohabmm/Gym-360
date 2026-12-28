@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../core/unsaved_guard.dart';
 import '../data/plan_api.dart';
 import '../data/plan_draft.dart';
 import 'plan_builder_header.dart';
@@ -39,15 +40,25 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
   int _week = 0;
   bool _saving = false;
 
+  /// The coach changed something that is not saved yet.
+  bool _touched = false;
+
   bool get _isArabic => Localizations.localeOf(context).languageCode == 'ar';
 
   PlanBuilderMode get _mode => widget.args.mode;
 
   List<DayDraft> get _days => _draft.weeks[_draft.sameEveryWeek ? 0 : _week.clamp(0, _draft.weeks.length - 1)];
 
-  void _changed() => setState(() {});
+  void _changed() => _change(() {});
+
+  void _change(VoidCallback apply) => setState(() {
+        apply();
+        _touched = true;
+      });
 
   Future<void> _save(TrainerPlanStrings s) async {
+    // A second tap before the button is redrawn as busy must not give the plan twice.
+    if (_saving) return;
     _draft.nameUnnamedDays(isArabic: s.isArabic);
     if (!_draft.isValid) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.incomplete)));
@@ -128,6 +139,15 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
   @override
   Widget build(BuildContext context) {
     final s = TrainerPlanStrings(_isArabic);
+    return UnsavedGuard(
+      hasUnsaved: _touched,
+      isArabic: _isArabic,
+      body: s.unsaved,
+      child: _page(context, s),
+    );
+  }
+
+  Widget _page(BuildContext context, TrainerPlanStrings s) {
     final days = _days;
     return RtlScaffold(
       isArabic: _isArabic,
@@ -146,13 +166,13 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
               strings: s,
               onChanged: _changed,
               onDuplicate: () {
-                if (days.length < _draft.maxDays) setState(() => days.insert(i + 1, days[i].copy()));
+                if (days.length < _draft.maxDays) _change(() => days.insert(i + 1, days[i].copy()));
               },
-              onDelete: () => setState(() => days.removeAt(i)),
+              onDelete: () => _change(() => days.removeAt(i)),
             ),
           if (days.length < _draft.maxDays)
             OutlinedButton.icon(
-              onPressed: () => setState(() => days.add(DayDraft())),
+              onPressed: () => _change(() => days.add(DayDraft())),
               icon: const Icon(Icons.add),
               label: Text(s.addDay),
             ),

@@ -9,7 +9,7 @@ internal sealed class RecordPaymentCommandValidator : AbstractValidator<RecordPa
     {
         RuleFor(x => x.GymId).NotEmpty();
         RuleFor(x => x.MemberId).NotEmpty();
-        RuleFor(x => x.Amount).GreaterThan(0);
+        RuleFor(x => x.Amount).GreaterThan(0).LessThanOrEqualTo(MoneyLimits.MaxPrice);
         RuleFor(x => x.PaymentMethod).NotEmpty();
         RuleFor(x => x.Purpose).NotEmpty();
         RuleFor(x => x.RecordedBy).NotEmpty();

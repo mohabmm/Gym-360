@@ -118,7 +118,9 @@ class TrainerHomeScreen extends ConsumerWidget {
                     ),
                     dashboard.whenLastData(
                       data: (data) {
-                        if (data.todaySessions.isEmpty) {
+                        final sessions = data.todaySessions;
+                        if (sessions == null) return const _TodayFailed();
+                        if (sessions.isEmpty) {
                           return EmptyState(
                             icon: Icons.event_available,
                             title: isArabic
@@ -131,7 +133,7 @@ class TrainerHomeScreen extends ConsumerWidget {
                         }
                         final names = ref.watch(clientNameByIdProvider);
                         return Column(
-                          children: data.todaySessions
+                          children: sessions
                               .map((session) => Padding(
                                     padding: const EdgeInsets.only(bottom: 8),
                                     child: _SessionCard(
@@ -183,6 +185,17 @@ class TrainerHomeScreen extends ConsumerWidget {
   }
 }
 
+/// Greets the coach by the hour. «مساء النور» is the answer to a greeting, never the greeting.
+@visibleForTesting
+String greetingAt(DateTime now, {required bool isArabic}) {
+  if (now.hour < 12) return isArabic ? 'صباح الخير،' : 'Good morning,';
+  if (isArabic) return 'مساء الخير،';
+  return now.hour < 17 ? 'Good afternoon,' : 'Good evening,';
+}
+
+/// A number that could not be loaded is a dash: a zero would be a lie.
+String _shown(Object? number) => number?.toString() ?? '-';
+
 class _GreetingHero extends StatelessWidget {
   final String fullName;
   final bool isArabic;
@@ -196,7 +209,7 @@ class _GreetingHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final greeting = _greeting(isArabic);
+    final greeting = greetingAt(DateTime.now(), isArabic: isArabic);
     final welcome = isArabic ? 'كابتن $fullName' : 'Coach $fullName';
 
     return AppCard.gradient(
@@ -259,13 +272,18 @@ class _GreetingHero extends StatelessWidget {
       ),
     );
   }
+}
 
-  String _greeting(bool ar) {
-    final h = DateTime.now().hour;
-    if (h < 12) return ar ? 'صباح الخير،' : 'Good morning,';
-    if (h < 17) return ar ? 'مساء النور،' : 'Good afternoon,';
-    return ar ? 'مساء الخير،' : 'Good evening,';
-  }
+/// In place of today's sessions: an empty list would read as a day off.
+class _TodayFailed extends ConsumerWidget {
+  const _TodayFailed();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => AppErrorWidget(
+        message: "Couldn't load today's sessions. Try again.",
+        messageAr: 'ماقدرناش نحمّل حصص النهارده. جرّب تاني.',
+        onRetry: () => ref.invalidate(trainerDashboardProvider),
+      );
 }
 
 class _StatsSkeleton extends StatelessWidget {
@@ -300,7 +318,7 @@ class _StatsRow extends StatelessWidget {
           Expanded(
             child: StatCard(
               label: isArabic ? 'حجوزات معلقة' : 'Pending',
-              value: '${data.pendingBookings}',
+              value: _shown(data.pendingBookings),
               icon: Icons.pending_actions,
               iconColor: AppColors.warning,
               onTap: () => context.push(AppRoutes.bookingRequests),
@@ -311,7 +329,7 @@ class _StatsRow extends StatelessWidget {
           Expanded(
             child: StatCard(
               label: isArabic ? 'رسائل' : 'Messages',
-              value: '${data.unreadMessages}',
+              value: _shown(data.unreadMessages),
               icon: Icons.chat_bubble_outline,
               iconColor: AppColors.info,
               onTap: () => context.push(AppRoutes.chatList),
@@ -321,7 +339,7 @@ class _StatsRow extends StatelessWidget {
         Expanded(
           child: StatCard(
             label: isArabic ? 'عملاء' : 'Clients',
-            value: '${data.totalClients}',
+            value: _shown(data.totalClients),
             icon: Icons.people_outline,
             iconColor: AppColors.success,
             onTap: () => context.go(AppRoutes.clients),
@@ -331,6 +349,8 @@ class _StatsRow extends StatelessWidget {
     );
   }
 }
+
+bool _isWaiting(String status) => !{'inprogress', 'in_progress'}.contains(status.toLowerCase());
 
 class _SessionCard extends ConsumerWidget {
   final SessionModel session;
@@ -363,7 +383,8 @@ class _SessionCard extends ConsumerWidget {
     ref.watch(serverTestingModeProvider);
     final testMode = ref.watch(testModeProvider);
     final canStart = _canStartSession(session.status, testMode: testMode);
-    final isNext = session.scheduledAt.isAfter(DateTime.now()) && canStart;
+    // A session the coach began early is under way, not next.
+    final isNext = _isWaiting(session.status) && session.scheduledAt.isAfter(DateTime.now()) && canStart;
 
     return AppCard(
       onTap:
@@ -712,21 +733,19 @@ class _MonthSummary extends StatelessWidget {
           Row(
             children: [
               _SummaryItem(
-                value: '${data.sessionsCompletedThisMonth}',
+                value: _shown(data.sessionsCompletedThisMonth),
                 label: isArabic ? 'حصص مكتملة' : 'Sessions Done',
                 icon: Icons.check_circle_outline,
               ),
               const SizedBox(width: 16),
               _SummaryItem(
-                value: '${data.newClientsThisMonth}',
+                value: _shown(data.newClientsThisMonth),
                 label: isArabic ? 'عملاء جدد' : 'New Clients',
                 icon: Icons.person_add_outlined,
               ),
               const SizedBox(width: 16),
               _SummaryItem(
-                value: data.averageRating > 0
-                    ? data.averageRating.toStringAsFixed(1)
-                    : '-',
+                value: data.averageRating == 0 ? '-' : _shown(data.averageRating?.toStringAsFixed(1)),
                 label: isArabic ? 'متوسط التقييم' : 'Avg Rating',
                 icon: Icons.star_outline,
               ),

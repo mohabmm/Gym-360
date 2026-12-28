@@ -20,6 +20,19 @@ void main() {
     });
   });
 
+  test('from four weeks on, every stage gets at least a week', () {
+    expect(GoalRoadmap.phasesFor(4).map((p) => (p.phase, p.startWeek, p.endWeek)), [
+      (RoadmapPhase.trial, 1, 1),
+      (RoadmapPhase.foundation, 2, 2),
+      (RoadmapPhase.main, 3, 3),
+      (RoadmapPhase.finish, 4, 4),
+    ]);
+    for (var weeks = 4; weeks <= 52; weeks++) {
+      final phases = GoalRoadmap.phasesFor(weeks);
+      expect((phases.length, phases.last.endWeek), (4, weeks));
+    }
+  });
+
   test('weeks until the event round up and never go below 1', () {
     final now = DateTime(2026, 12, 9, 22);
     expect(GoalRoadmap.weeksUntil(DateTime(2026, 12, 23), now), 2);
@@ -45,6 +58,13 @@ void main() {
       final r = GoalRoadmap.expectedFor(goal(ProgressGoalType.loseFat, target: 82), 90, 20)!;
       expect((r.minKg, r.maxKg), (8.0, 8.0));
       expect(GoalRoadmap.expectedFor(goal(ProgressGoalType.loseFat, target: 92), 90, 20), isNull);
+    });
+
+    test('a member already at the target, or with less than half a kilo to go, is promised nothing', () {
+      ExpectedResult? at(double kg) =>
+          GoalRoadmap.expectedFor(const ProgressGoalModel(goal: ProgressGoalType.loseFat, targetWeight: 80), kg, 8);
+      expect([79.0, 80.0, 80.4].map(at), [null, null, null]);
+      expect((at(80.5)!.minKg, at(80.5)!.maxKg), (0.5, 0.5));
     });
 
     test('muscle gain is slow and rounds down to half kilos', () {

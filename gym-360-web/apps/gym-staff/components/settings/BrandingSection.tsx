@@ -111,19 +111,10 @@ export function BrandingSection({ gymName, primaryColor, accentColor, onPrimaryC
     <SettingsCard title="Branding">
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-8">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
+          <div className="md:col-span-2">
             <label className="block text-sm font-medium mb-2">Logo</label>
-            <div className="h-32 rounded-xl border-2 border-dashed border-border flex items-center justify-center cursor-pointer hover:border-primary/50 transition-colors">
+            <div className="h-32 rounded-xl border border-border flex items-center justify-center">
               <LogoPreview gymName={gymName} primaryColor={primaryColor} accentColor={accentColor} />
-            </div>
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-2">Cover Photo</label>
-            <div className="h-32 rounded-xl border-2 border-dashed border-border flex items-center justify-center text-muted-foreground text-sm cursor-pointer hover:border-primary/50 transition-colors">
-              <div className="text-center">
-                <p className="text-2xl mb-1">🖼️</p>
-                <p>Drag &amp; drop or click to upload</p>
-              </div>
             </div>
           </div>
           <ColorField label="Primary Color" value={primaryColor} onChange={onPrimaryColorChange} />

@@ -20,7 +20,8 @@ internal sealed class PlanTemplateRepository : IPlanTemplateRepository
             .AsNoTracking()
             .Where(t => t.GymId == gymId && !t.IsArchived)
             .Where(t => t.Scope == PlanTemplateScope.Gym || (trainerId != null && t.OwnerTrainerId == trainerId))
-            .OrderBy(t => t.Scope)
+            // By name the coach's would come first: the database keeps the scope as a word.
+            .OrderBy(t => t.Scope == PlanTemplateScope.Gym ? 0 : 1)
             .ThenByDescending(t => t.UpdatedAt)
             .ToListAsync(cancellationToken);
 

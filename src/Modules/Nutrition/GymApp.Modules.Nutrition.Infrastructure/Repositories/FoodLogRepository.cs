@@ -15,13 +15,6 @@ internal sealed class FoodLogRepository : IFoodLogRepository
         _dbContext = dbContext;
     }
 
-    public async Task<FoodLog?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
-    {
-        return await _dbContext.FoodLogs
-            .Include(f => f.Meals)
-            .FirstOrDefaultAsync(f => f.Id == id, cancellationToken);
-    }
-
     public async Task<FoodLog?> GetByMealIdAsync(Guid mealEntryId, CancellationToken cancellationToken = default)
     {
         return await _dbContext.FoodLogs
@@ -62,10 +55,5 @@ internal sealed class FoodLogRepository : IFoodLogRepository
     public async Task AddAsync(FoodLog foodLog, CancellationToken cancellationToken = default)
     {
         await _dbContext.FoodLogs.AddAsync(foodLog, cancellationToken);
-    }
-
-    public void Update(FoodLog foodLog)
-    {
-        _dbContext.FoodLogs.Update(foodLog);
     }
 }

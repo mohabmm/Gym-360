@@ -114,6 +114,15 @@ class HomeScreen extends ConsumerWidget {
 
 }
 
+/// Good morning, afternoon or evening. Arabic has one greeting from noon on; «مساء النور» is
+/// what one answers, not how one greets.
+@visibleForTesting
+String homeGreeting(DateTime now, {required bool isArabic}) {
+  if (now.hour < 12) return isArabic ? 'صباح الخير' : 'Good morning';
+  if (isArabic) return 'مساء الخير';
+  return now.hour < 17 ? 'Good afternoon' : 'Good evening';
+}
+
 class _GreetingRow extends ConsumerWidget {
   final UserModel? user;
   final bool isArabic;
@@ -122,13 +131,6 @@ class _GreetingRow extends ConsumerWidget {
     required this.user,
     required this.isArabic,
   });
-
-  String _greeting() {
-    final hour = DateTime.now().hour;
-    if (hour < 12) return isArabic ? 'صباح الخير' : 'Good morning';
-    if (hour < 17) return isArabic ? 'مساء النور' : 'Good afternoon';
-    return isArabic ? 'مساء الخير' : 'Good evening';
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -140,7 +142,7 @@ class _GreetingRow extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                _greeting(),
+                homeGreeting(DateTime.now(), isArabic: isArabic),
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurface.withOpacity(0.6),
                   fontWeight: FontWeight.w500,
@@ -369,7 +371,7 @@ class _WaterStat extends ConsumerWidget {
           skipError: ref.watch(keepLastDataProvider),
           data: (water) => StatCard(
             label: label,
-            value: DietStrings(isArabic).litres(water.totalMl),
+            value: '${(water.totalMl / 1000).toStringAsFixed(1)}L',
             icon: Icons.water_drop_outlined,
             iconColor: Colors.cyan,
             onTap: () => context.push(AppRoutes.waterTracker),

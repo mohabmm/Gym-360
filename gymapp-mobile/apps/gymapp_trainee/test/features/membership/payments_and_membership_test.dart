@@ -34,8 +34,16 @@ class _Member extends AuthNotifier {
 
 const _membership = GymMembershipModel(gymId: 'g1', gymName: 'First Gym', memberNumber: '100245', isActive: true);
 
-final _paid = PaymentModel(
-    id: 'pay1', amount: 1800, method: 'Cash', purpose: 'SessionPackage', paidAt: DateTime(2026, 11, 3));
+/// As `GET billing/me/payments` answers: the amount is a money object, the way is `paymentMethod`.
+final _paid = PaymentModel.fromJson(const {
+  'id': 'pay1',
+  'receiptNumber': 'R-1',
+  'amount': {'amount': 1800, 'currency': 'EGP'},
+  'paymentMethod': 'Cash',
+  'purpose': 'SessionPackage',
+  'status': 'Completed',
+  'paidAt': '2026-11-03T12:00:00',
+});
 
 Future<void> _show(
   WidgetTester tester, {
@@ -61,19 +69,20 @@ void _paymentTests() {
   testWidgets('each says what it was for, when, how, and how much', (tester) async {
     await _show(tester);
 
-    expectTexts(['باقة حصص', '03/11/2026 • نقداً', '1800 EGP']);
-    expect(_amountColor(tester, '1800 EGP'), Colors.green);
+    expectTexts(['باقة حصص', '03/11/2026 • نقداً', '1,800 ج.م']);
+    expect(_amountColor(tester, '1,800 ج.م'), Colors.green);
   });
 
   testWidgets('one the desk cancelled does not read as paid', (tester) async {
     await _show(tester, payments: () async => [_paid.copyWith(status: 'Voided')]);
 
-    expect(_amountColor(tester, '1800 EGP'), Colors.red);
+    expect(_amountColor(tester, '1,800 ج.م'), Colors.red);
+    expectTexts(['03/11/2026 • نقداً • ملغية']);
   });
 
   for (final method in ['', 'None']) {
     testWidgets('with no way of paying recorded («$method») shows the date alone', (tester) async {
-      await _show(tester, payments: () async => [_paid.copyWith(method: method)]);
+      await _show(tester, payments: () async => [_paid.copyWith(paymentMethod: method)]);
 
       expectTexts(['03/11/2026']);
     });

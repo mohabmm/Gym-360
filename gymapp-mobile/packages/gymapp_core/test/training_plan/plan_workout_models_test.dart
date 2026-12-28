@@ -13,31 +13,7 @@ void main() {
     expect(slots.map((s) => s.index), [0, 1, 2, 3]);
   });
 
-  test('a workout finished offline moves the next day on before it is uploaded', () {
-    const server = PlanCursorModel(nextDayKey: 'w1b', lastDoneIndex: 0, total: 4, doneKeys: ['w1a']);
-
-    final local = server.withPending(_twoWeeks(), ['w1b'], pendingToday: true);
-
-    expect(local.nextDayKey, 'w2a');
-    expect(local.doneToday, isTrue);
-    expect(local.doneKeys, containsAll(['w1a', 'w1b']));
-  });
-
-  test('redoing an earlier day offline does not go back, and the last day finishes the plan', () {
-    const server = PlanCursorModel(nextDayKey: 'w2b', lastDoneIndex: 2, total: 4);
-
-    expect(server.withPending(_twoWeeks(), ['w1a']).nextDayKey, 'w2b');
-    final done = server.withPending(_twoWeeks(), ['w2b']);
-    expect(done.finished, isTrue);
-    expect(done.doneCount, 4);
-  });
-
-  test('a pending day the coach removed is ignored', () {
-    const server = PlanCursorModel(nextDayKey: 'w1a', total: 4);
-    expect(server.withPending(_twoWeeks(), ['gone']).nextDayKey, 'w1a');
-  });
-
-  test('my plan parses with last weights and outcomes parse', () {
+  test('my plan is read with the last weights the coach wrote', () {
     final model = MyPlanModel.fromJson({
       'plan': {
         'summary': {'id': 'p1', 'name': 'P', 'startDate': '2026-11-21', 'updatedAt': '2026-11-21T00:00:00Z'},
@@ -48,15 +24,6 @@ void main() {
       'lastWeights': {'e1': 42.5},
     });
     expect(model.lastWeights['e1'], 42.5);
-    expect(model.stats.plus(week: 1, month: 1).thisWeek, 2);
-    expect(PlanWeekStatsModel.weekStart(DateTime(2026, 11, 27)), DateTime(2026, 11, 21));
-    expect(PlanWeekStatsModel.weekStart(DateTime(2026, 11, 28, 9)), DateTime(2026, 11, 28));
-    expect(PlanWorkoutOutcome.parse('plan_replaced'), PlanWorkoutOutcome.planReplaced);
-  });
-
-  test('client ids are v4 uuids', () {
-    final id = newClientId();
-    expect(RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$').hasMatch(id), isTrue);
-    expect(newClientId(), isNot(id));
+    expect((model.stats.thisWeek, model.cursor.nextDayKey), (1, 'd1'));
   });
 }

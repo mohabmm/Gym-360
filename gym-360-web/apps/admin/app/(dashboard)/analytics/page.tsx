@@ -1,23 +1,13 @@
 'use client';
 
 import { PageHeader, KpiCard, ChartContainer, formatCurrency, formatNumber, type PlatformKpis } from '@gym360/ui';
-import { Building2, Users, DollarSign, Dumbbell, AlertCircle } from 'lucide-react';
+import { Building2, Users, DollarSign, Dumbbell } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import { usePlatformAnalytics } from '@/lib/hooks';
 import { PageSkeleton } from '@gym360/ui';
 import { PlanDistributionChart } from '@/components/plan-distribution-chart';
-import { AreaTrendCard, BarTrendCard, thousands } from '@/components/charts';
-
-// KPI card values; '—' until analytics has loaded.
-function kpiValues(kpis?: PlatformKpis) {
-  if (!kpis) return { gyms: '—', members: '—', trainers: '—', mrr: '—' };
-  return {
-    gyms: kpis.totalGyms.toString(),
-    members: formatNumber(kpis.totalMembers),
-    trainers: kpis.totalTrainers.toString(),
-    mrr: formatCurrency(kpis.mrr),
-  };
-}
+import { AreaTrendCard, BarTrendCard, measured, thousands } from '@/components/charts';
+import { LoadErrorBanner } from '@/components/plans/load-error-banner';
 
 function FeatureUsageCard({ features }: { features: { featureCode: string; featureName: string; adoptionRate: number }[] }) {
   return (
@@ -41,23 +31,13 @@ function FeatureUsageCard({ features }: { features: { featureCode: string; featu
   );
 }
 
-function AnalyticsKpis({ kpis }: { kpis?: PlatformKpis }) {
-  const values = kpiValues(kpis);
+function AnalyticsKpis({ kpis }: { kpis: PlatformKpis }) {
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-      <KpiCard value={values.gyms} label="Total Gyms" change={kpis?.activeGymsChange} icon={<Building2 className="h-5 w-5" />} variant="info" />
-      <KpiCard value={values.members} label="Total Members" change={kpis?.memberGrowthRate} icon={<Users className="h-5 w-5" />} variant="success" />
-      <KpiCard value={values.trainers} label="Total Trainers" change={kpis?.trainerGrowthRate} icon={<Dumbbell className="h-5 w-5" />} />
-      <KpiCard value={values.mrr} label="MRR" change={kpis?.mrrChange} icon={<DollarSign className="h-5 w-5" />} />
-    </div>
-  );
-}
-
-function AnalyticsLoadError() {
-  return (
-    <div className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-4 dark:border-red-800 dark:bg-red-950/20">
-      <AlertCircle className="h-5 w-5 text-red-500 shrink-0" />
-      <p className="text-sm text-red-700 dark:text-red-400">Failed to load analytics. Please refresh the page.</p>
+      <KpiCard value={kpis.totalGyms} label="Total Gyms" change={measured(kpis.activeGymsChange)} icon={<Building2 className="h-5 w-5" />} variant="info" />
+      <KpiCard value={formatNumber(kpis.totalMembers)} label="Total Members" change={measured(kpis.memberGrowthRate)} icon={<Users className="h-5 w-5" />} variant="success" />
+      <KpiCard value={kpis.totalTrainers} label="Total Trainers" change={measured(kpis.trainerGrowthRate)} icon={<Dumbbell className="h-5 w-5" />} />
+      <KpiCard value={formatCurrency(kpis.mrr)} label="MRR" change={measured(kpis.mrrChange)} icon={<DollarSign className="h-5 w-5" />} />
     </div>
   );
 }
@@ -76,26 +56,11 @@ function CityRevenueCard({ data }: { data: { city: string; revenue: number }[] }
   );
 }
 
-type PlatformAnalytics = NonNullable<ReturnType<typeof usePlatformAnalytics>['data']>['data'];
-
-// Chart series with empty fallbacks until analytics has loaded.
-function analyticsSeries(analytics: PlatformAnalytics | undefined) {
-  return {
-    kpis: analytics?.kpis,
-    memberGrowth: analytics?.memberGrowth ?? [],
-    gymGrowth: analytics?.gymGrowth ?? [],
-    cityRevenue: analytics?.cityRevenue ?? [],
-    planDistribution: analytics?.planDistribution,
-    featureUsage: analytics?.featureUsage ?? [],
-  };
-}
-
 export default function AnalyticsPage() {
-  const { data: analyticsData, isLoading, isError } = usePlatformAnalytics();
-  const series = analyticsSeries(analyticsData?.data);
-
-  if (isLoading) return <PageSkeleton />;
-  if (isError) return <AnalyticsLoadError />;
+  const { data, isError, refetch } = usePlatformAnalytics();
+  if (isError) return <LoadErrorBanner message="Failed to load analytics. Please refresh the page." onRetry={() => void refetch()} />;
+  if (!data) return <PageSkeleton />;
+  const series = data.data;
 
   return (
     <div className="space-y-6">

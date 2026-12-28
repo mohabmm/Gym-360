@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/last_data.dart';
 import '../../../../core/providers.dart';
 import '../../data/datasources/nutrition_remote_datasource.dart';
 import '../../data/repositories/nutrition_repository.dart';
@@ -34,7 +35,8 @@ final nutritionTodayProvider = Provider<DateTime>((ref) {
 final selectedNutritionDateProvider =
     StateProvider<DateTime>((ref) => ref.watch(nutritionTodayProvider));
 
-final foodLogProvider = FutureProvider<FoodLogModel>((ref) async {
+final foodLogProvider = FutureProvider.autoDispose<FoodLogModel>((ref) async {
+  ref.keepForMember();
   final date = ref.watch(selectedNutritionDateProvider);
   final authState = ref.watch(authProvider).valueOrNull;
   final userId = authState?.user?.id;
@@ -48,7 +50,8 @@ final foodLogProvider = FutureProvider<FoodLogModel>((ref) async {
   );
 });
 
-final waterLogProvider = FutureProvider<WaterLogModel>((ref) async {
+final waterLogProvider = FutureProvider.autoDispose<WaterLogModel>((ref) async {
+  ref.keepForMember();
   final date = ref.watch(selectedNutritionDateProvider);
   final authState = ref.watch(authProvider).valueOrNull;
   final userId = authState?.user?.id;
@@ -62,12 +65,13 @@ final waterLogProvider = FutureProvider<WaterLogModel>((ref) async {
   );
 });
 
-/// Forgotten when the sheet closes: opened again it has an empty search box, so no old foods.
+/// What is typed in the food search. It goes with the sheet it was typed in: the next one opens
+/// with an empty box and used to list the last search under it.
 final foodSearchQueryProvider = StateProvider.autoDispose<String>((ref) => '');
 
 final foodSearchResultsProvider =
     FutureProvider.autoDispose<List<FoodItemModel>>((ref) async {
-  final query = ref.watch(foodSearchQueryProvider);
+  final query = ref.watch(foodSearchQueryProvider).trim();
   if (query.isEmpty) return [];
   final repo = ref.watch(nutritionRepositoryProvider);
   return repo.searchFoodItems(query);

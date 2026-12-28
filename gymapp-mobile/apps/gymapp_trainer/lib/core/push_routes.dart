@@ -22,6 +22,8 @@ String? trainerPushRoute(Map<String, dynamic>? data) {
   final route = data?['route'];
   final section = _routedTypes[data?['type']];
   if (section != null && route is String && route.startsWith(section)) return route;
+  // A client rated the coach.
+  if (data?['stars'] != null) return AppRoutes.myRatings;
   final memberId = data?['memberId'];
   if (memberId is String && _memberId.hasMatch(memberId)) return '/clients/$memberId';
   return null;

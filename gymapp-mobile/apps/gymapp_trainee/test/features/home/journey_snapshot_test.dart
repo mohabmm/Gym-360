@@ -105,6 +105,35 @@ void _renewTests() {
     expect(j.renewPackageId, 'low');
   });
 
+  test('with a new package beside the one running out there is nothing to renew', () {
+    final j = _journey([runningPackage.copyWith(id: 'old', remainingSessions: 1), runningPackage.copyWith(id: 'new')]);
+
+    expect((j.isLow, j.renewPackageId), (false, null));
+  });
+
+  test('with two running out, the newer one is renewed, with its coach', () {
+    final j = _journey([
+      runningPackage.copyWith(id: 'a', remainingSessions: 1, trainerName: 'Omar', assignedAt: DateTime(2026, 9, 1)),
+      runningPackage.copyWith(id: 'b', remainingSessions: 2, trainerName: 'Bassem', assignedAt: DateTime(2026, 10, 1)),
+    ]);
+
+    expect((j.isLow, j.renewPackageId, j.coachName), (true, 'b', 'Bassem'));
+  });
+
+  test('a free trial beside a bought package is not "a free trial"', () {
+    final j = _journey([runningPackage.copyWith(id: 'gift', isTrial: true), runningPackage]);
+
+    expect(j.isTrial, isFalse);
+  });
+
+  test('the coach is the one they train with now, not the one of an older or a finished package', () {
+    final finished = boughtPackage('old', coach: 'Hany', at: DateTime(2026, 11, 1));
+    final now = runningPackage.copyWith(trainerName: 'Omar', assignedAt: DateTime(2026, 10, 1));
+
+    expect(_journey([finished, now]).coachName, 'Omar');
+    expect(_journey([finished, now.copyWith(trainerName: null)]).coachName, 'Hany');
+  });
+
   test('a free trial is never "low": the trial card makes the offer', () {
     final j = _journey([runningPackage.copyWith(totalSessions: 3, remainingSessions: 1, isTrial: true)]);
     expect(j.isTrial, isTrue);

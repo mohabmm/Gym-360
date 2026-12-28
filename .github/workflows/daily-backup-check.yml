@@ -1,0 +1,42 @@
+# Asks the live server every morning whether last night's database copy was taken (docs/BACKUPS.md).
+# A failed run is the alert: GitHub mails it to the account that added this file.
+# GitHub reads schedules from the default branch only, so this same file must also be on `main`.
+name: Daily backup check
+
+on:
+  schedule:
+    # The copy is due at 03:30 and counts as late from 05:30.
+    - cron: "47 5 * * *"
+      timezone: "Africa/Cairo"
+  # By hand: run it from the Actions tab, or push to the `backup-check` branch.
+  # A push to `backup-check-drill` asks for an address that is not there, to see that the mail arrives.
+  workflow_dispatch:
+  push:
+    branches: ["backup-check", "backup-check-drill"]
+
+permissions: {}
+
+jobs:
+  check:
+    name: Was last night's copy taken?
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ADDRESS: ${{ github.ref_name == 'backup-check-drill' && 'https://staging-api.gym-365.com/health/backup-drill' || 'https://staging-api.gym-365.com/health/backup' }}
+      TRIES: "5"
+      WAIT_SECONDS: ${{ github.ref_name == 'backup-check-drill' && '1' || '120' }}
+    steps:
+      - name: Ask the server
+        run: |
+          # More than one try: the server is away for a few minutes while it is being updated.
+          for try in $(seq "$TRIES"); do
+            answer=$(curl -sS --max-time 20 -w ' %{http_code}' "$ADDRESS" | tail -c 200) || true
+            if [ "$answer" = "ok 200" ]; then
+              echo "The copy was taken and read back."
+              exit 0
+            fi
+            echo "Try $try: ${answer:-no answer}"
+            [ "$try" = "$TRIES" ] || sleep "$WAIT_SECONDS"
+          done
+          echo "::error::No good database copy since the last 03:30, or the server does not answer. See docs/BACKUPS.md."
+          exit 1

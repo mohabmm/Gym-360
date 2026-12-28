@@ -7,7 +7,6 @@ import '../../../../core/number_input.dart';
 import '../../../../core/reloads.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
-import '../../domain/logged_food.dart';
 import '../../domain/meal_groups.dart';
 import '../providers/nutrition_providers.dart';
 import '../../../../core/friendly_error.dart';
@@ -176,7 +175,7 @@ class _MacroItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // A third of the row each, value and label shrinking to fit: side by side at their natural
+    // A third of the row each, the label shrinking to fit: side by side at their natural
     // size the three ran off a small phone with large text.
     return Expanded(
       child: Column(
@@ -227,12 +226,12 @@ class _FoodEntryTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = DietStrings(isArabic);
-    final food = loggedFood(entry);
+    final strings = DietStrings(isArabic);
+    final food = DietFoodModel(name: entry.name, quantity: entry.quantity, unit: entry.unit);
     return ListTile(
       contentPadding: EdgeInsets.zero,
       title: Text(food.displayName(isArabic)),
-      subtitle: Text([s.amount(food), s.kcal(entry.calories)].where((part) => part.isNotEmpty).join(' • ')),
+      subtitle: Text([strings.amount(food), strings.kcal(entry.calories)].where((t) => t.isNotEmpty).join(' • ')),
       trailing: IconButton(
         icon: const Icon(Icons.delete_outline, size: 20),
         onPressed: ref.watch(_removingFoodProvider) ? null : () => _remove(context, ref),
@@ -291,30 +290,7 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
           const SizedBox(height: 12),
 
           // Meal type
-          DropdownButtonFormField<String>(
-            value: _mealType,
-            decoration: InputDecoration(
-              labelText: isArabic ? 'نوع الوجبة' : 'Meal Type',
-              border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12)),
-            ),
-            items: [
-              DropdownMenuItem(
-                  value: 'breakfast',
-                  child: Text(isArabic ? 'الإفطار' : 'Breakfast')),
-              DropdownMenuItem(
-                  value: 'lunch',
-                  child: Text(isArabic ? 'الغداء' : 'Lunch')),
-              DropdownMenuItem(
-                  value: 'dinner',
-                  child: Text(isArabic ? 'العشاء' : 'Dinner')),
-              DropdownMenuItem(
-                  value: 'snack',
-                  child:
-                      Text(isArabic ? 'وجبة خفيفة' : 'Snack')),
-            ],
-            onChanged: (v) => setState(() => _mealType = v!),
-          ),
+          _mealTypeField(),
           const SizedBox(height: 12),
 
           // Food search
@@ -329,14 +305,14 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
                 ref.read(foodSearchQueryProvider.notifier).state = v,
           ),
 
-          if (searchQuery.isNotEmpty)
+          if (searchQuery.trim().isNotEmpty)
             SizedBox(
               height: 160,
               child: searchResults.when(
-                data: (items) => items.isEmpty ? _FoodSearchNote(_nothingFound) : _foodsFound(items),
+                data: _foundFoods,
                 loading: () =>
                     const Center(child: CircularProgressIndicator()),
-                error: (e, _) => _FoodSearchNote(friendlyError(e, isArabic: isArabic)),
+                error: (_, __) => _searchNote(isArabic ? 'البحث ماتمّش، جرّب تاني' : 'The search failed. Try again.'),
               ),
             ),
 
@@ -371,20 +347,55 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
     );
   }
 
-  String get _nothingFound =>
-      widget.isArabic ? 'مفيش أكل بالاسم ده. جرّب كلمة تانية.' : 'No food has this name. Try another word.';
+  Widget _mealTypeField() {
+    final isArabic = widget.isArabic;
+    return DropdownButtonFormField<String>(
+      value: _mealType,
+      decoration: InputDecoration(
+        labelText: isArabic ? 'نوع الوجبة' : 'Meal Type',
+        border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12)),
+      ),
+      items: [
+        DropdownMenuItem(
+            value: 'breakfast',
+            child: Text(isArabic ? 'الإفطار' : 'Breakfast')),
+        DropdownMenuItem(
+            value: 'lunch',
+            child: Text(isArabic ? 'الغداء' : 'Lunch')),
+        DropdownMenuItem(
+            value: 'dinner',
+            child: Text(isArabic ? 'العشاء' : 'Dinner')),
+        DropdownMenuItem(
+            value: 'snack',
+            child:
+                Text(isArabic ? 'وجبة خفيفة' : 'Snack')),
+      ],
+      onChanged: (v) => setState(() => _mealType = v!),
+    );
+  }
 
-  Widget _foodsFound(List<FoodItemModel> items) => ListView.builder(
-        itemCount: items.length,
-        itemBuilder: (_, i) => ListTile(
-          title: Text(widget.isArabic && items[i].nameAr != null ? items[i].nameAr! : items[i].name),
-          subtitle: Text(widget.isArabic
-              ? '${items[i].caloriesPer100g} سعرة في 100 جم'
-              : '${items[i].caloriesPer100g} kcal/100g'),
-          onTap: () => setState(() => _selectedFood = items[i]),
-          selected: _selectedFood?.id == items[i].id,
-        ),
-      );
+  Widget _foundFoods(List<FoodItemModel> items) {
+    final isArabic = widget.isArabic;
+    if (items.isEmpty) return _searchNote(isArabic ? 'مفيش أكل بالاسم ده' : 'No food by that name');
+    return ListView.builder(
+      itemCount: items.length,
+      itemBuilder: (_, i) => ListTile(
+        title: Text(isArabic ? items[i].nameAr ?? items[i].name : items[i].name),
+        subtitle: Text('${DietStrings(isArabic).kcal(items[i].caloriesPer100g)} / ${DietStrings(isArabic).grams(100)}'),
+        onTap: () => setState(() => _selectedFood = items[i]),
+        selected: _selectedFood?.id == items[i].id,
+      ),
+    );
+  }
+
+  Widget _searchNote(String text) => Center(child: Text(text));
+
+  /// "رز (Rice)", the way the diet's foods are named, so the day reads in the app's language.
+  static String _nameInLog(FoodItemModel food) {
+    final arabic = (food.nameAr ?? '').split(' (').first;
+    return arabic.isEmpty ? food.name : '$arabic (${food.name})';
+  }
 
   Future<void> _addFood() async {
     final food = _selectedFood;
@@ -423,7 +434,7 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
         'mealType': _mealType,
         'foodItems': [
           {
-            'name': loggedName(food),
+            'name': _nameInLog(food),
             'quantity': quantity,
             'unit': 'g',
             'calories': food.caloriesPer100g * ratio,
@@ -443,16 +454,4 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
       if (mounted) setState(() => _isAdding = false);
     }
   }
-}
-
-/// What the search says when it has no foods to show.
-class _FoodSearchNote extends StatelessWidget {
-  final String text;
-
-  const _FoodSearchNote(this.text);
-
-  @override
-  Widget build(BuildContext context) => Center(
-        child: Text(text, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium),
-      );
 }

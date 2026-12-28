@@ -24,7 +24,7 @@ internal sealed class UpdateSessionExerciseLogCommandValidator : AbstractValidat
         RuleForEach(x => x.SetEntries).SetValidator(x => SetEntryValidators.For(x.Measure));
         RuleFor(x => x.OrderIndex).GreaterThanOrEqualTo(0);
         RuleFor(x => x.Weight)
-            .GreaterThanOrEqualTo(0).When(x => x.Weight.HasValue);
+            .InclusiveBetween(0, 1000).When(x => x.Weight.HasValue);
         RuleFor(x => x.Notes).MaximumLength(1000);
         RuleFor(x => x.Target!).SetValidator(new ExerciseTargetValidator()).When(x => x.Target is not null);
     }

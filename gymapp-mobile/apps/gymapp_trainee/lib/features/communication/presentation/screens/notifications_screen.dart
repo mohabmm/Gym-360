@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
-import 'package:intl/intl.dart';
 
 import '../providers/communication_providers.dart';
+import '../sent_at_text.dart';
+import '../../../../core/friendly_error.dart';
 import '../../../../core/last_data.dart';
 
 /// Notifications inbox. Reached from the bell in the home app bar. Lists the
@@ -34,8 +35,8 @@ class NotificationsScreen extends ConsumerWidget {
               final repo = ref.read(notificationsRepositoryProvider);
               try {
                 await repo.markAllNotificationsRead();
-              } catch (_) {
-                // Non-critical.
+              } catch (e) {
+                if (context.mounted) showFriendlyError(context, e);
               }
               ref.invalidate(notificationsProvider);
               ref.invalidate(unreadNotificationCountProvider);
@@ -120,7 +121,7 @@ class _NotificationTile extends ConsumerWidget {
           Text(body, maxLines: 2, overflow: TextOverflow.ellipsis),
           const SizedBox(height: 2),
           Text(
-            _formatTime(context, notification.createdAt),
+            sentAtText(notification.createdAt, isArabic: isArabic),
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.textTheme.bodySmall?.color?.withOpacity(0.6),
             ),
@@ -239,16 +240,4 @@ class _NotificationTile extends ConsumerWidget {
   }
 
   Color _iconColor(ThemeData theme) => theme.colorScheme.primary;
-
-  String _formatTime(BuildContext context, DateTime createdAt) {
-    final local = createdAt.toLocal();
-    final now = DateTime.now();
-    final isToday = now.year == local.year &&
-        now.month == local.month &&
-        now.day == local.day;
-    final locale = isArabic ? 'ar' : 'en';
-    return isToday
-        ? DateFormat('h:mm a', locale).format(local)
-        : DateFormat('MMM d, h:mm a', locale).format(local);
-  }
 }

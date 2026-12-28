@@ -47,4 +47,8 @@
     <ProjectReference Include="..\..\Modules\Gamification\GymApp.Modules.Gamification.Presentation\GymApp.Modules.Gamification.Presentation.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="GymApp.Tests.Architecture" />
+  </ItemGroup>
+
 </Project>

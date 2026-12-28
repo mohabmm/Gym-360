@@ -27,7 +27,7 @@ class _CustomExerciseScreenState extends ConsumerState<CustomExerciseScreen> {
   }
 
   Future<void> _addExercise() async {
-    if (_nameController.text.isEmpty) return;
+    if (_nameController.text.trim().isEmpty) return;
     setState(() => _adding = true);
     try {
       final apiClient = ref.read(apiClientProvider);

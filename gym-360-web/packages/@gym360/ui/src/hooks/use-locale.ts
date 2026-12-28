@@ -7,7 +7,6 @@ import {
   directionFor,
   isLocale,
   writeLocaleCookie,
-  type Direction,
   type Locale,
 } from '../lib/locale';
 import { readChangedCookie } from '../lib/client-cookie';
@@ -22,9 +21,7 @@ import { readChangedCookie } from '../lib/client-cookie';
  */
 export function useLocale(initial: Locale = DEFAULT_LOCALE): {
   locale: Locale;
-  direction: Direction;
   setLocale: (next: Locale) => void;
-  toggleLocale: () => void;
 } {
   const [locale, setLocaleState] = useState<Locale>(initial);
 
@@ -43,16 +40,7 @@ export function useLocale(initial: Locale = DEFAULT_LOCALE): {
     setLocaleState(next);
   }, []);
 
-  const toggleLocale = useCallback(() => {
-    setLocale(locale === 'ar' ? 'en' : 'ar');
-  }, [locale, setLocale]);
-
-  return {
-    locale,
-    direction: directionFor(locale),
-    setLocale,
-    toggleLocale,
-  };
+  return { locale, setLocale };
 }
 
 function applyDocumentDirection(locale: Locale): void {

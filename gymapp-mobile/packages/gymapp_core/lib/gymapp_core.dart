@@ -16,10 +16,6 @@ export 'src/types/auth_tokens.dart';
 export 'src/types/entity_ids.dart';
 export 'src/types/measurements.dart';
 
-// Errors
-export 'src/errors/failure.dart';
-export 'src/errors/either_extensions.dart';
-
 // Models
 export 'src/models/user_model.dart';
 export 'src/models/gym_model.dart';
@@ -48,7 +44,6 @@ export 'src/models/water_log_model.dart';
 export 'src/models/progress_photo_model.dart';
 export 'src/models/streak_model.dart';
 export 'src/models/session_package_model.dart';
-export 'src/models/trainer_availability_model.dart';
 export 'src/models/weekly_availability_model.dart';
 export 'src/models/pt_conversion_models.dart';
 
@@ -103,7 +98,11 @@ export 'src/exercise_progress/recap_strings.dart';
 export 'src/exercise_progress/widgets/exercise_progress_view.dart';
 export 'src/exercise_progress/progress_stats.dart';
 export 'src/exercise_progress/strength_projection.dart';
+export 'src/exercise_progress/progress_amounts.dart';
 export 'src/exercise_progress/progress_strings.dart';
+export 'src/exercise_progress/progress_counts.dart';
+export 'src/exercise_progress/progress_milestone_strings.dart';
+export 'src/exercise_progress/session_detail_strings.dart';
 export 'src/exercise_progress/widgets/progress_hero.dart';
 export 'src/exercise_progress/widgets/progress_cards.dart';
 export 'src/exercise_progress/widgets/session_feed.dart';
@@ -133,15 +132,15 @@ export 'src/network/connection_error_text.dart';
 export 'src/services/fcm_service.dart';
 export 'src/services/share_file.dart';
 export 'src/services/foreground_notification_presenter.dart';
-export 'src/services/consent_service.dart';
 export 'src/services/offline_queue_service.dart';
 export 'src/services/secure_storage_key.dart';
 export 'src/services/secure_storage_service.dart';
 export 'src/services/web_cache_owner.dart';
 export 'src/services/connectivity_service.dart';
-export 'src/services/chat_service.dart';
+export 'src/services/chat_requests.dart';
 export 'src/services/chat_realtime.dart';
 export 'src/services/branding_hub_service.dart';
+export 'src/services/live_hub.dart' show KeepTrying;
 export 'src/services/telemetry_service.dart';
 export 'src/services/telemetry_bootstrap.dart';
 
@@ -155,9 +154,6 @@ export 'src/theme/app_spacing.dart';
 export 'src/theme/gym_branding.dart';
 export 'src/theme/responsive.dart';
 
-// Usecases
-export 'src/usecases/usecase.dart';
-
 // Utils
 export 'src/utils/date_formatter.dart';
 export 'src/utils/number_formatter.dart';
@@ -165,6 +161,7 @@ export 'src/utils/validators.dart';
 export 'src/utils/extensions.dart';
 export 'src/utils/photo_file.dart';
 export 'src/utils/debouncer.dart';
+export 'src/utils/plain_text.dart';
 export 'src/utils/exercise_labels.dart';
 export 'src/utils/arabic_counts.dart';
 export 'src/utils/arabic_days.dart';
@@ -185,15 +182,10 @@ export 'src/widgets/empty_state.dart';
 export 'src/widgets/stat_card.dart';
 export 'src/widgets/avatar_widget.dart';
 export 'src/widgets/phone_text.dart';
-export 'src/widgets/chart_widgets.dart';
 export 'src/widgets/feature_gate.dart';
 export 'src/widgets/gym_suspension_overlay.dart';
 export 'src/widgets/upgrade_prompt.dart';
-export 'src/widgets/consent_dialog.dart';
-export 'src/widgets/chat_screen.dart';
-export 'src/widgets/storage_limit_dialog.dart';
 export 'src/widgets/rtl_scaffold.dart';
 export 'src/widgets/tablet_width.dart';
-export 'src/widgets/gym_switcher.dart';
 export 'src/widgets/pdpl_settings_section.dart';
 export 'src/ocr/ocr_line.dart';

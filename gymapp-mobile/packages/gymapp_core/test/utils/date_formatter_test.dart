@@ -14,14 +14,6 @@ void main() {
     });
   });
 
-  group('DateFormatter.formatTime24', () {
-    test('formats as HH:mm', () {
-      expect(DateFormatter.formatTime24(DateTime(2024, 1, 12, 9, 5)), '09:05');
-      expect(DateFormatter.formatTime24(DateTime(2024, 1, 12, 23, 59)),
-          '23:59');
-    });
-  });
-
   group('DateFormatter.formatRelative', () {
     test('shows "just now" within 60s', () {
       final now = DateTime.now().subtract(const Duration(seconds: 10));
@@ -86,33 +78,6 @@ void main() {
       final tomorrow = DateTime.now().add(const Duration(days: 1));
       expect(DateFormatter.isTomorrow(tomorrow), isTrue);
       expect(DateFormatter.isTomorrow(DateTime.now()), isFalse);
-    });
-  });
-
-  group('DateFormatter.formatDuration', () {
-    test('< 60 min returns minutes', () {
-      expect(DateFormatter.formatDuration(45, locale: 'en'), '45m');
-      expect(DateFormatter.formatDuration(45, locale: 'ar'), '45 د');
-    });
-
-    test('exact hours', () {
-      expect(DateFormatter.formatDuration(60, locale: 'en'), '1h');
-      expect(DateFormatter.formatDuration(120, locale: 'en'), '2h');
-      expect(DateFormatter.formatDuration(120, locale: 'ar'), '2 س');
-    });
-
-    test('hours with minutes', () {
-      expect(DateFormatter.formatDuration(90, locale: 'en'), '1h 30m');
-      expect(DateFormatter.formatDuration(90, locale: 'ar'), '1 س 30 د');
-    });
-  });
-
-  group('DateFormatter.getGreeting', () {
-    test('returns one of the expected greetings', () {
-      final ar = DateFormatter.getGreeting(locale: 'ar');
-      final en = DateFormatter.getGreeting(locale: 'en');
-      expect(['صباح الخير', 'مساء الخير'], contains(ar));
-      expect(['Good morning', 'Good afternoon', 'Good evening'], contains(en));
     });
   });
 }

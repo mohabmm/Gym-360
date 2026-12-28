@@ -54,6 +54,20 @@ namespace GymApp.Modules.Identity.Infrastructure.Persistence.Migrations
                     b.ToTable("outbox_messages", "identity");
                 });
 
+            modelBuilder.Entity("GymApp.Common.Infrastructure.Outbox.OutboxMessageConsumer", b =>
+                {
+                    b.Property<Guid>("OutboxMessageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("OutboxMessageId", "Name");
+
+                    b.ToTable("outbox_message_consumers", "identity");
+                });
+
             modelBuilder.Entity("GymApp.Modules.Identity.Domain.Entities.Contract", b =>
                 {
                     b.Property<Guid>("Id")

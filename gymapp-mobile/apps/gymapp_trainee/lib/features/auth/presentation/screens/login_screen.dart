@@ -5,7 +5,9 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
+import '../auth_error_text.dart';
 import '../providers/auth_providers.dart';
+import '../widgets/forgot_password.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -26,59 +28,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
-  Future<void> _handleForgotPassword(bool isArabic) async {
-    final controller =
-        TextEditingController(text: _emailController.text.trim());
-    final email = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(isArabic ? 'استعادة كلمة المرور' : 'Reset Password'),
-        content: TextField(
-          controller: controller,
-          keyboardType: TextInputType.emailAddress,
-          decoration: InputDecoration(
-            labelText: isArabic ? 'البريد الإلكتروني' : 'Email',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(isArabic ? 'إلغاء' : 'Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-            child: Text(isArabic ? 'إرسال' : 'Send'),
-          ),
-        ],
-      ),
-    );
-    if (email == null || email.isEmpty || !mounted) return;
-
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      final apiClient = ref.read(apiClientProvider);
-      await apiClient.post<void>(
-        ApiEndpoints.forgotPassword,
-        data: {'email': email},
-        parser: (_) {},
-      );
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            isArabic
-                ? 'تم إرسال رابط الاستعادة إلى بريدك'
-                : 'Reset link sent to your email',
-          ),
-        ),
-      );
-    } catch (e) {
-      messenger.showSnackBar(SnackBar(
-        content: Text(ConnectionErrorText.of(e, isArabic: isArabic) ??
-            (isArabic ? 'تعذر إرسال الطلب، حاول مرة أخرى.' : 'Could not send the request. Please try again.')),
-      ));
-    }
-  }
-
   Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -95,20 +44,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (mounted) {
         ref.read(loginFormProvider.notifier).state = const LoginFormState();
       }
-    } on ApiException catch (e) {
-      if (mounted) {
-        final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-        ref.read(loginFormProvider.notifier).state =
-            LoginFormState(error: localizeLoginError(e, isArabic));
-      }
     } catch (e) {
-      if (mounted) {
-        final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-        ref.read(loginFormProvider.notifier).state = LoginFormState(
-          error: ConnectionErrorText.of(e, isArabic: isArabic) ??
-              (isArabic ? 'تعذر تسجيل الدخول، حاول مرة أخرى.' : 'Could not sign in. Please try again.'),
-        );
-      }
+      if (!mounted) return;
+      final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+      ref.read(loginFormProvider.notifier).state = LoginFormState(
+        error: e is ApiException
+            ? localizeLoginError(e, isArabic)
+            : (isArabic ? 'تعذر تسجيل الدخول، حاول مرة أخرى.' : 'Could not sign in. Please try again.'),
+      );
     }
   }
 
@@ -180,7 +123,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     Align(
                       alignment: AlignmentDirectional.centerEnd,
                       child: TextButton(
-                        onPressed: () => _handleForgotPassword(isArabic),
+                        onPressed: () => resetForgottenPassword(context, ref, email: _emailController.text.trim()),
                         child: Text(isArabic ? 'نسيت كلمة المرور؟' : 'Forgot password?'),
                       ),
                     ),
@@ -264,7 +207,6 @@ class _LogoTile extends StatelessWidget {
   }
 }
 
-/// Why the sign-in failed, on a soft red panel so it is seen without shouting.
 /// The same line the coach app shows when the server ends the session.
 String _signedOutLine(bool isArabic) =>
     isArabic ? 'تم تسجيل خروجك. سجّل دخولك تاني.' : 'You were signed out. Please sign in again.';
@@ -320,6 +262,8 @@ String localizeLoginError(ApiException e, bool isArabic) {
   if (isArabic && e.errorCode == 'WRONG_APP_FOR_ROLE') {
     return 'الأبلكيشن ده للأعضاء بس. ادخل من الأبلكيشن الخاص بحسابك.';
   }
-  // A dropped connection or a slow server reads in the member's language, not as a raw error.
-  return ConnectionErrorText.of(e, isArabic: isArabic) ?? e.message;
+  if (e.errorCode == 'WRONG_APP_FOR_ROLE') return e.message;
+  // Anything else (a stopped account, a dropped connection) in the member's language: the
+  // server's own sentences are English.
+  return authErrorText(e, isArabic: isArabic);
 }

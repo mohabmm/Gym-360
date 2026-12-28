@@ -110,7 +110,7 @@ class SessionShareCard extends StatelessWidget {
               const SizedBox(height: 20),
               Row(children: [
                 if (h.totals.volume > 0)
-                  _ShareTile(label: strings.liftedToday, value: strings.kg(h.totals.volume.roundToDouble())),
+                  _ShareTile(label: strings.liftedInSession, value: strings.kg(h.totals.volume.roundToDouble())),
                 if (h.recap.rows.isNotEmpty)
                   _ShareTile(label: strings.wentUp, value: strings.ofTotal(h.recap.improved, h.recap.rows.length)),
               ]),

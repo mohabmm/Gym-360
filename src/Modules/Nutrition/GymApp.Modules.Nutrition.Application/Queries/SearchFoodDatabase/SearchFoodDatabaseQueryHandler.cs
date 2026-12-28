@@ -1,3 +1,4 @@
+using GymApp.Common.Application.Text;
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Nutrition.Application.DTOs;
@@ -20,7 +21,7 @@ internal sealed class SearchFoodDatabaseQueryHandler
         SearchFoodDatabaseQuery request,
         CancellationToken cancellationToken)
     {
-        var found = await FindAsync(FoodWords.Plain(request.Query), cancellationToken);
+        var found = await FindAsync(new FoodSearch(request.Query), cancellationToken);
 
         int totalCount = found.Count;
         int totalPages = (int)Math.Ceiling((double)totalCount / request.PageSize);
@@ -41,13 +42,13 @@ internal sealed class SearchFoodDatabaseQueryHandler
     }
 
     /// <summary>The gym's own foods first, then the everyday ones it has no entry of its own for.</summary>
-    private async Task<List<FoodDatabaseItemDto>> FindAsync(string typed, CancellationToken cancellationToken)
+    private async Task<List<FoodDatabaseItemDto>> FindAsync(FoodSearch search, CancellationToken cancellationToken)
     {
-        var own = await _foodDatabaseRepository.GetAllAsync(cancellationToken: cancellationToken);
+        var own = await _foodDatabaseRepository.GetActiveAsync(cancellationToken);
         return own.Select(NutritionMapper.ToFoodDatabaseItemDto)
             .Concat(EverydayFoods.All)
-            .DistinctBy(food => FoodWords.Plain(food.NameArabic))
-            .Where(food => FoodWords.Plain(food.NameArabic).Contains(typed) || FoodWords.Plain(food.Name).Contains(typed))
+            .DistinctBy(food => SearchText.Fold(food.NameArabic))
+            .Where(search.Finds)
             .ToList();
     }
 }

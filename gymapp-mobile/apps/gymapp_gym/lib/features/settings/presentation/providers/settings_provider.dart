@@ -42,6 +42,31 @@ final kioskPinInfoProvider =
   return info;
 });
 
+/// True while a setting the server replaces whole is being saved and read back.
+final savingWholeListProvider = StateProvider<bool>((ref) => false);
+
+/// Saves a list the server replaces whole, then reads [setting] back. Its page takes no other
+/// change until then: one made on the old list would undo this one.
+Future<void> saveWholeList<T>(
+  ProviderContainer state,
+  AutoDisposeFutureProvider<T> setting,
+  Future<void> Function() save,
+) async {
+  final saving = state.read(savingWholeListProvider.notifier)..state = true;
+  try {
+    await save();
+  } finally {
+    // Also after a failure: a save whose answer was lost may have been kept.
+    state.invalidate(setting);
+    try {
+      await state.read(setting.future);
+    } catch (_) {
+      // The page itself shows that the list did not load.
+    }
+    saving.state = false;
+  }
+}
+
 final gymSettingsProvider =
     FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
   final apiClient = ref.watch(apiClientProvider);
@@ -70,7 +95,6 @@ final gymSectionsProvider =
   );
 });
 
-// No dedicated seasonal-hours sub-resource endpoint exists on the backend.
 /// Seasonal hour overrides (Ramadan, holidays). The backend keeps them as one
 /// list: GET reads it, PUT replaces it.
 final gymSeasonalHoursProvider =

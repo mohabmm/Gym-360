@@ -21,24 +21,12 @@ internal sealed class FoodDatabaseRepository : IFoodDatabaseRepository
         _dbContext = dbContext;
     }
 
-    public async Task<List<FoodDatabase>> GetAllAsync(
-        string? category = null,
-        CancellationToken cancellationToken = default)
+    public async Task<List<FoodDatabase>> GetActiveAsync(CancellationToken cancellationToken = default)
     {
         var saved = await _dbContext.FoodDatabaseItems
             .AsNoTracking()
             .ToListAsync(cancellationToken);
 
-        return (saved.Count > 0 ? saved : BuiltIn)
-            .Where(f => f.IsActive && (string.IsNullOrWhiteSpace(category) || f.Category == category))
-            .OrderBy(f => f.Name)
-            .ToList();
-    }
-
-    public async Task<FoodDatabase?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
-    {
-        return await _dbContext.FoodDatabaseItems
-            .AsNoTracking()
-            .FirstOrDefaultAsync(f => f.Id == id && f.IsActive, cancellationToken);
+        return (saved.Count > 0 ? saved : BuiltIn).Where(f => f.IsActive).OrderBy(f => f.Name).ToList();
     }
 }

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
+import '../../../../core/reloads.dart';
 import '../../../../core/router.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
 import '../providers/exercise_progress_providers.dart';
@@ -255,6 +256,7 @@ class _PhaseStrip extends StatelessWidget {
 /// Opens the goal picker (with the date fields when pt.goal_roadmap is on) and saves the pick.
 Future<void> editMyGoal(BuildContext context, WidgetRef ref, ProgressJourney journey) async {
   final isArabic = _ar(context);
+  final app = appOf(context);
   final selection = await showGoalPicker(
     context,
     strings: ProgressJourneyStrings(isArabic),
@@ -263,12 +265,12 @@ Future<void> editMyGoal(BuildContext context, WidgetRef ref, ProgressJourney jou
         ? GoalRoadmapMode.member
         : GoalRoadmapMode.off,
   );
-  final gymId = ref.read(authProvider).valueOrNull?.currentGymId;
+  final gymId = app.read(authProvider).valueOrNull?.currentGymId;
   if (selection == null || gymId == null) return;
   try {
-    await ref.read(progressJourneyApiProvider).setGoal(GymId(gymId), selection);
-    refreshProgress(ref);
-  } on ApiException catch (_) {
+    await app.read(progressJourneyApiProvider).setGoal(GymId(gymId), selection);
+    refreshProgress(app);
+  } catch (_) {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(isArabic ? 'تعذر حفظ الهدف، حاول مرة أخرى' : "Couldn't save the goal. Try again.")),

@@ -164,6 +164,29 @@ export function useTrainerSessions(trainerId: string) {
   });
 }
 
+export interface TrainerRating {
+  id: string;
+  clientId: string;
+  stars: number;
+  comment: string | null;
+  createdAt: string;
+}
+
+/** What members said about a coach, newest first. */
+export function useTrainerRatings(trainerId: string) {
+  const { data: session } = useSession();
+  const gymId = session?.user?.gymId;
+  return useQuery<TrainerRating[]>({
+    queryKey: ['trainer-ratings', gymId, trainerId],
+    enabled: !!gymId && !!trainerId,
+    queryFn: async () => {
+      const res = await apiClient.get(`/gamification/trainers/${trainerId}/ratings`, { params: { gymId } });
+      const ratings: TrainerRating[] = res.data?.data ?? [];
+      return [...ratings].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    },
+  });
+}
+
 export function useUpdateTrainerProfile(trainerId: string) {
   const { data: session } = useSession();
   const gymId = session?.user?.gymId;

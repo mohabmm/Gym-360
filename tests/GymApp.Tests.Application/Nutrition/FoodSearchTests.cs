@@ -14,7 +14,7 @@ public sealed class FoodSearchTests
     public FoodSearchTests() => GymHas();
 
     private void GymHas(params FoodDatabase[] foods) =>
-        _gymFoods.GetAllAsync(Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(foods.ToList());
+        _gymFoods.GetActiveAsync(Arg.Any<CancellationToken>()).Returns(foods.ToList());
 
     private async Task<PagedResponse<FoodDatabaseItemDto>> Search(string typed, int page = 1, int pageSize = 20) =>
         (await new SearchFoodDatabaseQueryHandler(_gymFoods).Handle(new SearchFoodDatabaseQuery(typed, page, pageSize), default)).Value;
@@ -71,4 +71,25 @@ public sealed class FoodSearchTests
         first.Items.Select(f => f.Id).Should().NotIntersectWith(second.Items.Select(f => f.Id));
         (await Search("", page: 1, pageSize: 5)).Items.Should().Equal(first.Items);
     }
+
+    [Theory]
+    [InlineData("رز", "Rice")]
+    [InlineData("ارز", "Rice")]
+    [InlineData("أرز", "Rice")]
+    [InlineData("rice", "Rice")]
+    [InlineData("فراخ", "Grilled Chicken")]
+    [InlineData("فراخ مشوية", "Grilled Chicken")]
+    [InlineData("مشوي دجاج", "Grilled Chicken")]
+    [InlineData("كفته", "Grilled Kofta")]
+    [InlineData("بلح", "Dates")]
+    [InlineData("GRILLED fish", "Grilled Fish")]
+    public async Task A_food_of_the_gym_is_found_however_it_is_spelled_or_called(string typed, string found)
+    {
+        GymHas(Food("Rice", "أرز"), Food("Grilled Chicken", "دجاج مشوي"), Food("Grilled Fish", "سمك مشوي"), Food("Grilled Kofta", "كفتة مشوية"), Food("Dates", "تمر"));
+
+        (await Search(typed)).Items.Where(f => f.Category == "Mine").Select(f => f.Name).Should().Equal(found);
+    }
+
+    [Fact]
+    public async Task A_food_nobody_has_finds_nothing() => (await Search("شاورما فضائية")).Items.Should().BeEmpty();
 }

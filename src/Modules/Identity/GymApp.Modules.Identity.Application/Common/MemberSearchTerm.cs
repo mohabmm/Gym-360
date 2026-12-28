@@ -1,3 +1,5 @@
+using GymApp.Common.Application.Text;
+
 namespace GymApp.Modules.Identity.Application.Common;
 
 /// <summary>The profile fields the staff roster search looks at.</summary>

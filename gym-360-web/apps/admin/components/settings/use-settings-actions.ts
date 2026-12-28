@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import {
   apiPost,
   apiPatch,
@@ -11,6 +11,7 @@ import {
   useApiQuery,
 } from '@gym360/ui';
 import type { AdminUser } from '@gym360/ui';
+import { errorMessage } from '@/lib/gym-detail';
 
 export type AdminRole = 'super_admin' | 'admin' | 'support' | 'analyst';
 
@@ -31,123 +32,61 @@ export interface PlatformConfig {
   supportEmail: string;
 }
 
-interface SettingToggle {
-  endpoint: string;
-  current: boolean;
-  set: (value: boolean) => void;
-  field: string;
-  label: string;
-  errorMessage: string;
+/** The password too: one the server makes up is shown to nobody, and the new admin could never sign in. */
+export function isAdminFormComplete(form: Pick<AddAdminForm, 'email' | 'password' | 'firstName' | 'lastName'>): boolean {
+  return [form.email, form.firstName, form.lastName].every((value) => value.trim() !== '') && form.password.length >= 8;
 }
 
-export function isAdminFormComplete(form: { email: string; firstName: string; lastName: string }): boolean {
-  return [form.email, form.firstName, form.lastName].every((value) => value.trim() !== '');
-}
-
-function errorMessage(err: unknown, fallback: string): string {
-  return err instanceof Error ? err.message : fallback;
-}
-
-/** Success + error toasts with independent auto-dismiss timers. */
+/** What just happened, green or red; it goes away by itself. */
 export function useSettingsToasts() {
-  const [toast, setToast] = useState<string | null>(null);
-  const [errorToast, setErrorToast] = useState<string | null>(null);
-
-  const flash = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 2500);
+  const [toast, setToast] = useState<{ text: string; refused: boolean } | null>(null);
+  const say = (next: { text: string; refused: boolean }) => {
+    setToast(next);
+    setTimeout(() => setToast((now) => (now === next ? null : now)), 4000);
   };
-
-  const flashError = (msg: string) => {
-    setErrorToast(msg);
-    setTimeout(() => setErrorToast(null), 4000);
-  };
-
-  return { toast, errorToast, flash, flashError };
+  return { toast, flash: (text: string) => say({ text, refused: false }), flashError: (text: string) => say({ text, refused: true }) };
 }
 
 type Toasts = Pick<ReturnType<typeof useSettingsToasts>, 'flash' | 'flashError'>;
-
-/** Optimistically flips a boolean setting, PATCHes it, and rolls back on failure. */
-async function toggleSetting(toggle: SettingToggle, { flash, flashError }: Toasts): Promise<void> {
-  const next = !toggle.current;
-  toggle.set(next);
-  try {
-    await apiPatch(toggle.endpoint, { [toggle.field]: next });
-    flash(`${toggle.label} ${next ? 'enabled' : 'disabled'}`);
-  } catch {
-    toggle.set(!next);
-    flashError(toggle.errorMessage);
-  }
-}
-
-/** 2FA / IP-whitelist flags, seeded from the server and toggled optimistically. */
-export function useSecuritySettings(toasts: Toasts) {
-  const [twoFactorOn, setTwoFactorOn] = useState(true);
-  const [ipWhitelistOn, setIpWhitelistOn] = useState(false);
-  const { data: securityData } = useApiQuery<{ twoFactorRequired: boolean; ipWhitelistEnabled: boolean }>(
-    ['security-settings'],
-    ADMIN.SECURITY_SETTINGS,
-  );
-
-  useEffect(() => {
-    if (securityData?.data) {
-      setTwoFactorOn(securityData.data.twoFactorRequired ?? true);
-      setIpWhitelistOn(securityData.data.ipWhitelistEnabled ?? false);
-    }
-  }, [securityData]);
-
-  const toggleTwoFactor = () =>
-    toggleSetting({
-      endpoint: ADMIN.SECURITY_SETTINGS,
-      current: twoFactorOn,
-      set: setTwoFactorOn,
-      field: 'twoFactorRequired',
-      label: '2FA',
-      errorMessage: 'Failed to update 2FA setting',
-    }, toasts);
-
-  const toggleIpWhitelist = () =>
-    toggleSetting({
-      endpoint: ADMIN.SECURITY_SETTINGS,
-      current: ipWhitelistOn,
-      set: setIpWhitelistOn,
-      field: 'ipWhitelistEnabled',
-      label: 'IP whitelist',
-      errorMessage: 'Failed to update IP whitelist setting',
-    }, toasts);
-
-  return { twoFactorOn, ipWhitelistOn, toggleTwoFactor, toggleIpWhitelist };
-}
 
 interface ReleaseSettings {
   androidInternalAutoPublish: boolean;
   updatedAt: string | null;
 }
 
-/** Android → Play Internal testing auto-publish switch (read by Codemagic on every develop merge). */
-export function useReleaseSettings(toasts: Toasts) {
+/** The switch for publishing the Android apps to Play Internal testing on every merge. Nothing to switch before it has loaded. */
+export function useReleaseSettings({ flash, flashError }: Toasts) {
   const { invalidate } = useInvalidateQueries();
-  const [androidAutoPublishOn, setAndroidAutoPublishOn] = useState(true);
-  const { data } = useApiQuery<ReleaseSettings>(['release-settings'], ADMIN.RELEASE_SETTINGS);
-
-  useEffect(() => {
-    if (data?.data) setAndroidAutoPublishOn(data.data.androidInternalAutoPublish ?? true);
-  }, [data]);
+  const { data, isError } = useApiQuery<ReleaseSettings>(['release-settings'], ADMIN.RELEASE_SETTINGS);
+  const saved = data?.data;
 
   const toggleAndroidAutoPublish = async () => {
-    await toggleSetting({
-      endpoint: ADMIN.RELEASE_SETTINGS,
-      current: androidAutoPublishOn,
-      set: setAndroidAutoPublishOn,
-      field: 'androidInternalAutoPublish',
-      label: 'Android auto-publish',
-      errorMessage: 'Failed to update Android auto-publish',
-    }, toasts);
-    invalidate(['release-settings']);
+    const next = !saved?.androidInternalAutoPublish;
+    try {
+      await apiPatch(ADMIN.RELEASE_SETTINGS, { androidInternalAutoPublish: next });
+      flash(`Android auto-publish ${next ? 'enabled' : 'disabled'}`);
+      invalidate(['release-settings']);
+    } catch (err) {
+      flashError(errorMessage(err, 'Failed to update Android auto-publish'));
+    }
   };
 
-  return { androidAutoPublishOn, updatedAt: data?.data?.updatedAt ?? null, toggleAndroidAutoPublish };
+  return { saved, isError, toggleAndroidAutoPublish };
+}
+
+/** The platform's details: as saved, plus what the admin has changed since. */
+export function usePlatformConfig() {
+  const { data, isError } = useApiQuery<PlatformConfig>(['platform-config'], ADMIN.PLATFORM_CONFIG);
+  const [changes, setChanges] = useState<Partial<PlatformConfig>>({});
+  const saved = data?.data;
+  const isNew = ([key, value]: [string, string]) => value !== saved?.[key as keyof PlatformConfig];
+  return {
+    config: saved && { ...saved, ...changes },
+    isError,
+    /** Only what differs from what is saved. */
+    changes: Object.fromEntries(Object.entries(changes).filter(isNew)) as Partial<PlatformConfig>,
+    change: (patch: Partial<PlatformConfig>) => setChanges((before) => ({ ...before, ...patch })),
+  };
 }
 
 /** Platform config + admin-team mutations sharing one busy flag. */
@@ -157,12 +96,6 @@ export function useSettingsActions({ flash, flashError }: Toasts) {
   const [showAddAdmin, setShowAddAdmin] = useState(false);
   const [addAdminForm, setAddAdminForm] = useState<AddAdminForm>(EMPTY_ADD_ADMIN_FORM);
   const [deleteAdmin, setDeleteAdmin] = useState<AdminUser | null>(null);
-  const [platformConfig, setPlatformConfig] = useState<PlatformConfig>({
-    platformName: 'Gym 360',
-    defaultLanguage: 'ar',
-    defaultCurrency: 'EGP',
-    supportEmail: 'support@gym360.com',
-  });
 
   /** Runs `task` under the busy flag, flashing `success` or the error message. */
   const runWithToast = async (task: () => Promise<void>, success: string, fallback: string) => {
@@ -177,9 +110,13 @@ export function useSettingsActions({ flash, flashError }: Toasts) {
     }
   };
 
-  const savePlatformConfig = () =>
+  /** Sends only what was changed: the rest stays as another admin may have left it. */
+  const savePlatformConfig = (changes: Partial<PlatformConfig>) =>
     runWithToast(
-      () => apiPatch(ADMIN.PLATFORM_CONFIG, platformConfig).then(() => undefined),
+      async () => {
+        await apiPatch(ADMIN.PLATFORM_CONFIG, changes);
+        invalidate(['platform-config']);
+      },
       'Platform config saved',
       'Failed to save platform config',
     );
@@ -205,8 +142,6 @@ export function useSettingsActions({ flash, flashError }: Toasts) {
 
   return {
     busy,
-    platformConfig,
-    setPlatformConfig,
     savePlatformConfig,
     showAddAdmin,
     setShowAddAdmin,

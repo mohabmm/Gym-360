@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import apiClient from '@/lib/api-client';
 import type { MemberListItem } from '@gym360/ui';
-import { useGymId, useGymScope, type GymScope } from './query-helpers';
+import { listData, useGymId, useGymScope, type GymScope } from './query-helpers';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function normaliseMember(m: any): MemberListItem {
@@ -23,7 +23,6 @@ function normaliseMember(m: any): MemberListItem {
     expiryDate: m.expiryDate ?? '',
     section: m.section ?? '',
     nationalId: m.nationalId ?? undefined,
-    lastCheckIn: m.lastCheckIn ?? undefined,
     avatarUrl: m.profilePhotoUrl ?? undefined,
   };
 }
@@ -34,16 +33,25 @@ function invalidateMember(qc: QueryClient, gymId: string | undefined, memberId: 
   qc.invalidateQueries({ queryKey: ['members', gymId, memberId] });
 }
 
+const ROSTER_PAGE = 200; // the most the server gives at once
+
+/**
+ * Every member of the gym, for the pickers (payment, package, check-in) and the dashboard's count.
+ * All pages are read: stopping at the first hid everybody after the 200th member from the desk.
+ */
 export function useMembers() {
   const gymId = useGymId();
   return useQuery<MemberListItem[]>({
     queryKey: ['members', gymId],
     enabled: !!gymId,
     queryFn: async () => {
-      const res = await apiClient.get(`/gyms/${gymId}/members`, { params: { page: 1, pageSize: 200 } });
-      const raw: unknown[] = res.data.data?.items ?? res.data.data ?? [];
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      return (raw as any[]).map(normaliseMember);
+      const readPage = (page: number) => apiClient.get(`/gyms/${gymId}/members`, { params: { page, pageSize: ROSTER_PAGE } });
+      const first = await readPage(1);
+      const morePages = (first.data.data?.totalPages ?? 1) - 1;
+      const rest = await Promise.all(Array.from({ length: Math.max(morePages, 0) }, (_, i) => readPage(i + 2)));
+      // By id: a member added while we read pushes the others along, so one can come twice.
+      const members = [first, ...rest].flatMap((res) => listData(res)).map(normaliseMember);
+      return [...new Map(members.map((m) => [m.id, m])).values()];
     },
   });
 }
@@ -92,9 +100,7 @@ function toMembersPage(data: any, { page, pageSize }: MembersQuery): MembersPage
 
 /**
  * Server-side paged + searched member list for the Members table. The BE filters
- * by name/email/phone/memberNumber (search) and status/section across the WHOLE
- * roster, so members past the first page are findable — the old `useMembers()`
- * fetched a 200-row client-side slice and hid everyone beyond it.
+ * by name/email/phone/memberNumber (search) and status/section across the WHOLE roster.
  */
 export function useMembersPaged(query: MembersQuery) {
   const gymId = useGymId();

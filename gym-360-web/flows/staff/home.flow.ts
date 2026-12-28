@@ -1,7 +1,9 @@
 import { FEATURE_FLAG_KEYS as K } from '../../packages/@gym360/ui/src/lib/feature-flags/keys';
-import { box, card } from '../support/page';
-import { expect, test } from '../support/staff';
-import { flags, GYM } from '../support/staff-data';
+import { box, button, card } from '../support/page';
+import { page as listPage } from '../support/pages';
+import { accessToken } from '../support/room';
+import { expect, GOLD_HOUSE, test } from '../support/staff';
+import { ALI, flags, GYM, quietGym } from '../support/staff-data';
 
 test("the manager's morning view: members, money, visits and coaches of this gym", async ({ page, room, enter }) => {
   await room.answers({ 'GET /billing/revenue': { totalRevenue: 48000, currency: 'EGP' } });
@@ -13,6 +15,44 @@ test("the manager's morning view: members, money, visits and coaches of this gym
   await expect(card(page, 'Active Trainers')).toContainText('1');
   await expect(box(page, 'Coach of the Month')).toContainText('Omar Fathy');
   await expect(box(page, 'Recent Activity')).toContainText('Ali Hassan - session package');
+});
+
+test("the desk's home shows no income, asks for none, and offers only pages the desk can open", async ({ page, room, enter }) => {
+  await enter('receptionist', '/');
+  await expect(box(page, 'Recent Activity')).toContainText('Ali Hassan - session package');
+  await expect(card(page, 'Active Members')).toContainText('1');
+  await expect(card(page, 'Monthly Revenue')).toHaveCount(0);
+  await expect(page.getByText('Revenue Trend')).toHaveCount(0);
+  expect(await room.calls('GET /billing/revenue')).toEqual([]);
+  const links = page.locator('aside a, main a');
+  const hrefs = await links.evaluateAll((all) => all.map((a) => a.getAttribute('href')));
+  for (const closed of ['/classes', '/announcements', '/staff', '/settings', '/analytics']) expect(hrefs).not.toContain(closed);
+  expect(hrefs).toEqual(expect.arrayContaining(['/members', '/billing', '/check-ins']));
+});
+
+const SILVER = { gymId: 'gym-2', name: 'Silver House', slug: 'silver', schemaPrefix: 'g2_' };
+const ownsBoth = { session: { ownedGyms: [GOLD_HOUSE, SILVER] } };
+
+test('an owner moves to their other gym from the top of the page and sees that gym', async ({ page, room, enter }) => {
+  const other = Object.fromEntries(Object.entries(quietGym()).map(([key, value]) => [key.replace('gym-1', 'gym-2'), value]));
+  await room.answers({ ...other, 'GET /gyms/gym-2/members': listPage([ALI, { ...ALI, memberId: 'm5' }, { ...ALI, memberId: 'm6' }]) });
+  await room.answers({ 'POST /identity/select-gym': { accessToken: accessToken(room.name, { gymId: 'gym-2', schemaPrefix: 'g2_' }), refreshToken: 'r2', user: { gymId: 'gym-2', gymName: 'Silver House' } } });
+  await enter('owner', '/', ownsBoth);
+  await button(page.locator('main'), /Gold House/).click();
+  await page.getByRole('option', { name: /Silver House/ }).click();
+  await expect(page.getByText('Here is what is happening at Silver House today.')).toBeVisible();
+  await expect(card(page, 'Active Members')).toContainText('3');
+  expect(await room.bodySent('POST /identity/select-gym')).toEqual({ gymId: 'gym-2' });
+  expect((await room.sent('GET /gyms/gym-2/members')).gym).toBe('gym-2');
+});
+
+test('a gym that cannot be opened leaves the owner where they were, and says so', async ({ page, room, enter }) => {
+  await room.refuses('POST /identity/select-gym', 'Suspended', 403);
+  await enter('owner', '/', ownsBoth);
+  await button(page.locator('main'), /Gold House/).click();
+  await page.getByRole('option', { name: /Silver House/ }).click();
+  await expect(page.getByText('Could not open that gym. Try again in a moment.')).toBeVisible();
+  await expect(page.getByText('Here is what is happening at Gold House today.')).toBeVisible();
 });
 
 test("today's schedule shows only today's classes", async ({ page, room, enter }) => {

@@ -22,7 +22,6 @@ export function useApiMutation<TData, TVariables = unknown>(
   method: 'post' | 'put' | 'patch' | 'delete' = 'post',
   options?: Omit<UseMutationOptions<ApiResponse<TData>, Error, TVariables>, 'mutationFn'>
 ) {
-  const queryClient = useQueryClient();
   const methods = { post: apiPost, put: apiPut, patch: apiPatch, delete: apiDelete };
 
   return useMutation<ApiResponse<TData>, Error, TVariables>({
@@ -32,9 +31,6 @@ export function useApiMutation<TData, TVariables = unknown>(
         return fn<TData>(url);
       }
       return (fn as typeof apiPost)<TData>(url, variables);
-    },
-    onSuccess: () => {
-      // Allow callers to specify which queries to invalidate
     },
     ...options,
   });
@@ -46,15 +42,6 @@ export function useInvalidateQueries() {
   return {
     invalidate: (queryKey: string[]) => {
       void queryClient.invalidateQueries({ queryKey });
-    },
-    invalidateAll: () => {
-      void queryClient.invalidateQueries();
-    },
-    invalidateMatching: (predicate: string) => {
-      void queryClient.invalidateQueries({
-        predicate: (query) =>
-          query.queryKey.some((key) => typeof key === 'string' && key.includes(predicate)),
-      });
     },
   };
 }

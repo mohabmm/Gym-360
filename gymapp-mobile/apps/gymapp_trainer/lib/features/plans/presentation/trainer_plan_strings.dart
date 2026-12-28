@@ -64,6 +64,7 @@ class TrainerPlanStrings extends PlanStrings {
   String get saved => _t('تم الحفظ', 'Saved');
   String get conflict => _t('الخطة اتعدلت من جهاز تاني. افتحها من جديد.', 'The plan was changed elsewhere. Open it again.');
   String get notYourClient => _t('هذا العميل ليس لديه باقة معك', 'This client has no package with you');
+  String get unsaved => _t('اللي عملته في الخطة هيضيع.', 'What you changed in the plan will be lost.');
   String get saveFailed => _t('تعذّر الحفظ، حاول مرة أخرى', "Couldn't save. Try again.");
   String get incomplete => _t('أكمل اسم الخطة وكل يوم وتمارينه', 'Fill in the plan name and every day with its exercises');
   String workouts(int n) => _t(workoutsAr(n), n == 1 ? '1 workout' : '$n workouts');

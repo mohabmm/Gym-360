@@ -5,6 +5,7 @@ import '../../widgets/app_card.dart';
 import '../exercise_progress_model.dart';
 import '../exercise_progress_strings.dart';
 import '../progress_stats.dart';
+import '../progress_amounts.dart';
 import '../progress_strings.dart';
 import '../session_insights.dart';
 import '../recap_strings.dart';
@@ -13,6 +14,7 @@ import '../session_summary_model.dart';
 import 'recap_exercise_card.dart';
 import 'session_feed.dart';
 import '../../theme/surface_tones.dart';
+import '../session_detail_strings.dart';
 
 /// One logged session read back in full, proof first: the kilos lifted (and vs last time), any
 /// record (shareable), the coach's words and next focus, then every exercise (top set, change,
@@ -33,7 +35,7 @@ class SessionRecapView extends StatelessWidget {
   /// Shows a Share button on the record banner (member app: share card).
   final VoidCallback? onShare;
 
-  /// The member's own session: "Today you lifted" over the kilos and "What you did" over the
+  /// The member's own session: "In this session you lifted" over the kilos and "What you did" over the
   /// exercises (the trainer app reads the same view about someone else).
   final bool forMember;
 
@@ -119,7 +121,7 @@ class _Header extends StatelessWidget {
           if (volume > 0) ...[
             const SizedBox(height: 14),
             if (forMember)
-              Text(strings.todayYouLifted,
+              Text(strings.thisSessionYouLifted,
                   key: const Key('recap_today_you_lifted'),
                   style: text.labelLarge?.copyWith(color: const Color(0xFFCBD5E1), fontWeight: FontWeight.w600)),
             _VolumeHeadline(volume: volume, changePercent: pct, strings: strings, shortUnit: forMember),
@@ -145,7 +147,7 @@ class _VolumeHeadline extends StatelessWidget {
   final double? changePercent;
   final ExerciseProgressStrings strings;
 
-  /// "kg" alone, under a "Today you lifted" label.
+  /// "kg" alone, under a "In this session you lifted" label.
   final bool shortUnit;
 
   const _VolumeHeadline({required this.volume, required this.changePercent, required this.strings, this.shortUnit = false});
@@ -170,7 +172,7 @@ class _VolumeHeadline extends StatelessWidget {
         ),
         if (pct != null)
           Text(
-            '${pct >= 0 ? '▲' : '▼'} ${pct.abs().round()}% ${strings.vsLastSameDay}',
+            strings.vsSimilar(pct),
             style: text.labelMedium?.copyWith(
               color: pct >= 0 ? const Color(0xFF6EE7A8) : const Color(0xFFFCD34D),
               fontWeight: FontWeight.w700,
