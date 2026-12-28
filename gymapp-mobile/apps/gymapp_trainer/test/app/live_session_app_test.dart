@@ -122,6 +122,27 @@ void _afterTests() {
     return app;
   }
 
+  testWidgets('leaving with something written that is not saved asks first; with nothing written it does not', (tester) async {
+    final app = await openCoachApp(tester, t, features: {FeatureFlagKeys.schedulingBooking});
+    await app.go('/sessions/session-1/log');
+    await tapAndSettle(tester, find.text('Go to Dashboard'));
+    expect(app.at, AppRoutes.home);
+
+    await app.go('/sessions/session-1/log');
+    await fillFields(tester, {'Notes': 'Start with the bench'});
+    await tester.pump();
+    for (final leave in [() => tester.tap(find.text('Go to Dashboard')), tester.binding.handlePopRoute]) {
+      await leave();
+      await tester.pumpAndSettle();
+      expect(find.text('Leave without saving?'), findsOneWidget);
+      await tapAndSettle(tester, find.text('Stay'));
+      expect(app.at, '/sessions/session-1/log');
+    }
+    await tapAndSettle(tester, find.text('Go to Dashboard'));
+    await tapAndSettle(tester, find.text('Leave'));
+    expect(app.at, AppRoutes.home);
+  });
+
   testWidgets('an exercise with its reps left empty is not saved as one rep', (tester) async {
     final app = await openLog(tester);
     await fillFields(tester, {'Exercise name': 'Plank', 'Reps': ''});

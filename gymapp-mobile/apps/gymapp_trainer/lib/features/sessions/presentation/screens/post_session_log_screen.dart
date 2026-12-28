@@ -9,6 +9,7 @@ import '../../../../core/coach_lists.dart';
 import '../../../../core/number_inputs.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
+import '../../../../core/unsaved_guard.dart';
 import '../../../clients/presentation/providers/client_providers.dart';
 import '../pt/exercises/session_exercises_draft.dart';
 import '../pt/report_exercises/report_exercises_providers.dart';
@@ -45,6 +46,9 @@ class _PostSessionLogScreenState
     }
     super.dispose();
   }
+
+  /// The notes brought from the live session are not saved either until the coach closes it here.
+  bool get _hasUnsaved => _exercises.isNotEmpty || (!_trainerLogSaved && _trainerNotesController.text.trim().isNotEmpty);
 
   void _addExercise() {
     setState(() => _exercises.add(_ExerciseRow()));
@@ -142,6 +146,24 @@ class _PostSessionLogScreenState
     final sessionAsync =
         ref.watch(sessionDetailProvider(widget.sessionId));
 
+    return ListenableBuilder(
+      listenable: _trainerNotesController,
+      builder: (context, page) =>
+          UnsavedGuard(hasUnsaved: _hasUnsaved, isArabic: isArabic, body: _notSaved(isArabic), child: page!),
+      child: _page(theme, sessionAsync, isArabic: isArabic),
+    );
+  }
+
+  static String _notSaved(bool isArabic) =>
+      isArabic ? 'اللي كتبته عن الحصة لسه ما اتحفظش.' : 'What you wrote about the session is not saved yet.';
+
+  /// "Session completed!" is on the page, so the coach may think the notes are saved too.
+  Future<void> _goHome(bool isArabic) async {
+    final leaves = !_hasUnsaved || await UnsavedGuard.leaves(context, body: _notSaved(isArabic), isArabic: isArabic);
+    if (leaves && mounted) context.go(AppRoutes.home);
+  }
+
+  Widget _page(ThemeData theme, AsyncValue<SessionModel> sessionAsync, {required bool isArabic}) {
     return Scaffold(
       appBar: AppBar(
         title: Text(isArabic ? 'تقرير الجلسة' : 'Session Summary'),
@@ -283,7 +305,7 @@ class _PostSessionLogScreenState
           const SizedBox(height: 12),
           AppButton.outlined(
             text: isArabic ? 'العودة للرئيسية' : 'Go to Dashboard',
-            onPressed: () => context.go(AppRoutes.home),
+            onPressed: () => _goHome(isArabic),
           ),
         ],
       )),
