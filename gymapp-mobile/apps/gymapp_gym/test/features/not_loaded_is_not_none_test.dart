@@ -28,6 +28,7 @@ void main() {
   _sheetTests();
   _homeTests();
   _programTests();
+  _ratingTests();
 }
 
 void _paymentTests() {
@@ -120,6 +121,20 @@ void _programTests() {
     });
     await app.tapText(_again);
     expect(find.text('كابتن محمود'), findsOneWidget);
+    await app.close();
+  });
+}
+
+void _ratingTests() {
+  testWidgets("a coach's ratings that did not load are not a coach nobody rated", (tester) async {
+    final ratings = ApiEndpoints.trainerDetailedRatings(const TrainerId(kCoachId));
+    final app = DeskApp(tester, role: 'owner')..server.refusesGet(ratings, 503, 'DOWN');
+    await app.open('/trainers/$kCoachId');
+    expect(find.text('تعذر تحميل التقييمات'), findsOneWidget);
+
+    app.server.api.adapter.instead(ratings).get(<Object>[]);
+    await app.tapText(_again);
+    expect(find.text('تعذر تحميل التقييمات'), findsNothing);
     await app.close();
   });
 }
