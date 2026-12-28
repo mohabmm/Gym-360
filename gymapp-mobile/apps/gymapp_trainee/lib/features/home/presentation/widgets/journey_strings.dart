@@ -124,7 +124,14 @@ class JourneyStrings {
       j.sessionsThisWeek == 0 ? _t('لسه مفيش حصص', 'No sessions yet') : sessions(j.sessionsThisWeek);
 
   // The latest session.
-  String latestSession(JourneySnapshot j) => '${_t('آخر حصة', 'Latest session')} · ${_ago(j.daysSince.latest)}';
+  /// The card shows the last session the coach wrote numbers for: a newer one may have none yet.
+  String latestSession(JourneySnapshot j) {
+    final days = j.daysSince;
+    final what = days.latest == days.trained
+        ? _t('آخر حصة', 'Latest session')
+        : _t('آخر أرقام سجّلها الكابتن', 'Latest numbers from your coach');
+    return '$what · ${_ago(days.latest)}';
+  }
 
   String sessionTitle(SessionSummaryModel session) {
     final label = _t('الحصة ${session.sessionNumber}', 'Session ${session.sessionNumber}');

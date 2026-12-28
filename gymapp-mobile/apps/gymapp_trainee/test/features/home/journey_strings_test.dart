@@ -5,6 +5,14 @@ import 'package:gymapp_trainee/features/home/presentation/widgets/journey_string
 /// The "so far" line of the member home. In Arabic the tonnage must not come right after
 /// «و»: next to digits that letter read like a stray "g" ("13.6g طن").
 void main() {
+  test('the last session with numbers is not called the last session when a newer one has none', () {
+    JourneySnapshot trained(DaysSince days) => JourneySnapshot(stage: JourneyStage.active, daysSince: days);
+    const s = JourneyStrings(true);
+
+    expect(s.latestSession(trained((latest: 0, trained: 0))), 'آخر حصة · النهارده');
+    expect(s.latestSession(trained((latest: 2, trained: 0))), 'آخر أرقام سجّلها الكابتن · من يومين');
+  });
+
   JourneySnapshot finished({required int sessions, required double tonnes}) =>
       JourneySnapshot(stage: JourneyStage.finished, totalSessions: sessions, tonnes: tonnes);
 
