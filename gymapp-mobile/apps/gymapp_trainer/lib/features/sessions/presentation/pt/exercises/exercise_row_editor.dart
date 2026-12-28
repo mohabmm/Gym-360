@@ -14,6 +14,9 @@ class ExerciseRowEditor extends StatefulWidget {
   final VoidCallback onChanged;
   final VoidCallback onRemove;
 
+  /// Last time's numbers and the coach's target, under the name.
+  final String? lastTime;
+
   const ExerciseRowEditor({
     super.key,
     required this.draft,
@@ -21,6 +24,7 @@ class ExerciseRowEditor extends StatefulWidget {
     required this.onChanged,
     required this.onRemove,
     this.showErrors = false,
+    this.lastTime,
   });
 
   @override
@@ -30,14 +34,28 @@ class ExerciseRowEditor extends StatefulWidget {
 class _ExerciseRowEditorState extends State<ExerciseRowEditor> {
   late bool _showTarget = widget.draft.hasTarget;
 
+  /// Filled in by the app: the coach ticks the ones that were done.
+  late final bool _asksDone = widget.draft.isSuggested;
+
   String _t(String ar, String en) => widget.isArabic ? ar : en;
 
   void _update(void Function(ExerciseRowDraft d) apply) {
     apply(widget.draft);
+    _written();
+  }
+
+  /// Writing on an exercise is saying it was done.
+  void _written() {
+    widget.draft.isSuggested = false;
     widget.onChanged();
   }
 
-  bool get _flag => widget.showErrors && !widget.draft.isUntouched;
+  void _setDone(bool isDone) {
+    widget.draft.isSuggested = !isDone;
+    widget.onChanged();
+  }
+
+  bool get _flag => widget.showErrors && widget.draft.isDone;
 
   @override
   Widget build(BuildContext context) {
@@ -67,6 +85,21 @@ class _ExerciseRowEditorState extends State<ExerciseRowEditor> {
               ),
               IconButton(icon: const Icon(Icons.close), tooltip: _t('حذف', 'Remove'), onPressed: widget.onRemove),
             ]),
+            if (widget.lastTime case final text?)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(top: 8, end: 8),
+                child: Text(text, key: const ValueKey('last-time'), style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600)),
+              ),
+            if (_asksDone)
+              CheckboxListTile(
+                key: const ValueKey('exercise-done'),
+                value: !d.isSuggested,
+                onChanged: (done) => _setDone(done ?? false),
+                title: Text(_t('اتعمل', 'Done')),
+                controlAffinity: ListTileControlAffinity.leading,
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+              ),
             Padding(
               padding: const EdgeInsetsDirectional.only(top: 12, end: 8),
               child: _todayNumbers(d),
@@ -106,7 +139,7 @@ class _ExerciseRowEditorState extends State<ExerciseRowEditor> {
             measure: d.measure,
             isArabic: widget.isArabic,
             showErrors: _flag,
-            onChanged: widget.onChanged,
+            onChanged: _written,
           ),
         ],
       );

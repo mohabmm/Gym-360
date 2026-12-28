@@ -6,6 +6,7 @@ import '../../../../../core/unsaved_guard.dart';
 import '../../../../plans/data/session_plan_days.dart';
 import 'day_label_picker.dart';
 import 'exercise_progress_providers.dart';
+import 'exercise_history.dart';
 import 'exercise_row_editor.dart';
 import 'session_exercises_draft.dart';
 import 'session_template_picker.dart';
@@ -98,7 +99,7 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
     final keys = days.slots.map((s) => s.day.key).toList();
     final key = _dayOnOpening(days).where(keys.contains).firstOrNull ?? keys.first;
     setState(() {
-      _draft.pickPlanDay(_slot(days, key).day, isArabic: _isArabic);
+      _draft.pickPlanDay(_slot(days, key).day, isArabic: _isArabic, history: _history);
       _source = ExerciseSource.plan;
       _planKey = key;
     });
@@ -119,6 +120,8 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
   String _t(String ar, String en) => _isArabic ? ar : en;
 
   ExerciseProgressModel? get _board => ref.read(clientExerciseProgressProvider(widget.clientId)).valueOrNull;
+
+  ExerciseHistory get _history => ExerciseHistory(_board, sessionId: widget.sessionId);
 
   String _dayName(String label) => ExerciseDays.display(label, _isArabic);
 
@@ -207,11 +210,11 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
     final day = _slot(days, key).day;
     final start = before ?? _snap();
     final from = _fromName(source);
-    var pick = _draft.pickPlanDay(day, isArabic: _isArabic);
+    var pick = _draft.pickPlanDay(day, isArabic: _isArabic, history: _history);
     if (pick == DayPick.needsConfirm) {
       final replace = await _confirmReplace(day.displayTitle(_isArabic), from: from);
       if (replace == null || !mounted) return false;
-      pick = replace ? _draft.pickPlanDay(day, isArabic: _isArabic, replace: true) : DayPick.labelled;
+      pick = replace ? _draft.pickPlanDay(day, isArabic: _isArabic, replace: true, history: _history) : DayPick.labelled;
       if (!replace) _draft.dayLabel = SessionExercisesDraft.planDayLabel(day, _isArabic);
     }
     setState(() {
@@ -312,6 +315,30 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
       messenger.showSnackBar(SnackBar(content: Text(_t('تعذر الحفظ، حاول مرة أخرى', "Couldn't save. Try again."))));
     }
   }
+
+  /// With exercises still waiting for their tick, the button says how many will be saved.
+  String get _saveLabel {
+    final (done, all) = (_draft.filled.length, _draft.filled.length + _draft.waiting);
+    return done == all || done == 0
+        ? _t('حفظ التمارين', 'Save exercises')
+        : _t('حفظ $done من $all تمارين', 'Save $done of $all exercises');
+  }
+
+  /// What was filled in is what the session may be: the coach says what was done.
+  Widget _markDoneHint(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(children: [
+          Expanded(
+            child: Text(_t('علّم على اللي اتعمل، والباقي مش هيتحفظ.', 'Tick what was done. The rest is not saved.'),
+                style: Theme.of(context).textTheme.bodySmall),
+          ),
+          TextButton(
+            key: const ValueKey('all-done'),
+            onPressed: () => _changed(_draft.markAllDone),
+            child: Text(_t('كله اتعمل', 'All done')),
+          ),
+        ]),
+      );
 
   /// "Start over" with its words where they fit; on a narrow phone or with large text only the
   /// icon (with the words as its tooltip), so the screen title is not cut to a few letters.
@@ -417,10 +444,12 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
               ),
             ],
             const SizedBox(height: 16),
+            if (_draft.waiting > 0) _markDoneHint(context),
             for (final row in _draft.rows)
               ExerciseRowEditor(
                 key: _rowKeys[row] ??= GlobalKey(),
                 draft: row,
+                lastTime: _history.of(row)?.text(isArabic: _isArabic),
                 isArabic: _isArabic,
                 showErrors: _showErrors,
                 onChanged: _changed,
@@ -443,7 +472,7 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
               onPressed: _draft.hasEntries && !isSaving ? _save : null,
               child: isSaving
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : Text(_t('حفظ التمارين', 'Save exercises')),
+                  : Text(_saveLabel),
             ),
           ),
         ),
