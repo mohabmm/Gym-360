@@ -1,0 +1,34 @@
+# Scratch only: table settings broken one at a time, held against the tests that compare tables with migrations.
+name: mut4-tables
+on: {push: {branches: [scratch/mut4-tables]}}
+permissions: {contents: read, actions: read}
+env: {TZ: Africa/Cairo}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy: {fail-fast: false, matrix: {i: [0,1,2,3]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: {dotnet-version: 8.0.x}
+      - uses: actions/download-artifact@v4
+        with: {name: srv-build, path: in, run-id: 52177762747, github-token: "${{github.token}}"}
+      - run: |
+          tar xzf $(find in -name bin.tgz); touch GymApp.sln; R=$PWD; mkdir out; cd tests/MutRun/bin/Debug/net8.0
+          MUT_V=1 dotnet MutRun.dll fresh "GymApp.Modules.Nutrition.Infrastructure:999999" $R/.github/mut/tt.txt $R/out/none.tsv 2>&1 | tail -2 || true
+          one(){ timeout 120 dotnet MutRun.dll fresh "$1" $2/.github/mut/tt.txt $2/out/$3.tsv >/dev/null 2>&1 || printf '%s\tcrash\n' "$1" >> $2/out/$3.tsv; }; export -f one
+          awk "NR%4==${{matrix.i}}" $R/.github/mut/ids.txt | xargs -P 4 -I{} --process-slot-var=S bash -c 'one {} '$R' $S'
+          cat $R/out/*.tsv | cut -f2 | sort | uniq -c
+      - uses: actions/upload-artifact@v4
+        with: {name: "tab-${{matrix.i}}", path: out, retention-days: 5}
+  collect:
+    needs: run
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {path: res}
+      - run: |
+          cd res; git init -q -b tmp .; git config user.name mut; git config user.email mut@users.noreply.github.com; git add -A; git commit -qm "Scratch: table results"
+          git push -qf https://x-access-token:${{github.token}}@github.com/${{github.repository}} HEAD:refs/heads/scratch/mut4-results-tables
