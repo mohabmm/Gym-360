@@ -87,18 +87,14 @@ class GymProfileScreen extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    if (g.address.street != null || g.address.city != null) ...[
+                    if (_addressText(g.address) case final address?) ...[
                       const SizedBox(height: 12),
                       Row(
                         children: [
                           const Icon(Icons.location_on, size: 16),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: Text(
-                              [g.address.street, g.address.city]
-                                  .where((s) => s != null)
-                                  .join(', '),
-                            ),
+                            child: Text(address),
                           ),
                         ],
                       ),
@@ -305,4 +301,11 @@ class _SettingsTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Street and city; null when the gym has none. The server keeps "TBD" for a new gym until somebody
+/// writes its address: its city is made up too.
+String? _addressText(AddressModel address) {
+  final parts = [address.street, address.city].nonNulls;
+  return parts.isEmpty || address.street == 'TBD' ? null : parts.join(', ');
 }

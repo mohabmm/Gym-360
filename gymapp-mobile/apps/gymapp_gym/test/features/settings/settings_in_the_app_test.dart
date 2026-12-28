@@ -38,6 +38,7 @@ Map<String, Object?> _season(String name) => {
 
 void main() {
   useDeskPhone();
+  _addressTest();
   _tilesTests();
   _seasonTests();
   _newSeasonTests();
@@ -45,6 +46,22 @@ void main() {
   _amenityTests();
   _switchTests();
   _brandingTests();
+}
+
+void _addressTest() {
+  // Until somebody writes the gym's address the server keeps "TBD" for it.
+  testWidgets('a new gym does not show a made-up address to its owner', (tester) async {
+    final app = DeskApp(tester);
+    app.server.answersGet(ApiEndpoints.gymById(kGym), {
+      ...gymJson(app.words),
+      'address': {'street': 'TBD', 'city': 'Cairo', 'state': 'Cairo', 'zipCode': '00000', 'country': 'EG'},
+    });
+    await app.open(RoutePaths.gymProfile);
+    expect(find.text(app.words.gym), findsWidgets);
+    expect(find.textContaining('TBD'), findsNothing);
+    expect(find.byIcon(Icons.location_on), findsNothing);
+    await app.close();
+  });
 }
 
 void _tilesTests() {
