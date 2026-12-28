@@ -13,6 +13,7 @@ void main() {
   MemberApp.setUpPhone();
   group('water', _waterTests);
   group('food', _foodTests);
+  group('food', _dayAndSearchTests);
   group('leaving before the answer comes', _leavingTests);
 }
 
@@ -243,7 +244,9 @@ void _foodTests() {
     expect(app.server.sent('POST', ApiEndpoints.foodLog), hasLength(2));
     expect(add, findsNothing, reason: 'saved: the sheet closes');
   });
+}
 
+void _dayAndSearchTests() {
   memberTest('a new search lets go of the food picked before it: Add would have logged that one', (tester, app) async {
     app.server.answers[ApiEndpoints.foodDatabase] = [Samples.foodItem()];
     await app.open(tester, language: 'en');
