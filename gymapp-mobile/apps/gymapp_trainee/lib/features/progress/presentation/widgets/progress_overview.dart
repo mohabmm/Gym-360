@@ -99,11 +99,13 @@ class _OverviewHero extends ConsumerWidget {
     final day = dayWithCoach(board.summary.firstSessionDate, DateTime.now());
     final gain = biggestGain(board);
     final journey = ref.watch(progressJourneyProvider).valueOrNull;
-    final title = day == null
-        ? _t(context, 'رحلتك بدأت', 'Your journey starts here')
-        : coach == null
-            ? _t(context, 'اليوم $day', 'Day $day')
-            : _t(context, 'اليوم $day مع كابتن $coach', 'Day $day with Coach $coach');
+    final startedWith = board.sessions.isEmpty ? coach : ref.watch(coachOfSessionProvider(board.sessions.first.sessionId));
+    final title = switch ((day, coach)) {
+      (null, _) => _t(context, 'رحلتك بدأت', 'Your journey starts here'),
+      (_, null) => _t(context, 'اليوم $day', 'Day $day'),
+      _ when startedWith != coach => _t(context, 'اليوم $day · دلوقتي مع كابتن $coach', 'Day $day · now with Coach $coach'),
+      _ => _t(context, 'اليوم $day مع كابتن $coach', 'Day $day with Coach $coach'),
+    };
     final win = gain == null
         ? _t(context, 'مدربك بيسجل كل رقم. كل حصة هتبان هنا.',
             'Your coach records every number. Each session shows up here.')

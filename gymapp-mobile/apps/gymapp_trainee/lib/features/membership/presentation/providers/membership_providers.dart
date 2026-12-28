@@ -47,10 +47,18 @@ final allPackagesProvider =
 
 /// The coaches the member has trained with, by id: what one of them wrote stays in their name after
 /// the member moves on to another.
-final coachNamesProvider = Provider.autoDispose<Map<String, String>>((ref) => {
-      for (final p in ref.watch(allPackagesProvider).valueOrNull ?? const <SessionPackageModel>[])
-        if (p.trainerId.isNotEmpty && (p.trainerName?.trim().isNotEmpty ?? false)) p.trainerId: p.trainerName!.trim(),
-    });
+final coachNamesProvider = Provider.autoDispose<Map<String, String>>((ref) {
+  final memberships = ref.watch(authProvider).valueOrNull?.user?.gymMemberships ?? const <GymMembershipModel>[];
+  final packages = ref.watch(allPackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
+  final coaches = [
+    for (final m in memberships) (m.assignedTrainerId ?? '', m.assignedTrainerName?.trim() ?? ''),
+    for (final p in packages) (p.trainerId, p.trainerName?.trim() ?? ''),
+  ];
+  return {
+    for (final (id, name) in coaches)
+      if (id.isNotEmpty && name.isNotEmpty) id: name,
+  };
+});
 
 final paymentHistoryProvider =
     FutureProvider.autoDispose<List<PaymentModel>>((ref) async {

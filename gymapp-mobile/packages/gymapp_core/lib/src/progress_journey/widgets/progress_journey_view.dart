@@ -20,12 +20,12 @@ sealed class JourneyViewer {
   String selfLabel(ProgressJourneyStrings s);
 }
 
-/// The member. [coachId]/[coachName] name the assigned coach on coach entries.
+/// The member. [coachNames] names, by id, the coaches who took the measurements: each keeps their
+/// own after the member moved to another.
 class MemberViewer extends JourneyViewer {
-  final String? coachId;
-  final String? coachName;
+  final Map<String, String> coachNames;
 
-  const MemberViewer({this.coachId, this.coachName});
+  const MemberViewer({this.coachNames = const {}});
 
   @override
   String selfLabel(ProgressJourneyStrings s) => s.you;
@@ -38,8 +38,8 @@ class MemberViewer extends JourneyViewer {
       };
 
   String _named(BodyMetricEntryModel entry, ProgressJourneyStrings s) {
-    final name = coachName?.trim() ?? '';
-    return name.isNotEmpty && entry.loggedBy == coachId ? s.coachNamed(name) : s.coach;
+    final name = coachNames[entry.loggedBy];
+    return name == null ? s.coach : s.coachNamed(name);
   }
 }
 

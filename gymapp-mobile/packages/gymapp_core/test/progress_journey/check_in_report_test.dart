@@ -58,7 +58,7 @@ void _latestTests() {
       ProgressJourneyView(
         journey: _journey(),
         isArabic: false,
-        viewer: const MemberViewer(coachId: 'coach-1', coachName: 'Ahmed'),
+        viewer: const MemberViewer(coachNames: {'coach-1': 'Ahmed'}),
         now: _now,
       ),
     );
@@ -77,7 +77,7 @@ void _reportTests() {
       ProgressJourneyView(
         journey: _journey(),
         isArabic: false,
-        viewer: const MemberViewer(coachId: 'coach-1', coachName: 'Ahmed'),
+        viewer: const MemberViewer(coachNames: {'coach-1': 'Ahmed'}),
         now: _now,
       ),
     );

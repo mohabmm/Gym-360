@@ -62,7 +62,7 @@ void _layoutTests() {
       ProgressJourneyView(
         journey: threeCheckIns(),
         isArabic: false,
-        viewer: const MemberViewer(coachId: 'coach-1', coachName: 'Ahmed'),
+        viewer: const MemberViewer(coachNames: {'coach-1': 'Ahmed'}),
         now: _now,
       ),
     );
@@ -112,7 +112,7 @@ void _layoutTests() {
       ProgressJourneyView(
         journey: journey,
         isArabic: true,
-        viewer: const MemberViewer(coachId: 'coach-1', coachName: 'عبد الرحمن'),
+        viewer: const MemberViewer(coachNames: {'coach-1': 'عبد الرحمن'}),
         onEditGoal: () {},
         now: _now,
       ),

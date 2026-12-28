@@ -116,23 +116,6 @@ class _Body extends ConsumerWidget {
 
   const _Body({required this.session, required this.isArabic});
 
-  /// The coach who ran the session: the one on the member's packages, else the membership's
-  /// assigned coach. Null when neither names them (the row is then left out).
-  String? _trainerName(WidgetRef ref) {
-    String? clean(String? s) => s == null || s.trim().isEmpty ? null : s.trim();
-    final packages = ref.watch(allPackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
-    final fromPackage =
-        packages.where((p) => p.trainerId == session.trainerId).map((p) => clean(p.trainerName)).whereType<String>().firstOrNull;
-    if (fromPackage != null) return fromPackage;
-    final memberships = ref.watch(authProvider).valueOrNull?.user?.gymMemberships ?? const <GymMembershipModel>[];
-    final fromMembership = memberships
-        .where((m) => m.assignedTrainerId == session.trainerId)
-        .map((m) => clean(m.assignedTrainerName))
-        .whereType<String>()
-        .firstOrNull;
-    return fromMembership ?? ref.watch(myCoachNameProvider);
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final policy = ref.watch(gymSessionPolicyProvider).valueOrNull;
@@ -144,7 +127,7 @@ class _Body extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        _SummaryCard(session: session, coach: _trainerName(ref), isArabic: isArabic),
+        _SummaryCard(session: session, coach: ref.watch(coachByIdProvider(session.trainerId)), isArabic: isArabic),
         if (session.exerciseLogs.isNotEmpty) ...[
           const SizedBox(height: 24),
           Text(

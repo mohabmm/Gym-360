@@ -31,8 +31,8 @@ class LatestCoachNoteCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (board.sessions.isEmpty) return const SizedBox.shrink();
-    final coach = ref.watch(myCoachNameProvider);
     final session = latestCoachNote(board);
+    final coach = ref.watch(coachOfSessionProvider((session ?? board.sessions.last).sessionId));
     final recap = session?.coachRecap;
     final text = Theme.of(context).textTheme;
     final who = coach == null ? _t(context, 'الكابتن', 'Your coach') : _t(context, 'كابتن $coach', 'Coach $coach');

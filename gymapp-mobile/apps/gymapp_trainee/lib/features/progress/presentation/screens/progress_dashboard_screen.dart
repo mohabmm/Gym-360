@@ -5,6 +5,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/reloads.dart';
 import '../../../../core/router.dart';
+import '../../../membership/presentation/providers/membership_providers.dart';
 import '../providers/progress_providers.dart';
 import '../widgets/inbody_card.dart';
 import '../widgets/progress_conversion_card.dart';
@@ -119,13 +120,12 @@ class _JourneySection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final coach = ref.watch(assignedCoachProvider);
     return ref.watch(progressJourneyProvider).when(
           skipError: ref.watch(keepLastDataProvider),
           data: (journey) => ProgressJourneyView(
             journey: journey,
             isArabic: isArabic,
-            viewer: MemberViewer(coachId: coach.id, coachName: coach.name),
+            viewer: MemberViewer(coachNames: ref.watch(coachNamesProvider)),
             onEditGoal: () => editMyGoal(context, ref, journey),
             onRecordMeasurements: () => context.push(AppRoutes.logMeasurements),
           ),

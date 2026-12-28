@@ -643,6 +643,7 @@ class LatestSessionCard extends ConsumerWidget {
     final accent = theme.colorScheme.primary;
     final recap = highlights.recap;
     final coachRecap = session.coachRecap;
+    final coach = ref.watch(coachOfSessionProvider(session.sessionId));
     final topSet = s.topSet(highlights);
 
     return AppCard(
@@ -698,7 +699,7 @@ class LatestSessionCard extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(s.coachSaid(journey), style: text.labelSmall?.copyWith(color: context.mutedText, fontWeight: FontWeight.w700)),
+                  Text(s.coachSaid(coach), style: text.labelSmall?.copyWith(color: context.mutedText, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 2),
                   Text('«$feedback»',
                       key: const Key('latest_session_feedback'),

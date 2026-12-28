@@ -165,8 +165,8 @@ class JourneyStrings {
     return _t('أقوى مجموعة: $value · $exercise', 'Top set: $value · $exercise');
   }
 
-  String coachSaid(JourneySnapshot j) =>
-      j.coachName == null ? _t('كلمة المدرب', 'From your coach') : _t('كابتن ${j.coachName}', 'Coach ${j.coachName}');
+  String coachSaid(String? coach) =>
+      coach == null ? _t('كلمة المدرب', 'From your coach') : _t('كابتن $coach', 'Coach $coach');
 
   String nextFocus(SessionCoachRecapModel recap) =>
       _t('الحصة الجاية: ${recap.nextSessionFocus}', 'Next session: ${recap.nextSessionFocus}');
