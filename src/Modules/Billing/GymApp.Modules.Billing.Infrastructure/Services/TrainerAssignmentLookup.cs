@@ -61,6 +61,24 @@ internal sealed class TrainerAssignmentLookup : ITrainerAssignmentLookup
         return onPackages.Intersect(await _gym.GetMemberIdsAsync(gymId, cancellationToken)).ToList();
     }
 
+    public async Task<IReadOnlyDictionary<Guid, int>> CountClientsByTrainerAsync(
+        Guid gymId,
+        CancellationToken cancellationToken = default)
+    {
+        var pairs = await _dbContext.SessionPackages
+            .AsNoTracking()
+            .Where(p => p.GymId == gymId && p.Status == PackageStatus.Active)
+            .Select(p => new { p.TrainerId, p.MemberId })
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        var members = (await _gym.GetMemberIdsAsync(gymId, cancellationToken)).ToHashSet();
+
+        return pairs
+            .Where(p => members.Contains(p.MemberId))
+            .GroupBy(p => p.TrainerId)
+            .ToDictionary(g => g.Key, g => g.Count());
+    }
+
     public Task<bool> IsClientOfTrainerAsync(
         Guid trainerId,
         Guid gymId,
