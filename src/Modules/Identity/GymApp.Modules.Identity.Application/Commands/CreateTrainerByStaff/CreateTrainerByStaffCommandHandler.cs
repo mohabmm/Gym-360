@@ -74,7 +74,7 @@ internal sealed class CreateTrainerByStaffCommandHandler : ICommandHandler<Creat
                 PasswordHash = firstPassword.Hash,
                 PasswordGivenByOthers = true,
                 FirstName = request.FirstName.Trim(),
-                LastName = request.LastName.Trim(),
+                LastName = request.LastName?.Trim() ?? "",
                 Gender = Gender.Male
             },
             UserRole.Trainer);

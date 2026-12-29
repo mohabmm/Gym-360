@@ -150,7 +150,7 @@ UpdateClassCommand
   Capacity: a number, from 1, up to 500
 UpdateGymCommand
   GymId: needed, a real one
-  Name: optional, up to 200 letters
+  Name: optional, not blank, up to 200 letters
   Description: optional, up to 1000 letters
   Address: optional
   Address.Street: needed, not blank, up to 200 letters
@@ -162,7 +162,7 @@ UpdateGymCommand
   Address.Longitude: optional
   Contact: optional
   Contact.Email: needed, not blank, at least 6 letters, only in its own form, up to 256 letters
-  Contact.Phone: needed, not blank, up to 20 letters
+  Contact.Phone: needed, not blank, at least 6 letters, only in its own form, up to 16 letters
   Contact.Website: optional, up to 500 letters
   Amenities: optional
   Amenities.0: optional, any length

@@ -2,6 +2,7 @@ using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Identity.Application.Common;
 using GymApp.Modules.Identity.Application.DTOs;
+using GymApp.Modules.Identity.Domain.Entities;
 using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Modules.Identity.Domain.Repositories;
 using GymApp.Modules.Identity.Domain.ValueObjects;
@@ -14,7 +15,7 @@ internal sealed class LookupTraineeByPhoneQueryHandler
     // "NotFound" suffix → ErrorStatusCodeMapper returns 404. Kept deliberately vague
     // (no "phone X belongs to nobody" leak) — staff only need to know there is no
     // existing member to re-link.
-    private static readonly Error NotFound = new("User.NotFound", "No member found with this phone number.");
+    private static readonly Error NotFound = new("User.NotFound", "No member found with this phone number or email.");
 
     private readonly IUserRepository _userRepository;
 
@@ -27,11 +28,8 @@ internal sealed class LookupTraineeByPhoneQueryHandler
         LookupTraineeByPhoneQuery request,
         CancellationToken cancellationToken)
     {
-        var phoneResult = PhoneNumber.Create(MemberPhoneNormalizer.Normalize(request.Phone));
-        if (phoneResult.IsFailure)
-            return Result.Failure<TraineeLookupResponse>(NotFound);
-
-        var user = await _userRepository.GetByPhoneAsync(phoneResult.Value, cancellationToken);
+        var byPhone = await ByPhoneAsync(request.Phone, cancellationToken);
+        var user = byPhone ?? await ByEmailAsync(request.Email, cancellationToken);
         if (user is null || user.Role != UserRole.Trainee)
             return Result.Failure<TraineeLookupResponse>(NotFound);
 
@@ -49,8 +47,21 @@ internal sealed class LookupTraineeByPhoneQueryHandler
             LastName = user.LastName,
             Email = user.Email.Value,
             Phone = user.PhoneNumber.Value,
+            FoundByEmail = byPhone is null,
             ActiveGymId = activeGymId,
             Gyms = user.GymMemberships.Select(m => m.GymId).ToList()
         });
+    }
+
+    private async Task<User?> ByPhoneAsync(string typed, CancellationToken cancellationToken)
+    {
+        var phone = PhoneNumber.Create(MemberPhoneNormalizer.Normalize(typed));
+        return phone.IsSuccess ? await _userRepository.GetByPhoneAsync(phone.Value, cancellationToken) : null;
+    }
+
+    private async Task<User?> ByEmailAsync(string? typed, CancellationToken cancellationToken)
+    {
+        var email = Email.Create(typed?.Trim() ?? "");
+        return email.IsSuccess ? await _userRepository.GetByEmailAsync(email.Value, cancellationToken) : null;
     }
 }

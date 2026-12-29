@@ -70,7 +70,7 @@ internal sealed class CreateMemberByStaffCommandHandler : ICommandHandler<Create
                 PasswordHash = firstPassword.Hash,
                 PasswordGivenByOthers = true,
                 FirstName = request.FirstName.Trim(),
-                LastName = request.LastName.Trim(),
+                LastName = request.LastName?.Trim() ?? "",
                 Gender = Gender.Male,
                 NationalId = request.NationalId
             },

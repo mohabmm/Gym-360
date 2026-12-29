@@ -1,4 +1,5 @@
 using GymApp.Common.Application.Tenancy;
+using GymApp.Common.Application.Text;
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Gyms.Domain.Errors;
@@ -27,7 +28,7 @@ internal sealed class UpdateGymCommandHandler : ICommandHandler<UpdateGymCommand
         if (gym is null)
             return Result.Failure(GymErrors.NotFound);
 
-        var name = request.Name ?? gym.Name;
+        var name = request.Name?.Trim() ?? gym.Name;
         var description = request.Description ?? gym.Description;
 
         var address = request.Address is not null
@@ -44,7 +45,7 @@ internal sealed class UpdateGymCommandHandler : ICommandHandler<UpdateGymCommand
         var contact = request.Contact is not null
             ? new ContactInfo(
                 request.Contact.Email,
-                request.Contact.Phone,
+                WesternDigits.In(request.Contact.Phone),
                 request.Contact.Website)
             : gym.ContactInfo;
 
