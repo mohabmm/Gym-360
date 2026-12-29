@@ -9,7 +9,7 @@ import { FRESH_QUERIES } from '@gym360/ui/lib/fresh-queries';
 import { SiteAway, currentAccessToken, keepSession } from '@gym360/ui/lib/session-now';
 import { Toaster, toast } from 'sonner';
 import { apiErrorStatus } from '@/lib/api-error';
-import { siteText } from '@/lib/site-text';
+import { siteText, useSiteText } from '@/lib/site-text';
 
 type SessionStatus = ReturnType<typeof useSession>['status'];
 
@@ -70,6 +70,7 @@ function useSignOutWhenTokenLost(
  * each request gets the latest value even before React re-renders.
  */
 function ApiClientConfigurator({ children }: { children: ReactNode }) {
+  const t = useSiteText();
   const { data: session, status } = useSession();
   const tokenRef = useRef<string | null>(null);
   const gymIdRef = useRef<string | null>(null);
@@ -87,7 +88,7 @@ function ApiClientConfigurator({ children }: { children: ReactNode }) {
   if (status === 'loading') {
     return (
       <div className="min-h-screen flex items-center justify-center text-sm text-muted-foreground">
-        {siteText(pageLocale()).loading}
+        {t.loading}
       </div>
     );
   }

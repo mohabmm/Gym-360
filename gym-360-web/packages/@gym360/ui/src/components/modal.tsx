@@ -30,7 +30,8 @@ const TYPED_IN = 'input:not([type=checkbox]):not([type=radio]):not([type=hidden]
 
 /** Enter in a box does what the window's own button does: the last of its footer, when that is not only a way out. */
 export function pressMainButton(event: KeyboardEvent<HTMLElement>, footer: HTMLElement | null) {
-  if (event.key !== 'Enter' || event.nativeEvent.isComposing || !(event.target as Element).matches('input:not([type=checkbox])')) return;
+  if (event.key !== 'Enter' || !(event.target as Element).matches('input:not([type=checkbox])')) return;
+  if (event.nativeEvent.isComposing) return;
   const buttons = footer?.querySelectorAll('button') ?? [];
   if (buttons.length < 2) return;
   event.preventDefault();
@@ -44,8 +45,9 @@ export function pressMainButton(event: KeyboardEvent<HTMLElement>, footer: HTMLE
 function useSafeClose(frame: RefObject<HTMLDivElement>, onClose: () => void, allowed: boolean) {
   const { loseTyped } = uiText.use();
   const typed = useRef(false);
+  const nothingIsLost = () => !typed.current || window.confirm(loseTyped);
   const leave = () => {
-    if (allowed && (!typed.current || window.confirm(loseTyped))) onClose();
+    if (allowed && nothingIsLost()) onClose();
   };
   const latest = useRef(leave);
   latest.current = leave;
@@ -97,7 +99,8 @@ function OpenModal({ onClose, title, description, children, footer, size = 'md',
         aria-modal="true"
         aria-label={title}
         className={cn(
-          'relative z-50 w-full rounded-xl bg-card border shadow-2xl mx-4 max-h-[90vh] flex flex-col animate-in fade-in-0 zoom-in-95',
+          // Its words start where the page's do, wherever on the page the window was opened from.
+          'relative z-50 w-full text-start whitespace-normal rounded-xl bg-card border shadow-2xl mx-4 max-h-[90vh] flex flex-col animate-in fade-in-0 zoom-in-95',
           sizeClasses[size],
           className
         )}

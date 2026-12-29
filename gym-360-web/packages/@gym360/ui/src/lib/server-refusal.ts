@@ -158,7 +158,9 @@ const BY_SENTENCE: [RegExp, (...parts: string[]) => string][] = [
   [/^Every week has 1 to (\d+) workout days/, (most) => `كل أسبوع فيه من يوم لـ ${most} أيام تمرين.`],
   [/^A plan has 1 to (\d+) weeks/, (most) => `الخطة من أسبوع لـ ${most} أسبوع.`],
   [/^The gym needs a name/, () => 'اكتب اسم الجيم.'],
-  [/phone number is not valid/i, () => 'رقم التليفون مش صحيح. اكتبه زي 01012345678.'],
+  [/phone number is (?:not valid|too short)/i, () => 'رقم التليفون مش صحيح. اكتبه زي 01012345678.'],
+  [/valid email address is required/i, () => BY_CODE['User.InvalidEmail']!],
+  [/name (?:cannot exceed|is too long)/i, () => 'الاسم طويل زيادة. اختصره وجرّب تاني.'],
   [/^SessionCount must be between (\d+) and (\d+)/, (least, most) => `عدد الحصص من ${least} لـ ${most}.`],
   [/^A trial has/, () => 'التجربة المجانية من حصة لـ 20 حصة.'],
   [/account has been suspended/, () => BY_CODE['User.AccountSuspended']!],
@@ -224,10 +226,14 @@ interface FailedCall {
   response?: { status?: number; data?: { errors?: { code?: string; message?: string }[] | null } };
 }
 
+/** What the browser calls a request that got no answer. */
+const NEVER_ARRIVED = ['ERR_NETWORK', 'ECONNABORTED'];
+
+const firstReason = ({ data }: NonNullable<FailedCall['response']>) => data?.errors?.[0];
+
 /** Why a call to the server failed, in the language of the page; undefined when there is nothing to say about it. */
 export function failureWords(error: unknown, locale: Locale): string | undefined {
-  const call = error as FailedCall | null;
-  if (!call?.response) return call?.code === 'ERR_NETWORK' || call?.code === 'ECONNABORTED' ? NO_CONNECTION[locale] : undefined;
-  const { status, data } = call.response;
-  return refusalWords({ ...data?.errors?.[0], status }, locale);
+  const { code = '', response } = (error ?? {}) as FailedCall;
+  if (response) return refusalWords({ ...firstReason(response), status: response.status }, locale);
+  return NEVER_ARRIVED.includes(code) ? NO_CONNECTION[locale] : undefined;
 }

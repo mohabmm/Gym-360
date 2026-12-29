@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { drawPage } from '../../../../../../test-support/page';
-import { pressMainButton } from '../modal';
+import { Modal, pressMainButton } from '../modal';
 import { SidebarNav } from '../sidebar-nav';
 
 function enterIn(box: { matches: boolean }, buttons: number, key = 'Enter') {
@@ -32,4 +32,10 @@ test('on a phone the menu is out of the way until it is asked for; on a computer
   const out = await asideOf(true);
   expect(out).toContain('visible');
   expect(out).not.toContain('invisible');
+});
+
+// WA-10: opened from the end side of a card, a window had all its words pushed to the far side.
+test("a window's words start where the page's do, wherever it was opened from", async () => {
+  const frame = /role="dialog"[^>]*class="([^"]*)"/.exec(await drawPage(Modal, { open: true, onClose: () => {}, title: 'x', children: null }))![1];
+  expect(frame.split(' ')).toEqual(expect.arrayContaining(['text-start', 'whitespace-normal']));
 });

@@ -22,6 +22,14 @@ test('an Arabic page never shows an English reason, known or not', () => {
   expect(answers.slice(2).join(' ')).not.toMatch(/must not|Unavailable|nobody/);
 });
 
+// WA-12: the desk read "the details are not right" and had to guess which of the five boxes it was.
+test('a wrong box is named: the phone, the email or the name', () => {
+  const said = (message: string) => failureWords(refused(400, 'VALIDATION_ERROR', message), 'ar');
+  expect(said('Phone number is too short.')).toContain('رقم التليفون مش صحيح');
+  expect(said('A valid email address is required.')).toContain('الإيميل مش صحيح');
+  expect(said('First name cannot exceed 100 characters.')).toContain('الاسم طويل');
+});
+
 test('a reason the server already gives in Arabic stays', () => {
   expect(refusalWords({ status: 400, message: 'اكتب السبب' }, 'ar')).toBe('اكتب السبب');
 });
