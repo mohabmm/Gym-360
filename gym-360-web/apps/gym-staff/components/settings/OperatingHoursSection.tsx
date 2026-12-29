@@ -3,9 +3,11 @@ import { toast } from 'sonner';
 import { DEFAULT_HOURS, WeekHours, type DaySchedule } from '@gym360/ui';
 import { apiErrorMessage } from '@/lib/api-error';
 import { useOperatingHours, useSaveOperatingHours } from '@/lib/hooks/useOperatingHours';
+import { useSettingsText } from '@/lib/settings-text';
 import { SaveButton, SettingsCard } from './SettingsCard';
 
 export function OperatingHoursSection() {
+  const t = useSettingsText();
   const { data: saved, isLoadingError: isError } = useOperatingHours();
   const save = useSaveOperatingHours();
   const [week, setWeek] = useState<DaySchedule[]>(DEFAULT_HOURS);
@@ -16,18 +18,18 @@ export function OperatingHoursSection() {
 
   const handleSave = () =>
     save.mutate(week, {
-      onSuccess: () => toast.success('Operating hours saved.'),
+      onSuccess: () => toast.success(t.hoursSaved),
       onError: (err: unknown) => {
-        toast.error(apiErrorMessage(err, 'Could not save the hours. Try again.'));
+        toast.error(apiErrorMessage(err, t.hoursFailed));
       },
     });
 
   return (
-    <SettingsCard title="Operating Hours">
-      {isError && <p className="mb-3 text-sm text-destructive">Could not load the saved hours. Refresh the page before you change them.</p>}
-      {saved === null && <p className="mb-3 text-sm text-muted-foreground">No hours saved yet. Set them and press save.</p>}
+    <SettingsCard title={t.hours}>
+      {isError && <p className="mb-3 text-sm text-destructive">{t.hoursNotLoaded}</p>}
+      {saved === null && <p className="mb-3 text-sm text-muted-foreground">{t.noHours}</p>}
       <WeekHours week={week} onChange={setWeek} />
-      <SaveButton onClick={handleSave} disabled={saved === undefined || save.isPending}>Save Hours</SaveButton>
+      <SaveButton onClick={handleSave} disabled={saved === undefined || save.isPending}>{t.saveHours}</SaveButton>
     </SettingsCard>
   );
 }
