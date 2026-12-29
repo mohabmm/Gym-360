@@ -79,6 +79,19 @@ void _listTests() {
     await app.close();
   });
 
+  // It said "Active packages" above the cancelled ones and above packages that were used up.
+  testWidgets('the title says which packages are on the page', (tester) async {
+    final app = DeskApp(tester);
+    await app.open(RoutePaths.activePackages);
+    Finder title(String text) => find.descendant(of: find.byType(AppBar), matching: find.text(text));
+    expect(title('الباقات النشطة'), findsOneWidget);
+    await app.tapText('عليهم فلوس');
+    expect(title('باقات عليها فلوس'), findsOneWidget);
+    await app.tapText('اتلغى الباقي');
+    expect(title('باقات اتلغى باقيها'), findsOneWidget);
+    await app.close();
+  });
+
   testWidgets('nobody owes: the list says so instead of "no packages"', (tester) async {
     final app = DeskApp(tester);
     await app.open(RoutePaths.activePackages);

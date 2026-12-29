@@ -60,11 +60,17 @@ class _ActivePackagesScreenState extends ConsumerState<ActivePackagesScreen> {
 
   bool get _isArabic => Localizations.localeOf(context).languageCode == 'ar';
 
+  String get _title => switch (_which) {
+        _Which.running => _isArabic ? 'الباقات النشطة' : 'Active Packages',
+        _Which.owed => _isArabic ? 'باقات عليها فلوس' : 'Packages with money to pay',
+        _Which.cancelled => _isArabic ? 'باقات اتلغى باقيها' : 'Cancelled packages',
+      };
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isArabic ? 'الباقات النشطة' : 'Active Packages'),
+        title: Text(_title),
       ),
       body: TabletBody(child: Column(children: [
         _filter(),
