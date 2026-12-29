@@ -46,8 +46,12 @@ internal sealed class QuickLogStateLoader
             ParticipantsOf(request), await _sessions.CountQuickLogsAsync(ParticipantsOf(request), cancellationToken));
         // Counted after looking for the session: another copy of this tap may be saved in between, and
         // its session must be off the number the coach reads.
-        var recent = await FindAlreadyLoggedAsync(request, schedule, nowUtc - doubleTapWindow, cancellationToken);
+        Task<Session?> LookAsync() => FindAlreadyLoggedAsync(request, schedule, nowUtc - doubleTapWindow, cancellationToken);
+        var recent = await LookAsync();
         var remaining = await RemainingAsync(request, cancellationToken);
+        // Nothing left: the last one may be this very tap, saved by another copy between the two reads.
+        if (recent is null && remaining is not > 0)
+            recent = await LookAsync();
         return new QuickLogState(nowLocal, schedule, remaining, recent, turn);
     }
 

@@ -2,6 +2,7 @@ using FluentValidation;
 using GymApp.Common.Application.Abstractions;
 using GymApp.Common.Application.Behaviors;
 using GymApp.Common.Infrastructure.Interceptors;
+using GymApp.Common.Infrastructure.Persistence;
 using GymApp.Common.Infrastructure.Tenancy;
 using GymApp.Modules.Scheduling.Application.Abstractions;
 using GymApp.Modules.Scheduling.Application.Contracts;
@@ -24,7 +25,7 @@ public static class SchedulingModuleRegistration
     {
         services.AddDbContext<SchedulingDbContext>((sp, options) =>
         {
-            options.UseSqlServer(configuration.GetConnectionString("Database"))
+            options.UseSqlServer(configuration.GetConnectionString("Database"), sql => sql.RunAgainAfterDeadlock())
                 .UseTenantSchemaResolution()
                 .AddInterceptors(sp.GetRequiredService<ConvertDomainEventsToOutboxMessagesInterceptor>());
         });

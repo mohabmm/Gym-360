@@ -234,6 +234,26 @@ public sealed class RecordPastSessionIntegrationTests : BaseIntegrationTest
         answers.Should().OnlyContain(a => a.GetProperty("remainingSessions").GetInt32() == 4);
     }
 
+    // One of the copies sometimes got "something went wrong" (500): two of them waited for each other
+    // in the database, and it stopped one. The coach tapped again without knowing what was saved.
+    [Fact]
+    public async Task However_many_copies_of_a_tap_arrive_together_every_one_is_answered()
+    {
+        const int taps = 25, copies = 12;
+        var coach = await ArrangeAsync(sessions: taps);
+
+        for (var tap = 0; tap < taps; tap++)
+        {
+            var (day, start) = (CairoToday().AddDays(-1 - tap / 8), $"{6 + tap % 8 * 2:00}:00:00");
+            var answers = await Task.WhenAll(Enumerable.Range(0, copies).Select(_ => RecordAsync(coach, day, start)));
+
+            answers.Select(a => a.StatusCode).Should().OnlyContain(status => status == HttpStatusCode.OK, $"tap {tap + 1} of {taps}");
+            var recorded = await Task.WhenAll(answers.Select(DataAsync));
+            recorded.Select(a => a.GetProperty("sessionId").GetGuid()).Distinct().Should().ContainSingle();
+            recorded.Should().OnlyContain(a => a.GetProperty("remainingSessions").GetInt32() == taps - tap - 1);
+        }
+    }
+
     // The package is only counted down some seconds later. A coach catching up at the end of the day
     // was told "4 left" after every session, and could record more sessions than the client bought.
     [Fact]

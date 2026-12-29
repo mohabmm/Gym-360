@@ -124,6 +124,24 @@ public class QuickLogScheduleTests
         await _sessions.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
     }
 
+    // Two copies of the tap for the client's last session: the second looked for it a moment before the
+    // first was saved, then found nothing left in the package, and the coach was told it is finished.
+    [Fact]
+    public async Task The_last_session_saved_by_another_copy_of_the_tap_is_recorded_not_refused()
+    {
+        var pair = new SessionParticipants(Gym, Coach, Client);
+        var slot = new SessionSchedule(Today, new TimeOnly(17, 0), 60);
+        _packages.GetRemainingWithTrainerAsync(pair, Arg.Any<CancellationToken>()).Returns(0);
+        _sessions.FindQuickLogAtAsync(pair, slot, Arg.Any<CancellationToken>())
+            .Returns(null, Session.LogCompleted(new QuickLog(pair, slot, null)));
+
+        var result = await _sut.Handle(At(Today, slot.Time), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.AlreadyLogged.Should().BeTrue();
+        result.Value.RemainingSessions.Should().Be(0);
+    }
+
     [Fact]
     public async Task Two_different_backdated_sessions_in_a_row_are_both_recorded()
     {

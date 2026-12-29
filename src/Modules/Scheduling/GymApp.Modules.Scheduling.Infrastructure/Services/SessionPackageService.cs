@@ -21,6 +21,9 @@ internal sealed class SessionPackageService : ISessionPackageService
     /// <summary>Billing's word for "given back" in the package's history.</summary>
     private const string ReturnedUsage = "Reversed";
 
+    /// <summary>How often the sessions left are read when Billing keeps changing them meanwhile.</summary>
+    private const int MostReads = 5;
+
     private readonly SchedulingDbContext _dbContext;
     private readonly IGymMembershipChecker _members;
     private readonly IRemovedTrainerLookup _removedCoaches;
@@ -78,22 +81,36 @@ internal sealed class SessionPackageService : ISessionPackageService
         SessionParticipants pair,
         CancellationToken cancellationToken = default)
     {
+        var packages = await LeftInEachPackageAsync(pair, cancellationToken);
+        for (var tries = 1; ; tries++)
+        {
+            var goingBack = await CountTakenBackNotYetReturnedAsync(pair, cancellationToken);
+            if (packages.Count + goingBack == 0 || !await AreStillInTheGymAsync(pair, cancellationToken))
+                return null;
+
+            var waiting = await CountRecordedNotYetTakenOffAsync(pair, cancellationToken);
+            var now = await LeftInEachPackageAsync(pair, cancellationToken);
+            if (tries == MostReads || now.SequenceEqual(packages))
+                return Math.Max(0, now.Sum() + goingBack - waiting);
+
+            // Billing took a session off (or gave one back) between these reads: the count from before
+            // it and the list from after it do not belong together, and the coach read one too many.
+            packages = now;
+        }
+    }
+
+    private async Task<IReadOnlyList<int>> LeftInEachPackageAsync(SessionParticipants pair, CancellationToken cancellationToken)
+    {
         var (gymId, trainerId, memberId) = pair;
-        var remaining = await _dbContext.SessionPackages
+        return await _dbContext.SessionPackages
             .AsNoTracking()
             .Where(p => p.MemberId == memberId
                         && p.TrainerId == trainerId
                         && p.GymId == gymId
                         && p.Status == "Active")
+            .OrderBy(p => p.Id)
             .Select(p => p.RemainingSessions)
             .ToListAsync(cancellationToken);
-
-        var goingBack = await CountTakenBackNotYetReturnedAsync(pair, cancellationToken);
-        if (remaining.Count + goingBack == 0 || !await AreStillInTheGymAsync(pair, cancellationToken))
-            return null;
-
-        var waiting = await CountRecordedNotYetTakenOffAsync(pair, cancellationToken);
-        return Math.Max(0, remaining.Sum() + goingBack - waiting);
     }
 
     // The gym may remove a member who still has sessions left, or the coach, whose phone stays signed in

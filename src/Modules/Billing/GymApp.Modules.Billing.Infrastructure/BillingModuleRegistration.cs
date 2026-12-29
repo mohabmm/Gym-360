@@ -3,6 +3,7 @@ using GymApp.Common.Application.Abstractions;
 using GymApp.Modules.Billing.Shared;
 using GymApp.Common.Application.Behaviors;
 using GymApp.Common.Infrastructure.Interceptors;
+using GymApp.Common.Infrastructure.Persistence;
 using GymApp.Common.Infrastructure.Tenancy;
 using GymApp.Modules.Billing.Application.Abstractions;
 using GymApp.Modules.Billing.Domain.Repositories;
@@ -30,7 +31,7 @@ public static class BillingModuleRegistration
         // than the lazily-resolved modules. Keep consistent with the others.
         services.AddDbContext<BillingDbContext>((sp, options) =>
         {
-            options.UseSqlServer(configuration.GetConnectionString("Database"))
+            options.UseSqlServer(configuration.GetConnectionString("Database"), sql => sql.RunAgainAfterDeadlock())
                 .UseTenantSchemaResolution();
             options.AddInterceptors(sp.GetRequiredService<ConvertDomainEventsToOutboxMessagesInterceptor>());
         });
