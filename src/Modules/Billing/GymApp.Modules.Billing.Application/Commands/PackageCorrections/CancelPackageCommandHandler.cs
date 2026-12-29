@@ -15,20 +15,20 @@ namespace GymApp.Modules.Billing.Application.Commands.PackageCorrections;
 internal sealed class CancelPackageCommandHandler : ICommandHandler<CancelPackageCommand, Guid>
 {
     private readonly PackageTill _till;
-    private readonly ISessionReviewLookup _objections;
+    private readonly ISessionReviewLookup _sessions;
     private readonly IIntegrationEventPublisher _notices;
     private readonly IFeatureFlagService _featureFlags;
     private readonly IBillingUnitOfWork _unitOfWork;
 
     public CancelPackageCommandHandler(
         PackageTill till,
-        ISessionReviewLookup objections,
+        ISessionReviewLookup sessions,
         IIntegrationEventPublisher notices,
         IFeatureFlagService featureFlags,
         IBillingUnitOfWork unitOfWork)
     {
         _till = till;
-        _objections = objections;
+        _sessions = sessions;
         _notices = notices;
         _featureFlags = featureFlags;
         _unitOfWork = unitOfWork;
@@ -77,8 +77,15 @@ internal sealed class CancelPackageCommandHandler : ICommandHandler<CancelPackag
         if (request.SessionsLeft is { } shown && shown != package.RemainingSessions)
             return Result.Failure(BillingErrors.PackageSessionsChanged);
 
+        var counted = package.UsageHistory.Select(u => u.SessionId).ToList();
+        var justRecorded = await _sessions.JustRecordedAsync(
+            new PackageParticipants(package.GymId, package.MemberId, package.TrainerId), cancellationToken);
+        // The money to give back was worked out without them.
+        if (justRecorded.Except(counted).Any())
+            return Result.Failure(BillingErrors.PackageSessionsChanged);
+
         // Whether that session counts decides what is left and what is owed.
-        return await _objections.AnyWaitingAsync(package.UsageHistory.Select(u => u.SessionId).ToList(), cancellationToken)
+        return await _sessions.AnyWaitingAsync(counted, cancellationToken)
             ? Result.Failure(BillingErrors.SessionUnderReview)
             : Result.Success();
     }
@@ -93,7 +100,7 @@ internal sealed class CancelPackageCommandHandler : ICommandHandler<CancelPackag
 
         if (request.GivenBack is { } money)
         {
-            var givenBack = await _till.GiveBackAsync(account, money, staffId, cancellationToken);
+            var givenBack = await _till.GiveBackAsync(account, new MoneyEntry(money, staffId), cancellationToken);
             if (givenBack.IsFailure)
                 return givenBack;
         }

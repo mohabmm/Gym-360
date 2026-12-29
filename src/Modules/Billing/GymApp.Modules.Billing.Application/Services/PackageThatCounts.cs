@@ -11,7 +11,7 @@ internal static class PackageThatCounts
     /// Billing hears of a session some seconds after it was recorded. A package cancelled in between still
     /// counts it: the coach could not have recorded it after the cancel.
     /// </summary>
-    private static readonly TimeSpan OnItsWay = TimeSpan.FromMinutes(15);
+    internal static readonly TimeSpan OnItsWay = TimeSpan.FromMinutes(15);
 
     /// <summary>The running package with this coach, else the one the desk cancelled a moment ago.</summary>
     public static async Task<SessionPackage?> PackageToCountInAsync(

@@ -107,6 +107,11 @@ internal sealed class SessionPackageConfiguration : IEntityTypeConfiguration<Ses
             .HasDefaultValue(0)
             .IsRequired();
 
+        builder.Property(sp => sp.MoneyChanges)
+            .IsConcurrencyToken()
+            .HasDefaultValue(0)
+            .IsRequired();
+
         builder.Property(sp => sp.CancelledAt);
         builder.Property(sp => sp.CancelledBy);
         builder.Property(sp => sp.CancelReason).HasMaxLength(500);

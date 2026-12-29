@@ -201,6 +201,7 @@ namespace GymApp.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasDefaultValue(false);
 
                     b.Property<int>("MemberConfirmation")
+                        .IsConcurrencyToken()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
                         .HasDefaultValue(0);
@@ -227,6 +228,7 @@ namespace GymApp.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(30)");
 
                     b.Property<string>("Status")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");

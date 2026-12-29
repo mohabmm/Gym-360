@@ -282,6 +282,21 @@ public sealed class CancelPackageTests : DeskSalesTest
         now.GetProperty("remainingSessions").GetInt32().Should().Be(7);
     }
 
+    // The next month they buy what they bought at first: "already saved", for ever.
+    [Fact]
+    public async Task The_same_offer_is_sold_again_after_the_price_of_the_first_one_was_put_right()
+    {
+        var first = await SellAsync();
+        await Desk.PostAsync($"{Packages}/{first}/payments/{(await PaymentAsync(first))}/correct", new { reason = "لسه ما دفعش" }).DataAsync();
+        await Desk.PostAsync($"{Packages}/{first}/price", new { totalPrice = 1500m, reason = "عرض" }).DataAsync();
+        await CancelAsync(first, Cancel(givenBack: 0m)).DataAsync();
+
+        (await SellAsync(taken: 0)).Should().NotBe(first);
+    }
+
+    private async Task<Guid> PaymentAsync(Guid package) =>
+        (await Desk.ReadAsync($"{Packages}/{package}/payments"))[0].GetProperty("id").GetGuid();
+
     [Theory]
     [InlineData(400, "Billing.PriceBelowPaid")]
     [InlineData(0, "VALIDATION_ERROR")]

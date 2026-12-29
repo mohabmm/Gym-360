@@ -21,8 +21,12 @@ public sealed record SaleTerms
     public static SaleTerms OfAnySize(int sessions, decimal price, bool isTrial = false) =>
         new() { Sessions = sessions, Price = decimal.Round(price, 2), IsTrial = isTrial };
 
+    /// <summary>
+    /// What it was sold for, also after the desk put the price right: counted at the new price it was as if
+    /// never sold, and the same offer could not be sold to that member again.
+    /// </summary>
     public static SaleTerms Of(SessionPackage sold) => sold.TemplateId == Guid.Empty
-        ? OfAnySize(sold.TotalSessions, sold.TotalPrice.Amount, sold.IsTrial)
+        ? OfAnySize(sold.TotalSessions, sold.PriceBefore ?? sold.TotalPrice.Amount, sold.IsTrial)
         : FromTheList(sold.TemplateId);
 }
 

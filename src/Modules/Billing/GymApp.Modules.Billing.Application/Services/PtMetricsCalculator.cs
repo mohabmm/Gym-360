@@ -24,7 +24,11 @@ public sealed record PtPackageFact(
     bool IsTrial,
     DateTime CreatedAtUtc,
     DateTime? ExhaustedAtUtc,
-    PtPackageKind Kind = PtPackageKind.Sold);
+    PtPackageKind Kind = PtPackageKind.Sold)
+{
+    /// <summary>The desk cancelled what was left of it, untouched or after some sessions.</summary>
+    public bool WasCancelled { get; init; }
+}
 
 /// <summary>One counted (or reversed) session on a package.</summary>
 /// <param name="TrainerId">Who gave it; null: the coach of the package.</param>
@@ -66,7 +70,7 @@ public sealed record PtNotConvertedTrial(
 /// coach the package is under. Free trials, free sessions the desk gave away (price 0) and packages
 /// imported from the gym's old records are not sales. Coaches come back best seller first.</item>
 /// <item><b>Renewal</b>: a sale to a trainee who had already bought a package (an imported one counts
-/// as bought). Every other sale is a new package.</item>
+/// as bought, one that was cancelled does not: the sale after it puts it right). Every other sale is a new package.</item>
 /// <item><b>Sessions logged</b>: counted sessions in the period, minus reversals.</item>
 /// </list>
 /// </summary>
@@ -80,7 +84,7 @@ public static class PtMetricsCalculator
         PtPeriod period)
     {
         var paidByMember = PaidPackagesByMember(packages);
-        var boughtByMember = packages.Where(IsBought).ToLookup(p => p.MemberId);
+        var boughtByMember = packages.Where(p => IsBought(p) && !p.WasCancelled).ToLookup(p => p.MemberId);
         var trials = packages.Where(p => p.IsTrial && period.Holds(p.ExhaustedAtUtc)).ToLookup(p => p.TrainerId);
         var sales = packages.Where(p => IsSale(p) && period.Holds(p.CreatedAtUtc)).ToLookup(p => p.TrainerId);
         var sessions = ByWhoGaveIt(usages.Where(u => period.Holds(u.AtUtc)), packages);

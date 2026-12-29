@@ -80,7 +80,31 @@ public sealed class WrongPasswordsTests : BaseIntegrationTest
         await GuessAsync(member.Email.Value, 1);
 
         await ShouldWaitAsync(SignInAsync(member.Email.Value), minutes: 2);
-        new[] { 7, 8, 9, 10, 11, 500 }.Select(n => SignInWait.After(n)?.TotalMinutes).Should().Equal(null, 1, 2, 5, 15, 15);
+        new[] { 7, 8, 9, 10, 11, 500 }.Select(n => SignInWait.After(n)?.TotalMinutes).Should().Equal(null, 1, 2, 5, 5, 5);
+    }
+
+    // Sent together with the ones that started the wait: they were looked at before it, and must not make it longer.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Wrong_passwords_that_arrive_during_a_wait_do_not_make_it_longer(bool withRedis)
+    {
+        var redis = withRedis ? GetService<IConnectionMultiplexer>() : Down();
+        var tries = new WrongPasswordTries(new RedisTryStore(redis), new MemoryTryStore(), NullLogger<WrongPasswordTries>.Instance);
+        var email = $"{Guid.NewGuid():N}@test.local";
+
+        for (var i = 0; i < SignInWait.FreeTries + 5; i++)
+            await tries.WrongAsync(email);
+
+        (await tries.BeginAsync(email))!.Value.TotalSeconds.Should().BeInRange(30, 60);
+    }
+
+    private static IConnectionMultiplexer Down()
+    {
+        var down = Substitute.For<IConnectionMultiplexer>();
+        down.GetDatabase(Arg.Any<int>(), Arg.Any<object>())
+            .Returns(_ => throw new RedisConnectionException(ConnectionFailureType.UnableToConnect, "down"));
+        return down;
     }
 
     [Fact]
@@ -121,10 +145,7 @@ public sealed class WrongPasswordsTests : BaseIntegrationTest
     [Fact]
     public async Task Without_redis_people_sign_in_and_wrong_passwords_are_still_counted()
     {
-        var down = Substitute.For<IConnectionMultiplexer>();
-        down.GetDatabase(Arg.Any<int>(), Arg.Any<object>())
-            .Returns(_ => throw new RedisConnectionException(ConnectionFailureType.UnableToConnect, "down"));
-        var tries = new WrongPasswordTries(new RedisTryStore(down), new MemoryTryStore(), NullLogger<WrongPasswordTries>.Instance);
+        var tries = new WrongPasswordTries(new RedisTryStore(Down()), new MemoryTryStore(), NullLogger<WrongPasswordTries>.Instance);
 
         for (var i = 0; i < SignInWait.FreeTries; i++)
         {

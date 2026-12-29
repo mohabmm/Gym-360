@@ -64,6 +64,7 @@ internal sealed class CorrectPackagePaymentCommandHandler : ICommandHandler<Corr
         if (cancelled.IsFailure)
             return Result.Failure<Guid>(cancelled.Error);
 
+        account.Package.WriteMoney();
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success(request.Instead?.PaymentId ?? request.PaymentId);
     }
@@ -80,8 +81,11 @@ internal sealed class CorrectPackagePaymentCommandHandler : ICommandHandler<Corr
         if (request.Instead is not { } instead)
             return Result.Success(request.PaymentId);
 
-        return account.Find(request.PaymentId)!.IsGivenBack
-            ? await _till.GiveBackAsync(rest, instead, request.Package.StaffId, cancellationToken)
-            : await _till.TakeAsync(rest, instead, request.Package.StaffId, cancellationToken);
+        // It takes the wrong one's place in the day's money too, whenever somebody notices.
+        var wrong = account.Find(request.PaymentId)!;
+        var entry = new MoneyEntry(instead, request.Package.StaffId) { PaidAt = wrong.PaidAt };
+        return wrong.IsGivenBack
+            ? await _till.GiveBackAsync(rest, entry, cancellationToken)
+            : await _till.TakeAsync(rest, entry, cancellationToken);
     }
 }

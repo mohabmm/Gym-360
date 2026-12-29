@@ -22,7 +22,10 @@ internal sealed class CorrectPackagePriceCommandHandler : ICommandHandler<Correc
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<Result<Guid>> Handle(CorrectPackagePriceCommand request, CancellationToken cancellationToken)
+    public Task<Result<Guid>> Handle(CorrectPackagePriceCommand request, CancellationToken cancellationToken) =>
+        SameMoment.RunAsync(() => HandleOnceAsync(request, cancellationToken));
+
+    private async Task<Result<Guid>> HandleOnceAsync(CorrectPackagePriceCommand request, CancellationToken cancellationToken)
     {
         var (gymId, packageId, staffId) = request.Package;
         if (!await _featureFlags.IsEnabledAsync(gymId, FeatureKeys.PtPackages, cancellationToken))

@@ -25,7 +25,10 @@ internal sealed class LogMemberSessionCommandHandler : ICommandHandler<LogMember
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<Result> Handle(LogMemberSessionCommand request, CancellationToken cancellationToken)
+    public Task<Result> Handle(LogMemberSessionCommand request, CancellationToken cancellationToken) =>
+        SameMoment.RunAsync(() => HandleOnceAsync(request, cancellationToken));
+
+    private async Task<Result> HandleOnceAsync(LogMemberSessionCommand request, CancellationToken cancellationToken)
     {
         var session = await _sessionRepository.GetByIdAsync(request.SessionId, cancellationToken);
 

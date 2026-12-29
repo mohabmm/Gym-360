@@ -41,7 +41,7 @@ internal sealed class GivePackageMoneyBackCommandHandler : ICommandHandler<GiveP
         if (account.Package.Status != PackageStatus.Cancelled)
             return Result.Failure<Guid>(BillingErrors.PackageNotCancelled);
 
-        var givenBack = await _till.GiveBackAsync(account, request.Money, staffId, cancellationToken);
+        var givenBack = await _till.GiveBackAsync(account, new MoneyEntry(request.Money, staffId), cancellationToken);
         if (givenBack.IsSuccess)
             await _unitOfWork.SaveChangesAsync(cancellationToken);
         return givenBack;

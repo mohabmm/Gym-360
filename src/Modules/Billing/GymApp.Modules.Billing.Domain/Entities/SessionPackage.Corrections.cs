@@ -23,6 +23,15 @@ public sealed partial class SessionPackage
     public string? PriceCorrectionReason { get; private set; }
 
     /// <summary>
+    /// How often its money was written: received, given back, put right, or the price changed. Two people
+    /// writing at the same moment both change it, so the second to save looks again.
+    /// </summary>
+    public int MoneyChanges { get; private set; }
+
+    /// <summary>Money is about to be written for it.</summary>
+    public void WriteMoney() => MoneyChanges++;
+
+    /// <summary>
     /// What the member pays for it in the end: its price or, once cancelled, the sessions they took at the
     /// package's own price per session.
     /// </summary>
@@ -65,6 +74,7 @@ public sealed partial class SessionPackage
         // Written down as a gift, but sold: from now on its money is still to come.
         NotPaidYet |= TotalPrice.Amount == 0m;
         PriceBefore ??= TotalPrice.Amount;
+        WriteMoney();
         TotalPrice = totalPrice;
         PricePerSession = Money.Create(
             Math.Round(totalPrice.Amount / TotalSessions, 2, MidpointRounding.AwayFromZero), totalPrice.Currency);

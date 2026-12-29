@@ -20,6 +20,13 @@ internal sealed record PackageAccount(SessionPackage Package, IReadOnlyList<Paym
         this with { Payments = Payments.Where(p => p.Id != paymentId).ToList() };
 }
 
+/// <summary>Money of a package as it goes into its account, and who writes it.</summary>
+internal sealed record MoneyEntry(MoneyReceived Money, Guid StaffId)
+{
+    /// <summary>The day it changed hands; null: now.</summary>
+    public DateTime? PaidAt { get; init; }
+}
+
 /// <summary>Opens a package's account and writes money into it. The caller saves.</summary>
 internal sealed class PackageTill
 {
@@ -43,48 +50,53 @@ internal sealed class PackageTill
     }
 
     /// <summary>Adds the money to the account; more than what is left of the price is a typing mistake.</summary>
-    public async Task<Result<Guid>> TakeAsync(
-        PackageAccount account, MoneyReceived money, Guid staffId, CancellationToken cancellationToken)
-    {
-        if (SaleBook.ReadMethod(money.PaymentMethod) is not { } method)
-            return Result.Failure<Guid>(BillingErrors.InvalidPaymentMethod);
-
-        if (money.Amount > account.Money.LeftOf(account.Package))
-            return Result.Failure<Guid>(BillingErrors.PaidMoreThanOwed);
-
-        var payment = Payment.Create(Details(account.Package, money, method, staffId));
-        await _book.AddPaymentAsync(payment, cancellationToken);
-        return Result.Success(payment.Id);
-    }
+    public Task<Result<Guid>> TakeAsync(PackageAccount account, MoneyEntry entry, CancellationToken cancellationToken) =>
+        WriteAsync(account, entry, new Limit(account.Money.Left, BillingErrors.PaidMoreThanOwed), async details =>
+        {
+            var payment = Payment.Create(details);
+            await _book.AddPaymentAsync(payment, cancellationToken);
+            return payment;
+        });
 
     /// <summary>
     /// Gives money of a cancelled package back; never more than was paid for it. The member hears of it
     /// with the cancel, not in a notice of its own.
     /// </summary>
-    public async Task<Result<Guid>> GiveBackAsync(
-        PackageAccount account, MoneyReceived money, Guid staffId, CancellationToken cancellationToken)
+    public Task<Result<Guid>> GiveBackAsync(PackageAccount account, MoneyEntry entry, CancellationToken cancellationToken) =>
+        WriteAsync(account, entry, new Limit(account.Money.Paid, BillingErrors.GivenBackMoreThanPaid), async details =>
+        {
+            var payment = Payment.GiveBack(details);
+            await _payments.AddAsync(payment, cancellationToken);
+            return payment;
+        });
+
+    private sealed record Limit(decimal Most, Error WhenMore);
+
+    private static async Task<Result<Guid>> WriteAsync(
+        PackageAccount account, MoneyEntry entry, Limit limit, Func<PaymentDetails, Task<Payment>> add)
     {
-        if (SaleBook.ReadMethod(money.PaymentMethod) is not { } method)
+        if (SaleBook.ReadMethod(entry.Money.PaymentMethod) is not { } method)
             return Result.Failure<Guid>(BillingErrors.InvalidPaymentMethod);
 
-        if (money.Amount > account.Money.Paid)
-            return Result.Failure<Guid>(BillingErrors.GivenBackMoreThanPaid);
+        if (entry.Money.Amount > limit.Most)
+            return Result.Failure<Guid>(limit.WhenMore);
 
-        var payment = Payment.GiveBack(Details(account.Package, money, method, staffId));
-        await _payments.AddAsync(payment, cancellationToken);
+        account.Package.WriteMoney();
+        var payment = await add(Details(account.Package, entry, method));
         return Result.Success(payment.Id);
     }
 
-    private static PaymentDetails Details(SessionPackage package, MoneyReceived money, PaymentMethod method, Guid staffId) => new()
+    private static PaymentDetails Details(SessionPackage package, MoneyEntry entry, PaymentMethod method) => new()
     {
-        Id = money.PaymentId,
+        Id = entry.Money.PaymentId,
         GymId = package.GymId,
         MemberId = package.MemberId,
-        Amount = Money.Create(money.Amount),
+        Amount = Money.Create(entry.Money.Amount),
         PaymentMethod = method,
         Purpose = PaymentPurpose.SessionPackage,
         ReceiptNumber = ReceiptNumber.New(DateTime.UtcNow),
-        RecordedBy = staffId,
+        RecordedBy = entry.StaffId,
         ReferenceId = package.Id,
+        PaidAt = entry.PaidAt,
     };
 }

@@ -100,7 +100,7 @@ internal sealed class QuickAssignSessionPackageCommandHandler
     private async Task<Result<Guid>> AnswerRepeatAsync(
         SessionPackage sold, QuickAssignSessionPackageCommand request, CancellationToken cancellationToken)
     {
-        var paid = await _book.TakeMoneyForAsync(sold, MoneyOf(request), cancellationToken);
+        var paid = await _book.TakeMoneyOfRepeatAsync(sold, MoneyOf(request), cancellationToken);
         if (paid.IsFailure)
             return Result.Failure<Guid>(paid.Error);
 

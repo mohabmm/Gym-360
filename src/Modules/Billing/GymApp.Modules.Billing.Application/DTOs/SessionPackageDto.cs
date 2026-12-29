@@ -36,7 +36,16 @@ public sealed record SessionPackageDto
     /// <summary>What the member was handed back; <see cref="PaidAmount"/> is already without it. Null for a coach.</summary>
     public decimal? GivenBackAmount { get; init; }
 
-    /// <summary>What the member pays for it in the end: its price or, once cancelled, the value of the sessions taken. Null for a coach.</summary>
+    /// <summary>
+    /// What the gym gave back on top of the sessions nobody took, of a cancelled package: its own good will.
+    /// <see cref="AmountDue"/> is already without it. Null for a coach.
+    /// </summary>
+    public decimal? ForgivenAmount { get; init; }
+
+    /// <summary>
+    /// What the member pays for it in the end: its price or, once cancelled, the value of the sessions taken
+    /// less what the gym let go. Null for a coach.
+    /// </summary>
     public decimal? AmountDue { get; init; }
 
     /// <summary>The value of the sessions taken so far at this package's price per session. Null for a coach.</summary>

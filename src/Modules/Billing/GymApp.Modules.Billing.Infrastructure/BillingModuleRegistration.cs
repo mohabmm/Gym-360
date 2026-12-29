@@ -85,6 +85,7 @@ public static class BillingModuleRegistration
         services.AddScoped<GymApp.Modules.Billing.Application.Abstractions.ISessionReviewLookup, SessionReviewLookup>();
         services.AddScoped<GymApp.Modules.Billing.Application.Services.PackageMoneyLookup>();
         services.AddScoped<GymApp.Modules.Billing.Application.Queries.SessionPackages.DeskPackageView>();
+        services.AddScoped<GymApp.Modules.Billing.Application.Queries.PtReports.PtDashboardExtras>();
         services.AddScoped<IUserDataProvider, GymApp.Modules.Billing.Application.Services.UserDataProvider>();
         services.AddScoped<IUserDataEraser, Services.BillingUserDataEraser>();
         services.AddScoped<GymApp.Modules.Billing.Application.Queries.PlanFeatures.PlanFeatureCatalog>();

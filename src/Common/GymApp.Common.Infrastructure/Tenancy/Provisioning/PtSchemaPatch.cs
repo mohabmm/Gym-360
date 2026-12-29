@@ -23,6 +23,7 @@ IF COL_LENGTH(' + QUOTENAME(s.name + N'.{0}', '''') + N', ''{1}'') IS NULL
         ("session_packages", "NotPaidYet", "bit NOT NULL CONSTRAINT ' + QUOTENAME(N'DF_' + s.name + N'_session_packages_NotPaidYet') + N' DEFAULT 0"),
         ("session_packages", "SoldByTrainerId", "uniqueidentifier NULL"),
         ("session_packages", "CancelledSessions", "int NOT NULL CONSTRAINT ' + QUOTENAME(N'DF_' + s.name + N'_session_packages_CancelledSessions') + N' DEFAULT 0"),
+        ("session_packages", "MoneyChanges", "int NOT NULL CONSTRAINT ' + QUOTENAME(N'DF_' + s.name + N'_session_packages_MoneyChanges') + N' DEFAULT 0"),
         ("session_packages", "CancelledAt", "datetime2 NULL"),
         ("session_packages", "CancelledBy", "uniqueidentifier NULL"),
         ("session_packages", "CancelReason", "nvarchar(500) NULL"),

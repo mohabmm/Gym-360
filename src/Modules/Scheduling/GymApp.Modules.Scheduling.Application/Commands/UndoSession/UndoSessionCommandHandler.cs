@@ -28,7 +28,10 @@ internal sealed class UndoSessionCommandHandler : ICommandHandler<UndoSessionCom
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<Result> Handle(UndoSessionCommand request, CancellationToken cancellationToken)
+    public Task<Result> Handle(UndoSessionCommand request, CancellationToken cancellationToken) =>
+        SameMoment.RunAsync(() => HandleOnceAsync(request, cancellationToken));
+
+    private async Task<Result> HandleOnceAsync(UndoSessionCommand request, CancellationToken cancellationToken)
     {
         var session = await _sessions.GetByIdAsync(request.SessionId, cancellationToken);
         if (session is null)

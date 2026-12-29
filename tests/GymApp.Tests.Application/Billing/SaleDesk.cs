@@ -17,6 +17,8 @@ internal sealed record SaleDesk(ISessionPackageRepository Packages, IPaymentRepo
 
     public SaleBook Book => new(Packages, Payments, Notices, new CoachHandover(Packages, RemovedCoaches));
 
+    public PackageTill Till => new(Packages, Payments, Book);
+
     private static IGymMembershipChecker WithEveryone()
     {
         var gym = Substitute.For<IGymMembershipChecker>();

@@ -27,9 +27,10 @@ internal sealed class LogSessionExercisesCommandHandler
         _integrationEvents = integrationEvents;
     }
 
-    public async Task<Result<IReadOnlyList<SessionExerciseLogDto>>> Handle(
-        LogSessionExercisesCommand request,
-        CancellationToken cancellationToken)
+    public Task<Result<IReadOnlyList<SessionExerciseLogDto>>> Handle(LogSessionExercisesCommand request, CancellationToken cancellationToken) =>
+        SameMoment.RunAsync(() => HandleOnceAsync(request, cancellationToken));
+
+    private async Task<Result<IReadOnlyList<SessionExerciseLogDto>>> HandleOnceAsync(LogSessionExercisesCommand request, CancellationToken cancellationToken)
     {
         var session = await _sessionRepository.GetByIdAsync(request.SessionId, cancellationToken);
         if (session is null)

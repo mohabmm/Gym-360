@@ -44,6 +44,7 @@ internal sealed class SessionConfiguration : IEntityTypeConfiguration<Session>
         builder.Property(e => e.Status)
             .HasConversion<string>()
             .HasMaxLength(30)
+            .IsConcurrencyToken()
             .IsRequired();
 
         builder.Property(e => e.IsRecurring)
@@ -96,7 +97,10 @@ internal sealed class SessionConfiguration : IEntityTypeConfiguration<Session>
 
     private static void ConfigureWhatTheMemberSaid(EntityTypeBuilder<Session> builder)
     {
+        // The desk, the owner and the coach take one session back at the same moment: the first one does,
+        // and the others look again, so the member is told once.
         builder.Property(e => e.MemberConfirmation)
+            .IsConcurrencyToken()
             .IsRequired()
             .HasDefaultValue(MemberConfirmationStatus.None);
 

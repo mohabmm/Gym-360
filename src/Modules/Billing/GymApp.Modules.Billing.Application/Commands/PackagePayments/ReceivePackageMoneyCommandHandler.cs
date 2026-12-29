@@ -41,7 +41,7 @@ internal sealed class ReceivePackageMoneyCommandHandler : ICommandHandler<Receiv
         if (request.PaidBefore is { } shown && shown != account.Money.Paid)
             return Result.Failure<Guid>(BillingErrors.PackageMoneyChanged);
 
-        var taken = await _till.TakeAsync(account, request.Money, staffId, cancellationToken);
+        var taken = await _till.TakeAsync(account, new MoneyEntry(request.Money, staffId), cancellationToken);
         if (taken.IsSuccess)
             await _unitOfWork.SaveChangesAsync(cancellationToken);
         return taken;

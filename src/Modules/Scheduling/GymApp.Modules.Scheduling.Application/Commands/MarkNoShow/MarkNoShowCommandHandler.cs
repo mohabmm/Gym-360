@@ -19,7 +19,10 @@ internal sealed class MarkNoShowCommandHandler : ICommandHandler<MarkNoShowComma
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<Result> Handle(MarkNoShowCommand request, CancellationToken cancellationToken)
+    public Task<Result> Handle(MarkNoShowCommand request, CancellationToken cancellationToken) =>
+        SameMoment.RunAsync(() => HandleOnceAsync(request, cancellationToken));
+
+    private async Task<Result> HandleOnceAsync(MarkNoShowCommand request, CancellationToken cancellationToken)
     {
         var session = await _sessionRepository.GetByIdAsync(request.SessionId, cancellationToken);
 

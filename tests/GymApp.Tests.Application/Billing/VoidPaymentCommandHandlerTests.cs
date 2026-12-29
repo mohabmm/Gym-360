@@ -1,3 +1,4 @@
+using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Billing.Application.Commands.Payments;
 using GymApp.Modules.Billing.Domain.Entities;
@@ -17,7 +18,8 @@ public class VoidPaymentCommandHandlerTests
 
     public VoidPaymentCommandHandlerTests()
     {
-        _sut = new VoidPaymentCommandHandler(_paymentRepository, _unitOfWork);
+        var desk = new SaleDesk(Substitute.For<ISessionPackageRepository>(), _paymentRepository, Substitute.For<IIntegrationEventPublisher>());
+        _sut = new VoidPaymentCommandHandler(desk.Till, _paymentRepository, _unitOfWork);
     }
 
     [Fact]
@@ -57,13 +59,14 @@ public class VoidPaymentCommandHandlerTests
         _paymentRepository.GetByIdAsync(paymentId, Arg.Any<CancellationToken>())
             .Returns(payment);
 
-        var command = new VoidPaymentCommand(paymentId, "Duplicate charge");
+        var command = new VoidPaymentCommand(paymentId, "Duplicate charge") { StaffId = Guid.NewGuid() };
 
         // Act
         var result = await _sut.Handle(command, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
+        payment.VoidedBy.Should().Be(command.StaffId, "the history says who took it off");
         _paymentRepository.Received(1).Update(payment);
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }

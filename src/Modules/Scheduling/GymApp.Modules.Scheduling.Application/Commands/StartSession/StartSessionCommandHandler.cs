@@ -33,7 +33,10 @@ internal sealed class StartSessionCommandHandler : ICommandHandler<StartSessionC
         _dateTimeProvider = dateTimeProvider;
     }
 
-    public async Task<Result> Handle(StartSessionCommand request, CancellationToken cancellationToken)
+    public Task<Result> Handle(StartSessionCommand request, CancellationToken cancellationToken) =>
+        SameMoment.RunAsync(() => HandleOnceAsync(request, cancellationToken));
+
+    private async Task<Result> HandleOnceAsync(StartSessionCommand request, CancellationToken cancellationToken)
     {
         var session = await _sessionRepository.GetByIdAsync(request.SessionId, cancellationToken);
 

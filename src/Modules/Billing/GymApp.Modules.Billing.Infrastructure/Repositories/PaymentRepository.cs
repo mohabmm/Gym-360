@@ -1,6 +1,7 @@
 using GymApp.Modules.Billing.Domain.Entities;
 using GymApp.Modules.Billing.Domain.Enums;
 using GymApp.Modules.Billing.Domain.Repositories;
+using GymApp.Modules.Billing.Domain.ValueObjects;
 using GymApp.Modules.Billing.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -63,6 +64,18 @@ internal sealed class PaymentRepository : IPaymentRepository
             .Where(p => p.Purpose == PaymentPurpose.SessionPackage)
             .Where(p => p.ReferenceId != null && packageIds.Contains(p.ReferenceId.Value))
             .ToListAsync(cancellationToken);
+
+    public async Task<MoneyMoved> GetPackageMoneyAsync(
+        Guid gymId, MoneyPeriod period, CancellationToken cancellationToken = default)
+    {
+        var amounts = await _dbContext.Payments
+            .AsNoTracking()
+            .Where(p => p.GymId == gymId && p.Purpose == PaymentPurpose.SessionPackage && p.Status == PaymentStatus.Completed)
+            .Where(p => (p.PaidAt ?? p.CreatedAt) >= period.FromUtc && (p.PaidAt ?? p.CreatedAt) < period.ToUtc)
+            .Select(p => p.Amount.Amount)
+            .ToListAsync(cancellationToken);
+        return new MoneyMoved(amounts.Where(a => a > 0m).Sum(), -amounts.Where(a => a < 0m).Sum());
+    }
 
     public async Task AddAsync(Payment payment, CancellationToken cancellationToken = default)
     {

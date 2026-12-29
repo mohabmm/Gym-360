@@ -37,6 +37,8 @@ internal sealed class DeskPackageView
             .Select(p => WithCorrections(p, byId[p.Id], correctedBy) with
             {
                 PaidAmount = money[p.Id].Paid,
+                AmountDue = money[p.Id].Due,
+                ForgivenAmount = money[p.Id].Forgiven,
                 MoneyState = money[p.Id].State.ToString(),
                 GivenBackAmount = money[p.Id].GivenBack,
                 CoachLeft = gone.Contains(p.TrainerId),
@@ -50,7 +52,6 @@ internal sealed class DeskPackageView
         string? NameOf(Guid? id) => id is { } known ? staff.GetValueOrDefault(known)?.FullName : null;
         return shown with
         {
-            AmountDue = package.AmountDue,
             TakenValue = package.ValueOfSessionsTaken,
             CancelledByName = NameOf(package.CancelledBy),
             CancelReason = package.CancelReason,

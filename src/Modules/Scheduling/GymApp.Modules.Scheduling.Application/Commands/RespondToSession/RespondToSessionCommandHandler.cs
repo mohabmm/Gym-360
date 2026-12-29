@@ -29,7 +29,10 @@ internal sealed class RespondToSessionCommandHandler : ICommandHandler<RespondTo
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<Result> Handle(RespondToSessionCommand request, CancellationToken cancellationToken)
+    public Task<Result> Handle(RespondToSessionCommand request, CancellationToken cancellationToken) =>
+        SameMoment.RunAsync(() => HandleOnceAsync(request, cancellationToken));
+
+    private async Task<Result> HandleOnceAsync(RespondToSessionCommand request, CancellationToken cancellationToken)
     {
         var session = await _sessions.GetByIdAsync(request.SessionId, cancellationToken);
         if (session is null)

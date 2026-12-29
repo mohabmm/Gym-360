@@ -181,6 +181,7 @@ CREATE TABLE [billing].[session_packages] (
     [PriceCorrectedAt] datetime2 NULL,
     [PriceCorrectedBy] uniqueidentifier NULL,
     [PriceCorrectionReason] nvarchar(500) NULL,
+    [MoneyChanges] int NOT NULL DEFAULT 0,
     [GymId] uniqueidentifier NOT NULL,
     [TrainerId] uniqueidentifier NOT NULL,
     [MemberId] uniqueidentifier NOT NULL,

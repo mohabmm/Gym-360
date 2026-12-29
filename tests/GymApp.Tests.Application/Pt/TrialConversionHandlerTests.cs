@@ -348,8 +348,11 @@ public class TrialConversionHandlerTests
         _packages.GetByGymWithUsageAsync(Gym, Arg.Any<CancellationToken>()).Returns(packages);
         var names = Substitute.For<IUserDisplayLookup>();
         names.GetDisplayNamesAsync(default!, default).ReturnsForAnyArgs(new Dictionary<Guid, UserDisplay>());
+        var payments = Substitute.For<IPaymentRepository>();
+        payments.GetPackageMoneyAsync(default, default!, default).ReturnsForAnyArgs(new MoneyMoved(0m, 0m));
 
-        var result = await new GetPtDashboardQueryHandler(_packages, _interests, names, _flags, _clock)
+        var result = await new GetPtDashboardQueryHandler(
+                _packages, names, _flags, _clock, new PtDashboardExtras(payments, _interests, _flags))
             .Handle(new GetPtDashboardQuery(Gym, Now.AddDays(-30), Now), CancellationToken.None);
 
         return result.Value.Totals.PendingInterests;

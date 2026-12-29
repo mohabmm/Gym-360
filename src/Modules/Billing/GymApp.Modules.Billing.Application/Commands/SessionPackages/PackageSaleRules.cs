@@ -104,11 +104,6 @@ internal sealed class PackageSaleRules
         return new SaleAttempt(id, justSold.FirstOrDefault(p => p.Status == PackageStatus.Active && sale.IsSameAs(p)));
     }
 
-    /// <summary>Whether the package a payment is for was sold to that member.</summary>
-    public async Task<bool> IsTheirPackageAsync(PackageOwner member, Guid packageId, CancellationToken cancellationToken) =>
-        await _packages.GetByIdAsync(packageId, cancellationToken) is { } package
-        && new PackageOwner(package.GymId, package.MemberId) == member;
-
     private async Task<bool> EveryCoachLeftAsync(List<SessionPackage> running, CancellationToken cancellationToken)
     {
         var coaches = running

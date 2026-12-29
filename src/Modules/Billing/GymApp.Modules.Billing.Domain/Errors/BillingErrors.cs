@@ -51,6 +51,9 @@ public static class BillingErrors
     public static readonly Error GivenBackMoreThanPaid = new(
         "Billing.GivenBackMoreThanPaid", "This is more than what the member paid for this package.");
 
+    public static readonly Error MoneyAlreadyGivenBack = new(
+        "Billing.MoneyGivenBack.Conflict", "Part of this money was already given back to the member. Correct what was given back first.");
+
     public static readonly Error PriceBelowPaid = new(
         "Billing.PriceBelowPaid", "More than this price is written down as paid. Correct the payment first.");
 

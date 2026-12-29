@@ -73,12 +73,19 @@ internal sealed class SaleBook
     }
 
     /// <summary>
+    /// The sale was sent again after it was saved: this copy may bring the money the first one came
+    /// without. Read again to change it: the one found is read-only.
+    /// </summary>
+    public async Task<Result<MoneyTaken>> TakeMoneyOfRepeatAsync(
+        SessionPackage sold, SaleMoney money, CancellationToken cancellationToken) =>
+        await TakeMoneyForAsync(await _packages.GetByIdAsync(sold.Id, cancellationToken) ?? sold, money, cancellationToken);
+
+    /// <summary>
     /// The money for a sale, so the income, the member's payments and the coach's sales say the same
     /// as the package. No payment is written for a free package, or when the desk did not say how it
-    /// was paid. The sale may be sent again after it was saved: it brings the money the first copy came
-    /// without, and money already taken is answered with, never taken twice.
+    /// was paid. Money already taken is answered with, never taken twice.
     /// </summary>
-    public async Task<Result<MoneyTaken>> TakeMoneyForAsync(
+    private async Task<Result<MoneyTaken>> TakeMoneyForAsync(
         SessionPackage package, SaleMoney money, CancellationToken cancellationToken)
     {
         var recorded = await PaymentsForAsync(package, cancellationToken);
@@ -108,6 +115,7 @@ internal sealed class SaleBook
             RecordedBy = package.AssignedBy,
             ReferenceId = package.Id
         });
+        package.WriteMoney();
         await AddPaymentAsync(payment, cancellationToken);
         return Result.Success(new MoneyTaken(payment.Id, IsNew: true));
     }

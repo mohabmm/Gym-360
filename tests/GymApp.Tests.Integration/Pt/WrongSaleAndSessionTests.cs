@@ -105,18 +105,43 @@ public sealed class WrongSaleAndSessionTests : BaseIntegrationTest
         await CancelAsync(0m).DataAsync();
     }
 
-    // Recorded by the coach in the same second the desk cancels: it did happen, so it is counted.
+    // Recorded by the coach in the same second the desk cancels: it did happen, and the money to give back
+    // was worked out without it. The desk is told to look again, and then sees it.
     [Fact]
-    public async Task A_session_recorded_a_moment_before_the_cancel_is_not_lost()
+    public async Task A_session_recorded_a_moment_before_the_cancel_is_counted_first()
     {
         await TrainAsync("10:00:00");
         var yesterday = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(2)).AddDays(-1).ToString("yyyy-MM-dd");
         await Coach.PostAsync($"{Sessions}/quick-log", new { memberId = _memberId, date = yesterday, startTime = "20:00:00", durationMinutes = 60 }).DataAsync();
 
-        await CancelAsync(0m).DataAsync();
+        (await CancelAsync(1800m).ErrorCodeAsync()).Should().Be("Billing.PackageSessions.Conflict");
+        await UntilAsync(p => p.GetProperty("remainingSessions").GetInt32() == 8, "it is counted a moment later");
+        await CancelAsync(1600m).DataAsync();
 
-        await UntilAsync(p => p.GetProperty("amountDue").GetDecimal() == 400m, "two sessions of 200 were taken");
-        (await PackageAsync(Desk)).GetProperty("cancelledSessions").GetInt32().Should().Be(8);
+        var package = await PackageAsync(Desk);
+        (package.GetProperty("amountDue").GetDecimal(), package.GetProperty("cancelledSessions").GetInt32()).Should().Be((400m, 8));
+    }
+
+    // Two at the desk, the owner and the coach, all on the same wrong session: the member read it four times.
+    [Fact]
+    public async Task A_session_taken_back_by_several_people_at_once_is_taken_back_once_and_told_once()
+    {
+        var recorded = await Coach.PostAsync($"{Sessions}/quick-log", new { memberId = _memberId }).DataAsync();
+        var session = $"{Sessions}/{recorded.GetProperty("sessionId").GetGuid()}";
+        var owner = InTheGym(CreateGymOwnerClient(gymId: _gymId));
+
+        var answers = await Task.WhenAll(
+            Coach.PostAsync($"{session}/undo", null),
+            Desk.PostAsync($"{session}/reverse", new { reason = "عضو تاني" }),
+            owner.PostAsync($"{session}/reverse", new { reason = "عضو تاني" }),
+            Desk.PostAsync($"{session}/reverse", new { reason = "مش هو" }));
+
+        answers.Count(a => a.IsSuccessStatusCode).Should().Be(1);
+        answers.Should().OnlyContain(a => (int)a.StatusCode < 500);
+        await ApiCalls.EventuallyAsync(async () => await NoticesAsync(Member, "session_reversed") > 0, "the member is told");
+        await Task.Delay(TimeSpan.FromSeconds(3));
+        (await NoticesAsync(Member, "session_reversed")).Should().Be(1);
+        await UntilAsync(p => p.GetProperty("remainingSessions").GetInt32() == 10, "it is back in the package");
     }
 
     [Fact]

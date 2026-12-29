@@ -22,11 +22,20 @@ internal enum PackageMoneyState
 /// <summary>What was paid of a package's price.</summary>
 internal sealed record PackageMoney(decimal Paid, PackageMoneyState State)
 {
+    /// <summary>What the member is charged in the end, already without <see cref="Forgiven"/>.</summary>
+    public required decimal Due { get; init; }
+
     /// <summary>What can still be received for it: also for a package nobody wrote anything about.</summary>
-    public decimal LeftOf(SessionPackage package) => Math.Max(0m, package.AmountDue - Paid);
+    public decimal Left => Math.Max(0m, Due - Paid);
 
     /// <summary>What the gym gave back of it, as a plain sum. <see cref="Paid"/> is already without it.</summary>
     public decimal GivenBack { get; init; }
+
+    /// <summary>
+    /// The part of a cancelled package's sessions taken that was paid for and then given back too: the
+    /// gym's own good will, and not a debt of the member's.
+    /// </summary>
+    public decimal Forgiven { get; init; }
 
     public bool IsOwed => State is PackageMoneyState.PartPaid or PackageMoneyState.NotPaid;
 
@@ -35,21 +44,32 @@ internal sealed record PackageMoney(decimal Paid, PackageMoneyState State)
     {
         var counted = payments.Where(p => p.Status == PaymentStatus.Completed).ToList();
         var paid = counted.Sum(p => p.Amount.Amount);
-        return new PackageMoney(paid, StateOf(package, paid, deskFollowsIt: package.NotPaidYet || payments.Count > 0))
+        var givenBack = -counted.Where(p => p.IsGivenBack).Sum(p => p.Amount.Amount);
+        // Everything received before any of it went back. What it did not cover stays owed, whatever was given back.
+        var coveredOnce = Math.Min(package.AmountDue, paid + givenBack);
+        var forgiven = Math.Max(0m, coveredOnce - paid);
+        var due = package.AmountDue - forgiven;
+        return new PackageMoney(paid, StateOf(package, payments.Count, new Balance(due, paid)))
         {
-            GivenBack = -counted.Where(p => p.IsGivenBack).Sum(p => p.Amount.Amount),
+            Due = due,
+            GivenBack = givenBack,
+            Forgiven = forgiven,
         };
     }
 
-    private static PackageMoneyState StateOf(SessionPackage package, decimal paid, bool deskFollowsIt)
+    private readonly record struct Balance(decimal Due, decimal Paid);
+
+    /// <param name="written">How many payments were ever written down for it, cancelled ones included.</param>
+    private static PackageMoneyState StateOf(SessionPackage package, int written, Balance balance)
     {
         if (package.TotalPrice.Amount <= 0m)
             return PackageMoneyState.Free;
-        if (paid >= package.AmountDue)
+        if (balance.Paid >= balance.Due)
             return PackageMoneyState.Paid;
-        if (paid > 0m)
+        if (balance.Paid > 0m)
             return PackageMoneyState.PartPaid;
 
+        var deskFollowsIt = package.NotPaidYet || written > 0;
         return deskFollowsIt ? PackageMoneyState.NotPaid : PackageMoneyState.NotRecorded;
     }
 }

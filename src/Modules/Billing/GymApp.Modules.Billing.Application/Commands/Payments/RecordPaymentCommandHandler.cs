@@ -2,6 +2,7 @@ using GymApp.Common.Application.Errors;
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Billing.Application.Abstractions;
+using GymApp.Modules.Billing.Application.Commands.PackagePayments;
 using GymApp.Modules.Billing.Application.Commands.SessionPackages;
 using GymApp.Modules.Billing.Application.Services;
 using GymApp.Modules.Billing.Domain.Entities;
@@ -16,17 +17,20 @@ internal sealed class RecordPaymentCommandHandler : ICommandHandler<RecordPaymen
 {
     private readonly PackageSaleRules _rules;
     private readonly SaleBook _book;
+    private readonly PackageTill _till;
     private readonly IGymPlanService _gymPlanService;
     private readonly IBillingUnitOfWork _unitOfWork;
 
     public RecordPaymentCommandHandler(
         PackageSaleRules rules,
         SaleBook book,
+        PackageTill till,
         IGymPlanService gymPlanService,
         IBillingUnitOfWork unitOfWork)
     {
         _rules = rules;
         _book = book;
+        _till = till;
         _gymPlanService = gymPlanService;
         _unitOfWork = unitOfWork;
     }
@@ -58,8 +62,11 @@ internal sealed class RecordPaymentCommandHandler : ICommandHandler<RecordPaymen
         if (member.IsFailure)
             return Result.Failure<Guid>(member.Error);
 
-        return IsForNewSessions(request, purpose)
-            ? await SellSessionsAsync(request, cancellationToken)
+        if (IsForNewSessions(request, purpose))
+            return await SellSessionsAsync(request, cancellationToken);
+
+        return PackagePaidFor(request, purpose) is { } packageId
+            ? await RecordForPackageAsync(request, packageId, cancellationToken)
             : await RecordAsync(request, method, purpose, cancellationToken);
     }
 
@@ -70,10 +77,6 @@ internal sealed class RecordPaymentCommandHandler : ICommandHandler<RecordPaymen
     private async Task<Result<Guid>> RecordAsync(
         RecordPaymentCommand request, PaymentMethod method, PaymentPurpose purpose, CancellationToken cancellationToken)
     {
-        if (PackagePaidFor(request, purpose) is { } packageId
-            && !await _rules.IsTheirPackageAsync(MemberOf(request), packageId, cancellationToken))
-            return Result.Failure<Guid>(BillingErrors.PackageNotFound);
-
         var payment = Payment.Create(new PaymentDetails
         {
             Id = request.PaymentId,
@@ -91,6 +94,21 @@ internal sealed class RecordPaymentCommandHandler : ICommandHandler<RecordPaymen
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success(payment.Id);
+    }
+
+    /// <summary>The older page writes the money of a package here: the same money, so the same rules as at the package itself.</summary>
+    private async Task<Result<Guid>> RecordForPackageAsync(
+        RecordPaymentCommand request, Guid packageId, CancellationToken cancellationToken)
+    {
+        var account = await _till.OpenAsync(request.GymId, packageId, cancellationToken);
+        if (account is null || account.Package.MemberId != request.MemberId)
+            return Result.Failure<Guid>(BillingErrors.PackageNotFound);
+
+        var money = new MoneyReceived(request.PaymentId ?? Guid.NewGuid(), request.Amount, request.PaymentMethod);
+        var taken = await _till.TakeAsync(account, new MoneyEntry(money, request.RecordedBy), cancellationToken);
+        if (taken.IsSuccess)
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+        return taken;
     }
 
     /// <summary>
@@ -114,7 +132,7 @@ internal sealed class RecordPaymentCommandHandler : ICommandHandler<RecordPaymen
 
         var paid = alreadySold is null
             ? await _book.SellAsync(NewPackage(request, newId), money, cancellationToken)
-            : await _book.TakeMoneyForAsync(alreadySold, money, cancellationToken);
+            : await _book.TakeMoneyOfRepeatAsync(alreadySold, money, cancellationToken);
         if (paid.IsFailure)
             return Result.Failure<Guid>(paid.Error);
 

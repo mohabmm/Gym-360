@@ -16,9 +16,13 @@ internal sealed class VoidPaymentEndpoint : IEndpoint
         app.MapPost("api/v1/billing/payments/{paymentId:guid}/void", async (
             Guid paymentId,
             VoidPaymentRequest request,
+            HttpContext httpContext,
             ISender sender) =>
         {
-            var command = new VoidPaymentCommand(paymentId, request.Reason);
+            var command = new VoidPaymentCommand(paymentId, request.Reason)
+            {
+                StaffId = UserContext.TryGetUserId(httpContext, out var staffId) ? staffId : null,
+            };
             var result = await sender.Send(command);
 
             return result.IsSuccess
@@ -32,6 +36,7 @@ internal sealed class VoidPaymentEndpoint : IEndpoint
         .WithTags("Billing")
         .Produces<ApiResponse<object>>(400)
         .Produces<ApiResponse<object>>(401)
-        .Produces<ApiResponse<object>>(404);
+        .Produces<ApiResponse<object>>(404)
+        .Produces<ApiResponse<object>>(409);
     }
 }
