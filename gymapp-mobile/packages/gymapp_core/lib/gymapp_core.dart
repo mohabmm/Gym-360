@@ -139,6 +139,7 @@ export 'src/network/interceptors/date_time_interceptor.dart';
 export 'src/network/interceptors/error_interceptor.dart';
 export 'src/network/api_exceptions.dart';
 export 'src/network/connection_error_text.dart';
+export 'src/network/sign_in_refusal.dart';
 
 // Services
 export 'src/services/fcm_service.dart';

@@ -181,7 +181,7 @@ void _coachRequestTests() {
     await app.push(RoutePaths.pendingTrainers);
     app.server.api.adapter.instead(trainers).get([coachJson(app.words)]);
     await app.tap(find.byTooltip('قبول'));
-    expect(find.text('لا توجد طلبات'), findsOneWidget);
+    expect(find.byKey(const ValueKey('registered-coach-contact')), findsOneWidget);
     await app.back();
 
     expect(app.address, RoutePaths.trainers);

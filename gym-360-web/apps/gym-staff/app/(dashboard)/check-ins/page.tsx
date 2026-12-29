@@ -14,23 +14,28 @@ import type { CheckInPayload } from '@/lib/check-in';
 import { ManualCheckIn } from '@/components/check-ins/ManualCheckIn';
 import { NumpadModal } from '@/components/check-ins/NumpadModal';
 import { QrScannerModal } from '@/components/check-ins/QrScannerModal';
+import { useCheckInText } from '@/lib/check-in-text';
+
+/** The API's own word. */
+const MANUAL = 'Manual' as const;
 
 const methodKey = (m?: string) => (m ?? '').toLowerCase();
 
 /** Today's visits, newest first as the server sends them. */
 function LiveLog({ checkIns, failed }: { checkIns: MemberCheckIn[]; failed: boolean }) {
+  const t = useCheckInText();
   return (
     <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
       <div className="p-4 border-b bg-muted/30">
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-          Live Check-In Log
+          {t.log}
         </h3>
       </div>
       <div className="divide-y">
         {checkIns.length === 0 ? (
           <div className="p-10 text-center text-sm text-muted-foreground">
-            {failed ? "Today's visits could not be loaded. Refresh the page to try again." : 'No check-ins recorded today.'}
+            {failed ? t.notLoaded : t.none}
           </div>
         ) : (
           checkIns.map((checkIn) => (
@@ -44,7 +49,7 @@ function LiveLog({ checkIns, failed }: { checkIns: MemberCheckIn[]; failed: bool
               <div className="flex items-center gap-3">
                 <StatusBadge
                   variant={methodKey(checkIn.method) === 'qr' ? 'info' : methodKey(checkIn.method) === 'membernumber' ? 'warning' : 'default'}
-                  label={methodKey(checkIn.method) === 'membernumber' ? 'NUMPAD' : (checkIn.method ?? '').toUpperCase()}
+                  label={t.ways[methodKey(checkIn.method)] ?? ''}
                 />
                 <span className="text-sm text-muted-foreground">
                   {formatTime(new Date(checkIn.checkInTime).toTimeString().slice(0, 5))}
@@ -72,6 +77,7 @@ function FlashMessage({ text, ok }: Flash) {
 
 /** Records a visit in this gym; answers why the server refused it, or null. */
 function useRecordVisit(onDone: (text: string) => void) {
+  const t = useCheckInText();
   const user = useSession().data?.user;
   const queryClient = useQueryClient();
   const { mutateAsync, isPending } = useMutation({
@@ -84,7 +90,7 @@ function useRecordVisit(onDone: (text: string) => void) {
       onDone(done);
       return null;
     } catch (err) {
-      return apiErrorMessage(err, 'Check-in failed.');
+      return apiErrorMessage(err, t.failed);
     }
   };
   return { record, busy: isPending };
@@ -95,13 +101,14 @@ const SECONDARY = 'inline-flex items-center gap-2 rounded-lg border border-borde
 type Way = 'qr' | 'numpad' | 'manual' | null;
 
 export default function CheckInsPage() {
-  const { data: checkIns = [], isError } = useCheckIns();
+  const t = useCheckInText();
+  const { data: checkIns = [], isLoadingError: isError } = useCheckIns();
   const { data: members = [] } = useMembers();
   const [way, setWay] = useState<Way>(null);
   const [flash, setFlash] = useState<Flash | null>(null);
   const { record, busy } = useRecordVisit((text) => setFlash({ text, ok: true }));
 
-  // API serializes CheckInMethod as "QR" | "MemberNumber" | "Manual".
+  // API serializes CheckInMethod as "QR" | "MemberNumber" | t.manual.
   const countBy = (method: string) => checkIns.filter((c) => methodKey(c.method) === method).length.toString();
   const close = () => setWay(null);
 
@@ -122,21 +129,21 @@ export default function CheckInsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Check-Ins"
-        description="Today's check-in activity"
+        title={t.title}
+        description={t.description}
         actions={
           <div className="flex items-center gap-2">
             <button onClick={() => setWay('qr')} className={SECONDARY}>
-              <QrCode className="h-4 w-4" /> Scan QR
+              <QrCode className="h-4 w-4" /> {t.scan}
             </button>
             <button onClick={() => setWay('numpad')} className={SECONDARY}>
-              <Keyboard className="h-4 w-4" /> Numpad
+              <Keyboard className="h-4 w-4" /> {t.numpad}
             </button>
             <button
               onClick={() => setWay(way === 'manual' ? null : 'manual')}
               className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90"
             >
-              <Plus className="h-4 w-4" /> Manual
+              <Plus className="h-4 w-4" /> {t.manual}
             </button>
           </div>
         }
@@ -145,10 +152,10 @@ export default function CheckInsPage() {
       {flash && <FlashMessage {...flash} />}
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <KpiCard value={checkIns.length.toString()} label="Total Today" icon={<DoorOpen className="h-5 w-5" />} variant="success" />
-        <KpiCard value={countBy('qr')} label="QR Scans" icon={<QrCode className="h-5 w-5" />} variant="info" />
-        <KpiCard value={countBy('membernumber')} label="Numpad" icon={<Keyboard className="h-5 w-5" />} />
-        <KpiCard value={countBy('manual')} label="Manual" icon={<User className="h-5 w-5" />} />
+        <KpiCard value={checkIns.length.toString()} label={t.total} icon={<DoorOpen className="h-5 w-5" />} variant="success" />
+        <KpiCard value={countBy('qr')} label={t.scans} icon={<QrCode className="h-5 w-5" />} variant="info" />
+        <KpiCard value={countBy('membernumber')} label={t.numpad} icon={<Keyboard className="h-5 w-5" />} />
+        <KpiCard value={countBy('manual')} label={t.manual} icon={<User className="h-5 w-5" />} />
       </div>
 
       {way === 'manual' && (
@@ -157,7 +164,7 @@ export default function CheckInsPage() {
           busy={busy}
           onProblem={showProblem}
           onCheckIn={async (member) => {
-            const refused = await recordAndClose({ method: 'Manual', memberId: member.id }, `${member.name} checked in (MANUAL).`);
+            const refused = await recordAndClose({ method: MANUAL, memberId: member.id }, t.byHand(member.name));
             if (refused) showProblem(refused);
           }}
         />
@@ -166,11 +173,11 @@ export default function CheckInsPage() {
       <LiveLog checkIns={checkIns} failed={isError} />
 
       {way === 'qr' && (
-        <QrScannerModal onClose={close} onCode={(code) => recordAndClose({ method: 'QR', qrToken: code }, 'Checked in via QR.')} />
+        <QrScannerModal onClose={close} onCode={(code) => recordAndClose({ method: 'QR', qrToken: code }, t.byCode)} />
       )}
       {way === 'numpad' && (
         <NumpadModal busy={busy} onClose={close}
-          onCheckIn={(number) => recordAndClose({ method: 'MemberNumber', memberNumber: number }, `Checked in (#${number}).`)} />
+          onCheckIn={(number) => recordAndClose({ method: 'MemberNumber', memberNumber: number }, t.byNumber(number))} />
       )}
     </div>
   );

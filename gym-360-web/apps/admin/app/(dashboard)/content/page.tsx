@@ -70,7 +70,8 @@ export default function ContentPage() {
 
   const columns: ColumnDef<ExerciseRow, unknown>[] = [
     {
-      accessorKey: 'name',
+      id: 'name',
+      accessorFn: (exercise) => `${exercise.name} ${exercise.nameAr}`.trim(), // both names are searched
       header: 'Exercise',
       cell: ({ row }) => (
         <div>

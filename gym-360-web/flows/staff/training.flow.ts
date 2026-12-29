@@ -29,8 +29,8 @@ test('interested members: what they want, and one tap to call or WhatsApp', asyn
 test('the same list in Arabic', async ({ page, room, enter }) => {
   await room.answers({ 'GET /billing/package-interest': [LEAD] });
   await enter('receptionist', '/pt/interests', { lang: 'ar' });
-  await expect(page.getByRole('heading', { level: 1, name: 'مهتمون بالباقات' })).toBeVisible();
-  await expect(row(page, 'Ali Hassan')).toContainText('عايز 24 حصة (Summer)');
+  await expect(page.getByRole('heading', { level: 1, name: 'مهتمين بباقة' })).toBeVisible();
+  await expect(row(page, 'Ali Hassan')).toContainText('الطلب: 24 حصة (Summer)');
 });
 
 test('a list that cannot be loaded says so instead of looking empty', async ({ page, room, enter }) => {
@@ -159,6 +159,6 @@ test('a template with an empty day is not saved', async ({ page, room, enter }) 
   await enter('manager', '/pt/plan-templates/new');
   await page.getByLabel('Template name').fill('Empty');
   await button(page, 'Save template').click();
-  await expect(page.getByText(/every day a name and at least one exercise/)).toBeVisible();
+  await expect(page.getByText(/write the day’s name/)).toBeVisible();
   expect(await room.calls(`POST ${TEMPLATES}`)).toEqual([]);
 });

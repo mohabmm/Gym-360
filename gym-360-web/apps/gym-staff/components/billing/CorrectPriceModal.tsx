@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { Modal } from '@gym360/ui';
 import { useCorrectPackagePrice } from '@/lib/hooks/usePackageCorrections';
-import { correctionProblem, useCorrectionText, type CorrectablePackage } from '@/lib/package-corrections';
+import { apiErrorMessage } from '@/lib/api-error';
+import { useCorrectionText } from '@/lib/corrections-text';
+import type { CorrectablePackage } from '@/lib/package-corrections';
 import { priceText } from '@/lib/package-money';
 import { Amount, Field, INPUT, PLAIN, PRIMARY, Problem } from './Fields';
 
@@ -24,7 +26,7 @@ export function CorrectPriceModal({ pkg, onClose }: { pkg: CorrectablePackage; o
     setProblem(null);
     correct.mutate(
       { totalPrice, reason: reason.trim() },
-      { onSuccess: () => { toast.success(t.priceSaved); onClose(); }, onError: (err) => setProblem(correctionProblem(err, t)) },
+      { onSuccess: () => { toast.success(t.priceSaved); onClose(); }, onError: (err) => setProblem(apiErrorMessage(err, t.failed)) },
     );
   }
 

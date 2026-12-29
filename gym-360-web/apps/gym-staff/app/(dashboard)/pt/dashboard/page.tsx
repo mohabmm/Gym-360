@@ -47,7 +47,7 @@ function Totals({ totals, t }: { totals: PtCoachRow; t: PtText }) {
 export default function PtDashboardPage() {
   const t = usePtText();
   const [days, setDays] = useState<number>(30);
-  const { data, isLoading, isError } = usePtDashboard(days);
+  const { data, isLoading, isLoadingError: isError } = usePtDashboard(days);
   const totals = data?.totals ?? emptyRow();
   const coaches = data?.coaches ?? [];
   const { isEnabled } = useStaffFlags();

@@ -45,6 +45,9 @@ public static class IdentityModuleRegistration
         // Register services
         services.AddScoped<IPasswordHasher, PasswordHasher>();
         services.AddScoped<Application.Contracts.IJwtTokenService, IdentityJwtTokenService>();
+        services.AddSingleton<SignInTries.RedisTryStore>();
+        services.AddSingleton<SignInTries.MemoryTryStore>();
+        services.AddSingleton<ISignInTries, SignInTries.WrongPasswordTries>();
         services.AddScoped<IOtpSender, OtpSender>();
         services.AddScoped<IDataExportService, DataExportService>();
         services.AddScoped<IUserDataProvider, GymApp.Modules.Identity.Application.Services.UserDataProvider>();
@@ -56,6 +59,8 @@ public static class IdentityModuleRegistration
         services.AddScoped<UserAccessGuard>();
         services.AddScoped<IUserAccessGuard>(sp => sp.GetRequiredService<UserAccessGuard>());
         services.AddScoped<Application.Abstractions.IUserLockoutCache>(sp => sp.GetRequiredService<UserAccessGuard>());
+        services.AddScoped<IGymJobs, GymJobs>();
+        services.AddScoped<IGymOwnerLookup, GymOwnerLookup>();
         services.AddScoped<Application.Abstractions.IUserDataPurger, UserDataPurger>();
         services.AddScoped<IUserDataEraser, ProfilePhotoEraser>();
         services.AddScoped<Application.Queries.GetProfile.AssignedTrainerResolver>();
@@ -65,6 +70,8 @@ public static class IdentityModuleRegistration
         services.AddScoped<Application.Services.FirstPasswordPolicy>();
         services.AddScoped<Application.Services.FirstPasswordIssuer>();
         services.AddScoped<Application.Services.FirstPasswordHandOver>();
+        services.AddScoped<Application.Services.TrainerEnrolment>();
+        services.AddScoped<Application.Services.LivingAccount>();
         services.AddScoped<Application.Services.PasswordReach>();
         services.AddScoped<Application.Services.SessionUserResponses>();
         services.AddScoped<Application.Contracts.ICoachGymStanding, CoachGymStanding>();

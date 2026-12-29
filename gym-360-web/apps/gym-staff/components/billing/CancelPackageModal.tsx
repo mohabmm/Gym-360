@@ -4,9 +4,9 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { Modal } from '@gym360/ui';
 import { useCancelPackage } from '@/lib/hooks/usePackageCorrections';
-import {
-  afterGivingBack, correctionProblem, sessionsTaken, suggestedGiveBack, useCorrectionText, type CorrectablePackage,
-} from '@/lib/package-corrections';
+import { apiErrorMessage } from '@/lib/api-error';
+import { useCorrectionText } from '@/lib/corrections-text';
+import { afterGivingBack, sessionsTaken, suggestedGiveBack, type CorrectablePackage } from '@/lib/package-corrections';
 import { priceText } from '@/lib/package-money';
 import { payChoices, usePackageText } from '@/lib/package-text';
 import { Amount, Field, INPUT, Pick, PLAIN, Problem } from './Fields';
@@ -44,7 +44,7 @@ export function CancelPackageModal({ pkg, onClose }: { pkg: CorrectablePackage; 
     setProblem(null);
     cancel.mutate(
       { reason: reason.trim(), sessionsLeft: pkg.remainingSessions, givenBack: back > 0 ? { amount: back, paymentMethod } : undefined },
-      { onSuccess: () => { toast.success(t.cancelled); onClose(); }, onError: (err) => setProblem(correctionProblem(err, t)) },
+      { onSuccess: () => { toast.success(t.cancelled); onClose(); }, onError: (err) => setProblem(apiErrorMessage(err, t.failed)) },
     );
   }
 

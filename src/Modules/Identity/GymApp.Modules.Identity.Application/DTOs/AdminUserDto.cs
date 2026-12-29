@@ -16,6 +16,11 @@ public sealed record AdminUserDto(
     string CreatedAt,
     string? LastLoginAt,
     bool IsYou,
-    IReadOnlyList<AdminUserGymDto> Gyms);
+    IReadOnlyList<AdminUserGymDto> Gyms)
+{
+    /// <summary>A moment kept in UTC, said as UTC.</summary>
+    internal static string? When(DateTime? moment) =>
+        moment is { } utc ? DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToString("O") : null;
+}
 
 public sealed record AdminUserGymDto(Guid Id, string Name);

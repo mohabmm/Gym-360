@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, type ChangeEvent } from 'react';
+import { uiText } from '../lib/ui-text';
 import { cn } from '../lib/utils';
 import { Search, X } from 'lucide-react';
 import { useDebounce } from '../hooks/use-debounce';
@@ -16,10 +17,11 @@ interface SearchInputProps {
 export function SearchInput({
   value: controlledValue,
   onChange,
-  placeholder = 'Search...',
+  placeholder,
   delay = 300,
   className,
 }: SearchInputProps) {
+  const t = uiText.use();
   const [localValue, setLocalValue] = useState(controlledValue ?? '');
   const debouncedValue = useDebounce(localValue, delay);
 
@@ -44,18 +46,19 @@ export function SearchInput({
 
   return (
     <div className={cn('relative', className)}>
-      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+      <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
       <input
         type="text"
         value={localValue}
         onChange={handleChange}
-        placeholder={placeholder}
-        className="h-9 w-full rounded-lg border border-input bg-background pl-9 pr-8 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        placeholder={placeholder ?? t.search}
+        className="h-9 w-full rounded-lg border border-input bg-background ps-9 pe-8 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
       />
       {localValue && (
         <button
           onClick={handleClear}
-          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+          aria-label={t.clear}
+          className="absolute end-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
         >
           <X className="h-3.5 w-3.5" />
         </button>

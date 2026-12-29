@@ -48,12 +48,12 @@ internal sealed class ModerateSuccessStoryCommandHandler : ICommandHandler<Moder
         if (moderated.IsFailure)
             return Result.Failure<SuccessStoryDto>(moderated.Error);
 
-        _events.Enqueue(Outcome(story, request.Approve));
+        _events.Enqueue(Outcome(story, request));
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success(SuccessStoryMapper.ToDto(story));
     }
 
-    private static IIntegrationEvent Outcome(SuccessStory story, bool approved) => approved
+    private static IIntegrationEvent Outcome(SuccessStory story, ModerateSuccessStoryCommand answer) => answer.Approve
         ? new SuccessStoryApprovedIntegrationEvent(story.Id, story.GymId, story.UserId)
-        : new SuccessStoryRejectedIntegrationEvent(story.Id, story.GymId, story.UserId);
+        : new SuccessStoryRejectedIntegrationEvent(story.Id, story.GymId, story.UserId, answer.Reason);
 }

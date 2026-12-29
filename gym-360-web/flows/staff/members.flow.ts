@@ -1,14 +1,15 @@
+import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
 import type { Room } from '../support/room';
 import { button, dialog, field, row } from '../support/page';
 import { expect, test } from '../support/staff';
-import { ALI, GYM } from '../support/staff-data';
+import { ALI, GYM, MONA } from '../support/staff-data';
 
 const CREATE = 'POST /identity/users/staff-create';
 const LOOKUP = 'GET /identity/users/staff-lookup';
 const LINK = 'POST /identity/users/staff-link-existing';
 
-async function fillNewMember(page: Page, member: { Name: string; Phone: string; Email: string; 'National ID'?: string }) {
+async function fillNewMember(page: Page, member: { 'First name': string; 'Last name': string; Phone: string; Email: string; 'National ID'?: string }) {
   await button(page, /Add Member/).click();
   for (const [label, value] of Object.entries(member)) await field(dialog(page, 'Add Member'), label).fill(value);
 }
@@ -17,7 +18,7 @@ const add = (page: Page) => button(dialog(page, 'Add Member'), 'Add Member').cli
 const ACTIVE_ELSEWHERE =
   'This person already has an active membership at another gym. Trainers, trainees and staff can belong to only one gym at a time (One-Gym rule) — offboard them from the other gym first.';
 
-const SARA = { Name: 'Sara Magdy Nabil', Phone: '01005556667', Email: 'sara@x.com' };
+const SARA = { 'First name': 'Sara', 'Last name': 'Magdy Nabil', Phone: '01005556667', Email: 'sara@x.com' };
 
 test('the list shows each member with phone and state', async ({ page, enter }) => {
   await enter('receptionist', '/members');
@@ -35,6 +36,43 @@ test('searching and filtering ask the server, from the first page', async ({ pag
   await expect.poll(async () => (await room.calls(`GET ${GYM}/members`)).at(-1)?.query).toMatchObject({ page: '1', search: '0100', status: 'frozen' });
   await page.locator('main select').nth(1).selectOption('Womens');
   await expect.poll(async () => (await room.calls(`GET ${GYM}/members`)).at(-1)?.query).toMatchObject({ page: '1', status: 'frozen', section: 'Womens' });
+});
+
+test('each member shows the coach, the sessions left and what is still to pay, and the desk can list only who owes', async ({ page, enter }) => {
+  await enter('receptionist', '/members');
+  await expect(row(page, 'Ali Hassan')).toContainText(/Omar Fathy.*5.*1,000/);
+  await page.getByLabel('Training', { exact: true }).selectOption('owes');
+  await expect(row(page, 'Ali Hassan')).toBeVisible();
+  await expect(row(page, 'Mona Adel')).toHaveCount(0);
+  await expect(page.getByText('1 member', { exact: true })).toBeVisible();
+});
+
+test('coming back from a member finds the list as it was left', async ({ page, room, enter }) => {
+  await room.answers({ [`GET ${GYM}/members/m2`]: MONA, 'GET /billing/members/m2/payments': [], 'GET /training/plan-unlocks': { traineeId: 'm2', coaches: [] } });
+  await enter('receptionist', '/members');
+  await page.getByLabel('Status', { exact: true }).selectOption('frozen');
+  await expect(page).toHaveURL(/status=frozen/);
+  await row(page, 'Mona Adel').click();
+  await expect(page).toHaveURL(/\/members\/m2$/);
+  await page.goBack();
+  await expect(page.getByLabel('Status', { exact: true })).toHaveValue('frozen');
+});
+
+test('"Export all" saves every member with the coach and the sessions, not only this page', async ({ page, enter }) => {
+  await enter('receptionist', '/members');
+  await expect(row(page, 'Ali Hassan')).toBeVisible();
+  const [file] = await Promise.all([page.waitForEvent('download'), button(page, 'Export all').click()]);
+  const saved = await readFile(await file.path(), 'utf8');
+  for (const text of ['Ali Hassan', 'Omar Fathy', 'Mona Adel']) expect(saved).toContain(text);
+});
+
+test('somebody with one name is added with that name alone', async ({ page, room, enter }) => {
+  await room.answers({ [CREATE]: { userId: 'm9', initialPassword: 'first-pass', memberNumber: '0043' } });
+  await enter('receptionist', '/members');
+  await fillNewMember(page, { ...SARA, 'First name': 'Zizo', 'Last name': '' });
+  await add(page);
+  await expect(page.getByText('Member Zizo added.')).toBeVisible();
+  expect(await room.bodySent(CREATE)).toMatchObject({ firstName: 'Zizo', lastName: '' });
 });
 
 test('the desk is not offered the import page, which only the manager can open', async ({ page, enter }) => {
@@ -59,7 +97,7 @@ test('a click on a member opens their page', async ({ page, room, enter }) => {
   await expect(page).toHaveURL(/\/members\/m1$/);
 });
 
-test('a new member is added with the name split and the section the desk picked', async ({ page, room, enter }) => {
+test('a new member is added with the first and last name as typed and the floor the desk picked', async ({ page, room, enter }) => {
   await room.answers({ [CREATE]: { userId: 'm9', initialPassword: 'first-pass', memberNumber: '0042' } });
   await enter('receptionist', '/members');
   await fillNewMember(page, { ...SARA, 'National ID': '29001011234567' });
@@ -109,8 +147,8 @@ test('someone who used to train elsewhere is offered to be added, not made twice
   const message = new URL((await login.getByRole('link', { name: /WhatsApp/ }).getAttribute('href'))!).searchParams.get('text');
   expect(message).toContain('sara.old@x.com');
   expect(message).not.toContain('***');
-  expect((await room.sent(LOOKUP)).query).toEqual({ phone: SARA.Phone });
-  expect(await room.bodySent(LINK)).toEqual({ phone: SARA.Phone, section: 'Mens' });
+  expect((await room.sent(LOOKUP)).query).toEqual({ phone: SARA.Phone, email: SARA.Email });
+  expect(await room.bodySent(LINK)).toEqual({ phone: SARA.Phone, email: SARA.Email, section: 'Mens' });
 });
 
 test('someone still active in another gym cannot be added, and the desk reads why', async ({ page, room, enter }) => {

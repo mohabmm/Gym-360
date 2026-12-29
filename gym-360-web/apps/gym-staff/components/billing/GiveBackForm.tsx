@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useGivePackageMoneyBack } from '@/lib/hooks/usePackageCorrections';
-import { correctionProblem, useCorrectionText } from '@/lib/package-corrections';
+import { apiErrorMessage } from '@/lib/api-error';
+import { useCorrectionText } from '@/lib/corrections-text';
 import { priceText } from '@/lib/package-money';
 import { payChoices, usePackageText } from '@/lib/package-text';
 import { Amount, Pick, PRIMARY, Problem } from './Fields';
@@ -21,7 +22,7 @@ export function GiveBackForm({ packageId, left }: { packageId: string; left: num
     const sum = Number(amount);
     if (!(sum > 0) || sum > left) return setProblem(t.badGiveBack(priceText(left)));
     setProblem(null);
-    giveBack.mutate({ amount: sum, paymentMethod }, { onSuccess: () => toast.success(p.saved), onError: (err) => setProblem(correctionProblem(err, t)) });
+    giveBack.mutate({ amount: sum, paymentMethod }, { onSuccess: () => toast.success(p.saved), onError: (err) => setProblem(apiErrorMessage(err, t.failed)) });
   }
 
   return (

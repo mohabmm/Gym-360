@@ -58,7 +58,7 @@ internal sealed class GetSuccessStoriesFeedQueryHandler : IQueryHandler<GetSucce
             .Where(s => s.UserId != request.UserId)
             .OrderByDescending(s => Relevance(s, coach, goal))
             .ThenByDescending(s => s.ModeratedAt)
-            .Take(FeedSize)
+            .Take(request.IsForDesk ? Window : FeedSize)
             .Select(s => SuccessStoryMapper.ToDto(s, coach))
             .ToList();
         return Result.Success<IReadOnlyList<SuccessStoryDto>>(feed);

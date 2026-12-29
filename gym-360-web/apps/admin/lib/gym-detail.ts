@@ -41,6 +41,10 @@ export function confirmsGymName(typed: string, gymName: string | undefined): boo
 }
 
 /** Usage bar width (0–100) for `used` out of `limit`. */
+/** The server's word for "no limit". */
+export const NO_LIMIT = -1;
+
 export function usagePercent(used: number, limit: number): number {
+  if (limit === NO_LIMIT) return 0;
   return Math.min((used / Math.max(limit, 1)) * 100, 100);
 }

@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { flexRender, type Header, type Row, type Table } from '@tanstack/react-table';
+import { uiText } from '../lib/ui-text';
 import { cn } from '../lib/utils';
 import { ChevronUp, ChevronDown, ChevronsUpDown, ChevronLeft, ChevronRight, Download } from 'lucide-react';
 
@@ -62,7 +63,7 @@ function HeaderCell<TData>({ header }: { header: Header<TData, unknown> }) {
   return (
     <th
       className={cn(
-        'h-10 px-4 text-left font-semibold text-muted-foreground whitespace-nowrap',
+        'h-10 px-4 text-start font-semibold text-muted-foreground whitespace-nowrap',
         canSort && 'cursor-pointer select-none hover:text-foreground'
       )}
       onClick={header.column.getToggleSortingHandler()}
@@ -258,20 +259,21 @@ export function MobileCards<TData>(props: MobileCardsProps<TData>) {
 }
 
 export function DataTablePagination<TData>({ table, shown, total }: { table: Table<TData>; shown: number; total: number }) {
+  const t = uiText.use();
   return (
     <div className="flex flex-col items-start justify-between gap-2 text-sm text-muted-foreground sm:flex-row sm:items-center">
       <p>
-        Showing {shown} of {total} results
+        {t.showing(shown, total)}
       </p>
       <div className="flex items-center gap-2">
-        <button className={PAGE_BUTTON} onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>
-          <ChevronLeft className="h-4 w-4" />
+        <button aria-label={t.previousPage} className={PAGE_BUTTON} onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>
+          <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
         </button>
         <span className="text-sm font-medium">
-          Page {table.getState().pagination.pageIndex + 1} of {Math.max(table.getPageCount(), 1)}
+          {t.pageOf(table.getState().pagination.pageIndex + 1, Math.max(table.getPageCount(), 1))}
         </span>
-        <button className={PAGE_BUTTON} onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>
-          <ChevronRight className="h-4 w-4" />
+        <button aria-label={t.nextPage} className={PAGE_BUTTON} onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>
+          <ChevronRight className="h-4 w-4 rtl:rotate-180" />
         </button>
       </div>
     </div>

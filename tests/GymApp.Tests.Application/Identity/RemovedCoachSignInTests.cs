@@ -87,7 +87,7 @@ public sealed class RemovedCoachSignInTests
 
     private Task<GymApp.Common.Domain.Result<TokenResponse>> SignIn(User user, string password = Password) =>
         new LoginCommandHandler(
-                new LoginAuthenticator(_users, _hasher, Gate()),
+                new LoginAuthenticator(_users, _hasher, Gate(), Substitute.For<ISignInTries>()),
                 _unitOfWork,
                 _jwt,
                 new LoginUserResponseBuilder(_gymLookup, _registry, FirstPasswordSwitches.Policy()))

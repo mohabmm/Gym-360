@@ -71,7 +71,7 @@ internal sealed class SessionCompletedIntegrationEventHandler : INotificationHan
         if (package is null)
             return;
 
-        package.UseSession(notification.SessionId);
+        package.UseSession(notification.SessionId, notification.TrainerId);
         _packageRepository.Update(package);
         await _packageRepository.AnnounceAsync(package, _integrationEvents, cancellationToken);
     }

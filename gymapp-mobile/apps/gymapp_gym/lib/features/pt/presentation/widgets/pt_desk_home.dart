@@ -8,6 +8,7 @@ import '../../../../core/desk_refresh.dart';
 import '../../../../core/permissions.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
+import '../../../success_stories/data/stories.dart';
 import '../providers/pt_providers.dart';
 import '../../../notices/presentation/notices_bell.dart';
 import 'pt_dashboard_card.dart';
@@ -40,6 +41,9 @@ class PtDeskHome extends ConsumerWidget {
     final disputed = flags.isEnabled(FeatureFlagKeys.ptDualSessionLogging)
         ? ref.watch(disputedSessionsProvider)
         : null;
+
+    final decides = auth?.hasPermission(StaffPermission.moderateTestimonials) ?? false;
+    final stories = decides && flags.isEnabled(FeatureFlagKeys.ptSuccessStories) ? ref.watch(pendingStoriesProvider) : null;
 
     final hasFollowUps = [interests, trials, finished, disputed].any((list) => list != null);
 
@@ -114,6 +118,15 @@ class PtDeskHome extends ConsumerWidget {
                     : 'Sessions a trainee says did not happen',
                 waiting: disputed,
                 onTap: () => context.push('/pt/review'),
+              ),
+            // Only when one waits: it is not a job of every day.
+            if (stories?.valueOrNull?.isNotEmpty ?? false)
+              _ActionTile(
+                icon: Icons.auto_awesome_outlined,
+                title: ar ? 'قصص نجاح مستنية موافقتك' : 'Success stories to approve',
+                subtitle: ar ? 'شوف الصور قبل ما الأعضاء يشوفوها' : 'See the photos before members do',
+                waiting: stories,
+                onTap: () => context.push(RoutePaths.moderateStories),
               ),
             if (isOwnerOrManager &&
                 flags.isEnabled(FeatureFlagKeys.ptOwnerDashboard)) ...[

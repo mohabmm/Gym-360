@@ -20,6 +20,7 @@ using GymApp.Modules.Gyms.Domain.Repositories;
 using GymApp.Modules.Gyms.Domain.ValueObjects;
 using GymApp.Modules.Gyms.IntegrationEvents;
 using GymApp.Modules.Identity.IntegrationEvents;
+using GymApp.Modules.Identity.Shared;
 
 namespace GymApp.Tests.Application.Gyms;
 
@@ -188,7 +189,8 @@ public class GymRosterCommandTests
         new ApproveTrainerCommandHandler(_gyms, _requests, _unitOfWork).Handle(new(_gym.Id, _person), default);
 
     private Task<Result> RejectAsync() =>
-        new RejectTrainerCommandHandler(_gyms, _requests, _unitOfWork).Handle(new(_gym.Id, _person), default);
+        new RejectTrainerCommandHandler(_gyms, new TrainerExit(
+            _gyms, _requests, _unitOfWork, _events, Substitute.For<ICoachClients>(), Substitute.For<IGymJobs>())).Handle(new(_gym.Id, _person), default);
 
     [Fact]
     public async Task Approving_a_coach_puts_them_on_the_roster_and_removing_them_takes_them_off()

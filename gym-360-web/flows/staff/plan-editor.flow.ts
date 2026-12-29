@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { button } from '../support/page';
+import { answerBox, button } from '../support/page';
 import { PLAN_SETTINGS, SUMMARY, TEMPLATES, week } from '../support/plan-data';
 import { expect, test } from '../support/staff';
 
@@ -110,14 +110,31 @@ test('a template changed by someone else opens as it is now, not as this browser
   await expect(page.getByLabel('Rest (s)')).toHaveValue('45');
 });
 
-test('a template that could not be saved keeps everything on screen', async ({ page, room, enter }) => {
+test("a template that could not be saved says the server's reason and keeps everything on screen", async ({ page, room, enter }) => {
   await room.answers(withWeeks([60]));
   await room.refuses(`PUT ${TEMPLATES}/g1`, 'Bad day', 400);
   await enter('manager', '/pt/plan-templates/g1');
   await page.getByLabel('Rest (s)').fill('75');
   await button(page, 'Save template').click();
-  await expect(page.getByText('Could not save. Check every day has a name and exercises.')).toBeVisible();
+  await expect(page.getByText('Bad day')).toBeVisible();
   await expect(page.getByLabel('Rest (s)')).toHaveValue('75');
+});
+
+test('leaving a template that is not saved asks first', async ({ page, room, enter }) => {
+  await room.answers(withWeeks([60]));
+  await enter('manager', '/pt/plan-templates/g1');
+  await page.getByLabel('Rest (s)').fill('75');
+  const asked: string[] = [];
+  page.once('dialog', (question) => {
+    asked.push(question.message());
+    void question.dismiss();
+  });
+  await page.getByRole('link', { name: 'Back to templates' }).click();
+  await expect(page.getByLabel('Rest (s)')).toHaveValue('75');
+  expect(asked[0]).toContain('not saved yet');
+  answerBox(page);
+  await page.getByRole('link', { name: 'Back to templates' }).click();
+  await expect(page).toHaveURL(/\/pt\/plan-templates$/);
 });
 
 const CHALLENGE = {

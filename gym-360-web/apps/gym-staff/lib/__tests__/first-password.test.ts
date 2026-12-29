@@ -51,6 +51,6 @@ test("the server's stand-in addresses count as no email", () => {
 test('somebody who already had an account is told the email they really sign in with, and their number here', () => {
   const found = { firstName: 'Sara', lastName: 'M.', email: 's***@x.com', phone: '01005556667' };
   const login = existingLogin(found, { memberNumber: '0031', email: 'sara@x.com', firstName: 'Sara', lastName: 'Magdy' });
-  expect(login).toEqual({ name: 'Sara Magdy', email: 'sara@x.com', phone: '01005556667', memberNumber: '0031', password: null, app: 'member' });
+  expect(login).toEqual({ name: 'Sara Magdy', firstName: 'Sara', email: 'sara@x.com', phone: '01005556667', memberNumber: '0031', password: null, app: 'member' });
   expect(loginMessage(login)).toContain('sara@x.com');
 });

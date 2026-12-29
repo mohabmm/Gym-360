@@ -97,9 +97,20 @@ class SuccessStoryApi {
   /// Staff: stories waiting for review.
   Future<List<SuccessStoryModel>> pending() => _client.get(ApiEndpoints.pendingSuccessStories, parser: _list);
 
-  /// Staff: approve or reject.
-  Future<void> moderate(String id, {required bool approve}) => _client.post<Object?>(
+  /// As long as the server takes.
+  static const int longestReason = 300;
+
+  /// Staff: approve or reject. The member reads [reason], when there is one.
+  Future<void> moderate(String id, {required bool approve, String reason = ''}) => _client.post<Object?>(
         approve ? ApiEndpoints.approveSuccessStory(id) : ApiEndpoints.rejectSuccessStory(id),
+        data: approve || reason.isEmpty ? null : {'reason': reason},
+        parser: (data) => data,
+      );
+
+  /// Owner and managers: members stop seeing it at once.
+  Future<void> takeDown(String id, {String reason = ''}) => _client.post<Object?>(
+        ApiEndpoints.takeDownSuccessStory(id),
+        data: reason.isEmpty ? null : {'reason': reason},
         parser: (data) => data,
       );
 }

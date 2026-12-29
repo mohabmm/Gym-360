@@ -12,7 +12,7 @@ import { PtCell, PtState, PtTable } from '@/components/pt/PtTable';
 /** pt.dual_session_logging — sessions the trainee disputed; the desk reverses them or keeps them. */
 export default function DisputedSessionsPage() {
   const t = usePtText();
-  const { data: sessions = [], isLoading, isError } = useSessionsForReview();
+  const { data: sessions = [], isLoading, isLoadingError: isError } = useSessionsForReview();
   const { data: members = [] } = useMembers();
   const { data: trainers = [] } = useTrainers();
   const reverse = useReverseSession();

@@ -18,7 +18,8 @@ public sealed class PackageUsage : Entity
     internal static PackageUsage Create(
         SessionPackage package,
         Guid sessionId,
-        PackageUsageType usageType)
+        PackageUsageType usageType,
+        Guid givenBy)
     {
         return new PackageUsage
         {
@@ -27,15 +28,11 @@ public sealed class PackageUsage : Entity
             SessionId = sessionId,
             UsedAt = DateTime.UtcNow,
             UsageType = usageType,
-            TrainerId = package.TrainerId
+            TrainerId = givenBy
         };
     }
 
     /// <summary>The session is given back to the member, and taken off the coach it was counted for.</summary>
-    internal static PackageUsage Reversing(SessionPackage package, PackageUsage counted)
-    {
-        var reversal = Create(package, counted.SessionId, PackageUsageType.Reversed);
-        reversal.TrainerId = package.CoachOf(counted);
-        return reversal;
-    }
+    internal static PackageUsage Reversing(SessionPackage package, PackageUsage counted) =>
+        Create(package, counted.SessionId, PackageUsageType.Reversed, package.CoachOf(counted));
 }

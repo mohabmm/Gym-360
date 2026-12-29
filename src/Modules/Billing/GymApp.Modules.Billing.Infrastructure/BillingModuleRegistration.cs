@@ -56,6 +56,7 @@ public static class BillingModuleRegistration
         services.AddScoped<ITrainerAssignmentLookup, TrainerAssignmentLookup>();
         services.AddScoped<ISessionsLeftLookup, SessionsLeftLookup>();
         services.AddScoped<ITimeWithGymLookup, TimeWithGymLookup>();
+        services.AddScoped<ICoachClients, CoachClients>();
         services.AddScoped<IPtProgressScopeLookup, PtProgressScopeLookup>();
         services.AddScoped<IImportedMoneyCheck, ImportedMoneyCheck>();
 

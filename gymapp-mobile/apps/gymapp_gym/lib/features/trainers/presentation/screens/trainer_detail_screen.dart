@@ -3,12 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/contact_buttons.dart';
 import '../../../../core/desk_ui.dart';
 import '../../../../core/first_login.dart';
 import '../../../../core/give_first_password.dart';
 import '../../../../core/permissions.dart';
 import '../../../../core/providers.dart';
+import '../../data/coach_work.dart';
 import '../providers/trainers_provider.dart';
+import '../widgets/coach_work_card.dart';
+import 'coach_leaves_screen.dart';
 
 class TrainerDetailScreen extends ConsumerWidget {
   final String trainerId;
@@ -21,6 +25,9 @@ class TrainerDetailScreen extends ConsumerWidget {
     // Ratings live behind pt.coach_ratings: with it off the ratings route redirects
     // to the dashboard, so the action (and the request) must not exist at all.
     final ratingsOn = ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptCoachRatings);
+    // The same people who take a coach on.
+    final mayLetGo =
+        ref.watch(authProvider).valueOrNull?.hasPermission(StaffPermission.approveTrainer) ?? false;
     final canSeeRatings =
         ref.watch(authProvider).valueOrNull?.hasPermission(StaffPermission.viewTrainerRatings) ?? false;
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
@@ -40,13 +47,17 @@ class TrainerDetailScreen extends ConsumerWidget {
       body: TabletBody(child: trainer.when(
         data: (t) => RefreshIndicator(
           onRefresh: () {
-            ref.invalidate(trainerRatingsProvider(trainerId));
+            ref
+              ..invalidate(trainerRatingsProvider(trainerId))
+              ..invalidate(coachWorkProvider(trainerId));
             return ref.refresh(trainersProvider.future);
           },
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
               _CoachCard(coach: t),
+              const SizedBox(height: 16),
+              CoachWorkCard(coachId: trainerId),
               const SizedBox(height: 16),
               GiveFirstPasswordButton(
                 person: t,
@@ -55,6 +66,14 @@ class TrainerDetailScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
               if (ratingsOn) _RatingsSummary(trainerId: trainerId, isArabic: isArabic),
+              if (mayLetGo && t.status?.toLowerCase() != 'pending')
+                AppButton.text(
+                  key: const ValueKey('open-coach-leaves'),
+                  text: isArabic ? 'ساب الجيم' : 'Left the gym',
+                  icon: Icons.person_off_outlined,
+                  textColor: AppColors.error,
+                  onPressed: () => _letGo(context, t),
+                ),
             ],
           ),
         ),
@@ -67,6 +86,13 @@ class TrainerDetailScreen extends ConsumerWidget {
       )),
     );
   }
+}
+
+/// The page of a coach who left has nothing more to show: back to the list.
+Future<void> _letGo(BuildContext context, UserModel coach) async {
+  final navigator = Navigator.of(context);
+  final left = await navigator.push<bool>(MaterialPageRoute(builder: (_) => CoachLeavesScreen(coach: coach)));
+  if (left == true && navigator.canPop()) navigator.pop();
 }
 
 /// Who the coach is: photo, name, and how to reach them.
@@ -101,6 +127,7 @@ class _CoachCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(coach.email, style: theme.textTheme.bodySmall),
           ],
+          ContactButtons(coach.phone),
         ],
       ),
     );

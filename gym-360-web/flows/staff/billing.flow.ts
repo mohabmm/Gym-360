@@ -15,7 +15,7 @@ test("the page shows this month's money and every payment", async ({ page, room,
   await expect(card(page, 'Total Revenue (This Month)')).toContainText('12,500');
   await expect(card(page, 'Completed Payments')).toContainText('1');
   await expect(card(page, 'Voided Payments')).toContainText('1');
-  await expect(row(page, 'Ali Hassan')).toContainText('session package');
+  await expect(row(page, 'Ali Hassan')).toContainText('Session Package');
   await expect(row(page, 'Ali Hassan')).toContainText('3,000');
   await expect(row(page, 'Mona Adel').getByRole('button')).toHaveCount(0);
 });

@@ -49,7 +49,7 @@ const SERVER_ACTIONS = path.resolve(__dirname, '../../../../../src/Modules/Gyms/
 
 test('every action offered for repeated no-shows is one the server knows, and none is left out', () => {
   const known = [...readFileSync(SERVER_ACTIONS, 'utf8').matchAll(/^\s+(\w+) = \d+/gm)].map((m) => m[1]);
-  expect(NOSHOW_ACTIONS.map((a) => a.value)).toEqual(known);
+  expect([...NOSHOW_ACTIONS]).toEqual(known);
 });
 
 test('the settings of one gym are read together', async () => {

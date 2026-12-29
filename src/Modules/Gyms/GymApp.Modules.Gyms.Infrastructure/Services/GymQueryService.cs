@@ -225,19 +225,16 @@ internal sealed class GymQueryService : IGymQueryService
 
         var requests = await TrainerRequests(gymId).ToListAsync(cancellationToken);
         var requestMap = requests.ToDictionary(r => r.TrainerId);
+        var clientCounts = await _trainerAssignmentLookup.CountClientsByTrainerAsync(gymId.Value, cancellationToken);
 
-        var activeIds = gym.TrainerIds.Select(id => id.Value).ToList();
-        var pendingIds = requests
-            .Where(r => r.Status == TrainerRequestStatus.Pending)
-            .Select(r => r.TrainerId)
-            .Where(id => !activeIds.Contains(id));
-
-        var allIds = activeIds.Concat(pendingIds).Distinct().ToList();
+        var isAboutWhoLeft = string.Equals(status, "left", StringComparison.OrdinalIgnoreCase);
+        var allIds = isAboutWhoLeft
+            ? NotOnTheList(gym, requests, TrainerRequestStatus.Rejected).Where(clientCounts.ContainsKey).ToList()
+            : gym.TrainerIds.Select(id => id.Value).Concat(NotOnTheList(gym, requests, TrainerRequestStatus.Pending)).Distinct().ToList();
         if (allIds.Count == 0) return new List<TrainerDto>();
 
         var profiles = await _userProfileLookup.GetProfilesAsync(allIds, cancellationToken);
         var statsMap = await _trainerStatsLookup.GetBatchAsync(allIds, gymId.Value, cancellationToken);
-        var clientCounts = await _trainerAssignmentLookup.CountClientsByTrainerAsync(gymId.Value, cancellationToken);
 
         // An id in the gym aggregate (or a trainer request) that resolves to no
         // Identity profile is orphaned data — e.g. a stale/garbage id left in
@@ -254,10 +251,15 @@ internal sealed class GymQueryService : IGymQueryService
                     statsMap.GetValueOrDefault(id) ?? new TrainerStats(0m, 0m))))
             .ToList();
 
-        return string.IsNullOrWhiteSpace(status)
+        return string.IsNullOrWhiteSpace(status) || isAboutWhoLeft
             ? dtos
             : dtos.Where(d => string.Equals(d.Status, status, StringComparison.OrdinalIgnoreCase)).ToList();
     }
+
+    private static IEnumerable<Guid> NotOnTheList(Gym gym, List<TrainerRequestInfo> requests, TrainerRequestStatus status) =>
+        requests
+            .Where(r => r.Status == status && !gym.TrainerIds.Contains(new TrainerId(r.TrainerId)))
+            .Select(r => r.TrainerId);
 
     public async Task<SessionPolicyDto> GetSessionPolicyAsync(GymId gymId, CancellationToken cancellationToken = default)
     {

@@ -8,8 +8,10 @@ import { toHeatRows, toClassUtilization } from '@/lib/analytics';
 import { RevenueTrendChart } from '@/components/RevenueTrendChart';
 import { MemberGrowthChart, PeakHoursHeatmap, ClassUtilizationChart } from '@/components/analytics/AnalyticsCharts';
 import { useGymName } from '@/lib/hooks/query-helpers';
+import { useAnalyticsText } from '@/lib/analytics-text';
 
 export default function AnalyticsPage() {
+  const t = useAnalyticsText();
   const gymName = useGymName();
   const { data: monthlyRevenue = [] } = useRevenue();
   const totalRevenue = monthlyRevenue.reduce((sum, m) => sum + m.revenue, 0);
@@ -22,19 +24,19 @@ export default function AnalyticsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Analytics" description={`${gymName} performance insights`} />
+      <PageHeader title={t.title} description={t.description(gymName)} />
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <KpiCard value={formatNumber(analytics?.totalMembers ?? 0)} label="Active Members" icon={<Users className="h-5 w-5" />} variant="success" />
-        <KpiCard value={formatCurrency(totalRevenue)} label="Revenue" icon={<DollarSign className="h-5 w-5" />} variant="info" />
-        <KpiCard value={formatNumber(analytics?.checkInsToday ?? 0)} label="Daily Check-ins" icon={<DoorOpen className="h-5 w-5" />} />
-        <KpiCard value={formatNumber(analytics?.totalClasses ?? 0)} label="Total Classes" icon={<BarChart3 className="h-5 w-5" />} />
+        <KpiCard value={formatNumber(analytics?.totalMembers ?? 0)} label={t.members} icon={<Users className="h-5 w-5" />} variant="success" />
+        <KpiCard value={formatCurrency(totalRevenue)} label={t.revenue} icon={<DollarSign className="h-5 w-5" />} variant="info" />
+        <KpiCard value={formatNumber(analytics?.checkInsToday ?? 0)} label={t.checkIns} icon={<DoorOpen className="h-5 w-5" />} />
+        <KpiCard value={formatNumber(analytics?.totalClasses ?? 0)} label={t.classes} icon={<BarChart3 className="h-5 w-5" />} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <MemberGrowthChart data={memberGrowth} />
 
-        <RevenueTrendChart data={monthlyRevenue} subtitle="Monthly revenue (EGP)" gradientId="colorStaffRev" />
+        <RevenueTrendChart data={monthlyRevenue} subtitle={t.monthly} gradientId="colorStaffRev" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

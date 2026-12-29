@@ -17,6 +17,9 @@ internal sealed class SuccessStoryEndpoints : IEndpoint
 {
     internal sealed record SubmitStoryRequest(Guid BeforePhotoId, Guid AfterPhotoId, bool Anonymous, string ConsentText);
 
+    /// <param name="Reason">Optional: a line the member reads.</param>
+    internal sealed record StoryAnswerRequest(string? Reason);
+
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         var member = app.MapGroup("api/v1/progress/stories").WithTags("Progress").RequireAuthorization();
@@ -39,7 +42,7 @@ internal sealed class SuccessStoryEndpoints : IEndpoint
             .WithSummary("Withdraw my story (hidden at once)");
 
         member.MapGet("", (HttpContext http, ISender sender) =>
-                Run(http, c => sender.Send(new GetSuccessStoriesFeedQuery(c.UserId, c.GymId))))
+                Run(http, c => sender.Send(new GetSuccessStoriesFeedQuery(c.UserId, c.GymId) { IsForDesk = c.IsStaff })))
             .RequireFeature(FeatureKeys.PtSuccessStories)
             .WithSummary("Approved stories at my gym: same coach first, then same goal");
 
@@ -60,11 +63,17 @@ internal sealed class SuccessStoryEndpoints : IEndpoint
             .RequireFeature(FeatureKeys.PtSuccessStories)
             .WithSummary("Approve a story (staff)");
 
-        member.MapPost("{storyId:guid}/reject", (Guid storyId, HttpContext http, ISender sender) =>
-                Run(http, c => sender.Send(new ModerateSuccessStoryCommand(c.UserId, c.GymId, storyId, false))))
+        member.MapPost("{storyId:guid}/reject", (Guid storyId, StoryAnswerRequest? answer, HttpContext http, ISender sender) =>
+                Run(http, c => sender.Send(new ModerateSuccessStoryCommand(c.UserId, c.GymId, storyId, false) { Reason = answer?.Reason })))
             .RequireAuthorization("gym_staff")
             .RequireFeature(FeatureKeys.PtSuccessStories)
-            .WithSummary("Reject a story (staff)");
+            .WithSummary("Reject a story (staff), with a line to the member if wanted");
+
+        member.MapPost("{storyId:guid}/take-down", (Guid storyId, StoryAnswerRequest? answer, HttpContext http, ISender sender) =>
+                Run(http, c => sender.Send(new TakeDownSuccessStoryCommand(c.UserId, c.GymId, storyId, answer?.Reason))))
+            .RequireAuthorization("gym_owner_or_manager")
+            .AlwaysOn()
+            .WithSummary("Take down a story members see (owner or manager)");
     }
 
     internal static async Task<IResult> ServeAsync(HttpContext http, IMediaStorage media, Func<CallerInfo, Task<Result<MediaRef>>> find)

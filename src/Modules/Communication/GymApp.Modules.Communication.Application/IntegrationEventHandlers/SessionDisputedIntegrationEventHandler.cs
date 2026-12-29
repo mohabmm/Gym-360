@@ -41,7 +41,10 @@ internal sealed class SessionDisputedIntegrationEventHandler
         if (!await _featureFlags.IsEnabledAsync(about.GymId, FeatureKeys.PtDualSessionLogging, cancellationToken))
             return;
 
-        var desk = await _desk.GetDeskUserIdsAsync(about.GymId, cancellationToken);
+        // Reception answers it; the owner hears of it too, since it is about money.
+        var desk = (await _desk.GetDeskUserIdsAsync(about.GymId, cancellationToken))
+            .Union(await _desk.GetDecidersAsync(about.GymId, cancellationToken))
+            .ToList();
         var memberName = await _notifier.DisplayNameAsync(about.MemberId, cancellationToken);
 
         await _notifier.SendAsync(about.Notice(desk, forDesk(memberName)), cancellationToken);

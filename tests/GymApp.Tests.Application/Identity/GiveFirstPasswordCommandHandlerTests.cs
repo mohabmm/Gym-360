@@ -72,7 +72,7 @@ public class GiveFirstPasswordCommandHandlerTests
     {
         var events = Substitute.For<IIntegrationEventPublisher>();
         events.Enqueue(Arg.Do<IIntegrationEvent>(_told.Add));
-        var handOver = new FirstPasswordHandOver(new FirstPasswordIssuer(_switches, _hasher), _unitOfWork, events);
+        var handOver = new FirstPasswordHandOver(new FirstPasswordIssuer(_switches, _hasher), _unitOfWork, events, Substitute.For<ISignInTries>());
         return new GiveFirstPasswordCommandHandler(_users, new PasswordReach(_jobs), handOver).Handle(command, CancellationToken.None);
     }
 
@@ -231,13 +231,13 @@ public class GiveFirstPasswordCommandHandlerTests
         await RefusedAsync(person, UserErrors.AccountSuspended);
     }
 
-    // They deleted their account: the desk must not open it again.
+    // They deleted their account: the desk must not open it again, and is told that this is why.
     [Fact]
     public async Task A_deleted_account_stays_closed()
     {
         var person = Person();
         person.MarkDeleted();
-        await RefusedAsync(person, UserErrors.NotFound(person.Id));
+        await RefusedAsync(person, UserErrors.AccountDeleted);
     }
 
     // Brought in from an old list with no email: a password alone would not let them in.

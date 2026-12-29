@@ -10,7 +10,7 @@ import { PtCell, PtState, PtTable } from '@/components/pt/PtTable';
 /** pt.trial_end_alerts — the desk's "finished trial, not converted" list. */
 export default function NotConvertedTrialsPage() {
   const t = usePtText();
-  const { data: trials = [], isLoading, isError } = useNotConvertedTrials();
+  const { data: trials = [], isLoading, isLoadingError: isError } = useNotConvertedTrials();
 
   return (
     <div className="space-y-6">

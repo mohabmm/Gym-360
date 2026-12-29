@@ -1,3 +1,5 @@
+import { pageLocale } from '@gym360/ui/lib/locale';
+import { siteText } from '@/lib/site-text';
 import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import apiClient from '@/lib/api-client';
 import type { MemberListItem } from '@gym360/ui';
@@ -5,6 +7,7 @@ import { listData, useGymId, useGymScope, type GymScope } from './query-helpers'
 import type { PackagePrice } from '@/lib/package-money';
 import { correctionsOf, type PackageCorrections } from '@/lib/package-corrections';
 import type { LinkedPerson } from '@/lib/login-details';
+import { typedName } from '@/lib/person-name';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function normaliseMember(m: any): MemberListItem {
@@ -17,6 +20,8 @@ function normaliseMember(m: any): MemberListItem {
   return {
     id: m.memberId ?? m.id ?? '',
     name: m.name ?? ([m.firstName, m.lastName].filter(Boolean).join(' ') || ''),
+    firstName: m.firstName ?? undefined,
+    lastName: m.lastName ?? undefined,
     nameAr: m.nameAr ?? '',
     email: m.email ?? '',
     phone: m.phoneNumber ?? m.phone ?? '',
@@ -42,21 +47,29 @@ const ROSTER_PAGE = 200; // the most the server gives at once
  * Every member of the gym, for the pickers (payment, package, check-in) and the dashboard's count.
  * All pages are read: stopping at the first hid everybody after the 200th member from the desk.
  */
-export function useMembers() {
+async function readRoster(gymId: string | undefined): Promise<MemberListItem[]> {
+  const readPage = (page: number) => apiClient.get(`/gyms/${gymId}/members`, { params: { page, pageSize: ROSTER_PAGE } });
+  const first = await readPage(1);
+  const morePages = (first.data.data?.totalPages ?? 1) - 1;
+  const rest = await Promise.all(Array.from({ length: Math.max(morePages, 0) }, (_, i) => readPage(i + 2)));
+  // By id: a member added while we read pushes the others along, so one can come twice.
+  const members = [first, ...rest].flatMap((res) => listData(res)).map(normaliseMember);
+  return [...new Map(members.map((m) => [m.id, m])).values()];
+}
+
+export function useMembers(enabled = true) {
   const gymId = useGymId();
   return useQuery<MemberListItem[]>({
     queryKey: ['members', gymId],
-    enabled: !!gymId,
-    queryFn: async () => {
-      const readPage = (page: number) => apiClient.get(`/gyms/${gymId}/members`, { params: { page, pageSize: ROSTER_PAGE } });
-      const first = await readPage(1);
-      const morePages = (first.data.data?.totalPages ?? 1) - 1;
-      const rest = await Promise.all(Array.from({ length: Math.max(morePages, 0) }, (_, i) => readPage(i + 2)));
-      // By id: a member added while we read pushes the others along, so one can come twice.
-      const members = [first, ...rest].flatMap((res) => listData(res)).map(normaliseMember);
-      return [...new Map(members.map((m) => [m.id, m])).values()];
-    },
+    enabled: enabled && !!gymId,
+    queryFn: () => readRoster(gymId),
   });
+}
+
+/** Everybody of the gym, read now: for saving the whole list, which the page only shows 20 at a time. */
+export function useWholeRoster() {
+  const gymId = useGymId();
+  return () => readRoster(gymId);
 }
 
 export interface MembersPage {
@@ -105,12 +118,12 @@ function toMembersPage(data: any, { page, pageSize }: MembersQuery): MembersPage
  * Server-side paged + searched member list for the Members table. The BE filters
  * by name/email/phone/memberNumber (search) and status/section across the WHOLE roster.
  */
-export function useMembersPaged(query: MembersQuery) {
+export function useMembersPaged(query: MembersQuery, enabled = true) {
   const gymId = useGymId();
   const { page, pageSize, search, status, section } = query;
   return useQuery<MembersPage>({
     queryKey: ['members', gymId, 'paged', { page, pageSize, search, status, section }],
-    enabled: !!gymId,
+    enabled: enabled && !!gymId,
     placeholderData: (prev) => prev, // keep the table populated while paging/searching
     queryFn: async () => {
       const res = await apiClient.get(`/gyms/${gymId}/members`, { params: rosterParams(query) });
@@ -132,13 +145,6 @@ export function useMember(id: string) {
   });
 }
 
-// First word is the first name; the rest is the last name (the first name again
-// for a single-word name, since the BE requires both).
-function splitName(name: string) {
-  const [firstName, ...rest] = name.trim().split(/\s+/);
-  return { firstName, lastName: rest.join(' ') || firstName };
-}
-
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function returnedUserId(body: any): unknown {
   return body?.data?.userId ?? body?.data?.id ?? body?.data ?? null;
@@ -152,7 +158,7 @@ export function useCreateMember() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (data: {
-      name: string; email: string; phone: string; section?: string; nationalId?: string;
+      firstName: string; lastName: string; email: string; phone: string; section?: string; nationalId?: string;
     }) => {
       // staff-create is the authoritative entry point for NEW members: it creates
       // the Trainee user, calls AddMemberCommand (gym.MemberIds + gym_members
@@ -162,7 +168,7 @@ export function useCreateMember() {
       // the "Add existing member" re-link flow (useLinkExistingMember).
       // Email is required: the member signs in with it.
       const userRes = await apiClient.post('/identity/users/staff-create', {
-        ...splitName(data.name),
+        ...typedName(data),
         phone: data.phone,
         email: data.email.trim(),
         section: data.section,
@@ -170,7 +176,7 @@ export function useCreateMember() {
       });
       const userId = returnedUserId(userRes.data);
       if (!userId) {
-        throw new Error('Identity service did not return a user id.');
+        throw new Error(siteText(pageLocale()).noAccount);
       }
       const { initialPassword = null, memberNumber = null } = userRes.data.data;
       return { userId, initialPassword, memberNumber } as CreatedMember;
@@ -189,30 +195,31 @@ export interface ExistingMemberLookup {
 }
 
 /**
- * Resolves an existing trainee by phone so the Add Member dialog can confirm a
- * returning member before re-linking. Called when staff-create returns 409
- * (phone/email already registered). Backed by GET /identity/users/staff-lookup.
+ * Resolves an existing trainee by phone, or by email when the phone is a new one, so the Add
+ * Member dialog can confirm a returning member before re-linking. Called when staff-create
+ * returns 409 (phone/email already registered). Backed by GET /identity/users/staff-lookup.
  */
-export function useLookupMemberByPhone() {
-  return useMutation<ExistingMemberLookup, unknown, string>({
-    mutationFn: async (phone: string) => {
-      const res = await apiClient.get('/identity/users/staff-lookup', { params: { phone } });
+export function useLookupMember() {
+  return useMutation<ExistingMemberLookup, unknown, { phone: string; email: string }>({
+    mutationFn: async (typed) => {
+      const res = await apiClient.get('/identity/users/staff-lookup', { params: typed });
       return res.data.data as ExistingMemberLookup;
     },
   });
 }
 
 /**
- * Re-links an existing trainee (resolved by phone) to the staff's gym without
+ * Re-links an existing trainee (resolved by phone, or by email) to the staff's gym without
  * creating a duplicate. Backed by POST /identity/users/staff-link-existing.
  */
 export function useLinkExistingMember() {
   const gymId = useGymId();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (data: { phone: string; section?: string }): Promise<LinkedPerson> => {
+    mutationFn: async (data: { phone: string; email: string; section?: string }): Promise<LinkedPerson> => {
       const res = await apiClient.post('/identity/users/staff-link-existing', {
         phone: data.phone,
+        email: data.email,
         section: data.section,
       });
       return res.data?.data ?? {};
@@ -225,10 +232,10 @@ export function useUpdateMember() {
   const gymId = useGymId();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, ...data }: {
-      id: string; name?: string; nameAr?: string; email?: string; phone?: string;
+    mutationFn: async ({ id, ...typed }: {
+      id: string; firstName: string; lastName: string; phone: string;
     }) => {
-      const res = await apiClient.patch(`/gyms/${gymId}/members/${id}`, data);
+      const res = await apiClient.patch(`/gyms/${gymId}/members/${id}`, { ...typedName(typed), phone: typed.phone });
       return res.data;
     },
     onSuccess: (_, vars) => invalidateMember(qc, gymId, vars.id),
@@ -296,7 +303,7 @@ function invalidateAfterQuickAssign(qc: QueryClient, gymId: string | undefined, 
 }
 
 /**
- * Quick-assign a trainer + session count (multiples of 4) to this member.
+ * Sells this member any number of sessions with a trainer, or gives the free trial.
  * Backed by POST /billing/packages/quick-assign — creates an Active
  * SessionPackage that downstream apps (trainer roster, scheduling, billing)
  * read to surface the trainer-member relationship.
@@ -312,7 +319,7 @@ export interface QuickAssignInput {
 }
 
 function requireGymAndUser({ gymId, userId }: GymScope) {
-  if (!gymId) throw new Error('No gym selected.');
+  if (!gymId) throw new Error(siteText(pageLocale()).noGym);
   if (!userId) throw new Error('No active session.');
   return { gymId, userId };
 }
@@ -351,7 +358,7 @@ export function useDeleteMember() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      if (!gymId) throw new Error('No gym selected.');
+      if (!gymId) throw new Error(siteText(pageLocale()).noGym);
       await apiClient.delete(`/gyms/${gymId}/members/${id}`);
     },
     onSuccess: (_, id) => invalidateMember(qc, gymId, id),

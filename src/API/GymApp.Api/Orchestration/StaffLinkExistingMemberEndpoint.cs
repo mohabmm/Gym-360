@@ -17,7 +17,7 @@ namespace GymApp.Api.Orchestration;
 /// </summary>
 internal sealed class StaffLinkExistingMemberEndpoint : IEndpoint
 {
-    internal sealed record Request(string? Phone, string? Section);
+    internal sealed record Request(string? Phone, string? Section, string? Email = null);
 
     /// <summary>The email they sign in with and their full name: the lookup before it hides a stranger's.</summary>
     internal sealed record Response(Guid UserId, string MemberNumber, string Email)
@@ -31,7 +31,7 @@ internal sealed class StaffLinkExistingMemberEndpoint : IEndpoint
         app.MapPost("api/v1/identity/users/staff-link-existing", HandleAsync)
         .WithTags("Identity")
         .WithSummary("Link an existing trainee to the staff's gym (returning member)")
-        .WithDescription("Re-links an existing trainee (resolved by phone) to the caller's gym without creating a duplicate or resetting their password. Use after staff-lookup confirms identity. Returns 409 if the trainee is already active at another gym (One-Gym rule). Requires staff JWT with a gym claim.")
+        .WithDescription("Re-links an existing trainee (resolved by phone, or by email) to the caller's gym without creating a duplicate or resetting their password. Use after staff-lookup confirms identity. Returns 409 if the trainee is already active at another gym (One-Gym rule). Requires staff JWT with a gym claim.")
         .Produces<ApiResponse<Response>>(StatusCodes.Status201Created)
         .Produces<ApiResponse<object>>(StatusCodes.Status400BadRequest)
         .Produces<ApiResponse<object>>(StatusCodes.Status404NotFound)
@@ -50,7 +50,7 @@ internal sealed class StaffLinkExistingMemberEndpoint : IEndpoint
         if (!StaffGymScope.TryGetGymId(http.User, out var gymId))
             return ApiResults.Problem(StaffGymScope.Missing);
 
-        var lookup = await sender.Send(new LookupTraineeByPhoneQuery(request.Phone ?? ""), ct);
+        var lookup = await sender.Send(new LookupTraineeByPhoneQuery(request.Phone ?? "", request.Email), ct);
         if (lookup.IsFailure)
             return ApiResults.Problem(lookup.Error);
 

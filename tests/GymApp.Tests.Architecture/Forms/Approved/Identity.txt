@@ -25,18 +25,18 @@ CreateGymStaffCommand
   Email: needed, not blank, at least 6 letters, only in its own form, any length
   Password: optional, any length
   FirstName: needed, not blank, up to 100 letters
-  LastName: needed, not blank, up to 100 letters
+  LastName: optional, up to 100 letters
   Phone: optional, any length
 CreateMemberByStaffCommand
   FirstName: needed, not blank, up to 100 letters
-  LastName: needed, not blank, up to 100 letters
+  LastName: optional, up to 100 letters
   Phone: needed, not blank, any length
   Email: needed, not blank, at least 6 letters, only in its own form, any length
   NationalId: optional, at least 14 letters, only in its own form, up to 14 letters
 CreateTrainerByStaffCommand
   GymId: needed, a real one
   FirstName: needed, not blank, up to 100 letters
-  LastName: needed, not blank, up to 100 letters
+  LastName: optional, up to 100 letters
   Phone: needed, not blank, any length
   Email: needed, not blank, at least 6 letters, only in its own form, any length
 DeleteAccountCommand
@@ -61,6 +61,9 @@ LinkMemberToGymCommand
   Role: a number, any number
   Section: optional, any length
   MemberNumber: optional, any length
+LinkRegisteredTrainerCommand
+  GymId: needed, a real one
+  Contact: needed, not blank, up to 256 letters
 LinkToGymCommand
   UserId: needed, a real one
   GymCode: needed, not blank, up to 20 letters
@@ -108,7 +111,7 @@ UpdatePlatformSettingsCommand
 UpdateProfileCommand
   UserId: needed, a real one
   FirstName: optional, not blank, up to 100 letters
-  LastName: optional, not blank, up to 100 letters
+  LastName: optional, up to 100 letters
   Phone: optional, any length
   ProfilePhotoUrl: optional, up to 500 letters
   DateOfBirth: optional, any length

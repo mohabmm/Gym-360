@@ -18,6 +18,9 @@ public abstract class NoticesTest
     protected static readonly Guid Member = Guid.NewGuid();
     protected static readonly Guid Coach = Guid.NewGuid();
     protected static readonly Guid Desk = Guid.NewGuid();
+
+    /// <summary>Who decides at the gym: the owner, and a manager.</summary>
+    protected static readonly Guid Owner = Guid.NewGuid();
     protected static readonly Guid Item = Guid.NewGuid();
 
     protected IFeatureFlagService Flags { get; } = Substitute.For<IFeatureFlagService>();
@@ -34,6 +37,7 @@ public abstract class NoticesTest
     {
         Flags.IsEnabledAsync(Gym, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(true);
         DeskList.GetDeskUserIdsAsync(Gym, Arg.Any<CancellationToken>()).Returns(new[] { Desk });
+        DeskList.GetDecidersAsync(Gym, Arg.Any<CancellationToken>()).Returns(new[] { Owner });
         var inbox = Substitute.For<INotificationRepository>();
         inbox.AddAsync(Arg.Do<Notification>(Received.Add), Arg.Any<CancellationToken>());
         var users = Substitute.For<IUserDisplayLookup>();

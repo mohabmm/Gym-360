@@ -71,6 +71,21 @@ public sealed class SuccessStory : Entity
 
     public Result Reject(Guid staffId, DateTime nowUtc) => Moderate(SuccessStoryStatus.Rejected, staffId, nowUtc);
 
+    /// <summary>
+    /// The gym takes down a story members see. False when they do not see it any more: pressed twice,
+    /// or the member took it back first.
+    /// </summary>
+    public bool TakeDown(Guid staffId, DateTime nowUtc)
+    {
+        if (Status != SuccessStoryStatus.Approved)
+            return false;
+
+        Status = SuccessStoryStatus.Rejected;
+        ModeratedBy = staffId;
+        ModeratedAt = nowUtc;
+        return true;
+    }
+
     /// <summary>The member takes it back (or deletes a photo in it): hidden at once, never shown again.</summary>
     public void Withdraw(DateTime nowUtc)
     {

@@ -10,9 +10,9 @@ const PROFILE = {
 
 test('the staff list and what each one may do', async ({ page, enter }) => {
   await enter('owner', '/staff');
-  await expect(page.getByText('1 staff members at Gold House')).toBeVisible();
+  await expect(page.getByText('1 staff member at Gold House')).toBeVisible();
   await expect(row(page, 'nada@x.com')).toContainText('manager');
-  await expect(row(page, 'Manage Billing')).toBeVisible();
+  await expect(box(page, 'What each role opens')).toContainText(/Owner.*Manager.*Receptionist.*Not the gym's income/);
 });
 
 test('the owner gives a manager who forgot theirs a new password; a manager has the button for reception only', async ({ page, room, enter }) => {
@@ -36,7 +36,7 @@ test('a receptionist is added with the least rights, and a used email keeps the 
   await button(page, /Add Staff/).click();
   const window = dialog(page, 'Add Staff Member');
   await button(window, 'Add Staff').click();
-  await expect(window).toContainText('First name, last name and email are required.');
+  await expect(window).toContainText('First name is required.');
   for (const [label, value] of [['First Name', 'Huda'], ['Last Name', 'Samir'], ['Email', 'huda@x.com'], ['Phone', '01000000002']]) await field(window, label).fill(value);
   await field(window, 'Role').selectOption('receptionist');
   await button(window, 'Add Staff').click();
@@ -64,6 +64,21 @@ test('settings open with the saved details and save the changed phone', async ({
     name: 'Gold House', contact: { phone: '0229999999', email: 'info@x.com' }, address: { street: '9 Nile St', city: 'Cairo', state: 'Maadi', country: 'Egypt' },
   });
   expect(await room.calls(`PUT ${GYM}/branding`)).toEqual([]);
+});
+
+test('a gym without a name, or with a phone nobody can call, is not saved', async ({ page, room, enter }) => {
+  await room.answers({ [`GET ${GYM}`]: PROFILE });
+  await enter('owner', '/settings');
+  const profile = box(page, 'Gym Profile');
+  await expect(field(profile, 'Gym Name')).toHaveValue('Gold House');
+  await field(profile, 'Gym Name').fill(' ');
+  await button(page, /Save Changes/).click();
+  await expect(page.getByText('The gym needs a name.')).toBeVisible();
+  await field(profile, 'Gym Name').fill('Gold House');
+  await field(profile, 'Phone').fill('12');
+  await button(page, /Save Changes/).click();
+  await expect(page.getByText('The phone number is not valid. Write it like 01012345678.')).toBeVisible();
+  expect(await room.calls(`PUT ${GYM}`)).toEqual([]);
 });
 
 test('opening hours and amenities are kept after "save"', async ({ page, room, enter }) => {

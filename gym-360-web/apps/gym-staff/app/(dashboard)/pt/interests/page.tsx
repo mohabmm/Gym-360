@@ -23,7 +23,7 @@ function saleLink(lead: PackageInterestLead) {
 /** pt.package_interest — trainees who tapped "I'm interested"; the desk calls them and sells the package. */
 export default function PackageInterestsPage() {
   const t = usePtText();
-  const { data: leads = [], isLoading, isError } = usePendingInterests();
+  const { data: leads = [], isLoading, isLoadingError: isError } = usePendingInterests();
   const dismiss = useDismissInterest();
 
   function close(id: string) {

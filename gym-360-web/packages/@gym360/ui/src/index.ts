@@ -8,7 +8,7 @@ export * from './hooks';
 export * from './types';
 
 // Lib
-export { cn, formatCurrency, formatNumber, formatDate, formatDateTime, formatTime, toIsoDay, getRelativeTime, DAY_NAMES } from './lib/utils';
+export { arabicCount, cn, formatCurrency, formatPrice, formatNumber, formatDate, formatDateTime, formatTime, toIsoDay, getRelativeTime, westernDigits, whatsAppLink, DAY_NAMES } from './lib/utils';
 export {
   apiClient,
   configureApiClient,
@@ -20,6 +20,8 @@ export {
   extractApiErrors,
 } from './lib/api-client';
 export { DEFAULT_HOURS, mapOperatingHours, toOperatingHours, type DaySchedule, type OperatingHourDto } from './lib/operating-hours';
+export { words, type Words } from './lib/words';
+export { stateText, uiText, type UiText } from './lib/ui-text';
 export { toCsv, downloadCsv } from './lib/csv';
 export * from './lib/api-endpoints';
 export * from './lib/feature-flags';
@@ -28,6 +30,7 @@ export {
   DEFAULT_LOCALE,
   isLocale,
   directionFor,
+  pageLocale,
   readLocaleFromCookie,
   writeLocaleCookie,
   type Locale,

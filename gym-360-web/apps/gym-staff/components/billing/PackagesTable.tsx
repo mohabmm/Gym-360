@@ -5,8 +5,10 @@ import Link from 'next/link';
 import { FEATURE_FLAG_KEYS as K, formatDate } from '@gym360/ui';
 import { useStaffFlags } from '@/lib/feature-flags';
 import { type ActivePackage, useActivePackages, useCancelledPackages, useOwedPackages } from '@/lib/hooks/useBilling';
+import { packageName, useMemberText } from '@/lib/members-text';
 import { usePackageText } from '@/lib/package-text';
-import { useCorrectionText, type CorrectablePackage } from '@/lib/package-corrections';
+import { useCorrectionText } from '@/lib/corrections-text';
+import type { CorrectablePackage } from '@/lib/package-corrections';
 import { usePtText } from '@/lib/pt-text';
 import { PtCell, PtState, PtTable } from '@/components/pt/PtTable';
 import { PackageMoneyButton } from './PackageMoneyButton';
@@ -36,10 +38,11 @@ function MemberName({ pkg }: { pkg: ActivePackage }) {
 }
 
 function Row({ pkg, withEnd }: { pkg: ActivePackage; withEnd: boolean }) {
+  const m = useMemberText();
   return (
     <tr className="hover:bg-muted/50">
       <PtCell className="font-medium"><MemberName pkg={pkg} /></PtCell>
-      <PtCell>{pkg.templateName}</PtCell>
+      <PtCell>{packageName(pkg.templateName, m)}</PtCell>
       <PtCell>{pkg.status === 'Cancelled' ? <CorrectionLines pkg={correctable(pkg)} /> : <SessionsLeft pkg={pkg} />}</PtCell>
       <PtCell><PackageMoneyButton pkg={pkg} /><WrongSaleButton pkg={correctable(pkg)} /></PtCell>
       {withEnd && <PtCell>{pkg.expiresAt ? formatDate(pkg.expiresAt) : '—'}</PtCell>}
@@ -70,7 +73,7 @@ export function PackagesTable() {
   const withEnd = useStaffFlags().isEnabled(K.PT_AUTO_EXPIRY);
   const c = useCorrectionText();
   const [shown, setShown] = useState<Shown>('active');
-  const { data: packages = [], isLoading, isError } = useShownPackages(shown);
+  const { data: packages = [], isLoading, isLoadingError: isError } = useShownPackages(shown);
   const head = [t.member, t.package, pt.sessions, t.paid, ...(withEnd ? [t.expires] : [])];
 
   return (

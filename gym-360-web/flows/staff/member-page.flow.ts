@@ -1,7 +1,9 @@
+import type { Page } from '@playwright/test';
 import { answerBox, box, button, dialog, field } from '../support/page';
 import { expect, test } from '../support/staff';
-import { ALI, GYM, OMAR, PAYMENT } from '../support/staff-data';
+import { ALI, GYM, OMAR, PAYMENT, TEMPLATE } from '../support/staff-data';
 
+const SELL = 'POST /billing/packages/assign';
 const ASSIGN = 'POST /billing/packages/quick-assign';
 const UNLOCKS = '/training/plan-unlocks';
 
@@ -54,51 +56,87 @@ test('a session recorded by mistake goes back to the package once the desk wrote
   await expect(page.getByText('Session reversed and returned to the package.')).toBeVisible();
 });
 
-test('a coach is assigned with paid sessions', async ({ page, room, enter }) => {
-  await room.answers({ [ASSIGN]: 'pk9' });
+/** Opens "Sell sessions" on Ali's page. */
+async function saleWindow(page: Page) {
+  await button(page, /Sell sessions/).click();
+  return dialog(page, 'Sell sessions');
+}
+
+test("the desk sells one of the gym's packages: its sessions and its price are already there", async ({ page, room, enter }) => {
+  await room.answers({ [SELL]: 'pk9' });
   await enter('receptionist', '/members/m1');
-  await button(page, /Assign Trainer/).click();
-  const window = dialog(page, 'Assign Trainer');
+  const window = await saleWindow(page);
   await expect(field(window, 'Trainer').getByRole('option')).toHaveText(['Select a trainer…', 'Omar Fathy — Strength']);
+  await expect(field(window, 'Package').getByRole('option')).toHaveText([/12 sessions — 12 sessions, .*3,000/, 'Another number of sessions', 'Free trial']);
+  await expect(field(window, 'Package')).toHaveValue('tpl1');
+  await expect(field(window, 'Total price')).toHaveCount(0);
+  await button(window, 'Sell').click();
+  await expect(window.getByRole('alert')).toContainText('Pick a trainer first.');
   await field(window, 'Trainer').selectOption('t1');
-  await field(window, /^Sessions$/).selectOption('12');
-  await field(window, 'Total price').fill('3600');
-  await field(window, 'Payment method').selectOption({ label: 'Mobile Wallet / InstaPay' });
-  await button(window, 'Assign').click();
-  await expect(page.getByText('Assigned 12 sessions.')).toBeVisible();
-  expect(await room.bodySent(ASSIGN)).toEqual({ gymId: 'gym-1', trainerId: 't1', memberId: 'm1', sessionCount: 12, totalPrice: 3600, paymentMethod: 'Online', assignedBy: 'desk-1' });
+  await field(window, 'Payment method').selectOption('Card');
+  await button(window, 'Sell').click();
+  await expect(page.getByText('Sold: 12 sessions.')).toBeVisible();
+  expect(await room.bodySent(SELL)).toEqual({ gymId: 'gym-1', trainerId: 't1', memberId: 'm1', templateId: 'tpl1', paymentMethod: 'Card' });
 });
 
-test('a coach given before the member paid is said to the server as not paid yet', async ({ page, room, enter }) => {
+test('what the member asked for in the app is picked already, with their coach', async ({ page, room, enter }) => {
+  const summer = { ...TEMPLATE, id: 'tpl2', name: 'Summer', sessionCount: 24, totalPrice: 5000 };
+  await room.answers({
+    'GET /billing/package-templates': [TEMPLATE, summer],
+    'GET /billing/package-interest': [{
+      id: 'l1', memberId: 'm1', memberName: 'Ali Hassan', memberPhone: '01001234567', trainerId: 't1', trainerName: 'Omar Fathy', source: 'TrialRecap',
+      recommendedSessions: 12, requestedSessions: 24, requestedPackageName: 'Summer', requestedTemplateId: 'tpl2', state: 'pending', createdAt: '2026-12-20T10:00:00Z',
+    }],
+  });
+  await enter('receptionist', '/members/m1');
+  const window = await saleWindow(page);
+  await expect(field(window, 'Package')).toHaveValue('tpl2');
+  await expect(field(window, 'Trainer')).toHaveValue('t1');
+  await expect(window).toContainText('Asked for: Summer');
+});
+
+test('any other number of sessions is sold with its own price', async ({ page, room, enter }) => {
   await room.answers({ [ASSIGN]: 'pk9' });
   await enter('receptionist', '/members/m1');
-  await button(page, /Assign Trainer/).click();
-  const window = dialog(page, 'Assign Trainer');
+  const window = await saleWindow(page);
   await field(window, 'Trainer').selectOption('t1');
-  await field(window, 'Total price').fill('1200');
+  await field(window, 'Package').selectOption({ label: 'Another number of sessions' });
+  await field(window, /^Sessions$/).fill('10');
+  await field(window, 'Total price').fill('3600');
+  await field(window, 'Payment method').selectOption({ label: 'Mobile Wallet / InstaPay' });
+  await button(window, 'Sell').click();
+  await expect(page.getByText('Sold: 10 sessions.')).toBeVisible();
+  expect(await room.bodySent(ASSIGN)).toEqual({ gymId: 'gym-1', trainerId: 't1', memberId: 'm1', sessionCount: 10, totalPrice: 3600, paymentMethod: 'Online', assignedBy: 'desk-1' });
+});
+
+test('sessions sold before the member paid are said to the server as not paid yet', async ({ page, room, enter }) => {
+  await room.answers({ [SELL]: 'pk9' });
+  await enter('receptionist', '/members/m1');
+  const window = await saleWindow(page);
+  await field(window, 'Trainer').selectOption('t1');
   await field(window, 'Payment method').selectOption({ label: 'Not paid yet' });
-  await button(window, 'Assign').click();
-  const body = await room.bodySent(ASSIGN);
-  expect(body).toMatchObject({ totalPrice: 1200, notPaidYet: true });
+  await button(window, 'Sell').click();
+  const body = await room.bodySent(SELL);
+  expect(body).toMatchObject({ templateId: 'tpl1', notPaidYet: true });
   expect(body).not.toHaveProperty('paymentMethod');
 });
 
-test('a price below zero is stopped; without a price the sessions are free', async ({ page, room, enter }) => {
+test('a price below zero is stopped; without a price the sessions are free, after a question', async ({ page, room, enter }) => {
   await room.answers({ [ASSIGN]: 'pk9', [`GET ${GYM}/trainers`]: [OMAR, { ...OMAR, trainerId: 't3', firstName: 'Hany', status: 'Suspended' }] });
   await enter('receptionist', '/members/m1');
-  await button(page, /Assign Trainer/).click();
-  const window = dialog(page, 'Assign Trainer');
+  const window = await saleWindow(page);
   await expect(field(window, 'Trainer').getByRole('option', { name: /Hany/ })).toHaveCount(0);
-  await expect(button(window, 'Assign')).toBeDisabled();
   await field(window, 'Trainer').selectOption('t1');
+  await field(window, 'Package').selectOption({ label: 'Another number of sessions' });
+  await field(window, /^Sessions$/).fill('4');
   await field(window, 'Total price').fill('-100');
-  await button(window, 'Assign').click();
-  await expect(page.getByText('Price must be a non-negative number.')).toBeVisible();
+  await button(window, 'Sell').click();
+  await expect(window.getByRole('alert')).toContainText('Price must be a non-negative number.');
   expect(await room.calls(ASSIGN)).toEqual([]);
   await field(window, 'Total price').fill('');
-  await expect(field(window, 'Payment method')).toBeDisabled();
+  await expect(field(window, 'Payment method')).toHaveCount(0);
   const asked = answerBox(page);
-  await button(window, 'Assign').click();
+  await button(window, 'Sell').click();
   await expect(window).toHaveCount(0);
   expect(asked[0]).toContain('will be free');
   expect(await room.bodySent(ASSIGN)).toEqual({ gymId: 'gym-1', trainerId: 't1', memberId: 'm1', sessionCount: 4, assignedBy: 'desk-1' });
@@ -107,13 +145,13 @@ test('a price below zero is stopped; without a price the sessions are free', asy
 test('a free trial takes no money', async ({ page, room, enter }) => {
   await room.answers({ [ASSIGN]: 'pk9' });
   await enter('receptionist', '/members/m1');
-  await button(page, /Assign Trainer/).click();
-  const window = dialog(page, 'Assign Trainer');
+  const window = await saleWindow(page);
   await field(window, 'Trainer').selectOption('t1');
-  await window.getByRole('checkbox').check();
-  await expect(window.getByText('Total price')).toHaveCount(0);
-  await field(window, 'Trial sessions').selectOption('2');
-  await button(window, 'Assign').click();
+  await field(window, 'Package').selectOption({ label: 'Free trial' });
+  await expect(field(window, 'Total price')).toHaveCount(0);
+  await field(window, /^Sessions$/).fill('2');
+  await button(window, 'Give the trial').click();
+  await expect(page.getByText('Free trial given: 2 sessions.')).toBeVisible();
   const body = await room.bodySent(ASSIGN);
   expect(body).toMatchObject({ sessionCount: 2, isTrial: true });
   expect(body).not.toHaveProperty('totalPrice');
@@ -122,12 +160,11 @@ test('a free trial takes no money', async ({ page, room, enter }) => {
 test('a second free trial is refused with the reason, and the window stays open', async ({ page, room, enter }) => {
   await room.refuses(ASSIGN, 'This trainee already had a free trial.', 409, 'Billing.Trial.AlreadyExists');
   await enter('receptionist', '/members/m1');
-  await button(page, /Assign Trainer/).click();
-  await field(dialog(page, 'Assign Trainer'), 'Trainer').selectOption('t1');
-  answerBox(page);
-  await button(dialog(page, 'Assign Trainer'), 'Assign').click();
-  await expect(page.getByText('This trainee already had a free trial.')).toBeVisible();
-  await expect(dialog(page, 'Assign Trainer')).toBeVisible();
+  const window = await saleWindow(page);
+  await field(window, 'Trainer').selectOption('t1');
+  await field(window, 'Package').selectOption({ label: 'Free trial' });
+  await button(window, 'Give the trial').click();
+  await expect(window.getByRole('alert')).toContainText('This trainee already had a free trial.');
 });
 
 test('editing saves the new phone; a refusal keeps what was typed', async ({ page, room, enter }) => {
@@ -136,7 +173,9 @@ test('editing saves the new phone; a refusal keeps what was typed', async ({ pag
   await button(page, /Edit/).click();
   const window = dialog(page, 'Edit Profile');
   // The server changes the name and the phone only: nothing else is offered.
-  await expect(window.locator('input')).toHaveCount(2);
+  await expect(window.locator('input')).toHaveCount(3);
+  await expect(field(window, 'First name')).toHaveValue('Ali');
+  await expect(field(window, 'Last name')).toHaveValue('Hassan');
   await field(window, 'Phone').fill('01234567890');
   await button(window, 'Save Changes').click();
   await expect(page.getByText('Phone is used by another member')).toBeVisible();
@@ -144,7 +183,17 @@ test('editing saves the new phone; a refusal keeps what was typed', async ({ pag
   await room.answers({ [`PATCH ${GYM}/members/m1`]: {} });
   await button(window, 'Save Changes').click();
   await expect(page.getByText('Member updated.')).toBeVisible();
-  expect(await room.bodySent(`PATCH ${GYM}/members/m1`)).toMatchObject({ name: 'Ali Hassan', phone: '01234567890' });
+  expect(await room.bodySent(`PATCH ${GYM}/members/m1`)).toEqual({ firstName: 'Ali', lastName: 'Hassan', phone: '01234567890' });
+});
+
+test('an emptied name is not said to be saved', async ({ page, room, enter }) => {
+  await enter('receptionist', '/members/m1');
+  await button(page, /Edit/).click();
+  const window = dialog(page, 'Edit Profile');
+  await field(window, 'First name').fill(' ');
+  await button(window, 'Save Changes').click();
+  await expect(page.getByText('Name and phone are required.')).toBeVisible();
+  expect(await room.calls(`PATCH ${GYM}/members/m1`)).toEqual([]);
 });
 
 const NEW_PASSWORD = 'POST /identity/users/m1/first-password';

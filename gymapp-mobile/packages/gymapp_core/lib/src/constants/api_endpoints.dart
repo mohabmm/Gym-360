@@ -194,6 +194,7 @@ class ApiEndpoints {
   static const String pendingSuccessStories = '$basePrefix/progress/stories/pending';
   static String successStory(String id) => '$basePrefix/progress/stories/$id';
   static String approveSuccessStory(String id) => '$basePrefix/progress/stories/$id/approve';
+  static String takeDownSuccessStory(String id) => '$basePrefix/progress/stories/$id/take-down';
   static String rejectSuccessStory(String id) => '$basePrefix/progress/stories/$id/reject';
 
   static const String progressDashboard = '$basePrefix/progress/dashboard';
@@ -490,6 +491,18 @@ class ApiEndpoints {
 
   /// PUT: what the signed-in coach writes about themselves on that page.
   static String myTrainerPage(GymId gymId) => '$basePrefix/gyms/$gymId/trainers/me/profile';
+
+  /// Adds a coach who signed up in the coach app, by the phone or email they signed up with.
+  static const String identityStaffAddRegisteredTrainer = '$basePrefix/identity/users/staff-add-registered-trainer';
+
+  /// A coach's clients, their sessions left, and the sessions given this month.
+  static String gymTrainerWork(GymId gymId, TrainerId trainerId) => '${gymTrainers(gymId)}/$trainerId/work';
+
+  /// The coach no longer works at the gym, and who goes on with the clients.
+  static String gymTrainerLeaves(GymId gymId, TrainerId trainerId) => '${gymTrainers(gymId)}/$trainerId/leave';
+
+  /// A receptionist or manager no longer works at the gym.
+  static String gymStaffLeaves(GymId gymId, UserId userId) => '${gymStaff(gymId)}/$userId/leave';
   static String gymTrainerRate(GymId gymId, TrainerId trainerId) =>
       '$basePrefix/gyms/$gymId/trainers/$trainerId/rate';
 

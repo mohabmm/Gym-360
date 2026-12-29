@@ -74,7 +74,7 @@ internal sealed class SessionLateCancelledIntegrationEventHandler
         if (package is null)
             return false;
 
-        package.RecordLateCancelUsage(notification.SessionId);
+        package.RecordLateCancelUsage(notification.SessionId, notification.TrainerId);
         _packageRepository.Update(package);
         await _packageRepository.AnnounceAsync(package, _integrationEvents, cancellationToken);
         return true;

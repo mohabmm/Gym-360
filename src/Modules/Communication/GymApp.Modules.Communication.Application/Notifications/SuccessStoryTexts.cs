@@ -18,9 +18,19 @@ internal static class SuccessStoryTexts
         "The gym approved your success story. New members will see what you achieved. You can withdraw it any time from My Progress.");
 
     /// <summary>Said kindly, and that the photos stayed private: that is what they would worry about.</summary>
-    public static NotificationText RejectedForMember() => new(
+    /// <param name="reason">What the gym wrote to them, if anything.</param>
+    public static NotificationText RejectedForMember(string? reason = null) => new(
         "قصتك مش هتتنشر المرة دي",
-        "الجيم شاف قصتك وقرر ماينشرهاش. صورك لسه ليك لوحدك، ولو عندك سؤال الاستقبال موجود.",
+        $"الجيم شاف قصتك وقرر ماينشرهاش.{Quoted("كتبوا لك", reason)} صورك لسه ليك لوحدك، ولو عندك سؤال الاستقبال موجود.",
         "Your story will not be shown this time",
-        "The gym looked at your story and decided not to publish it. Your photos are still only yours. For any question, ask reception.");
+        $"The gym looked at your story and decided not to publish it.{Quoted("They wrote", reason)} Your photos are still only yours. For any question, ask reception.");
+
+    public static NotificationText TakenDownForMember(string? reason = null) => new(
+        "قصتك مابقتش ظاهرة للأعضاء",
+        $"الجيم شال قصتك من العرض.{Quoted("كتبوا لك", reason)} صورك رجعت ليك لوحدك، ولو عندك سؤال الاستقبال موجود.",
+        "Your story is no longer shown",
+        $"The gym took your story off the list members see.{Quoted("They wrote", reason)} Your photos are only yours again. For any question, ask reception.");
+
+    private static string Quoted(string who, string? reason) =>
+        string.IsNullOrWhiteSpace(reason) ? string.Empty : $" {who}: «{reason.Trim()}».";
 }

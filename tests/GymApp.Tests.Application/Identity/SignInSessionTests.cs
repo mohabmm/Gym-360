@@ -84,7 +84,7 @@ public class SignInSessionTests
         hasher.Verify("pass", "hashed").Returns(true);
         _users.GetByEmailAsync(user.Email, Arg.Any<CancellationToken>()).Returns(user);
         return await new LoginCommandHandler(
-                new LoginAuthenticator(_users, hasher, _gate), _unitOfWork, _jwt,
+                new LoginAuthenticator(_users, hasher, _gate, Substitute.For<ISignInTries>()), _unitOfWork, _jwt,
                 new LoginUserResponseBuilder(Substitute.For<IGymLookupService>(), _registry, FirstPasswordSwitches.Policy()))
             .Handle(new LoginCommand(user.Email.Value, "pass"), CancellationToken.None);
     }

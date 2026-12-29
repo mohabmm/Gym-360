@@ -45,15 +45,13 @@ internal sealed class SessionPackageRepository : ISessionPackageRepository
         PackageParticipants participants,
         CancellationToken cancellationToken = default)
     {
-        var (gymId, memberId, trainerId) = participants;
         // Free trial sessions are used before paid ones; then oldest package first.
         return await _dbContext.SessionPackages
             .Include(sp => sp.UsageHistory)
-            .Where(sp => sp.GymId == gymId
-                && sp.MemberId == memberId
-                && sp.TrainerId == trainerId
-                && sp.Status == PackageStatus.Active)
-            .OrderByDescending(sp => sp.IsTrial)
+            .Where(WithThemOrHandedOver(participants))
+            .Where(sp => sp.Status == PackageStatus.Active)
+            .OrderByDescending(sp => sp.TrainerId == participants.TrainerId)
+            .ThenByDescending(sp => sp.IsTrial)
             .ThenBy(sp => sp.CreatedAt)
             .FirstOrDefaultAsync(cancellationToken);
     }
@@ -61,15 +59,27 @@ internal sealed class SessionPackageRepository : ISessionPackageRepository
     public Task<SessionPackage?> GetCancelledSinceAsync(
         PackageParticipants participants,
         DateTime sinceUtc,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        _dbContext.SessionPackages
+            .Include(sp => sp.UsageHistory)
+            .Where(WithThemOrHandedOver(participants))
+            .Where(sp => sp.Status == PackageStatus.Cancelled && sp.CancelledAt >= sinceUtc && sp.CancelledSessions > 0)
+            .OrderByDescending(sp => sp.TrainerId == participants.TrainerId)
+            .ThenByDescending(sp => sp.CancelledAt)
+            .FirstOrDefaultAsync(cancellationToken);
+
+    /// <summary>
+    /// The member's packages with this coach. A session trained just before its coach left is counted
+    /// after the package went to the next coach, so the ones they handed over are theirs too.
+    /// </summary>
+    private static Expression<Func<SessionPackage, bool>> WithThemOrHandedOver(PackageParticipants participants)
     {
         var (gymId, memberId, trainerId) = participants;
-        return _dbContext.SessionPackages
-            .Include(sp => sp.UsageHistory)
-            .Where(sp => sp.GymId == gymId && sp.MemberId == memberId && sp.TrainerId == trainerId)
-            .Where(sp => sp.Status == PackageStatus.Cancelled && sp.CancelledAt >= sinceUtc && sp.CancelledSessions > 0)
-            .OrderByDescending(sp => sp.CancelledAt)
-            .FirstOrDefaultAsync(cancellationToken);
+        return sp => sp.GymId == gymId
+            && sp.MemberId == memberId
+            && (sp.TrainerId == trainerId
+                || sp.SoldByTrainerId == trainerId
+                || (sp.SoldByTrainerId != null && sp.UsageHistory.Any(u => u.TrainerId == trainerId)));
     }
 
     public async Task<IReadOnlyList<SessionPackage>> GetByGymWithUsageAsync(Guid gymId, CancellationToken cancellationToken = default) =>
@@ -128,9 +138,12 @@ internal sealed class SessionPackageRepository : ISessionPackageRepository
         await _dbContext.SessionPackages.AddAsync(package, cancellationToken);
     }
 
+    // A package read here saves only what changed on it. Writing the whole row put the coach who
+    // left back on a package that was handed over while a session of theirs was being counted.
     public void Update(SessionPackage package)
     {
-        _dbContext.SessionPackages.Update(package);
+        if (_dbContext.Entry(package).State == EntityState.Detached)
+            _dbContext.SessionPackages.Update(package);
     }
 
     private async Task<IReadOnlyList<SessionPackage>> ListNewestFirstAsync(

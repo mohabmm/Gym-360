@@ -7,7 +7,8 @@ import { apiErrorMessage, apiErrorStatus } from '@/lib/api-error';
 import { type PackagePayment, usePackagePayments, useReceivePackageMoney } from '@/lib/hooks/usePackageMoney';
 import { payChoices, usePackageText } from '@/lib/package-text';
 import { leftToPay, priceText, type PackagePrice } from '@/lib/package-money';
-import { leftToGiveBack, useCorrectionText } from '@/lib/package-corrections';
+import { useCorrectionText } from '@/lib/corrections-text';
+import { leftToGiveBack } from '@/lib/package-corrections';
 import { GiveBackForm } from './GiveBackForm';
 import { CorrectPayment } from './CorrectPayment';
 import { Amount, Pick, PLAIN, PRIMARY, Problem } from './Fields';
@@ -80,7 +81,7 @@ function PaymentLine({ payment, onCorrect }: { payment: PackagePayment; onCorrec
 
 function History({ packageId }: { packageId: string }) {
   const t = usePackageText();
-  const { data: payments = [], isLoading, isError } = usePackagePayments(packageId);
+  const { data: payments = [], isLoading, isLoadingError: isError } = usePackagePayments(packageId);
   const [wrong, setWrong] = useState<PackagePayment | null>(null);
   if (isLoading) return <p className="text-sm text-muted-foreground">…</p>;
   if (isError) return <Problem text={t.loadError} />;

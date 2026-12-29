@@ -28,10 +28,10 @@ export function PageHeader({
   return (
     <div className={cn('mb-6', className)}>
       {breadcrumbs && breadcrumbs.length > 0 && (
-        <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-3">
+        <nav className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground mb-3">
           {breadcrumbs.map((crumb, index) => (
             <span key={index} className="flex items-center gap-1.5">
-              {index > 0 && <ChevronRight className="h-3.5 w-3.5" />}
+              {index > 0 && <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />}
               {crumb.href ? (
                 <Link href={crumb.href} className="hover:text-foreground transition-colors">
                   {crumb.label}
@@ -43,14 +43,14 @@ export function PageHeader({
           ))}
         </nav>
       )}
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight font-heading">{title}</h1>
+          <h1 dir="auto" className="text-2xl font-bold tracking-tight font-heading">{title}</h1>
           {description && (
             <p className="mt-1 text-sm text-muted-foreground">{description}</p>
           )}
         </div>
-        {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
+        {actions && <div className="flex flex-wrap items-center gap-2 sm:shrink-0">{actions}</div>}
       </div>
     </div>
   );

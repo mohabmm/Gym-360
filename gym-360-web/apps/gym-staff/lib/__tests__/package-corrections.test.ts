@@ -4,14 +4,15 @@ import { useCancelledPackages } from '../hooks/useBilling';
 import { useMemberPackages } from '../hooks/useMembers';
 import { useCancelPackage, useCorrectPackagePrice, useGivePackageMoneyBack } from '../hooks/usePackageCorrections';
 import {
-  afterGivingBack, canBeCorrected, cancelledMoney, correctionLines, correctionProblem, correctionText, leftToGiveBack,
+  afterGivingBack, canBeCorrected, cancelledMoney, correctionLines, leftToGiveBack,
   sessionsTaken, suggestedGiveBack, takenBackLines, type CorrectablePackage,
 } from '../package-corrections';
 import { leftToPay } from '../package-money';
+import { refusalWords } from '@gym360/ui/lib/server-refusal';
+import { correctionWords } from '../corrections-text';
 import { ApiFailure, GYM, fakeNetwork, renderHook, runMutation, runQuery } from './support';
 
-const EN = correctionText('en');
-const AR = correctionText('ar');
+const { en: EN, ar: AR } = correctionWords;
 const plain = (text: string | null) => (text ?? '').replace(/\s+/g, ' ');
 
 /** Sold 10 for 2,000, all paid; 3 were trained, worth 600. */
@@ -93,8 +94,8 @@ test('a session taken back says who and why', () => {
 });
 
 test('what the desk can do something about is said in its language', () => {
-  const refusal = (code: string) => ({ response: { data: { errors: [{ code, message: 'server words' }] } } });
-  expect(correctionProblem(refusal('Billing.SessionUnderReview.Conflict'), AR)).toContain('عليها اعتراض');
-  expect(correctionProblem(refusal('Other'), AR)).toBe('server words');
-  expect(correctionProblem(new Error('x'), AR)).toBe(AR.failed);
+  const refused = (code: string) => refusalWords({ code: `Billing.${code}`, message: 'server words', status: 409 }, 'ar');
+  expect(refused('SessionUnderReview.Conflict')).toContain('عليها اعتراض');
+  expect(refused('PackageSessions.Conflict')).toContain('راجع الأرقام');
+  expect(refused('PriceBelowPaid')).toContain('صلّح الدفعة الأول');
 });

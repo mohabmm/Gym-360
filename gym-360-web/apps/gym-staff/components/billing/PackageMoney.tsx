@@ -1,6 +1,7 @@
 import { usePackageText } from '@/lib/package-text';
 import { isOwed, moneyText, type PackagePrice } from '@/lib/package-money';
-import { cancelledMoney, leftToGiveBack, useCorrectionText } from '@/lib/package-corrections';
+import { useCorrectionText } from '@/lib/corrections-text';
+import { cancelledMoney, leftToGiveBack } from '@/lib/package-corrections';
 
 /** What was paid of a package, marked when money is still to come. */
 export function PackageMoney({ pkg }: { pkg: PackagePrice & { status?: string } }) {

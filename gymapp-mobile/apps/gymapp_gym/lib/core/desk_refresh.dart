@@ -13,6 +13,7 @@ import '../features/members/presentation/providers/members_provider.dart';
 import '../features/members/presentation/widgets/current_coach.dart';
 import '../features/notices/data/notices.dart';
 import '../features/pt/presentation/providers/pt_providers.dart';
+import '../features/success_stories/data/stories.dart';
 
 /// Reloads every number on the desk that a sale, a new or edited member, or a reviewed
 /// session changes: the home numbers (every period), the running packages, the follow-up
@@ -64,6 +65,7 @@ List<ProviderOrFamily> _deskNumbers(String? memberId) => [
       finishedPackagesProvider,
       pendingInterestsProvider,
       disputedSessionsProvider,
+      pendingStoriesProvider,
       membersProvider,
       unreadNoticesProvider,
       noticesProvider,

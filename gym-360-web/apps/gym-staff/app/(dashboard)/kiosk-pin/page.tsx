@@ -2,25 +2,31 @@
 
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
-import { PageHeader, ConfirmModal } from '@gym360/ui';
+import { PageHeader, ConfirmModal, westernDigits } from '@gym360/ui';
 import { Lock, AlertTriangle, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiClient } from '@/lib/api-client';
 import { apiErrorMessage } from '@/lib/api-error';
+import { type KioskText, useKioskText } from '@/lib/check-in-text';
 
 type KioskPinInfo = { isSet: boolean; hash: string | null };
+
+/** What an Arabic keyboard types counts too. */
+const digitsOf = (typed: string) => westernDigits(typed).replace(/\D/g, '');
 
 const PIN_RE = /^\d{4,8}$/;
 
 // First validation error for the save form, or null when it can be submitted.
-function validatePinForm(f: { current: string; next: string; confirmPin: string; isSet: boolean }): string | null {
-  if (!PIN_RE.test(f.next)) return 'PIN must be 4–8 digits.';
-  if (f.next !== f.confirmPin) return 'New PIN and confirmation do not match.';
-  if (f.isSet && !PIN_RE.test(f.current)) return 'Enter the current PIN.';
+function validatePinForm(f: { current: string; next: string; confirmPin: string; isSet: boolean }, t: KioskText): string | null {
+  if (!PIN_RE.test(f.next)) return t.digits;
+  if (f.next !== f.confirmPin) return t.notSame;
+  if (f.isSet && !PIN_RE.test(f.current)) return t.enterCurrent;
   return null;
 }
 
 export default function KioskPinPage() {
+  const t = useKioskText();
+  const { loadFailed } = t;
   const { data: session } = useSession();
   const gymId = session?.user?.gymId;
 
@@ -42,12 +48,12 @@ export default function KioskPinPage() {
         const info = (res.data?.data ?? res.data) as KioskPinInfo;
         setIsSet(info.isSet);
       } catch (e: unknown) {
-        toast.error(apiErrorMessage(e, 'Failed to load kiosk PIN'));
+        toast.error(apiErrorMessage(e, loadFailed));
       } finally {
         setLoading(false);
       }
     })();
-  }, [gymId]);
+  }, [gymId, loadFailed]);
 
   const resetForm = () => {
     setCurrent('');
@@ -57,7 +63,7 @@ export default function KioskPinPage() {
   };
 
   const handleSave = async () => {
-    const validationError = validatePinForm({ current, next, confirmPin, isSet });
+    const validationError = validatePinForm({ current, next, confirmPin, isSet }, t);
     setError(validationError);
     if (validationError) return;
     setSaving(true);
@@ -68,9 +74,9 @@ export default function KioskPinPage() {
       });
       setIsSet(true);
       resetForm();
-      toast.success('Kiosk PIN saved');
+      toast.success(t.saved);
     } catch (e: unknown) {
-      setError(apiErrorMessage(e, 'Failed to save PIN'));
+      setError(apiErrorMessage(e, t.saveFailed));
     } finally {
       setSaving(false);
     }
@@ -79,7 +85,7 @@ export default function KioskPinPage() {
   const handleRemove = async () => {
     setError(null);
     if (!PIN_RE.test(current)) {
-      setError('Enter the current PIN to remove it.');
+      setError(t.enterToRemove);
       return;
     }
     setShowRemoveConfirm(true);
@@ -94,9 +100,9 @@ export default function KioskPinPage() {
       });
       setIsSet(false);
       resetForm();
-      toast.success('Kiosk PIN removed');
+      toast.success(t.removed);
     } catch (e: unknown) {
-      setError(apiErrorMessage(e, 'Failed to remove PIN'));
+      setError(apiErrorMessage(e, t.removeFailed));
     } finally {
       setRemoving(false);
     }
@@ -105,8 +111,8 @@ export default function KioskPinPage() {
   if (!gymId) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Kiosk PIN" description="Protect kiosk mode with a PIN." />
-        <p className="text-sm text-muted-foreground">Select a gym first.</p>
+        <PageHeader title={t.title} description={t.description} />
+        <p className="text-sm text-muted-foreground">{t.gymFirst}</p>
       </div>
     );
   }
@@ -114,8 +120,8 @@ export default function KioskPinPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Kiosk PIN"
-        description="Require a PIN to exit kiosk mode on the staff tablet."
+        title={t.title}
+        description={t.description}
       />
 
       <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
@@ -123,14 +129,14 @@ export default function KioskPinPage() {
           <Lock size={18} className="mt-0.5 text-primary" />
           <div>
             {loading ? (
-              <p className="text-sm text-muted-foreground">Loading…</p>
+              <p className="text-sm text-muted-foreground">{t.loading}</p>
             ) : isSet ? (
-              <p className="text-sm">A PIN is set. It will be required to exit kiosk mode.</p>
+              <p className="text-sm">{t.isSet}</p>
             ) : (
               <div className="flex items-start gap-2">
                 <AlertTriangle size={16} className="mt-0.5 text-amber-500" />
                 <p className="text-sm">
-                  No PIN is set. Kiosk mode currently exits without prompting — set a PIN to protect the device.
+                  {t.notSet}
                 </p>
               </div>
             )}
@@ -140,42 +146,42 @@ export default function KioskPinPage() {
 
       <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
         <h3 className="font-heading font-semibold text-base mb-4">
-          {isSet ? 'Change PIN' : 'Set PIN'}
+          {isSet ? t.change : t.set}
         </h3>
 
         <div className="space-y-4 max-w-md">
           {isSet && (
             <div>
-              <label className="block text-sm font-medium mb-1.5">Current PIN</label>
+              <label className="block text-sm font-medium mb-1.5">{t.current}</label>
               <input
                 type="password"
                 inputMode="numeric"
                 maxLength={8}
                 value={current}
-                onChange={(e) => setCurrent(e.target.value.replace(/\D/g, ''))}
+                onChange={(e) => setCurrent(digitsOf(e.target.value))}
                 className="w-full h-10 px-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
               />
             </div>
           )}
           <div>
-            <label className="block text-sm font-medium mb-1.5">New PIN (4–8 digits)</label>
+            <label className="block text-sm font-medium mb-1.5">{t.next}</label>
             <input
               type="password"
               inputMode="numeric"
               maxLength={8}
               value={next}
-              onChange={(e) => setNext(e.target.value.replace(/\D/g, ''))}
+              onChange={(e) => setNext(digitsOf(e.target.value))}
               className="w-full h-10 px-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1.5">Confirm new PIN</label>
+            <label className="block text-sm font-medium mb-1.5">{t.confirm}</label>
             <input
               type="password"
               inputMode="numeric"
               maxLength={8}
               value={confirmPin}
-              onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, ''))}
+              onChange={(e) => setConfirmPin(digitsOf(e.target.value))}
               className="w-full h-10 px-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
             />
           </div>
@@ -188,7 +194,7 @@ export default function KioskPinPage() {
             onClick={handleSave}
             className="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-primary text-primary-foreground font-medium text-sm hover:bg-primary/90 transition-colors disabled:opacity-50"
           >
-            {saving ? 'Saving…' : 'Save'}
+            {saving ? t.saving : t.save}
           </button>
         </div>
       </div>
@@ -196,10 +202,10 @@ export default function KioskPinPage() {
       {isSet && (
         <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 shadow-sm">
           <h3 className="font-heading font-semibold text-base mb-2 flex items-center gap-2 text-destructive">
-            <Trash2 size={16} /> Remove PIN
+            <Trash2 size={16} /> {t.remove}
           </h3>
           <p className="text-sm text-muted-foreground mb-4">
-            Enter the current PIN above, then click Remove. Kiosk mode will exit without prompting afterward.
+            {t.removeHint}
           </p>
           <button
             type="button"
@@ -207,7 +213,7 @@ export default function KioskPinPage() {
             onClick={handleRemove}
             className="inline-flex items-center gap-2 h-10 px-5 rounded-xl border border-destructive text-destructive font-medium text-sm hover:bg-destructive/10 transition-colors disabled:opacity-50"
           >
-            {removing ? 'Removing…' : 'Remove PIN'}
+            {removing ? t.removing : t.remove}
           </button>
         </div>
       )}
@@ -216,9 +222,9 @@ export default function KioskPinPage() {
         open={showRemoveConfirm}
         onClose={() => setShowRemoveConfirm(false)}
         onConfirm={confirmRemove}
-        title="Remove Kiosk PIN"
-        description="Remove the kiosk PIN? Kiosk mode will exit without prompting."
-        confirmLabel="Remove"
+        title={t.removeTitle}
+        description={t.removeQuestion}
+        confirmLabel={t.yesRemove}
         variant="danger"
       />
     </div>

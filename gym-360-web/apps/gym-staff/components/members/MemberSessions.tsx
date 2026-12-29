@@ -5,7 +5,9 @@ import { apiErrorMessage } from '@/lib/api-error';
 import { useMemberSessions, useTakeSessionBack, type MemberSession } from '@/lib/hooks/useMemberSessions';
 import { useMayCorrect } from '@/lib/hooks/usePackageCorrections';
 import { useMemberPackages } from '@/lib/hooks/useMembers';
-import { isCancelled, takenBackLines, useCorrectionText } from '@/lib/package-corrections';
+import { useCorrectionText } from '@/lib/corrections-text';
+import { isCancelled, takenBackLines } from '@/lib/package-corrections';
+import { packageName, useMemberText } from '@/lib/members-text';
 import { usePtText } from '@/lib/pt-text';
 import { useStaffFlags } from '@/lib/feature-flags';
 
@@ -68,10 +70,11 @@ function SessionLine({ session, coach, onTakeBack }: { session: MemberSession; c
 function useWhatWillHappen(session: MemberSession, memberId: string): string {
   const t = usePtText();
   const c = useCorrectionText();
+  const m = useMemberText();
   const { data: packages = [] } = useMemberPackages(memberId);
   const pkg = packages.find((p) => p.id === session.packageId);
   if (!pkg) return t.takeBackBody;
-  return `${isCancelled(pkg) ? c.backToNothing : c.backToPackage(pkg.name, pkg.remainingSessions, pkg.totalSessions)} ${c.told}`;
+  return `${isCancelled(pkg) ? c.backToNothing : c.backToPackage(packageName(pkg.name, m), pkg.remainingSessions, pkg.totalSessions)} ${c.told}`;
 }
 
 function TakeBackModal({ session, memberId, onClose }: { session: MemberSession; memberId: string; onClose: () => void }) {

@@ -1,14 +1,11 @@
 import { apiGet, GYMS as GYMS_ENDPOINTS, mapOperatingHours, toIsoDay, type DaySchedule, type OperatingHourDto } from '@gym360/ui';
 
 /** What the server can do about repeated no-shows (its NoshowAction enum). */
-export const NOSHOW_ACTIONS = [
-  { value: 'FlagOnly', label: 'Flag only' },
-  { value: 'NotifyTrainer', label: 'Notify the coach' },
-  { value: 'SuspendBooking', label: 'Suspend booking' },
-] as const;
-export type SectionType = 'Mens' | 'Womens' | 'Mixed';
+export const NOSHOW_ACTIONS = ['FlagOnly', 'NotifyTrainer', 'SuspendBooking'] as const;
 
-export const SECTION_NAMES: Record<SectionType, string> = { Mens: "Men's Floor", Womens: "Women's Floor", Mixed: 'Mixed Floor' };
+export const SECTION_TYPES = ['Mens', 'Womens', 'Mixed'] as const;
+export type SectionType = (typeof SECTION_TYPES)[number];
+
 /** What a gym that never saved its sections starts from. */
 export const DEFAULT_SECTIONS: Record<SectionType, boolean> = { Mens: true, Womens: true, Mixed: false };
 
@@ -36,16 +33,16 @@ export type SessionPolicy = {
 export const DEFAULT_POLICY: SessionPolicy = { cancellationWindowHours: 24, noshowThreshold: 3, noshowWindowDays: 30, noshowAction: 'FlagOnly' };
 
 /** A one-day period starting today, for the admin to rename and stretch. */
-export function newSeasonalOverride(today: Date): SeasonalOverride {
+export function newSeasonalOverride(today: Date, name = 'New Override'): SeasonalOverride {
   const day = toIsoDay(today);
-  return { id: crypto.randomUUID(), name: 'New Override', startDate: day, endDate: day, isActive: true, daySchedules: [] };
+  return { id: crypto.randomUUID(), name, startDate: day, endDate: day, isActive: true, daySchedules: [] };
 }
 
 export const sameOverrides = (a: SeasonalOverride[], b: SeasonalOverride[]) => JSON.stringify(a) === JSON.stringify(b);
 
 type SectionDto = { id: string; sectionType: string; name: string | null; isActive: boolean };
 
-const isSectionType = (v: string): v is SectionType => v in SECTION_NAMES;
+const isSectionType = (v: string): v is SectionType => (SECTION_TYPES as readonly string[]).includes(v);
 
 /** Active section flags; `null` when the gym has no sections saved. */
 export function mapSections(data: SectionDto[] | undefined | null): Record<SectionType, boolean> | null {

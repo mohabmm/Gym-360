@@ -90,9 +90,11 @@ PUT /api/v1/gyms/{gymId:guid}/session-policy: 401 403 403 403 403 403 403 403 40
 POST /api/v1/gyms/{gymId:guid}/settings/testing-mode: 401 403 403 403 403 403 403 403 403 403 204 204 403 403 403
 POST /api/v1/gyms/{gymId:guid}/staff: 401 403 403 403 403 403 403 403 403 403 400 400 403 403 400
 POST /api/v1/gyms/{gymId:guid}/staff/create: 401 403 403 403 403 403 403 403 403 403 403 400 403 403 400
+POST /api/v1/gyms/{gymId:guid}/staff/{userId:guid}/leave: 401 403 403 403 403 403 403 403 403 403 404 404 403 403 404
 POST /api/v1/gyms/{gymId:guid}/trainers: 401 403 403 403 403 403 403 403 403 200 400 400 403 403 400
 PUT /api/v1/gyms/{gymId:guid}/trainers/me/profile: 401 404 404 200 200 403 403 403 403 404 404 404 403 403 404
 POST /api/v1/gyms/{gymId:guid}/trainers/{trainerId:guid}/approve: 401 403 403 403 403 403 403 403 403 403 200 200 403 403 200
+POST /api/v1/gyms/{gymId:guid}/trainers/{trainerId:guid}/leave: 401 403 403 403 403 403 403 403 403 403 400 400 403 403 400
 PUT /api/v1/gyms/{gymId:guid}/trainers/{trainerId:guid}/profile: 401 403 403 403 403 403 403 403 403 403 200 200 403 403 200
 PUT /api/v1/gyms/{gymId:guid}/trainers/{trainerId:guid}/rate: 401 403 403 403 403 403 403 403 403 403 200 200 403 403 200
 POST /api/v1/gyms/{gymId:guid}/trainers/{trainerId:guid}/reject: 401 403 403 403 403 403 403 403 403 403 200 200 403 403 200
@@ -108,6 +110,7 @@ POST /api/v1/identity/register: 400 400 400 400 400 400 400 400 400 400 400 400 
 POST /api/v1/identity/reset-password: 400 400 400 400 400 400 400 400 400 400 400 400 400 400 400
 POST /api/v1/identity/select-gym: 401 400 400 400 400 404 404 404 404 404 404 404 404 404 404
 POST /api/v1/identity/send-otp: 401 400 403 403 403 403 403 403 403 403 403 403 403 403 403
+POST /api/v1/identity/users/staff-add-registered-trainer: 401 403 403 403 403 403 403 404 404 404 404 404 403 403 403
 POST /api/v1/identity/users/staff-create: 401 403 403 403 403 403 403 400 400 400 400 400 403 403 403
 POST /api/v1/identity/users/staff-create-trainer: 401 403 403 403 403 403 403 400 400 400 400 400 403 403 403
 POST /api/v1/identity/users/staff-link-existing: 401 403 403 403 403 403 403 404 404 404 404 404 403 403 403

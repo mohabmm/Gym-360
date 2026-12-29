@@ -61,6 +61,7 @@ public static class GymsModuleRegistration
         services.AddScoped<IGymMemberJoinDateLookup, GymMemberJoinDateLookup>();
 
         // Module-internal Application collaborators extracted from command handlers.
+        services.AddScoped<GymApp.Modules.Gyms.Application.Services.TrainerExit>();
         services.AddScoped<GymApp.Modules.Gyms.Application.Services.GymSeatLimitChecker>();
         services.AddScoped<IGymSeats>(sp => sp.GetRequiredService<GymApp.Modules.Gyms.Application.Services.GymSeatLimitChecker>());
         services.AddScoped<GymApp.Modules.Gyms.Application.Commands.RecordCheckIn.CheckInEligibilityChecker>();

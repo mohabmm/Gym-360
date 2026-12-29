@@ -10,24 +10,31 @@ import {
   isLocale,
   isThemePref,
 } from '@gym360/ui';
+import { adminWords } from '@/lib/admin-text';
 import './globals.css';
 import { Providers } from './providers';
 
-export const metadata: Metadata = {
-  title: 'Gym 360 Admin Dashboard',
-  description: 'Platform administration for Gym 360',
-  icons: {
-    icon: [
-      { url: '/logo.svg', type: 'image/svg+xml' },
-      { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
-      { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
-      { url: '/android-chrome-192x192.png', sizes: '192x192', type: 'image/png' },
-      { url: '/android-chrome-512x512.png', sizes: '512x512', type: 'image/png' },
-    ],
-    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
-    shortcut: '/favicon-32x32.png',
-  },
+const ICONS: Metadata['icons'] = {
+  icon: [
+    { url: '/logo.svg', type: 'image/svg+xml' },
+    { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+    { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
+    { url: '/android-chrome-192x192.png', sizes: '192x192', type: 'image/png' },
+    { url: '/android-chrome-512x512.png', sizes: '512x512', type: 'image/png' },
+  ],
+  apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  shortcut: '/favicon-32x32.png',
 };
+
+function chosenLocale() {
+  const asked = cookies().get(LOCALE_COOKIE)?.value;
+  return isLocale(asked) ? asked : DEFAULT_LOCALE;
+}
+
+export function generateMetadata(): Metadata {
+  const { title, about } = adminWords.of(chosenLocale());
+  return { title, description: about, icons: ICONS };
+}
 
 export default function RootLayout({
   children,
@@ -35,8 +42,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   const cookieStore = cookies();
-  const rawLocale = cookieStore.get(LOCALE_COOKIE)?.value;
-  const locale = isLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
+  const locale = chosenLocale();
   const dir = directionFor(locale);
 
   const rawTheme = cookieStore.get(THEME_COOKIE)?.value;
@@ -54,7 +60,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }} />
       </head>
       <body className="min-h-screen antialiased">
-        <Providers>{children}</Providers>
+        <Providers locale={locale}>{children}</Providers>
       </body>
     </html>
   );

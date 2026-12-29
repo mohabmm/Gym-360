@@ -3,9 +3,8 @@
 import { useState } from 'react';
 import { Modal } from '@gym360/ui';
 import { useMayCorrect } from '@/lib/hooks/usePackageCorrections';
-import {
-  canBeCorrected, correctionLines, sessionsTaken, useCorrectionText, type CorrectablePackage,
-} from '@/lib/package-corrections';
+import { useCorrectionText } from '@/lib/corrections-text';
+import { canBeCorrected, correctionLines, sessionsTaken, type CorrectablePackage } from '@/lib/package-corrections';
 import { priceText } from '@/lib/package-money';
 import { CancelPackageModal } from './CancelPackageModal';
 import { CorrectPriceModal } from './CorrectPriceModal';

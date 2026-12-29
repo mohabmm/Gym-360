@@ -54,6 +54,8 @@ export function usePlanTemplate(id: string | null) {
     queryFn: async () => (await apiClient.get(`/training/plan-templates/${id}`)).data?.data,
     enabled: !!gymId && !!id,
     gcTime: 0, // the editor starts from this answer: an old copy would undo what was saved since
+    refetchInterval: false,
+    refetchOnWindowFocus: false,
   });
 }
 

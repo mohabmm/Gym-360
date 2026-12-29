@@ -1,7 +1,7 @@
 export { KpiCard } from './kpi-card';
 export { StatusBadge } from './status-badge';
 export { DataTable } from './data-table';
-export { SidebarNav, type NavItem, type NavSection } from './sidebar-nav';
+export { MenuButton, SidebarNav, type NavItem, type NavSection } from './sidebar-nav';
 export { Modal } from './modal';
 export { ConfirmModal } from './confirm-modal';
 export { ChartContainer } from './chart-container';
@@ -10,7 +10,6 @@ export { DateRangePicker } from './date-range-picker';
 export { CardSkeleton, TableSkeleton, PageSkeleton } from './loading-skeleton';
 export { PageHeader } from './page-header';
 export { FeatureGate } from './feature-gate';
-export { SuspensionOverlay } from './suspension-overlay';
 export { LocaleToggle } from './locale-toggle';
 export { ThemeToggle } from './theme-toggle';
 export { WeekHours } from './week-hours';
