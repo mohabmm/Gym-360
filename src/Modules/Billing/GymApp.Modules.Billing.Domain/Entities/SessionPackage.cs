@@ -94,16 +94,19 @@ public sealed class SessionPackage : Entity
     /// <summary>The coach who gave (or was given back) a session of this package.</summary>
     public Guid CoachOf(PackageUsage usage) => usage.TrainerId ?? SoldWith;
 
-    public Result UseSession(Guid sessionId) => CountSession(sessionId, PackageUsageType.Completed);
+    /// <param name="givenBy">Who trained it, when it is not the coach the package is with now: they left right after.</param>
+    public Result UseSession(Guid sessionId, Guid? givenBy = null) =>
+        CountSession(sessionId, PackageUsageType.Completed, givenBy ?? TrainerId);
 
-    public Result RecordLateCancelUsage(Guid sessionId) => CountSession(sessionId, PackageUsageType.LateCancelled);
+    public Result RecordLateCancelUsage(Guid sessionId, Guid? givenBy = null) =>
+        CountSession(sessionId, PackageUsageType.LateCancelled, givenBy ?? TrainerId);
 
     /// <summary>
     /// Deducts one session for <paramref name="sessionId"/>. Idempotent per usage type: at-least-once
     /// outbox delivery may re-invoke this for a session already counted, and a repeat is a no-op
     /// success so the package is never double-deducted.
     /// </summary>
-    private Result CountSession(Guid sessionId, PackageUsageType usageType)
+    private Result CountSession(Guid sessionId, PackageUsageType usageType, Guid givenBy)
     {
         if (_usageHistory.Any(u => u.SessionId == sessionId && u.UsageType == usageType))
             return Result.Success();
@@ -115,7 +118,7 @@ public sealed class SessionPackage : Entity
             return Result.Failure(Errors.BillingErrors.PackageExpired);
 
         RemainingSessions--;
-        _usageHistory.Add(PackageUsage.Create(this, sessionId, usageType));
+        _usageHistory.Add(PackageUsage.Create(this, sessionId, usageType, givenBy));
 
         CheckAndRaiseEvents();
 

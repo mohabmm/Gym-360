@@ -47,13 +47,18 @@ internal sealed class SessionPackageRepository : ISessionPackageRepository
     {
         var (gymId, memberId, trainerId) = participants;
         // Free trial sessions are used before paid ones; then oldest package first.
+        // A session trained just before its coach left is counted after the package went to the next
+        // coach: with nothing running with this coach, it is one they handed over.
         return await _dbContext.SessionPackages
             .Include(sp => sp.UsageHistory)
             .Where(sp => sp.GymId == gymId
                 && sp.MemberId == memberId
-                && sp.TrainerId == trainerId
+                && (sp.TrainerId == trainerId
+                    || sp.SoldByTrainerId == trainerId
+                    || (sp.SoldByTrainerId != null && sp.UsageHistory.Any(u => u.TrainerId == trainerId)))
                 && sp.Status == PackageStatus.Active)
-            .OrderByDescending(sp => sp.IsTrial)
+            .OrderByDescending(sp => sp.TrainerId == trainerId)
+            .ThenByDescending(sp => sp.IsTrial)
             .ThenBy(sp => sp.CreatedAt)
             .FirstOrDefaultAsync(cancellationToken);
     }
@@ -112,9 +117,12 @@ internal sealed class SessionPackageRepository : ISessionPackageRepository
         await _dbContext.SessionPackages.AddAsync(package, cancellationToken);
     }
 
+    // A package read here saves only what changed on it. Writing the whole row put the coach who
+    // left back on a package that was handed over while a session of theirs was being counted.
     public void Update(SessionPackage package)
     {
-        _dbContext.SessionPackages.Update(package);
+        if (_dbContext.Entry(package).State == EntityState.Detached)
+            _dbContext.SessionPackages.Update(package);
     }
 
     private async Task<IReadOnlyList<SessionPackage>> ListNewestFirstAsync(

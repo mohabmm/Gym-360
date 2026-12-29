@@ -48,12 +48,13 @@ internal sealed class RefreshTokenCommandHandler : ICommandHandler<RefreshTokenC
         if (user is null)
             return Result.Failure<TokenResponse>(UserErrors.InvalidCredentials);
 
+        // Asked before the token itself: leaving a gym ends the token too, and the person should read why.
+        if (user.Status == UserStatus.Active && await _removedCoachGate.CheckAsync(user, cancellationToken) is { } removed)
+            return Result.Failure<TokenResponse>(removed);
+
         var existing = user.RefreshTokens.FirstOrDefault(rt => rt.Token == request.Token);
         if (CheckUsable(user, existing) is { } error)
             return Result.Failure<TokenResponse>(error);
-
-        if (await _removedCoachGate.CheckAsync(user, cancellationToken) is { } removed)
-            return Result.Failure<TokenResponse>(removed);
 
         // Rotate: revoke old, issue new pair.
         existing!.Revoke();

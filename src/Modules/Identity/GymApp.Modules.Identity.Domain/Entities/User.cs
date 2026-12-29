@@ -219,6 +219,24 @@ public sealed class User : Entity
         UpdatedAt = DateTime.UtcNow;
     }
 
+    /// <summary>
+    /// They stop working at the gym: the job there ends and every phone is signed out. False when there
+    /// was nothing to end: they left before, or came back after <paramref name="leftAtUtc"/>.
+    /// </summary>
+    public bool EndJobAt(Guid gymId, DateTime leftAtUtc)
+    {
+        var jobs = _gymMemberships
+            .Where(m => m.IsActiveAt(gymId) && (m.Role is UserRole.GymStaff or UserRole.Trainer) && m.JoinedAt <= leftAtUtc)
+            .ToList();
+        if (jobs.Count == 0)
+            return false;
+
+        jobs.ForEach(m => m.Deactivate());
+        RevokeAllRefreshTokens();
+        UpdatedAt = DateTime.UtcNow;
+        return true;
+    }
+
     // One-Gym principal rule (CLAUDE.md Rule 11): Trainer/Trainee/GymStaff hold at
     // most one Active membership across ALL gyms — enforced in the DB by the filtered
     // unique index UX_user_gym_memberships_active_per_user. Mirror it here so callers

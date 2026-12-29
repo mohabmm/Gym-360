@@ -114,6 +114,11 @@ SetTrainerRateCommand
   TrainerId: needed, a real one
   RatePerSession: a number, from 0, up to 10000
   SetByUserId: needed, a real one
+StaffLeavesCommand
+  GymId: needed, a real one
+  UserId: needed, a real one
+  By: optional
+  By.UserId: optional
 StartDataImportCommand
   GymId: needed, a real one
   UploadedByUserId: needed, a real one
@@ -123,6 +128,15 @@ StartDataImportCommand
 SuspendGymCommand
   GymId: needed, a real one
   Reason: needed, not blank, up to 1000 letters
+TrainerLeavesCommand
+  GymId: needed, a real one
+  TrainerId: needed, a real one
+  Clients: needed
+  Clients.Everybody: optional
+  Clients.Named: optional, at most 1
+  Clients.Named.0: optional
+  Clients.Named.0.MemberId: optional
+  Clients.Named.0.ToTrainerId: optional
 UnfreezeMemberCommand
   GymId: needed, a real one
   MemberId: needed, a real one
