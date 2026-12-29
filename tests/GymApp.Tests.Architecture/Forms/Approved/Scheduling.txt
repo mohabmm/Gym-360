@@ -106,6 +106,7 @@ ReverseSessionCommand
   SessionId: needed, a real one
   GymId: optional
   Reason: optional, up to 500 letters
+  StaffId: optional
 SetAvailabilityCommand
   TrainerId: needed, a real one
   GymId: needed, a real one

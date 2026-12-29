@@ -173,6 +173,14 @@ GO
 
 CREATE TABLE [billing].[session_packages] (
     [Id] uniqueidentifier NOT NULL,
+    [CancelledSessions] int NOT NULL DEFAULT 0,
+    [CancelledAt] datetime2 NULL,
+    [CancelledBy] uniqueidentifier NULL,
+    [CancelReason] nvarchar(500) NULL,
+    [PriceBefore] decimal(10,2) NULL,
+    [PriceCorrectedAt] datetime2 NULL,
+    [PriceCorrectedBy] uniqueidentifier NULL,
+    [PriceCorrectionReason] nvarchar(500) NULL,
     [GymId] uniqueidentifier NOT NULL,
     [TrainerId] uniqueidentifier NOT NULL,
     [MemberId] uniqueidentifier NOT NULL,

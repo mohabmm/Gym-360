@@ -38,8 +38,11 @@ PUT /api/v1/billing/package-templates/{id:guid}: 401 403 403 403 403 403 403 404
 DELETE /api/v1/billing/package-templates/{templateId:guid}: 401 403 403 403 403 403 403 404 404 404 404 404 403 403 403
 POST /api/v1/billing/packages/assign: 401 403 403 403 403 403 403 400 400 404 404 404 403 403 403
 POST /api/v1/billing/packages/quick-assign: 401 403 403 403 403 403 403 400 400 400 400 400 403 403 403
+POST /api/v1/billing/packages/{packageId:guid}/cancel: 401 403 403 403 403 403 403 404 404 404 404 404 403 403 403
 POST /api/v1/billing/packages/{packageId:guid}/payments: 401 403 403 403 403 403 403 404 404 404 404 404 403 403 403
 POST /api/v1/billing/packages/{packageId:guid}/payments/{paymentId:guid}/correct: 401 403 403 403 403 403 403 404 404 404 404 404 403 403 403
+POST /api/v1/billing/packages/{packageId:guid}/price: 401 403 403 403 403 403 403 404 404 404 404 404 403 403 403
+POST /api/v1/billing/packages/{packageId:guid}/refunds: 401 403 403 403 403 403 403 404 404 404 404 404 403 403 403
 POST /api/v1/billing/payments: 401 403 403 403 403 403 403 400 400 400 400 400 403 403 403
 POST /api/v1/billing/payments/{paymentId:guid}/void: 401 403 403 403 403 403 403 404 404 404 404 404 403 403 403
 POST /api/v1/billing/plans: 401 403 403 403 403 403 403 201 201 201 201 201 403 403 403

@@ -29,10 +29,10 @@ public sealed class WrongSaleAndSessionTests : BaseIntegrationTest
     public override async Task InitializeAsync()
     {
         _gymId = await PtTestGym.RegisterAsync(Factory.Services, _memberId);
-        _package = (await Desk.PostAsync($"{Packages}/quick-assign", new
+        _package = (await Desk.CreateAsync($"{Packages}/quick-assign", new
         {
             gymId = _gymId, trainerId = _coachId, memberId = _memberId, sessionCount = 10, totalPrice = 2000m, paymentMethod = "Cash",
-        }).DataAsync(HttpStatusCode.Created)).GetGuid();
+        })).GetGuid();
     }
 
     private HttpClient InTheGym(HttpClient client)

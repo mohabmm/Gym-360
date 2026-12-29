@@ -13,6 +13,17 @@ BulkUpdatePlanFeaturesCommand
   Features.0: optional
   Features.0.FeatureId: needed, a real one
   Features.0.LimitValue: optional
+CancelPackageCommand
+  Package: needed
+  Package.GymId: needed, a real one
+  Package.PackageId: needed, a real one
+  Package.StaffId: needed, a real one
+  Reason: needed, not blank, up to 500 letters
+  GivenBack: optional
+  GivenBack.PaymentId: needed, a real one
+  GivenBack.Amount: a number, from 0.01
+  GivenBack.PaymentMethod: needed, not blank, any length
+  SessionsLeft: optional
 ChangeGymPlanCommand
   GymId: needed, a real one
   PlanId: needed, a real one
@@ -29,6 +40,13 @@ CorrectPackagePaymentCommand
   Instead.PaymentId: needed, a real one
   Instead.Amount: a number, from 0.01
   Instead.PaymentMethod: needed, not blank, any length
+CorrectPackagePriceCommand
+  Package: needed
+  Package.GymId: needed, a real one
+  Package.PackageId: needed, a real one
+  Package.StaffId: needed, a real one
+  TotalPrice: a number, from 0.01
+  Reason: needed, not blank, up to 500 letters
 CreateFeatureCommand
   Code: needed, not blank, up to 50 letters
   Name: needed, not blank, up to 100 letters
@@ -76,6 +94,15 @@ ExpressPackageInterestCommand
   MemberId: needed, a real one
   SourcePackageId: needed, a real one
   TemplateId: optional, a real one
+GivePackageMoneyBackCommand
+  Package: needed
+  Package.GymId: needed, a real one
+  Package.PackageId: needed, a real one
+  Package.StaffId: needed, a real one
+  Money: needed
+  Money.PaymentId: needed, a real one
+  Money.Amount: a number, from 0.01
+  Money.PaymentMethod: needed, not blank, any length
 QuickAssignSessionPackageCommand
   GymId: needed, a real one
   TrainerId: needed, a real one
