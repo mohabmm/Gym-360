@@ -115,7 +115,7 @@ public sealed class SessionLogAccessTests
 
         await Answer(new LogMemberSessionCommand(_session.Id, Member, null, PerceivedExertion: 9, "ركبتي وجعتني", null, null));
 
-        _news.Received(1).Enqueue(new SessionNoteFromMemberIntegrationEvent(_session.Id, Coach, Member, _session.GymId));
+        _news.Received(1).Enqueue(new SessionNoteFromMemberIntegrationEvent(_session.Id, Coach, Member, _session.GymId) { Note = "ركبتي وجعتني" });
     }
 
     [Fact]

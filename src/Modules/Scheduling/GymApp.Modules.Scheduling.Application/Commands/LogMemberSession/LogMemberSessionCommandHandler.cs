@@ -54,7 +54,7 @@ internal sealed class LogMemberSessionCommandHandler : ICommandHandler<LogMember
         _sessionRepository.Update(session);
         if (HasNote(session) && !hadNote)
             _integrationEvents.Enqueue(new SessionNoteFromMemberIntegrationEvent(
-                session.Id, session.TrainerId, session.MemberId, session.GymId));
+                session.Id, session.TrainerId, session.MemberId, session.GymId) { Note = session.MemberLog!.PersonalNotes! });
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success();
