@@ -37,6 +37,7 @@ const Map<String, StaffPermission> staffRoutePermissions = {
   RoutePaths.gymSections: StaffPermission.editSections,
   RoutePaths.sessionPolicies: StaffPermission.editSessionPolicies,
   RoutePaths.kioskPin: StaffPermission.editGymProfile,
+  RoutePaths.editGym: StaffPermission.editGymProfile,
   RoutePaths.testingMode: StaffPermission.editGymProfile,
   RoutePaths.ptDashboard: StaffPermission.viewAnalytics,
 };

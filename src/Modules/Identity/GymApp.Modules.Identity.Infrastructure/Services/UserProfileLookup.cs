@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using GymApp.Modules.Identity.Application.Common;
 using GymApp.Modules.Identity.Shared;
 using GymApp.Modules.Identity.Domain.Entities;
@@ -20,36 +21,8 @@ internal sealed class UserProfileLookup : IUserProfileLookup
         Guid userId,
         CancellationToken cancellationToken = default)
     {
-        var user = await _dbContext.Users
-            .AsNoTracking()
-            .Where(u => u.Id == userId)
-            .Select(u => new
-            {
-                u.Id,
-                Email = u.Email.Value,
-                Phone = u.PhoneNumber.Value,
-                u.FirstName,
-                u.LastName,
-                u.ProfilePhotoUrl,
-                u.Role,
-                u.Status,
-                u.NationalId
-            })
-            .FirstOrDefaultAsync(cancellationToken);
-
-        if (user is null)
-            return null;
-
-        return new UserProfileInfo(
-            user.Id,
-            user.Email,
-            user.FirstName,
-            user.LastName,
-            user.Phone,
-            user.ProfilePhotoUrl,
-            user.Role.ToRoleClaim(),
-            user.Status.ToString().ToLowerInvariant(),
-            user.NationalId);
+        var found = await GetProfilesAsync([userId], cancellationToken);
+        return found.GetValueOrDefault(userId);
     }
 
     public async Task<IReadOnlyDictionary<Guid, UserProfileInfo>> GetProfilesAsync(
@@ -79,16 +52,18 @@ internal sealed class UserProfileLookup : IUserProfileLookup
 
         return users.ToDictionary(
             u => u.Id,
-            u => new UserProfileInfo(
-                u.Id,
-                u.Email,
-                u.FirstName,
-                u.LastName,
-                u.Phone,
-                u.ProfilePhotoUrl,
-                u.Role.ToRoleClaim(),
-                u.Status.ToString().ToLowerInvariant(),
-                u.NationalId));
+            u => new UserProfileInfo
+            {
+                Id = u.Id,
+                Email = u.Email,
+                FirstName = u.FirstName,
+                LastName = u.LastName,
+                PhoneNumber = u.Phone,
+                ProfilePhotoUrl = u.ProfilePhotoUrl,
+                Role = u.Role.ToRoleClaim(),
+                Status = u.Status.ToString().ToLowerInvariant(),
+                NationalId = u.NationalId,
+            });
     }
 
     public async Task<IReadOnlyList<Guid>> FilterProfileIdsAsync(
@@ -138,11 +113,16 @@ internal sealed class UserProfileLookup : IUserProfileLookup
     // translates to SQL cleanly. Map the staff UI's member-status vocabulary onto
     // UserStatus: "frozen" is a gym-directory flag handled by the caller (never
     // reaches here); "expired" has no UserStatus backing (no profile constraint).
-    private static IQueryable<User> WhereStatus(IQueryable<User> query, string? status) =>
-        status?.Trim().ToLowerInvariant() switch
-        {
-            "active" => query.Where(u => u.Status == UserStatus.Active),
-            "inactive" => query.Where(u => u.Status != UserStatus.Active && u.Status != UserStatus.Deleted),
-            _ => query
-        };
+    private static readonly Dictionary<string, Expression<Func<User, bool>>> WhoHasStatus = new()
+    {
+        ["active"] = u => u.Status == UserStatus.Active,
+        ["inactive"] = u => u.Status != UserStatus.Active && u.Status != UserStatus.Deleted,
+        [ProfileStatuses.Deleted] = u => u.Status == UserStatus.Deleted,
+    };
+
+    private static IQueryable<User> WhereStatus(IQueryable<User> query, string? status)
+    {
+        var asked = (status ?? string.Empty).Trim().ToLowerInvariant();
+        return WhoHasStatus.TryGetValue(asked, out var hasIt) ? query.Where(hasIt) : query;
+    }
 }

@@ -273,6 +273,22 @@ class _InterestButtonState extends ConsumerState<InterestButton> {
     await _whileBusy(() => _post(picked.id, change: true));
   }
 
+  /// The package pressed on the page when it is not the one the desk was told.
+  SessionPackageTemplateModel? _otherPick(List<SessionPackageTemplateModel> offered, MyPackageInterest mine) {
+    final picked = offered.where((t) => t.id == widget.templateId).firstOrNull;
+    return picked?.id == matchingTemplate(offered, mine)?.id ? null : picked;
+  }
+
+  Widget _sendChange(SessionPackageTemplateModel other) {
+    final isArabic = _isArabic(context);
+    final name = packageDisplayName(other.name, isArabic);
+    return FilledButton(
+      key: const Key('interest_send_change'),
+      onPressed: _busy ? null : () => _whileBusy(() => _post(other.id, change: true)),
+      child: Text(isArabic ? 'غيّر طلبي لـ $name' : 'Change my request to $name'),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptPackageInterest)) {
@@ -281,13 +297,18 @@ class _InterestButtonState extends ConsumerState<InterestButton> {
     final mine = ref.watch(myPackageInterestProvider);
     final pending = mine.valueOrNull;
     if (pending?.pending == true) {
-      final canChange = (ref.watch(gymPackageTemplatesProvider).valueOrNull ?? const []).any((t) => t.isActive);
-      return RequestSentNote(
-        sentAt: pending!.createdAt,
-        packageName: pending.requestedPackageName,
-        sessions: pending.requestedSessions,
-        onChange: canChange && !_busy ? () => _change(pending) : null,
-      );
+      final offered = activeTemplates(ref.watch(gymPackageTemplatesProvider).valueOrNull ?? const []);
+      // On a page that lists the packages itself, that list is where another one is picked.
+      final fromTheSheet = widget.templateId == null && offered.isNotEmpty && !_busy;
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        RequestSentNote(
+          sentAt: pending!.createdAt,
+          packageName: pending.requestedPackageName,
+          sessions: pending.requestedSessions,
+          onChange: fromTheSheet ? () => _change(pending) : null,
+        ),
+        if (_otherPick(offered, pending) case final other?) ...[const SizedBox(height: 8), _sendChange(other)],
+      ]);
     }
 
     // Wait for the status before offering the button, so it never flashes and disappears.

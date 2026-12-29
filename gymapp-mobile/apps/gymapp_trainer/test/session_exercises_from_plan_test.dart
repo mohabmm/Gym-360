@@ -6,6 +6,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainer/features/plans/data/session_plan_days.dart';
 import 'package:gymapp_trainer/features/sessions/presentation/pt/exercises/exercise_progress_providers.dart';
 import 'package:gymapp_trainer/features/sessions/presentation/pt/exercises/session_exercises_draft.dart';
+import 'package:gymapp_trainer/features/sessions/presentation/pt/exercises/exercise_source.dart';
 import 'package:gymapp_trainer/features/sessions/presentation/pt/exercises/session_exercises_screen.dart';
 import 'package:gymapp_trainer/features/sessions/presentation/pt/exercises/session_template_picker.dart';
 

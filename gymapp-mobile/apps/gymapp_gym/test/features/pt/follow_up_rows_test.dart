@@ -40,6 +40,6 @@ void main() {
 
     expect(find.text('منى علي'), findsOneWidget);
     expect(find.textContaining('Abdelrahman Abdelaziz Elmansoury Elsharkawy'), findsOneWidget);
-    expect(find.text('إلغاء الاحتساب'), findsOneWidget);
+    expect(find.text('رجّع الحصة'), findsOneWidget);
   });
 }

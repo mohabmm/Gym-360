@@ -117,7 +117,7 @@ void main() {
     await _tap(tester, _play);
     expect(_phone.isPlaying, isFalse);
     expect(find.text(_strings.loadFailed), findsOneWidget);
-    expect(find.text('503 · DOWN'), findsOneWidget);
+    expect(find.textContaining('503'), findsNothing);
 
     _sound = () => 'whole'.codeUnits;
     await _tap(tester, find.text(_strings.retry));

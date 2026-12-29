@@ -165,6 +165,7 @@ class ErrorInterceptor extends Interceptor {
           statusCode: 409,
           errorCode: parsed.errorCode ?? 'CONFLICT',
           errors: parsed.messages,
+          details: parsed.firstMeta,
         );
       default:
         return ApiException(

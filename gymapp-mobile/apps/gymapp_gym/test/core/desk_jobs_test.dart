@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_gym/core/router.dart';
 import 'package:gymapp_gym/features/announcements/presentation/screens/create_announcement_screen.dart';
+import 'package:gymapp_gym/features/billing/presentation/screens/assign_package_screen.dart';
 import 'package:gymapp_gym/features/billing/presentation/screens/record_payment_screen.dart';
 import 'package:gymapp_gym/features/classes/presentation/screens/class_detail_screen.dart';
 import 'package:gymapp_gym/features/classes/presentation/screens/create_class_screen.dart';
@@ -40,14 +41,19 @@ Future<void> _sendNewMember(WidgetTester tester) async {
   await fillForm(tester, ['Mona', 'Ali', '01012345678', 'mona@mail.eg']);
   await _pickCoach(tester, find.byKey(const ValueKey('assign-trainer')));
   await tester.enterText(find.byKey(const ValueKey('assign-sessions')), '8');
+  await tester.enterText(find.byKey(const ValueKey('assign-price')), '900');
   await _send(tester);
 }
 
-Future<void> _assignFromProfile(WidgetTester tester) async {
-  await tapAndSettle(tester, find.text('Assign Trainer'));
-  await _pickCoach(tester, find.byKey(const ValueKey('assign-trainer')));
+/// Sells 8 sessions for 900, a number and price that are not in the gym's list.
+Future<void> _sellSessions(WidgetTester tester) async {
+  await _pickCoach(tester, find.byKey(const ValueKey('trainer-dropdown')));
+  await tapAndSettle(tester, find.byKey(const ValueKey('sell-another-size')));
   await tester.enterText(find.byKey(const ValueKey('assign-sessions')), '8');
-  await tapAndSettle(tester, find.byKey(const ValueKey('assign-confirm')));
+  await tester.enterText(find.byKey(const ValueKey('assign-price')), '900');
+  await settle(tester);
+  await tapAndSettle(tester, find.byKey(const ValueKey('assign-package')));
+  await tapAndSettle(tester, find.text('Confirm'));
 }
 
 Future<void> _addStaff(WidgetTester tester) async {
@@ -90,7 +96,8 @@ Future<void> Function(WidgetTester) _confirmed(String action, String confirm) =>
 final _edit = DeskJob(path: '$_memberPage/edit', parent: _memberPage, screen: EditMemberScreen(memberId: longMember.id), save: _send);
 final _remove = DeskJob(path: _memberPage, parent: RoutePaths.members, screen: _memberProfile, save: _confirmed('Remove Member', 'Remove'));
 final _freeze = DeskJob(path: _memberPage, parent: RoutePaths.members, screen: _memberProfile, save: _confirmed('Freeze', 'Freeze'));
-final _assign = DeskJob(path: _memberPage, parent: RoutePaths.members, screen: _memberProfile, save: _assignFromProfile);
+final _sale = DeskJob(
+    path: RoutePaths.assignPackage, parent: RoutePaths.dashboard, screen: AssignPackageScreen(initialMemberId: longMember.id), save: _sellSessions);
 const _payment = DeskJob(path: RoutePaths.recordPayment, parent: RoutePaths.dashboard, screen: RecordPaymentScreen(), save: _recordPayment);
 const _newMember = DeskJob(path: RoutePaths.addMember, parent: RoutePaths.members, screen: AddMemberScreen(), save: _addMember);
 
@@ -157,18 +164,17 @@ void main() {
     expect(desk.homeReads, [0, 1, 2], reason: 'the sessions are sold');
   });
 
-  // "Assign Trainer" stayed on the profile after a sale whose answer was a failure although
-  // it was saved, so the numbers are read again however the dialog ends.
+  // A sale whose answer was a failure may still have been saved, so the numbers are read again
+  // however it ends.
   for (final saved in [true, false]) {
-    testWidgets('the Assign Trainer dialog closed (sale ${saved ? 'saved' : 'refused, then cancelled'}): the home number is read again', (tester) async {
+    testWidgets('a sale ${saved ? 'saved' : 'refused'}: the home number is read again', (tester) async {
       final desk = JobDesk(tester);
       if (!saved) desk.server.adapter.onPost(ApiEndpoints.quickAssignPackage, respond: (_) => desk.server.adapter.error(409));
-      await desk.openFromHome(_assign);
+      await desk.openFromHome(_sale);
 
-      await _assign.save(tester);
-      if (!saved) await tapAndSettle(tester, _button('Cancel'));
+      await _sale.save(tester);
 
-      expect(find.byKey(const ValueKey('assign-confirm')), findsNothing);
+      expect(find.byKey(const ValueKey('assign-package')), saved ? findsNothing : findsOneWidget);
       expect(desk.homeReads, [0, 1]);
     });
   }

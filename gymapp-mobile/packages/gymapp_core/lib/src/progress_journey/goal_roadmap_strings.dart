@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../utils/arabic_counts.dart';
+import 'coach_estimate.dart';
 import 'goal_roadmap.dart';
 import 'progress_journey_model.dart';
 
@@ -77,11 +78,12 @@ class GoalRoadmapStrings {
     GoalEventType.other => _t('يومك جه! مبروك على كل اللي وصلتله', 'Your day is here! Well done for all you reached'),
   };
 
-  /// "تنزل 8 كجم قبل فرح أختي" / "Lose 8 kg before the wedding".
-  String headline(ProgressGoalType goal, GoalRoadmap roadmap, double? kgToTarget) {
+  /// "تنزل 8 كجم قبل فرح أختي" / "Lose 8 kg before the wedding". When the target is further than
+  /// what is expected by the date, the headline says what is expected and [restOfTheWay] the rest.
+  String headline(ProgressGoalType goal, GoalRoadmap roadmap, WayToGo way) {
     if (roadmap.isToday) return _onTheDay(roadmap.eventType);
     final event = _forTheEvent(roadmap);
-    final kg = kgToTarget == null || kgToTarget <= 0 ? null : _kg(kgToTarget);
+    final kg = way.isBeyond(roadmap) ? roadmap.expected!.range : way.kilos;
     return switch (goal) {
       ProgressGoalType.loseFat =>
         kg == null
@@ -95,6 +97,11 @@ class GoalRoadmapStrings {
     };
   }
 
+  /// "وهدفك 80 كجم نكمّله بعدها": the target the date comes too early for; null when it is in reach.
+  String? restOfTheWay(GoalRoadmap roadmap, WayToGo way) => way.target == null || !way.isBeyond(roadmap)
+      ? null
+      : _t('وهدفك ${way.target} كجم نكمّله بعدها', 'And on to your ${way.target} kg after it');
+
   String countdown(GoalRoadmap roadmap) =>
       '${DateFormat('d MMMM', isArabic ? 'ar' : 'en').format(roadmap.eventDate)} · ${_left(roadmap)}';
 
@@ -107,24 +114,10 @@ class GoalRoadmapStrings {
     (_, final weeks) => _t('فاضل ${weeksAr(weeks)}', '$weeks weeks to go'),
   };
 
-  /// "تقدير الكابتن أحمد: 7 – 11 كجم في 14 أسبوع".
-  String expected(ExpectedResult result, int weeks, String? coachName) {
-    final range = '${_kg(result.minKg)} – ${_kg(result.maxKg)}';
-    final who = result.fromCoach
-        ? (coachName == null || coachName.isEmpty
-              ? _t('تقدير الكابتن', "Coach's estimate")
-              : _t('تقدير الكابتن $coachName', "Coach $coachName's estimate"))
-        : _t('تقدير تلقائي بمعدل آمن', 'Automatic estimate at a safe rate');
-    final verb = result.isGain ? _t('زيادة', 'gain') : _t('نزول', 'loss');
-    return _t('$who: $verb $range كجم في ${weeksAr(weeks)}', '$who: $range kg $verb in $weeks weeks');
-  }
-
   /// "أسبوع" / "أسبوعين" / "9 أسابيع" / "14 أسبوع".
   static String weeksAr(int n) {
     if (n == 1) return 'أسبوع';
     if (n == 2) return 'أسبوعين';
     return n >= 3 && n <= 10 ? '$n أسابيع' : '$n أسبوع';
   }
-
-  static String _kg(double kg) => kg == kg.roundToDouble() ? kg.toStringAsFixed(0) : kg.toStringAsFixed(1);
 }

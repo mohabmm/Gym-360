@@ -5,6 +5,7 @@ import '../measurement_form/measurement_rules.dart';
 import '../progress_journey_model.dart';
 import '../progress_journey_strings.dart';
 import '../progress_metric.dart';
+import '../../widgets/first_problem.dart';
 import 'goal_roadmap_fields.dart';
 
 export 'goal_roadmap_fields.dart' show GoalRoadmapMode, GoalRoadmapSelection, ExpectedRangeInput;
@@ -55,27 +56,39 @@ class TargetWeightInput {
   bool get isValid => isEmpty || isInRange;
 }
 
+/// Where the member stands when the picker opens: the goal they have and their weight today.
+class GoalNow {
+  final ProgressGoalModel? goal;
+
+  /// Kilograms; lets the picker ask about a target on the wrong side of the goal.
+  final double? weight;
+
+  const GoalNow({this.goal, this.weight});
+}
+
 /// Bottom sheet: pick a goal and an optional target weight. Returns null when dismissed.
+/// [now] fills it with the goal they have.
 /// [roadmap] adds the date fields (member) and the expected range (coach), for pt.goal_roadmap.
 Future<GoalSelection?> showGoalPicker(
   BuildContext context, {
   required ProgressJourneyStrings strings,
-  ProgressGoalModel? current,
+  GoalNow now = const GoalNow(),
   GoalRoadmapMode roadmap = GoalRoadmapMode.off,
 }) => showModalBottomSheet<GoalSelection>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
   showDragHandle: true,
-  builder: (_) => _GoalPicker(strings: strings, current: current, roadmap: roadmap),
+  builder: (_) => _GoalPicker(strings: strings, current: now.goal, roadmap: roadmap, currentWeight: now.weight),
 );
 
 class _GoalPicker extends StatefulWidget {
   final ProgressJourneyStrings strings;
   final ProgressGoalModel? current;
   final GoalRoadmapMode roadmap;
+  final double? currentWeight;
 
-  const _GoalPicker({required this.strings, this.current, this.roadmap = GoalRoadmapMode.off});
+  const _GoalPicker({required this.strings, this.current, this.roadmap = GoalRoadmapMode.off, this.currentWeight});
 
   @override
   State<_GoalPicker> createState() => _GoalPickerState();
@@ -95,9 +108,23 @@ class _GoalPickerState extends State<_GoalPicker> {
   late final _draft = GoalRoadmapDraft(widget.current);
   String? _error;
   String? _roadmapError;
+  final _targetBox = GlobalKey();
+  final _roadmapProblem = GlobalKey();
+
+  /// The goal and target already asked about: saving them again means they are meant.
+  (ProgressGoalType, double)? _askedAbout;
 
   bool get _withRoadmap => widget.roadmap != GoalRoadmapMode.off;
   bool get _coach => widget.roadmap == GoalRoadmapMode.coach;
+
+  @override
+  void initState() {
+    super.initState();
+    // Picking the missing day, or no occasion at all, answers what stopped the save.
+    _draft.addListener(() {
+      if (_roadmapError != null) setState(() => _roadmapError = null);
+    });
+  }
 
   @override
   void dispose() {
@@ -115,14 +142,36 @@ class _GoalPickerState extends State<_GoalPicker> {
         _error = target.isValid ? null : widget.strings.invalidTarget;
         _roadmapError = roadmapError;
       });
+      showProblem(target.isValid ? _roadmapProblem : _targetBox);
       return;
     }
+    if (_isAgainstTheGoal(target)) return;
     Navigator.of(context).pop(GoalSelection(_goal!, target.kg, roadmap: roadmap));
+  }
+
+  /// "Lose fat, 95 kg" for someone who weighs 88 is a slip more often than a wish: asked once.
+  bool _isAgainstTheGoal(TargetWeightInput target) {
+    final doubt = _doubtAbout(target);
+    if (doubt == null || _askedAbout == doubt) return false;
+    setState(() {
+      _askedAbout = doubt;
+      _error = widget.strings.targetAgainstGoal(_goal!, widget.currentWeight!);
+      _roadmapError = null;
+    });
+    showProblem(_targetBox);
+    return true;
+  }
+
+  /// The goal and the target when they pull in different ways.
+  (ProgressGoalType, double)? _doubtAbout(TargetWeightInput target) {
+    final (weight, wanted) = (widget.currentWeight, target.kg);
+    if (weight == null || wanted == null) return null;
+    return _goal!.leads(from: weight, to: wanted) ? null : (_goal!, wanted);
   }
 
   String _roadmapMessage() {
     final s = GoalRoadmapStrings(widget.strings.isArabic);
-    return _draft.eventType != null && _draft.eventDate == null ? s.eventDateRequired : s.invalidRange;
+    return _draft.needsDate ? s.eventDateRequired : s.invalidRange;
   }
 
   @override
@@ -159,12 +208,14 @@ class _GoalPickerState extends State<_GoalPicker> {
                     ),
                   const SizedBox(height: 8),
                   TextField(
+                    key: _targetBox,
                     controller: _target,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: InputDecoration(
                       labelText: s.targetWeight,
                       helperText: s.targetOptional,
                       errorText: _error,
+                      errorMaxLines: 3,
                       border: const OutlineInputBorder(),
                     ),
                   ),
@@ -174,7 +225,7 @@ class _GoalPickerState extends State<_GoalPicker> {
                       draft: _draft,
                       strings: GoalRoadmapStrings(s.isArabic),
                       coach: _coach,
-                      error: _roadmapError,
+                      problem: _roadmapError == null ? null : Text(_roadmapError!, key: _roadmapProblem),
                     ),
                   ],
                 ],

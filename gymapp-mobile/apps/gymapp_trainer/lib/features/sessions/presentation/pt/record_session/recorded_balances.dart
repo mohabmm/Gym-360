@@ -7,7 +7,13 @@ import '../../../../../core/providers.dart';
 class RecordedBalance {
   final int remaining;
   final DateTime at;
-  const RecordedBalance({required this.remaining, required this.at});
+
+  /// A session was undone, so a list that has not caught up shows too few and not too many.
+  final bool givenBack;
+  const RecordedBalance({required this.remaining, required this.at, this.givenBack = false});
+
+  bool _isBehind(SessionPackageModel package) =>
+      givenBack ? package.remainingSessions < remaining : package.remainingSessions > remaining;
 }
 
 /// The server saves the session at once but takes it off the package a few seconds later (the
@@ -22,6 +28,18 @@ class RecordedBalances extends Notifier<Map<String, RecordedBalance>> {
   void remember(String memberId, int remaining) {
     state = {...state, memberId: RecordedBalance(remaining: remaining, at: ref.read(clockProvider)())};
   }
+
+  /// A session was undone: [packages], as they are on screen now, have one more. With no package or
+  /// two to train on there is no telling which: then the count of before only stops standing in.
+  void giveBack(String memberId, List<SessionPackageModel> packages) {
+    final running = _trainable(packages, memberId);
+    state = {
+      for (final other in state.entries) if (other.key != memberId) other.key: other.value,
+      if (running.length == 1)
+        memberId: RecordedBalance(
+            remaining: running.single.remainingSessions + 1, at: ref.read(clockProvider)(), givenBack: true),
+    };
+  }
 }
 
 final recordedBalancesProvider =
@@ -34,7 +52,7 @@ const recordedBalanceHolds = Duration(minutes: 2);
 ///
 /// Only a client with exactly one package they can still train on is touched: with two, there is
 /// no telling here which one the server takes the session from. A list that already shows the
-/// recorded count (or fewer, after another session) is left as the server sent it.
+/// recorded count (or is past it, after another session) is left as the server sent it.
 List<SessionPackageModel> withRecordedSessions(
   List<SessionPackageModel> packages,
   Map<String, RecordedBalance> recorded,
@@ -51,13 +69,15 @@ SessionPackageModel _counted(
   DateTime now,
 ) {
   if (recorded == null || now.difference(recorded.at) > recordedBalanceHolds) return package;
-  if (!_canTrainOn(package) || package.remainingSessions <= recorded.remaining) return package;
-  final trainable = all.where((p) => p.memberId == package.memberId && _canTrainOn(p)).length;
-  if (trainable != 1) return package;
+  if (!_canTrainOn(package) || !recorded._isBehind(package)) return package;
+  if (_trainable(all, package.memberId).length != 1) return package;
   return package.copyWith(
     remainingSessions: recorded.remaining,
     usedSessions: package.totalSessions - recorded.remaining,
   );
 }
+
+List<SessionPackageModel> _trainable(List<SessionPackageModel> all, String memberId) =>
+    [for (final p in all) if (p.memberId == memberId && _canTrainOn(p)) p];
 
 bool _canTrainOn(SessionPackageModel p) => p.status.toLowerCase() == 'active' && p.remainingSessions > 0;

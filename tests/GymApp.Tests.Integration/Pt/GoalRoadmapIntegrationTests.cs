@@ -58,7 +58,7 @@ public sealed class GoalRoadmapIntegrationTests : BaseIntegrationTest
         memberRange.StatusCode.Should().NotBe(HttpStatusCode.OK);
         (await memberRange.Content.ReadAsStringAsync()).Should().Contain("Progress.ExpectedChange.Forbidden");
 
-        // The coach sets it.
+        // The coach sets it: it is for this goal and this date.
         (await coach.PutAsJsonAsync($"api/v1/progress/clients/{_traineeId}/goal", new
         {
             goal = "LoseFat", targetWeight = 84m,
@@ -77,6 +77,8 @@ public sealed class GoalRoadmapIntegrationTests : BaseIntegrationTest
         goal.GetProperty("expectedMinKg").GetDecimal().Should().Be(7m);
         goal.GetProperty("expectedMaxKg").GetDecimal().Should().Be(11m);
         goal.GetProperty("expectedSetBy").GetGuid().Should().Be(_coachId);
+        goal.GetProperty("expectedForGoal").GetString().Should().Be("LoseFat");
+        goal.GetProperty("expectedForDate").GetString().Should().Be(eventDate);
 
         // A past date is refused.
         var past = await trainee.PutAsJsonAsync("api/v1/progress/goal", new
@@ -104,6 +106,30 @@ CREATE TABLE [{schema}].[body_metric_entries] (Id uniqueidentifier NOT NULL PRIM
             "SELECT COLUMN_NAME AS Value FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = {0} AND TABLE_NAME = 'progress_goals'",
             schema).ToListAsync();
         columns.Should().Contain(new[] { "EventType", "EventDate", "EventLabel", "ExpectedMinKg", "ExpectedMaxKg", "ExpectedSetBy" });
+    }
+
+    [Fact]
+    public async Task An_estimate_given_before_the_update_is_for_the_goal_only_when_the_coach_touched_it_last()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<TenantRegistryDbContext>().Database;
+        var schema = $"g{Random.Shared.Next(900000, 999999)}_progress";
+        await db.ExecuteSqlRawAsync($@"
+EXEC('CREATE SCHEMA [{schema}]');
+CREATE TABLE [{schema}].[body_metric_entries] (Id uniqueidentifier NOT NULL PRIMARY KEY);");
+        await db.ExecuteSqlRawAsync(ProgressGoalsSchemaPatch.Sql);
+        await db.ExecuteSqlRawAsync(GoalRoadmapSchemaPatch.Sql);
+        foreach (var lastChangedBy in new[] { _coachId, _traineeId })
+            await db.ExecuteSqlRawAsync($@"
+INSERT INTO [{schema}].[progress_goals] (Id, UserId, GymId, Goal, SetBy, UpdatedAt, EventDate, ExpectedMinKg, ExpectedMaxKg, ExpectedSetBy)
+VALUES (NEWID(), NEWID(), NEWID(), 'LoseFat', '{lastChangedBy}', '2026-12-20', '2027-03-13', 5, 8, '{_coachId}');");
+
+        await db.ExecuteSqlRawAsync(GoalRoadmapSchemaPatch.EstimateSql);
+        await db.ExecuteSqlRawAsync(GoalRoadmapSchemaPatch.EstimateSql); // second deploy: no-op
+
+        var known = await db.SqlQueryRaw<string>(
+            $"SELECT CONCAT(IIF(SetBy = ExpectedSetBy, 'coach ', 'member '), ExpectedForGoal, ' ', ExpectedForDate) AS Value FROM [{schema}].[progress_goals]").ToListAsync();
+        known.Should().BeEquivalentTo("coach LoseFat 2027-03-13", "member  ");
     }
 
     private HttpClient WithGym(HttpClient client)

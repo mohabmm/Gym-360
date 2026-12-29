@@ -36,7 +36,9 @@ export const PAYMENT = {
 
 export const PACKAGE = {
   id: 'pk1', gymId: GYM_ID, trainerId: 't1', trainerName: 'Omar Fathy', memberId: 'm1', templateId: 'tpl1', name: '12 sessions', totalSessions: 12, remainingSessions: 5,
-  pricePerSession: 250, totalPrice: 3000, currency: 'EGP', status: 'Active', expiresAt: null, usageHistory: [], assignedBy: 'desk-1', createdAt: hoursAgo(48), isTrial: false, memberName: 'Ali Hassan', paidAmount: 2000, moneyState: 'PartPaid', coachLeft: false,
+  pricePerSession: 250, totalPrice: 3000, currency: 'EGP', status: 'Active', expiresAt: null, usageHistory: [], assignedBy: 'desk-1', createdAt: hoursAgo(48), isTrial: false, memberName: 'Ali Hassan', paidAmount: 2000, moneyState: 'PartPaid', coachLeft: false, memberLeft: false, finishedAt: null,
+  cancelledSessions: 0, cancelledAt: null, cancelledByName: null, cancelReason: null, givenBackAmount: 0, amountDue: 3000, takenValue: 1750, forgivenAmount: 0,
+  priceBefore: null, priceCorrectedByName: null, priceCorrectionReason: null, priceCorrectedAt: null,
 };
 
 export const TEMPLATE = {
@@ -48,6 +50,7 @@ const MONTHLY = { id: 'plan1', gymId: GYM_ID, name: 'Monthly', durationDays: 30,
 /** A working gym: what every page of the staff site reads when nothing special is going on. */
 export const quietGym = () => ({
   ...flags(),
+  [`GET ${GYM}`]: { id: GYM_ID, name: 'First Gym', status: 'Active', contact: { phone: '01012345678', email: 'gym@x.com' }, address: null, amenities: ['Parking'], branding: null },
   [`GET ${GYM}/members`]: page([ALI, MONA]),
   [`GET ${GYM}/trainers`]: [OMAR, NEW_COACH],
   [`GET ${GYM}/classes`]: [],
@@ -63,11 +66,15 @@ export const quietGym = () => ({
   'GET /billing/plans': [MONTHLY],
   'GET /billing/package-templates': [TEMPLATE],
   'GET /billing/packages': [PACKAGE],
+  'GET /billing/packages/finished': [],
+  'GET /billing/packages/pk1/payments': [],
   'GET /billing/plan-features': { gymId: GYM_ID, planCode: 'pro', planName: 'Pro', memberLimit: 500, trainerLimit: 20, staffLimit: -1, features: [{ featureCode: 'data_import', isEnabled: true }] },
   'GET /billing/package-interest': [],
   'GET /billing/trials/not-converted': [],
   'GET /scheduling/sessions/review': [],
-  'GET /billing/pt-dashboard': { totals: { trialsFinished: 4, trialsConverted: 3, conversionRate: 75, renewals: 2, newPaidPackages: 3, sessionsLogged: 41 }, coaches: [] },
+  'GET /progress/stories/pending': [],
+  'GET /progress/stories': [],
+  'GET /billing/pt-dashboard': { totals: { trialsFinished: 4, trialsConverted: 3, conversionRate: 75, renewals: 2, newPaidPackages: 3, sessionsLogged: 41, moneyReceived: 3400, moneyGivenBack: 500 }, coaches: [] },
   'GET /gamification/trainers/leaderboard': [{ trainerId: 't1', normalizedScore: 91, totalRatings: 12, uniqueClients: 9, sessionCount: 30, isCoachOfTheMonth: true, averageRating: 4.6 }],
   'GET /training/reports/plan-summary': { activePlans: 7, workoutsThisMonth: 33, membersTrainingThisMonth: 6, challengeEnabled: false, challengeReached: 0, challengeAwaitingDelivery: 0 },
 });

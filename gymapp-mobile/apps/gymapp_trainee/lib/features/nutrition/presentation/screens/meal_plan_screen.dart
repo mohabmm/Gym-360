@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/load_failed.dart';
 import '../../../../core/last_data.dart';
 import '../../../../core/reloads.dart';
 import '../../../../core/router.dart';
@@ -40,7 +41,7 @@ class MealPlanScreen extends ConsumerWidget {
           skipError: ref.watch(keepLastDataProvider),
           data: (plan) => plan == null || plan.days.isEmpty ? _noPlan(s) : MealPlanView(plan: plan, s: s),
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, __) => AppErrorWidget(message: s.loadFailed, onRetry: () => ref.invalidate(myDietPlanProvider)),
+          error: (_, __) => LoadFailed(message: s.loadFailed, onRetry: () => ref.invalidate(myDietPlanProvider)),
         ),
       ),
     );

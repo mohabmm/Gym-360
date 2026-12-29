@@ -5,6 +5,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../../core/permissions.dart';
 import '../../../../core/providers.dart';
 import '../providers/trainers_provider.dart';
+import '../widgets/add_registered_coach.dart';
 import '../../../../core/error_text.dart';
 
 class PendingTrainerApprovalScreen extends ConsumerWidget {
@@ -19,17 +20,11 @@ class PendingTrainerApprovalScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'طلبات انضمام المدربين' : 'Pending Trainer Requests'),
+        title: Text(isArabic ? 'مدرب سجّل بنفسه' : 'A coach who signed up'),
       ),
       body: TabletBody(child: pending.when(
         data: (items) {
-          if (items.isEmpty) {
-            return EmptyState(
-              icon: Icons.check_circle_outline,
-              title: isArabic ? 'لا توجد طلبات' : 'No pending requests',
-              subtitle: isArabic ? 'جميع الطلبات تمت معالجتها' : 'All requests have been processed',
-            );
-          }
+          if (items.isEmpty) return const AddRegisteredCoach();
           return RefreshIndicator(
             onRefresh: () => ref.refresh(pendingTrainersProvider.future),
             child: ListView.builder(

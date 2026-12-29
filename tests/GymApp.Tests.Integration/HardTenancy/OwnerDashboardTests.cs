@@ -82,7 +82,7 @@ public sealed class OwnerDashboardTests : HardTenancyTest
         var member = Guid.NewGuid();
         var reversed = Session.LogCompleted(new SessionParticipants(gym.GymId, Guid.NewGuid(), member), At(1), notes: null);
         reversed.DisputeByMember(new MemberResponse(member, DateTime.UtcNow, "I was not there")).IsSuccess.Should().BeTrue();
-        reversed.ReverseDisputed().IsSuccess.Should().BeTrue();
+        reversed.TakeBack().IsSuccess.Should().BeTrue();
         var nextWeek = Session.Create(
             new SessionParticipants(gym.GymId, Guid.NewGuid(), Guid.NewGuid()), At(-7), SessionType.PersonalTraining);
         await SaveSessionsAsync(gym, LoggedSession(gym, 1), reversed, nextWeek);

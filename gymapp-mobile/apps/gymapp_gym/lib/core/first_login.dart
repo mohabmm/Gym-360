@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../features/pt/presentation/screens/package_interests_screen.dart' show whatsAppUri;
+import 'contact_buttons.dart' show whatsAppUri;
 
 /// The app someone signs in to, with the link sent to them (the web app; it also works as the
 /// phone link).
@@ -27,6 +27,9 @@ String firstPasswordHint({required bool isArabic}) => isArabic
 enum LoginReason {
   /// A new account was made for them.
   added,
+
+  /// A new account was made for them, but the answer with their first password was lost.
+  addedUnanswered,
 
   /// They already had an account, now linked to this gym: their own password stays.
   linkedExisting,

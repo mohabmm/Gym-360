@@ -1,3 +1,4 @@
+import { NOT_STAFF } from '../sign-in-reason';
 import { test, expect } from '@playwright/test';
 import type { JWT } from 'next-auth/jwt';
 import { authOptions, canAccess } from '../auth';
@@ -47,10 +48,10 @@ test('a receptionist signs in to their own gym', async () => {
   expect(calls[0]).toMatchObject({ path: '/identity/login', body: { email: 'a@x.com', password: 'pw' } });
 });
 
-test('members and coaches cannot sign in to the staff site', async () => {
+test('members and coaches cannot sign in to the staff site, and are told it is not theirs', async () => {
   for (const role of ['Trainee', 'Trainer', 'Admin', '', undefined]) {
     loginAs({ role });
-    expect(await signIn()).toBeNull();
+    await expect(signIn()).rejects.toThrow(NOT_STAFF);
   }
 });
 

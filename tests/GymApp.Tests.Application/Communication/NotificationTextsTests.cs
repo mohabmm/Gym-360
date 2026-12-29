@@ -16,7 +16,6 @@ public class NotificationTextsTests
 
     public static IEnumerable<object[]> SystemTexts() => new[]
     {
-        new object[] { NotificationTexts.SessionCompletedForTrainer("Mona") },
         new object[] { NotificationTexts.SessionCompletedForMember() },
         new object[] { NotificationTexts.SessionBooked(When) },
         new object[] { NotificationTexts.WorkoutAssigned("Push Day") },
@@ -84,7 +83,6 @@ public class NotificationTextsTests
     {
         var texts = new[]
         {
-            NotificationTexts.SessionCompletedForTrainer("منى"),
             NotificationTexts.SessionCompletedForMember(),
             NotificationTexts.SessionBooked(new DateTime(2026, 12, 28, 18, 0, 0)),
         };
@@ -93,8 +91,8 @@ public class NotificationTextsTests
     }
 
     [Theory]
-    [InlineData("ar", "اتسجّلت الحصة")]
-    [InlineData(null, "اتسجّلت الحصة")]
+    [InlineData("ar", "خلصت حصتك")]
+    [InlineData(null, "خلصت حصتك")]
     [InlineData("en-US", "Session Completed")]
     public async Task GetNotifications_ReturnsTextInTheRequestedLanguage(string? language, string expectedTitle)
     {
@@ -107,7 +105,7 @@ public class NotificationTextsTests
                 GymId = null,
                 Data = new Dictionary<string, string> { ["sessionId"] = "s-1" }
             },
-            NotificationTexts.SessionCompletedForTrainer("Mona"));
+            NotificationTexts.SessionCompletedForMember());
         var repository = Substitute.For<INotificationRepository>();
         repository.GetByUserAsync(userId, null, new PageRequest(1, 20), Arg.Any<CancellationToken>())
             .Returns(new List<Notification> { stored });

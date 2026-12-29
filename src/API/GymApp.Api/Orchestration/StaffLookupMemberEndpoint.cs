@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.Routing;
 namespace GymApp.Api.Orchestration;
 
 /// <summary>
-/// Staff-facing preview: given a phone number, returns the existing trainee's identity
+/// Staff-facing preview: given a phone number (and the email, for somebody whose phone is a new one), returns the existing trainee's identity
 /// (if any) plus whether they already belong to the caller's gym. The Add Member UI
 /// calls this when staff-create reports a duplicate, so reception can confirm "this is
 /// the same person" before re-linking via <see cref="StaffLinkExistingMemberEndpoint"/>.
@@ -25,12 +25,15 @@ internal sealed class StaffLookupMemberEndpoint : IEndpoint
         string Phone,
         bool IsAlreadyMemberOfThisGym);
 
+    /// <summary>What the desk typed of them, from the address.</summary>
+    private sealed record Person(string? Phone, string? Email);
+
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapGet("api/v1/identity/users/staff-lookup", HandleAsync)
         .WithTags("Identity")
-        .WithSummary("Look up an existing trainee by phone (staff-driven)")
-        .WithDescription("Resolves an existing trainee by phone number so staff can confirm a returning member before re-linking. Returns 404 when no trainee matches. Requires staff JWT with a gym claim.")
+        .WithSummary("Look up an existing trainee by phone, or by email when the phone is a new one (staff-driven)")
+        .WithDescription("Resolves an existing trainee by phone number, then by email, so staff can confirm a returning member before re-linking. Returns 404 when no trainee matches. Requires staff JWT with a gym claim.")
         .Produces<ApiResponse<Response>>(StatusCodes.Status200OK)
         .Produces<ApiResponse<object>>(StatusCodes.Status404NotFound)
         .Produces<ApiResponse<object>>(StatusCodes.Status401Unauthorized)
@@ -38,7 +41,7 @@ internal sealed class StaffLookupMemberEndpoint : IEndpoint
     }
 
     private static async Task<IResult> HandleAsync(
-        string phone,
+        [AsParameters] Person asked,
         HttpContext http,
         ISender sender,
         IGymMembershipChecker membershipChecker)
@@ -47,7 +50,7 @@ internal sealed class StaffLookupMemberEndpoint : IEndpoint
         if (!StaffGymScope.TryGetGymId(http.User, out var gymId))
             return ApiResults.Problem(StaffGymScope.Missing);
 
-        var lookup = await sender.Send(new LookupTraineeByPhoneQuery(phone), ct);
+        var lookup = await sender.Send(new LookupTraineeByPhoneQuery(asked.Phone ?? "", asked.Email), ct);
         if (lookup.IsFailure)
             return ApiResults.Problem(lookup.Error);
 

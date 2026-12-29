@@ -82,7 +82,7 @@ void main() {
 
     final newMember = find.byKey(const ValueKey('desk-new-member'));
     expect(find.descendant(of: newMember, matching: find.text('عضو جديد')), findsOneWidget);
-    expect(tester.getTopLeft(newMember).dy, lessThan(tester.getTopLeft(find.text('تعيين تجربة أو باقة')).dy));
+    expect(tester.getTopLeft(newMember).dy, lessThan(tester.getTopLeft(find.text('بيع باقة أو تجربة')).dy));
 
     await tester.tap(newMember);
     await tester.pumpAndSettle();
@@ -93,7 +93,7 @@ void main() {
   testWidgets('the assign tile stays, and follow-up tiles stay visible without a number when counts fail', (tester) async {
     await _pump(tester, locale: 'en');
 
-    expect(find.text('Assign a trial or package'), findsOneWidget);
+    expect(find.text('Sell a package or a trial'), findsOneWidget);
     expect(find.text('Interested in a package'), findsOneWidget);
     expect(find.text('Finished trial, not converted'), findsOneWidget);
     expect(find.text('Sessions to review'), findsOneWidget);

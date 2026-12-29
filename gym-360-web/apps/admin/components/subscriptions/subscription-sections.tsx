@@ -3,6 +3,7 @@ import { StatusBadge, CardSkeleton, formatCurrency, type GymListItem, type Subsc
 import { PlanBadge } from '@/components/plan-badge';
 import { SwitchedOff } from '@/components/plans/plans-sections';
 import { Edit } from 'lucide-react';
+import { NO_LIMIT } from '@/lib/gym-detail';
 import { tierOf } from '@/lib/plans';
 
 /** Without the gyms their number and what they pay are not known, which is not zero. */
@@ -29,6 +30,8 @@ function StatRow({ label, value }: { label: string; value: ReactNode }) {
     </div>
   );
 }
+
+const limitText = (limit: number) => (limit === NO_LIMIT ? 'Unlimited' : limit);
 
 function PlanPrice({ monthlyPriceEgp }: { monthlyPriceEgp: number }) {
   return (
@@ -58,9 +61,9 @@ function SubscriptionPlanCard({ plan, onEdit }: { plan: PlanWithGymStats; onEdit
       <div className="mt-4 space-y-2 text-sm">
         <StatRow label="Gyms" value={plan.gymCount ?? '—'} />
         <StatRow label="Plan Prices per Month" value={plan.monthlyTotal === undefined ? '—' : formatCurrency(plan.monthlyTotal)} />
-        <StatRow label="Max Members" value={plan.memberLimit} />
-        <StatRow label="Max Trainers" value={plan.trainerLimit} />
-        <StatRow label="Max Staff" value={plan.staffLimit} />
+        <StatRow label="Max Members" value={limitText(plan.memberLimit)} />
+        <StatRow label="Max Trainers" value={limitText(plan.trainerLimit)} />
+        <StatRow label="Max Staff" value={limitText(plan.staffLimit)} />
       </div>
     </div>
   );
@@ -94,11 +97,11 @@ export function ActiveSubscriptionsTable({ gyms }: { gyms: GymListItem[] }) {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b bg-muted/50">
-              <th className={`text-left ${TH}`}>Gym</th>
-              <th className={`text-left ${TH}`}>Plan</th>
-              <th className={`text-left ${TH}`}>Status</th>
-              <th className={`text-right ${TH}`}>Monthly</th>
-              <th className={`text-left ${TH}`}>Payment</th>
+              <th className={`text-start ${TH}`}>Gym</th>
+              <th className={`text-start ${TH}`}>Plan</th>
+              <th className={`text-start ${TH}`}>Status</th>
+              <th className={`text-end ${TH}`}>Monthly</th>
+              <th className={`text-start ${TH}`}>Payment</th>
             </tr>
           </thead>
           <tbody>
@@ -110,7 +113,7 @@ export function ActiveSubscriptionsTable({ gyms }: { gyms: GymListItem[] }) {
                 </td>
                 <td className="py-2.5 px-4"><PlanBadge name={gym.planName} /></td>
                 <td className="py-2.5 px-4"><StatusBadge variant={gym.status} dot /></td>
-                <td className="py-2.5 px-4 text-right font-medium">{formatCurrency(gym.monthlyRevenue)}</td>
+                <td className="py-2.5 px-4 text-end font-medium">{formatCurrency(gym.monthlyRevenue)}</td>
                 <td className="py-2.5 px-4"><StatusBadge variant={gym.paymentStatus} /></td>
               </tr>
             ))}

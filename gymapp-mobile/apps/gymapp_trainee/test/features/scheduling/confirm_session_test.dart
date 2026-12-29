@@ -91,7 +91,7 @@ void _confirmTests() {
     await tester.tap(find.text('تأكيد'));
     await letNetworkAnswer(tester);
 
-    expect(find.text('تعذّر الإرسال، حاول مرة أخرى'), findsOneWidget);
+    expect(find.text('ماقدرناش نبعت ردك. جرّب تاني.'), findsOneWidget);
     expect(find.text('تم تأكيد الحصة'), findsNothing);
     expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNotNull);
   });
@@ -102,7 +102,7 @@ void _disputeTests() {
     final card = _Card([_monday]);
     await card.show(tester);
 
-    await tester.tap(find.text('ليست لي'));
+    await tester.tap(find.text('ماحضرتش'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), ' كنت مسافر ');
     await tester.tap(find.text('إرسال'));
@@ -117,7 +117,7 @@ void _disputeTests() {
     final card = _Card([_monday]);
     await card.show(tester);
 
-    await tester.tap(find.text('ليست لي'));
+    await tester.tap(find.text('ماحضرتش'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('إلغاء'));
     await letNetworkAnswer(tester);
@@ -133,7 +133,7 @@ void _disputeTests() {
     card.sessions = [_monday];
     await card.show(tester);
 
-    await tester.tap(find.text('ليست لي'));
+    await tester.tap(find.text('ماحضرتش'));
     await tester.pumpAndSettle();
     await card.coachLogs(tester, _wednesday);
     await tester.tap(find.text('إرسال'));

@@ -1,17 +1,20 @@
-import { StatusBadge, KpiCard, FEATURE_FLAG_KEYS as K } from '@gym360/ui';
+import { StatusBadge, KpiCard, formatCurrency, FEATURE_FLAG_KEYS as K } from '@gym360/ui';
 import type { TrainerListItem } from '@gym360/ui';
+import { trainerStanding } from '@/lib/trainer-standing';
+import { useTrainerText, type TrainerText } from '@/lib/trainers-text';
 import { Star, Users, DollarSign, Mail, Phone } from 'lucide-react';
 
 function initialsOf(name: string | undefined) {
   return (name ?? '').split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2);
 }
 
-function rateLabel(loading: boolean, rate: number | null) {
+function rateLabel(loading: boolean, rate: number | null, t: TrainerText) {
   if (loading) return '…';
-  return rate !== null ? `${rate} EGP` : 'Not set';
+  return rate !== null ? formatCurrency(rate) : t.notSet;
 }
 
 function ContactLine({ trainer }: { trainer: TrainerListItem }) {
+  const t = useTrainerText();
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-sm">
       <span className="inline-flex items-center gap-1.5 text-muted-foreground">
@@ -21,13 +24,13 @@ function ContactLine({ trainer }: { trainer: TrainerListItem }) {
             {trainer.email}
           </a>
         ) : (
-          <span className="italic">No email on file</span>
+          <span className="italic">{t.noEmail}</span>
         )}
       </span>
       {trainer.phone && (
         <span className="inline-flex items-center gap-1.5 text-muted-foreground">
           <Phone className="h-3.5 w-3.5" />
-          <a href={`tel:${trainer.phone}`} className="hover:text-primary hover:underline">
+          <a href={`tel:${trainer.phone}`} dir="ltr" className="hover:text-primary hover:underline">
             {trainer.phone}
           </a>
         </span>
@@ -48,7 +51,6 @@ export function TrainerHeaderCard({ trainer }: { trainer: TrainerListItem }) {
             <h2 className="text-xl font-heading font-bold">{trainer.name}</h2>
             <StatusBadge variant={trainer.status} />
           </div>
-          <p className="text-muted-foreground text-sm mt-1">{trainer.nameAr}</p>
           <ContactLine trainer={trainer} />
           <div className="flex flex-wrap gap-2 mt-3">
             {trainer.specializations.map((spec) => (
@@ -77,16 +79,18 @@ const KPI_COLS: Record<number, string> = { 2: 'sm:grid-cols-2', 3: 'sm:grid-cols
 
 /** KPI cards; score, rating and rate belong to coach.leaderboard, pt.coach_ratings and gym.finance. */
 export function TrainerKpis({ trainer, rateLoading, currentRate, isEnabled }: TrainerKpisProps) {
+  const t = useTrainerText();
+  const { rating, score } = trainerStanding(trainer, isEnabled, t);
   const cards = [
-    <KpiCard key="clients" value={trainer.activeMemberCount.toString()} label="Active Clients" icon={<Users className="h-5 w-5" />} variant="default" />,
-    isEnabled(K.COACH_LEADERBOARD) && (
-      <KpiCard key="score" value={trainer.monthlyScore.toString()} label="Monthly Score" icon={<Star className="h-5 w-5" />} variant="info" />
+    <KpiCard key="clients" value={trainer.activeMemberCount.toString()} label={t.activeClients} icon={<Users className="h-5 w-5" />} variant="default" />,
+    score && (
+      <KpiCard key="score" value={score} label={t.monthlyScore} icon={<Star className="h-5 w-5" />} variant="info" />
     ),
-    isEnabled(K.PT_COACH_RATINGS) && (
-      <KpiCard key="rating" value={`${trainer.rating}/5`} label="Average Rating" icon={<Star className="h-5 w-5" />} variant="success" />
+    rating && (
+      <KpiCard key="rating" value={rating} label={t.averageRating} icon={<Star className="h-5 w-5" />} variant="success" />
     ),
     isEnabled(K.GYM_FINANCE) && (
-      <KpiCard key="rate" value={rateLabel(rateLoading, currentRate)} label="Session Rate" icon={<DollarSign className="h-5 w-5" />} variant="default" />
+      <KpiCard key="rate" value={rateLabel(rateLoading, currentRate, t)} label={t.sessionRate} icon={<DollarSign className="h-5 w-5" />} variant="default" />
     ),
   ].filter(Boolean);
   return <div className={`grid grid-cols-1 gap-4 ${KPI_COLS[cards.length] ?? ''}`}>{cards}</div>;

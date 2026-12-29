@@ -6,6 +6,7 @@ public static class NutritionErrors
 {
     public static Error FoodLogNotFound(Guid id) => new("Nutrition.FoodLogNotFound", $"Food log with ID '{id}' was not found.");
 
+    public static Error WaterEntryNotFound(Guid id) => new("Nutrition.WaterEntryNotFound", $"Water entry with ID '{id}' was not found.");
     public static Error WaterLogNotFound(Guid id) => new("Nutrition.WaterLogNotFound", $"Water log with ID '{id}' was not found.");
 
     public static Error MealPlanNotFound(Guid id) => new("Nutrition.MealPlanNotFound", $"Meal plan with ID '{id}' was not found.");

@@ -19,6 +19,7 @@ public class FeatureRegistryTests
         FeatureKeys.PtExerciseProgress,
         FeatureKeys.PtTrainingPlan,
         FeatureKeys.PtPlanAssignment,
+        FeatureKeys.PtDeskCorrections,
     };
 
     [Fact]
@@ -28,7 +29,7 @@ public class FeatureRegistryTests
     }
 
     [Fact]
-    public void Pt_module_turns_on_exactly_the_thirteen_pt_features()
+    public void Pt_module_turns_on_exactly_the_agreed_pt_features_and_settings()
     {
         FeatureRegistry.PtModuleDefaults.Should().BeEquivalentTo(PtModuleOn);
     }
@@ -52,6 +53,17 @@ public class FeatureRegistryTests
         def.Kind.Should().Be(FeatureKind.Setting);
         def.InPtModule.Should().BeFalse();
         def.InBusiness.Should().BeFalse("settings keep their default even in the all-features preset");
+    }
+
+    // The owner's words: reception itself puts a wrong sale or session right. A gym may leave it to the manager.
+    [Fact]
+    public void Reception_may_correct_sales_and_sessions_in_every_gym_unless_it_is_switched_off()
+    {
+        var def = FeatureRegistry.Find(FeatureKeys.PtDeskCorrections)!;
+
+        def.Kind.Should().Be(FeatureKind.Setting);
+        def.InPtModule.Should().BeTrue();
+        def.InBusiness.Should().BeTrue();
     }
 
     [Fact]

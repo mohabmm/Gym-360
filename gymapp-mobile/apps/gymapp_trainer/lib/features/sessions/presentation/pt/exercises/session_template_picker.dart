@@ -4,9 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../plans/data/plan_api.dart';
 import '../../../../plans/data/session_plan_days.dart';
-import '../../../../plans/presentation/ready_programs_section.dart';
-import '../../../../plans/presentation/start_plan_sheet.dart';
-import '../../../../plans/presentation/trainer_plan_strings.dart';
+import '../../../../plans/presentation/plan_sources.dart';
 
 /// pt.training_plan: the coach's library (templates and ready programs) is a source for session
 /// exercises. Plans being off for members (pt.plan_assignment) does not matter here.
@@ -50,16 +48,14 @@ SessionTemplate? _of(String name, PlanDocumentModel document) {
   return slots.isEmpty ? null : (name: name, days: SessionPlanDays(planId: '', slots: slots));
 }
 
-/// Ready programs first, then the gym's and the coach's templates.
-class _TemplateSheet extends ConsumerWidget {
+/// See [PlanSources].
+class _TemplateSheet extends StatelessWidget {
   final bool isArabic;
 
   const _TemplateSheet({required this.isArabic});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final s = TrainerPlanStrings(isArabic);
-    final templates = ref.watch(planTemplatesProvider);
+  Widget build(BuildContext context) {
     return Directionality(
       textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
       child: ListView(
@@ -71,17 +67,7 @@ class _TemplateSheet extends ConsumerWidget {
           Text(isArabic ? 'هنملا التمارين من اليوم اللي تختاره، وتقدر تعدّل عليها.'
               : "The day you pick fills in the exercises; you can change them."),
           const SizedBox(height: 12),
-          ReadyProgramsSection(strings: s, onTap: (p) => Navigator.pop(context, StartChoice.program(p))),
-          const SizedBox(height: 16),
-          Text(s.fromTemplate, style: Theme.of(context).textTheme.titleMedium),
-          templates.when(
-            loading: () => const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
-            error: (_, __) => PlansLoadFailed(onRetry: () => ref.invalidate(planTemplatesProvider)),
-            data: (list) => Column(children: [
-              for (final t in list)
-                PlanTemplateTile(template: t, strings: s, onTap: () => Navigator.pop(context, StartChoice.template(t))),
-            ]),
-          ),
+          PlanSources(onPick: (choice) => Navigator.pop(context, choice)),
         ],
       ),
     );

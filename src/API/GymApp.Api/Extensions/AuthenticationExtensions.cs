@@ -87,7 +87,15 @@ public static class AuthenticationExtensions
         var guard = ctx.HttpContext.RequestServices.GetRequiredService<IUserAccessGuard>();
         if (await guard.IsBlockedAsync(userId, ctx.HttpContext.RequestAborted))
             ctx.Fail("This account has been suspended or deleted.");
+        else if (JobOf(ctx.Principal) is { } gymId && await guard.HasLeftGymAsync(new WorkerAtGym(gymId, userId), ctx.HttpContext.RequestAborted))
+            ctx.Fail("This person no longer works at the gym.");
     }
+
+    /// <summary>The gym a receptionist, manager or coach works at, by their token; null for everybody else.</summary>
+    private static Guid? JobOf(ClaimsPrincipal? principal) =>
+        principal?.FindFirstValue("principalType") is "Staff" or "Trainer" && Guid.TryParse(principal.FindFirstValue("gymId"), out var gymId)
+            ? gymId
+            : null;
 
     private static bool TryGetSubject(ClaimsPrincipal? principal, out Guid userId)
     {

@@ -1,9 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { cn } from '../lib/utils';
+import { uiText } from '../lib/ui-text';
+import { cn, formatDate } from '../lib/utils';
 import { Calendar, ChevronDown } from 'lucide-react';
-import { format, subDays, subMonths, startOfMonth, endOfMonth } from 'date-fns';
+import { subDays, subMonths, startOfMonth, endOfMonth } from 'date-fns';
 
 interface DateRange {
   from: Date;
@@ -16,27 +17,24 @@ interface DateRangePickerProps {
   className?: string;
 }
 
-const presets: { label: string; range: () => DateRange }[] = [
-  { label: 'Last 7 days', range: () => ({ from: subDays(new Date(), 7), to: new Date() }) },
-  { label: 'Last 30 days', range: () => ({ from: subDays(new Date(), 30), to: new Date() }) },
-  { label: 'Last 90 days', range: () => ({ from: subDays(new Date(), 90), to: new Date() }) },
-  { label: 'This month', range: () => ({ from: startOfMonth(new Date()), to: new Date() }) },
-  {
-    label: 'Last month',
-    range: () => ({
-      from: startOfMonth(subMonths(new Date(), 1)),
-      to: endOfMonth(subMonths(new Date(), 1)),
-    }),
-  },
-  { label: 'Last 6 months', range: () => ({ from: subMonths(new Date(), 6), to: new Date() }) },
-  { label: 'Last year', range: () => ({ from: subMonths(new Date(), 12), to: new Date() }) },
+/** In the order of the words in ui-text. */
+const PRESETS: (() => DateRange)[] = [
+  () => ({ from: subDays(new Date(), 7), to: new Date() }),
+  () => ({ from: subDays(new Date(), 30), to: new Date() }),
+  () => ({ from: subDays(new Date(), 90), to: new Date() }),
+  () => ({ from: startOfMonth(new Date()), to: new Date() }),
+  () => ({
+    from: startOfMonth(subMonths(new Date(), 1)),
+    to: endOfMonth(subMonths(new Date(), 1)),
+  }),
+  () => ({ from: subMonths(new Date(), 6), to: new Date() }),
+  () => ({ from: subMonths(new Date(), 12), to: new Date() }),
 ];
 
 export function DateRangePicker({ value, onChange, className }: DateRangePickerProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const displayValue = value
-    ? `${format(value.from, 'MMM d, yyyy')} - ${format(value.to, 'MMM d, yyyy')}`
-    : 'Select date range';
+  const t = uiText.use();
+  const displayValue = value ? `${formatDate(value.from.toISOString())} - ${formatDate(value.to.toISOString())}` : t.pickDates;
 
   return (
     <div className={cn('relative', className)}>
@@ -52,18 +50,18 @@ export function DateRangePicker({ value, onChange, className }: DateRangePickerP
       {isOpen && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-          <div className="absolute right-0 top-full mt-1 z-50 rounded-xl border bg-card shadow-lg p-3 w-56">
+          <div className="absolute end-0 top-full mt-1 z-50 rounded-xl border bg-card shadow-lg p-3 w-56">
             <div className="space-y-1">
-              {presets.map((preset) => (
+              {PRESETS.map((range, i) => (
                 <button
-                  key={preset.label}
+                  key={t.ranges[i]}
                   onClick={() => {
-                    onChange(preset.range());
+                    onChange(range());
                     setIsOpen(false);
                   }}
-                  className="w-full text-left rounded-lg px-3 py-2 text-sm hover:bg-muted transition-colors"
+                  className="w-full text-start rounded-lg px-3 py-2 text-sm hover:bg-muted transition-colors"
                 >
-                  {preset.label}
+                  {t.ranges[i]}
                 </button>
               ))}
             </div>

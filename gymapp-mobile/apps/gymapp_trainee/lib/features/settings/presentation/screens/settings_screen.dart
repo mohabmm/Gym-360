@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
+import '../../../../core/load_failed.dart';
 import '../../../../core/providers.dart';
-import '../../../../core/reloads.dart';
 import '../providers/settings_providers.dart';
 import '../../../../core/friendly_error.dart';
+import '../widgets/delete_account.dart';
+import '../widgets/notice_switches.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -82,7 +84,7 @@ class SettingsScreen extends ConsumerWidget {
 
           // Notifications
           _SectionHeader(label: isArabic ? 'الإشعارات' : 'Notifications'),
-          const _NotificationPreferencesSection(),
+          const NoticeSwitchesRow(),
 
           // PDPL Data Privacy
           _SectionHeader(label: isArabic ? 'الخصوصية والبيانات' : 'Privacy & Data'),
@@ -98,15 +100,7 @@ class SettingsScreen extends ConsumerWidget {
             title: Text(isArabic ? 'تنزيل بياناتي' : 'Download My Data'),
             onTap: () => _downloadMyData(context, ref, isArabic),
           ),
-          ListTile(
-            leading:
-                const Icon(Icons.delete_forever_outlined, color: Colors.red),
-            title: Text(
-              isArabic ? 'حذف الحساب' : 'Delete Account',
-              style: const TextStyle(color: Colors.red),
-            ),
-            onTap: () => _confirmDeleteAccount(context, ref, isArabic),
-          ),
+          const DeleteAccountRow(),
 
           const Divider(),
 
@@ -241,42 +235,6 @@ class SettingsScreen extends ConsumerWidget {
     }
   }
 
-  Future<void> _confirmDeleteAccount(
-      BuildContext context, WidgetRef ref, bool isArabic) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(isArabic ? 'حذف الحساب' : 'Delete Account',
-            style: const TextStyle(color: Colors.red)),
-        content: Text(isArabic
-            ? 'حسابك هيتقفل دلوقتي ومش هينفع ترجعه، وحصصك الجاية هتتلغي. لو عايز بياناتك القديمة تتمسح كمان، اطلب ده من الجيم. متأكد؟'
-            : 'Your account closes now and cannot be opened again, and your coming sessions are cancelled. To have your old data erased as well, ask the gym. Are you sure?'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(isArabic ? 'إلغاء' : 'Cancel')),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: Text(isArabic ? 'حذف نهائياً' : 'Delete Forever'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirm != true || !context.mounted) return;
-
-    final app = appOf(context);
-    try {
-      await app.read(settingsRepositoryProvider).deleteAccount();
-      await app.read(authProvider.notifier).logout();
-    } catch (e) {
-      if (context.mounted) {
-        showFriendlyError(context, e);
-      }
-    }
-  }
-
   Future<void> _logout(
       BuildContext context, WidgetRef ref, bool isArabic) async {
     final confirm = await showDialog<bool>(
@@ -360,239 +318,6 @@ class _SectionHeader extends StatelessWidget {
               fontWeight: FontWeight.w700,
               letterSpacing: 0.8,
             ),
-      ),
-    );
-  }
-}
-
-class _NotificationPreferencesSection extends ConsumerStatefulWidget {
-  const _NotificationPreferencesSection();
-
-  @override
-  ConsumerState<_NotificationPreferencesSection> createState() =>
-      _NotificationPreferencesSectionState();
-}
-
-class _NotificationPreferencesSectionState
-    extends ConsumerState<_NotificationPreferencesSection> {
-  NotificationPreferenceModel? _prefs;
-
-  @override
-  Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-
-    if (_prefs == null) {
-      return ListTile(
-        leading: const Icon(Icons.notifications_outlined),
-        title:
-            Text(isArabic ? 'تفضيلات الإشعارات' : 'Notification Preferences'),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => _loadAndShow(context, isArabic),
-      );
-    }
-
-    return const SizedBox.shrink();
-  }
-
-  Future<void> _loadAndShow(BuildContext context, bool isArabic) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final authState = ref.read(authProvider).valueOrNull;
-    final userId = authState?.user?.id;
-    final gymId = authState?.currentGymId;
-    if (userId == null) {
-      messenger.showSnackBar(SnackBar(
-        content:
-            Text(isArabic ? 'يرجى تسجيل الدخول أولاً' : 'Sign in required'),
-      ));
-      return;
-    }
-    try {
-      final apiClient = ref.read(apiClientProvider);
-      final prefs = await apiClient.get<NotificationPreferenceModel>(
-        ApiEndpoints.notificationPreferences,
-        queryParameters: {
-          'userId': userId,
-          if (gymId != null) 'gymId': gymId,
-        },
-        parser: (data) =>
-            _parsePrefsFromBackend(data as Map<String, dynamic>, userId),
-      );
-      if (!context.mounted) return;
-      await showModalBottomSheet(
-        context: context,
-        isScrollControlled: true,
-        builder: (ctx) => _NotificationPreferencesSheet(
-          initial: prefs,
-          isArabic: isArabic,
-          onSave: (updated) async {
-            await apiClient.putVoid(
-              ApiEndpoints.notificationPreferences,
-              data: _prefsToBackendJson(updated, userId, gymId),
-            );
-          },
-        ),
-      );
-    } catch (e) {
-      messenger.showSnackBar(SnackBar(
-        content: Text(
-            isArabic ? 'تعذّر تحميل التفضيلات' : 'Could not load preferences'),
-      ));
-    }
-  }
-
-  static NotificationPreferenceModel _parsePrefsFromBackend(
-      Map<String, dynamic> json, String userId) {
-    final list = (json['preferences'] as List<dynamic>? ?? [])
-        .cast<Map<String, dynamic>>();
-
-    bool get(String type) {
-      final match = list.firstWhere(
-        (e) => (e['notificationType'] as String?) == type,
-        orElse: () => const {'pushEnabled': true},
-      );
-      return match['pushEnabled'] as bool? ?? true;
-    }
-
-    return NotificationPreferenceModel(
-      id: userId,
-      userId: userId,
-      sessionReminders: get('SessionReminder'),
-      expiryWarnings: get('MembershipExpiry'),
-      announcements: get('Announcement'),
-      chatMessages: get('Message'),
-      promotions: get('General'),
-      workoutReminders: get('WorkoutAssigned'),
-      progressReminders: get('Achievement'),
-    );
-  }
-
-  static Map<String, dynamic> _prefsToBackendJson(
-      NotificationPreferenceModel prefs, String userId, String? gymId) {
-    Map<String, dynamic> pref(String type, bool enabled) => {
-          'notificationType': type,
-          'pushEnabled': enabled,
-          'inAppEnabled': enabled
-        };
-
-    return {
-      if (gymId != null) 'gymId': gymId,
-      'preferences': [
-        pref('SessionReminder', prefs.sessionReminders),
-        pref('MembershipExpiry', prefs.expiryWarnings),
-        pref('Announcement', prefs.announcements),
-        pref('Message', prefs.chatMessages),
-        pref('General', prefs.promotions),
-        pref('WorkoutAssigned', prefs.workoutReminders),
-        pref('Achievement', prefs.progressReminders),
-      ],
-      'quietHoursStart': null,
-      'quietHoursEnd': null,
-    };
-  }
-}
-
-class _NotificationPreferencesSheet extends StatefulWidget {
-  final NotificationPreferenceModel initial;
-  final bool isArabic;
-  final Future<void> Function(NotificationPreferenceModel) onSave;
-
-  const _NotificationPreferencesSheet({
-    required this.initial,
-    required this.isArabic,
-    required this.onSave,
-  });
-
-  @override
-  State<_NotificationPreferencesSheet> createState() =>
-      _NotificationPreferencesSheetState();
-}
-
-class _NotificationPreferencesSheetState
-    extends State<_NotificationPreferencesSheet> {
-  // Preference rows for modules that are off in this gym are not shown.
-  bool _flag(String key) => ProviderScope.containerOf(context, listen: false)
-      .read(featureFlagsProvider)
-      .isEnabled(key);
-
-  late NotificationPreferenceModel _prefs = widget.initial;
-  bool _saving = false;
-
-  Future<void> _update(NotificationPreferenceModel next) async {
-    final saved = _prefs;
-    setState(() {
-      _prefs = next;
-      _saving = true;
-    });
-    try {
-      await widget.onSave(next);
-    } catch (e) {
-      if (mounted) {
-        // The switch shows what the server has, not a choice it did not take.
-        if (identical(_prefs, next)) setState(() => _prefs = saved);
-        showFriendlyError(context, e);
-      }
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isArabic = widget.isArabic;
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              isArabic ? 'تفضيلات الإشعارات' : 'Notification Preferences',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            if (_saving) const LinearProgressIndicator(),
-            SwitchListTile(
-              title: Text(isArabic ? 'تذكيرات الحصص' : 'Session Reminders'),
-              value: _prefs.sessionReminders,
-              onChanged: (v) => _update(_prefs.copyWith(sessionReminders: v)),
-            ),
-            if (_flag(FeatureFlagKeys.trainingWorkouts))
-              SwitchListTile(
-                title:
-                    Text(isArabic ? 'تذكيرات التمارين' : 'Workout Reminders'),
-                value: _prefs.workoutReminders,
-                onChanged: (v) => _update(_prefs.copyWith(workoutReminders: v)),
-              ),
-            SwitchListTile(
-              title: Text(isArabic ? 'تذكيرات التقدم' : 'Progress Reminders'),
-              value: _prefs.progressReminders,
-              onChanged: (v) => _update(_prefs.copyWith(progressReminders: v)),
-            ),
-            if (_flag(FeatureFlagKeys.communicationAnnouncements))
-              SwitchListTile(
-                title: Text(isArabic ? 'الإعلانات' : 'Announcements'),
-                value: _prefs.announcements,
-                onChanged: (v) => _update(_prefs.copyWith(announcements: v)),
-              ),
-            if (_flag(FeatureFlagKeys.communicationChat))
-              SwitchListTile(
-                title: Text(isArabic ? 'الرسائل' : 'Chat Messages'),
-                value: _prefs.chatMessages,
-                onChanged: (v) => _update(_prefs.copyWith(chatMessages: v)),
-              ),
-            if (_flag(FeatureFlagKeys.gymMemberships))
-              SwitchListTile(
-                title: Text(isArabic ? 'تنبيهات الانتهاء' : 'Expiry Warnings'),
-                value: _prefs.expiryWarnings,
-                onChanged: (v) => _update(_prefs.copyWith(expiryWarnings: v)),
-              ),
-            SwitchListTile(
-              title: Text(isArabic ? 'العروض' : 'Promotions'),
-              value: _prefs.promotions,
-              onChanged: (v) => _update(_prefs.copyWith(promotions: v)),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -725,7 +450,7 @@ class _ConsentSettingsSheetState extends ConsumerState<_ConsentSettingsSheet> {
                     return const Center(heightFactor: 3, child: CircularProgressIndicator());
                   }
                   if (saved.hasError) {
-                    return AppErrorWidget(
+                    return LoadFailed(
                       compact: true,
                       message: isArabic ? 'تعذّر تحميل اختياراتك' : 'Could not load your choices',
                       onRetry: () => setState(() {

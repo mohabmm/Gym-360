@@ -7,13 +7,15 @@ using GymApp.Modules.Identity.Domain.Errors;
 namespace GymApp.Modules.Identity.Application.Services;
 
 /// <summary>
-/// Stops a coach a gym has removed from signing in or refreshing their token. Before, removing a
+/// Stops somebody who no longer works at a gym from signing in or refreshing their token. Before, removing a
 /// coach changed only the gym's own data: their account kept an active membership, so sign-in
 /// went on issuing tokens for that gym.
 ///
+/// Reception and managers are held to the same: with every job of theirs ended, they are not let in.
+///
 /// Refused: a coach whose gym (their active membership) removed them; and a coach with no active
 /// membership left whose every gym removed them. Not refused: a coach with no gym yet or waiting
-/// for approval, a coach with any gym that has not removed them, and every other role.
+/// for approval, a coach with any gym that has not removed them, members and owners.
 /// </summary>
 internal sealed class RemovedCoachGate
 {
@@ -24,9 +26,12 @@ internal sealed class RemovedCoachGate
         _standing = standing;
     }
 
-    /// <summary><see cref="UserErrors.RemovedFromGym"/> when the coach may not sign in, otherwise null.</summary>
+    /// <summary><see cref="UserErrors.RemovedFromGym"/> when the person may not sign in, otherwise null.</summary>
     public async Task<Error?> CheckAsync(User user, CancellationToken cancellationToken)
     {
+        if (user.Role == UserRole.GymStaff)
+            return user.GymMemberships.Count > 0 && user.GymMemberships.All(m => !m.IsActive) ? UserErrors.RemovedFromGym : null;
+
         if (user.Role != UserRole.Trainer)
             return null;
 

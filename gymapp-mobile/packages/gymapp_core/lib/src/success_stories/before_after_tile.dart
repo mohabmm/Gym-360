@@ -63,6 +63,8 @@ class BeforeAfterTile extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
+            if (strings.timeHere(story) case final here?)
+              Text(here, key: const Key('story_time_here'), style: text.bodySmall?.copyWith(fontWeight: FontWeight.w600)),
             if (footer != null) ...[const SizedBox(height: 8), footer!],
           ]),
         ),

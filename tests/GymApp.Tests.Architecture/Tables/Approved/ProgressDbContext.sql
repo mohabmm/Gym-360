@@ -48,6 +48,9 @@ CREATE TABLE [progress].[progress_goals] (
     [ExpectedMinKg] decimal(5,2) NULL,
     [ExpectedMaxKg] decimal(5,2) NULL,
     [ExpectedSetBy] uniqueidentifier NULL,
+    [ExpectedForGoal] nvarchar(20) NULL,
+    [ExpectedForDate] date NULL,
+    [ExpectedSetAt] datetime2 NULL,
     CONSTRAINT [PK_progress_goals] PRIMARY KEY ([Id])
 );
 GO

@@ -5,13 +5,13 @@ import '../../widgets/app_card.dart';
 import '../exercise_insights.dart';
 import '../exercise_progress_model.dart';
 import '../exercise_progress_strings.dart';
-import '../progress_amounts.dart';
 import '../recap_strings.dart';
 import '../session_insights.dart';
 import '../session_strings.dart';
 import 'exercise_sparkline.dart';
 import '../../theme/surface_tones.dart';
 import '../session_detail_strings.dart';
+import '../set_lines.dart';
 
 /// One exercise of a logged session: the top set big, the change since last time, today against
 /// last time as two bars, and the set-by-set table folded behind "3 sets ▾".
@@ -88,16 +88,16 @@ class _RecapExerciseCardState extends State<RecapExerciseCard> {
   bool _comparable(ExerciseEntryModel? previous, ExerciseEntryModel entry) =>
       previous != null && !entry.isTimed && (entry.weight ?? 0) > 0 && (previous.weight ?? 0) > 0;
 
-  /// "80 × 6" (heaviest set), "45s" (longest hold), or the legacy summary line.
+  /// "6×80" (heaviest set), "45s" (longest hold), or the legacy summary line.
   String _topLine(ExerciseEntryModel e) {
     final strings = widget.strings;
     if (e.isTimed) return strings.duration(e.bestSeconds ?? e.totalSeconds ?? 0);
     final weighted = e.setEntries.where((s) => s.weight != null).toList();
     if (weighted.isNotEmpty) {
       final top = weighted.reduce((a, b) => b.weight! > a.weight! ? b : a);
-      return strings.topSetValue(top.weight!, top.reps);
+      return strings.topSetWithUnit(top);
     }
-    if (e.weight != null) return strings.topSetValue(e.weight!, int.tryParse(e.reps.split(',').first.trim()));
+    if (e.weight != null) return strings.topSetWithUnit(ExerciseSetEntryModel(reps: int.tryParse(e.reps.split(',').first.trim()), weight: e.weight));
     return strings.entryLine(e);
   }
 }
@@ -111,7 +111,7 @@ class DeltaChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = delta.isUp ? AppColors.success : (delta.isFirstTime ? AppColors.info : AppColors.grey600);
+    final color = delta.isUp ? AppColors.success : (delta.isFirstTime ? AppColors.info : context.chipText);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
@@ -171,7 +171,7 @@ class _SetsTable extends StatelessWidget {
 
   const _SetsTable({required this.entry, required this.previous, required this.strings});
 
-  /// Each set as "80 × 6", "12", or "45s"; legacy logs (no per-set rows) as one summary line.
+  /// Each set as "6×80", "12", or "45s"; legacy logs (no per-set rows) as one summary line.
   List<String> _sets(ExerciseEntryModel e) {
     if (e.setEntries.isEmpty) return [strings.entryLine(e)];
     return [
@@ -179,7 +179,7 @@ class _SetsTable extends StatelessWidget {
         if (e.isTimed)
           strings.duration(s.seconds ?? 0)
         else if (s.weight != null)
-          strings.topSetValue(s.weight!, s.reps)
+          strings.topSetValue(s)
         else
           '${s.reps ?? 0}',
     ];
@@ -246,7 +246,7 @@ class _SetNumber extends StatelessWidget {
           radius: 13,
           backgroundColor: context.trackFill,
           child: Text('$n',
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.grey900, fontWeight: FontWeight.w700)),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700)),
         ),
       );
 }

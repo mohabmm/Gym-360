@@ -52,9 +52,9 @@ class ProgressConversionCard extends ConsumerWidget {
           ],
           const SizedBox(height: 8),
           Text(copy.keepTraining(coach), style: theme.textTheme.bodyMedium),
-          if (journey.targetProgress case final p? when p > 0 && p < 1) ...[
+          if (journey.wayToTarget case final way? when way.percent > 0 && !way.isDone) ...[
             const SizedBox(height: 4),
-            Text(copy.toTarget(p), style: theme.textTheme.bodySmall),
+            Text(copy.toTarget(way.percent), style: theme.textTheme.bodySmall),
           ],
           if (!trial.isFinished) ...[
             const SizedBox(height: 4),
@@ -104,8 +104,7 @@ class _ConversionCopy {
   String keepTraining(String? coach) => coach == null || coach.isEmpty
       ? _t('استمر مع مدربك لتصل لهدفك.', 'Keep training with your coach to reach your goal.')
       : _t('استمر مع الكابتن $coach لتصل لهدفك.', 'Keep training with Coach $coach to reach your goal.');
-  String toTarget(double p) =>
-      _t('قطعت ${(p * 100).round()}% من الطريق لهدفك.', "You're ${(p * 100).round()}% of the way to your target.");
+  String toTarget(int percent) => _t('قطعت $percent% من الطريق لهدفك.', "You're $percent% of the way to your target.");
   String sessionsLeft(int n) =>
       _t('متبقي ${sessionsAr(n)} ${n == 2 ? 'مجانيتين' : 'مجانية'}', n == 1 ? '1 free session left' : '$n free sessions left');
   String continueWith(String? coach) => coach == null || coach.isEmpty

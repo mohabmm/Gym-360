@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../core/number_inputs.dart';
 import 'diet_draft.dart';
@@ -35,7 +36,7 @@ class _DetailsSheetState extends State<_DetailsSheet> {
   late int? _target = widget.draft.targetCalories;
 
   void _done() {
-    if (_form.currentState!.validate()) Navigator.pop(context, (name: _name.trim(), target: _target));
+    if (_form.currentState!.validateInView()) Navigator.pop(context, (name: _name.trim(), target: _target));
   }
 
   @override

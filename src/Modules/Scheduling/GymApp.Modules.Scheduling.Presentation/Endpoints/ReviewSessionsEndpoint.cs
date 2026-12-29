@@ -8,12 +8,16 @@ using GymApp.Modules.Scheduling.Application.DTOs;
 using GymApp.Modules.Scheduling.Application.Queries.GetSessionsForReview;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace GymApp.Modules.Scheduling.Presentation.Endpoints;
 
 /// <summary>pt.dual_session_logging — desk reviews disputed sessions: reverses them, or closes the dispute when the session did happen.</summary>
 internal sealed class ReviewSessionsEndpoint : IEndpoint
 {
+    /// <param name="Reason">Why the desk takes it back. Needed for a session the trainee did not dispute.</param>
+    internal sealed record ReverseRequest(string? Reason);
+
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapGet("api/v1/scheduling/sessions/review", async (
@@ -38,13 +42,16 @@ internal sealed class ReviewSessionsEndpoint : IEndpoint
         app.MapPost("api/v1/scheduling/sessions/{sessionId:guid}/reverse", (
             Guid sessionId,
             [FromHeader(Name = "X-Gym-Id")] Guid? headerGymId,
+            [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] ReverseRequest? body,
             HttpContext httpContext,
             ISender sender) =>
-            DecideAsync(httpContext, sender, gymId => new ReverseSessionCommand(sessionId, gymId)))
+            DecideAsync(httpContext, sender, gymId => new ReverseSessionCommand(sessionId, gymId, body?.Reason, StaffOf(httpContext))))
         .RequireAuthorization("gym_staff")
         .RequireFeature(FeatureKeys.PtDualSessionLogging)
+        .RequireMayCorrect()
         .WithTags("Scheduling")
-        .WithSummary("Reverse a disputed session (gives the package session back)")
+        .WithSummary("Take a session back (gives the package session back)")
+        .WithDescription("A session the trainee disputed needs no reason. Any other recorded session, confirmed ones included, is taken back with a written reason; without one it answers Scheduling.SessionNotDisputed. The member and the coach are told.")
         .Produces(StatusCodes.Status204NoContent)
         .Produces<ApiResponse<object>>(StatusCodes.Status400BadRequest);
 
@@ -62,6 +69,9 @@ internal sealed class ReviewSessionsEndpoint : IEndpoint
         .Produces(StatusCodes.Status204NoContent)
         .Produces<ApiResponse<object>>(StatusCodes.Status400BadRequest);
     }
+
+    private static Guid? StaffOf(HttpContext httpContext) =>
+        UserContext.TryGetUserId(httpContext, out var staffId) ? staffId : null;
 
     /// <summary>Runs the desk's decision on a disputed session in the gym the staff member selected.</summary>
     private static async Task<IResult> DecideAsync(HttpContext httpContext, ISender sender, Func<Guid, ICommand> decision)

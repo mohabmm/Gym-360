@@ -60,7 +60,7 @@ public class OtpAndPasswordTests
             .Handle(new VerifyOtpCommand(_user.Id, entry.Typed, "EmailVerification"), CancellationToken.None));
 
     private async Task<string> ResetAsync(CodeEntry entry) =>
-        Outcome(await new ResetPasswordCommandHandler(_users, _codes, _unitOfWork, _hasher)
+        Outcome(await new ResetPasswordCommandHandler(_users, _codes, _unitOfWork, _hasher, Substitute.For<ISignInTries>())
             .Handle(new ResetPasswordCommand(_user.Email.Value, entry.Typed, "New-pass-1"), CancellationToken.None));
 
     private async Task<string> ChangeAsync(string current) =>

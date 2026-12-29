@@ -5,15 +5,21 @@ import '../features/communication/presentation/providers/communication_providers
 import 'router.dart';
 
 /// Notifications whose tap opens the screen in their `route`, and the part of the app it must be in:
-/// the member's profile (pt.starter_plan) or the chats.
+/// the member's profile (pt.starter_plan), the chats or the settings.
 const _routedTypes = {
   'new_client_assigned': '/clients/',
   'plan_programs_unlocked': '/clients/',
   'chat_message': '/more/chat',
+  'new_password': AppRoutes.settings,
 };
 
-/// A member id as the API sends it (a GUID): nothing that could change the path.
-final _memberId = RegExp(r'^[A-Za-z0-9-]{1,64}$');
+/// An id as the API sends it (a GUID): nothing that could change the path.
+final _plainId = RegExp(r'^[A-Za-z0-9-]{1,64}$');
+
+String? _idIn(Map<String, dynamic>? data, String name) {
+  final id = data?[name];
+  return id is String && _plainId.hasMatch(id) ? id : null;
+}
 
 /// Where a tapped notification with [data] goes in the trainer app, or null to stay put.
 /// Any other notification about one client (sessions running out, a disputed session, …)
@@ -24,9 +30,14 @@ String? trainerPushRoute(Map<String, dynamic>? data) {
   if (section != null && route is String && route.startsWith(section)) return route;
   // A client rated the coach.
   if (data?['stars'] != null) return AppRoutes.myRatings;
-  final memberId = data?['memberId'];
-  if (memberId is String && _memberId.hasMatch(memberId)) return '/clients/$memberId';
-  return null;
+  final memberId = _idIn(data, 'memberId');
+  return memberId == null ? null : _clientPage(memberId, data);
+}
+
+/// The client's page; for what they wrote after a session, at that session.
+String _clientPage(String memberId, Map<String, dynamic>? data) {
+  final sessionId = data?['type'] == 'session_note' ? _idIn(data, 'sessionId') : null;
+  return ['/clients/$memberId', if (sessionId != null) 'session=$sessionId'].join('?');
 }
 
 /// Opens the screen of a system notification the coach tapped (app in the background or closed).

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/load_failed.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/last_data.dart';
 import '../../../../core/reloads.dart';
@@ -66,9 +67,9 @@ class ChatScreen extends ConsumerWidget {
             );
           },
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => AppErrorWidget(
+          error: (e, _) => LoadFailed(
             message: isArabic
-                ? 'تعذر تحميل المحادثات. يرجى المحاولة مرة أخرى.'
+                ? 'ماقدرناش نحمّل المحادثات. جرّب تاني.'
                 : 'Could not load conversations. Please try again.',
             onRetry: () => ref.invalidate(conversationsProvider),
           ),
@@ -287,7 +288,7 @@ class _ConversationScreenState extends ConsumerState<_ConversationScreen> {
       final isArabic = Localizations.localeOf(context).languageCode == 'ar';
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(isArabic
-            ? 'تعذر إرسال الرسالة. يرجى المحاولة مرة أخرى.'
+            ? 'ماقدرناش نبعت الرسالة. جرّب تاني.'
             : 'Could not send the message. Please try again.'),
       ));
     } finally {
@@ -407,9 +408,9 @@ class _ConversationScreenState extends ConsumerState<_ConversationScreen> {
                   },
                   loading: () =>
                       const Center(child: CircularProgressIndicator()),
-                  error: (e, _) => AppErrorWidget(
+                  error: (e, _) => LoadFailed(
                     message: isArabic
-                        ? 'تعذر تحميل الرسائل. يرجى المحاولة مرة أخرى.'
+                        ? 'ماقدرناش نحمّل الرسائل. جرّب تاني.'
                         : 'Could not load messages. Please try again.',
                     onRetry: () => ref.invalidate(
                         messagesProvider(widget.conversationId)),

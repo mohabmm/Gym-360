@@ -15,6 +15,12 @@ public sealed record SuccessStorySubmission
     public required StoryPhoto Before { get; init; }
     public required StoryPhoto After { get; init; }
 
+    /// <summary>
+    /// The day the member started at this gym; null when it knows no such day. The photo before may be
+    /// older: the gym counts no weeks that were not with it.
+    /// </summary>
+    public DateOnly? WithGymSince { get; init; }
+
     /// <summary>Weight change between the two photo dates (from the member's own entries); null if unknown.</summary>
     public decimal? WeightChangeKg { get; init; }
 

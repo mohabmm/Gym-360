@@ -5,6 +5,7 @@ using GymApp.Modules.Billing.Domain.Errors;
 using GymApp.Modules.Billing.Domain.Repositories;
 using GymApp.Modules.Billing.Domain.ValueObjects;
 using GymApp.Modules.Gyms.Shared;
+using GymApp.Modules.Identity.Shared;
 
 namespace GymApp.Modules.Billing.Application.Commands.SessionPackages;
 
@@ -23,20 +24,31 @@ internal sealed class PackageSaleRules
     private readonly ISessionPackageRepository _packages;
     private readonly IGymMembershipChecker _gym;
     private readonly IRemovedTrainerLookup _removedCoaches;
+    private readonly IUserProfileLookup _people;
 
     public PackageSaleRules(
-        ISessionPackageRepository packages, IGymMembershipChecker gym, IRemovedTrainerLookup removedCoaches)
+        ISessionPackageRepository packages,
+        IGymMembershipChecker gym,
+        IRemovedTrainerLookup removedCoaches,
+        IUserProfileLookup people)
     {
+        _people = people;
         _packages = packages;
         _gym = gym;
         _removedCoaches = removedCoaches;
     }
 
     /// <summary>Money for a person who is not in the gym belongs to nobody on the gym's lists.</summary>
-    public async Task<Result> CheckMemberAsync(PackageOwner member, CancellationToken cancellationToken) =>
-        await _gym.IsActiveMemberAsync(member.GymId, member.MemberId, cancellationToken)
+    public async Task<Result> CheckMemberAsync(PackageOwner member, CancellationToken cancellationToken)
+    {
+        var person = await _people.GetProfileAsync(member.MemberId, cancellationToken);
+        if (person is { IsDeleted: true })
+            return Result.Failure(BillingErrors.MemberDeletedAccount);
+
+        return await _gym.IsActiveMemberAsync(member.GymId, member.MemberId, cancellationToken)
             ? Result.Success()
             : Result.Failure(BillingErrors.MemberNotInGym);
+    }
 
     /// <summary>The member and the coach are both in the gym.</summary>
     public async Task<Result> CheckPeopleAsync(PackageParticipants asked, CancellationToken cancellationToken)
@@ -90,11 +102,6 @@ internal sealed class PackageSaleRules
         var justSold = await _packages.GetSoldSinceAsync(sale.SoldTo, DateTime.UtcNow - RepeatWindow, cancellationToken);
         return new SaleAttempt(id, justSold.FirstOrDefault(p => p.Status == PackageStatus.Active && sale.IsSameAs(p)));
     }
-
-    /// <summary>Whether the package a payment is for was sold to that member.</summary>
-    public async Task<bool> IsTheirPackageAsync(PackageOwner member, Guid packageId, CancellationToken cancellationToken) =>
-        await _packages.GetByIdAsync(packageId, cancellationToken) is { } package
-        && new PackageOwner(package.GymId, package.MemberId) == member;
 
     private async Task<bool> EveryCoachLeftAsync(List<SessionPackage> running, CancellationToken cancellationToken)
     {

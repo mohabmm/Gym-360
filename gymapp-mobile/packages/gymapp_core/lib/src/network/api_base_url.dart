@@ -16,3 +16,12 @@ class ApiBaseUrl {
     return _default;
   }
 }
+
+/// Where a file of the API is loaded from: the API gives its own files as a path (`/media/…`,
+/// `/api/v1/identity/photos/…`), anything else is already a whole address. Null when there is none.
+String? apiFileUrl(String? url, {String? baseUrl}) {
+  if (url == null || url.trim().isEmpty) return null;
+  if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  final base = (baseUrl ?? ApiBaseUrl.resolve()).replaceAll(RegExp(r'/+$'), '');
+  return '$base${url.startsWith('/') ? '' : '/'}$url';
+}

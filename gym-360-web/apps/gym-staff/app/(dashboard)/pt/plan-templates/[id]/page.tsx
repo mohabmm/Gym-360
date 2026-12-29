@@ -14,7 +14,7 @@ export default function PlanTemplateEditPage() {
   const t = usePlanText();
   const { id } = useParams<{ id: string }>();
   const templateId = id === 'new' ? null : id;
-  const { data, isLoading, isError } = usePlanTemplate(templateId);
+  const { data, isLoading, isLoadingError: isError } = usePlanTemplate(templateId);
 
   const header = (
     <PageHeader

@@ -87,6 +87,9 @@ internal sealed class CreateGymStaffCommandHandler : ICommandHandler<CreateGymSt
         if (existing.Role != UserRole.GymStaff)
             return Result.Failure<CreateGymStaffResult>(UserErrors.EmailReservedForOtherRole);
 
+        if (existing.GymMemberships.Any(m => m.IsActiveAt(gymId)))
+            return Result.Failure<CreateGymStaffResult>(UserErrors.AlreadyStaffHere);
+
         if (existing.GymMemberships.Any(m => m.IsActive))
             return Result.Failure<CreateGymStaffResult>(new Error("User.AlreadyHasActiveMembership", "This user already has an active gym membership. Each user may belong to one gym at a time."));
 

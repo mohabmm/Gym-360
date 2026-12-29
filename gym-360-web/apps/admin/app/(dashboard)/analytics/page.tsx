@@ -23,7 +23,7 @@ function FeatureUsageCard({ features }: { features: { featureCode: string; featu
                 style={{ width: `${feature.adoptionRate}%` }}
               />
             </div>
-            <span className="text-xs font-medium w-10 text-right">{feature.adoptionRate}%</span>
+            <span className="text-xs font-medium w-10 text-end">{feature.adoptionRate}%</span>
           </div>
         ))}
       </div>

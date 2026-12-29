@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/load_failed.dart';
 import '../../../../core/providers.dart';
 import '../../../home/presentation/widgets/journey_strings.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
@@ -174,8 +175,8 @@ class _WeekGrid extends ConsumerWidget {
 
     return asyncWeek.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (_, __) => AppErrorWidget(
-        message: isArabic ? 'تعذر تحميل التقويم' : 'Could not load the schedule',
+      error: (_, __) => LoadFailed(
+        message: isArabic ? 'ماقدرناش نحمّل التقويم' : 'Could not load the schedule',
         onRetry: () => _reload(ref),
       ),
       data: (week) {

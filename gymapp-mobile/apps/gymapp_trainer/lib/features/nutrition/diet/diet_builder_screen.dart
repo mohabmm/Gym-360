@@ -4,6 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../core/error_text.dart';
 import '../../../core/number_inputs.dart';
+import 'body_limits.dart';
 import 'diet_api.dart';
 import 'diet_day_preview.dart';
 import 'diet_draft.dart';
@@ -38,7 +39,7 @@ class DietBuilderScreen extends ConsumerStatefulWidget {
   ConsumerState<DietBuilderScreen> createState() => _DietBuilderScreenState();
 }
 
-class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
+class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> with SavesOnce {
   late DietSex? _sex = widget.prefill.sex;
   late DietGoal _goal = widget.prefill.goal;
   DietActivity _activity = DietActivity.light;
@@ -47,7 +48,9 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
   late final _weight = TextEditingController(text: widget.prefill.weightKg?.toStringAsFixed(0) ?? '');
   DailyTargetModel? _target;
   String? _dietKey;
-  bool _busy = false;
+
+  /// The box with a number nobody has, once the coach asked for the calories.
+  BodyLimit? _wrong;
 
   /// Goes up with every change to the form, so calories worked out for what was there before are dropped.
   int _edits = 0;
@@ -71,9 +74,16 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
     return BodyInputModel(sex: sex, age: age, heightCm: height, weightKg: weight, activity: _activity, goal: _goal);
   }
 
+  static BodyLimit? _outside(BodyInputModel body) => {
+        BodyLimit.age: body.age,
+        BodyLimit.height: body.heightCm,
+        BodyLimit.weight: body.weightKg,
+      }.entries.where((entry) => !entry.key.takes(entry.value)).firstOrNull?.key;
+
   Future<void> _calculate() async {
     final body = _body();
     if (body == null) return _snack(_s.fillAll);
+    if (_outside(body) case final limit?) return setState(() => _wrong = limit);
     final edits = _edits;
     await _run(() async {
       final target = await ref.read(dietApiProvider).calculate(body);
@@ -90,12 +100,11 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
     final key = _dietKey;
     if (target == null || key == null) return;
     final s = _s;
-    final navigator = Navigator.of(context);
     await _run(() async {
       await ref.read(dietApiProvider).give(clientId: widget.clientId, dietKey: key, target: target);
       if (!mounted) return;
       _snack(s.given);
-      navigator.pop(true);
+      closeSelf(true);
     });
   }
 
@@ -104,22 +113,20 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
     final target = _target;
     final key = _dietKey;
     if (target == null || key == null) return;
-    final navigator = Navigator.of(context);
     await _run(() async {
       final ready = await ref.read(readyDietPreviewProvider((key: key, calories: target.calories)).future);
       if (!mounted) return;
-      if (await openDietEditor(context, widget.clientId, DietDraft.fromReady(ready, target))) navigator.pop(true);
+      if (await openDietEditor(context, widget.clientId, DietDraft.fromReady(ready, target))) closeSelf(true);
     });
   }
 
-  Future<void> _run(Future<void> Function() action) async {
-    setState(() => _busy = true);
+  Future<void> _run(Future<void> Function() action) => saveOnce(() => _tell(action));
+
+  Future<void> _tell(Future<void> Function() action) async {
     try {
       await action();
     } on ApiException catch (e) {
       if (mounted) _snack(e.statusCode == 403 ? _s.notYourClient : failureOf(context, e));
-    } finally {
-      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -130,6 +137,7 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
         _edits++;
         _target = null;
         _dietKey = null;
+        _wrong = null;
       });
 
   @override
@@ -138,7 +146,7 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
     final target = _target;
     return PopScope(
       // While a diet is on its way: leaving then would hide whether it arrived, and invite giving it twice.
-      canPop: !_busy || _dietKey == null,
+      canPop: !isSaving || _dietKey == null,
       child: RtlScaffold(
         isArabic: s.isArabic,
         appBar: AppBar(title: Text(widget.onlyCalories ? s.calculator : s.giveDiet)),
@@ -154,6 +162,7 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
               age: _age,
               height: _height,
               weight: _weight,
+              wrong: _wrong,
               onSex: (v) => _changed(() => _sex = v),
               onActivity: (v) => _changed(() => _activity = v),
               onGoal: (v) => _changed(() => _goal = v),
@@ -162,7 +171,7 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
             const SizedBox(height: 12),
             OutlinedButton.icon(
               key: const Key('diet-calculate'),
-              onPressed: _busy ? null : _calculate,
+              onPressed: isSaving ? null : _calculate,
               icon: const Icon(Icons.calculate_outlined),
               label: Text(s.calculate),
             ),
@@ -206,13 +215,13 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
         if (_dietKey != null) ...[
           TextButton.icon(
             key: const Key('diet-edit-first'),
-            onPressed: _busy ? null : _editFirst,
+            onPressed: isSaving ? null : _editFirst,
             icon: const Icon(Icons.edit_outlined, size: 18),
             label: Text(s.editFirst),
           ),
           FilledButton(
             key: const Key('diet-give'),
-            onPressed: _busy ? null : _give,
+            onPressed: isSaving ? null : _give,
             child: Text(s.give(target.calories)),
           ),
         ],
@@ -227,6 +236,7 @@ class _BodyForm extends StatelessWidget {
   final TextEditingController age;
   final TextEditingController height;
   final TextEditingController weight;
+  final BodyLimit? wrong;
   final ValueChanged<DietSex> onSex;
   final ValueChanged<DietActivity> onActivity;
   final ValueChanged<DietGoal> onGoal;
@@ -240,20 +250,25 @@ class _BodyForm extends StatelessWidget {
     required this.age,
     required this.height,
     required this.weight,
+    required this.wrong,
     required this.onSex,
     required this.onActivity,
     required this.onGoal,
     required this.onEdited,
   });
 
-  Widget _number(String label, TextEditingController controller, String key, {int decimals = 1}) => Expanded(
+  Widget _number(String label, TextEditingController controller, BodyLimit limit, {int decimals = 1}) => Expanded(
         child: TextField(
-          key: Key(key),
+          key: Key('diet-${limit.name}'),
           controller: controller,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           // Arabic keyboards type ٠-٩: they are taken, not dropped.
           inputFormatters: [NumberInputFormatter(decimals: decimals)],
-          decoration: InputDecoration(labelText: label),
+          decoration: InputDecoration(
+            labelText: label,
+            errorText: wrong == limit ? s.outside(limit) : null,
+            errorMaxLines: 3,
+          ),
           onChanged: (_) => onEdited(),
         ),
       );
@@ -275,12 +290,12 @@ class _BodyForm extends StatelessWidget {
         Text(s.prefilled, style: Theme.of(context).textTheme.bodySmall),
         _chips(s.sexLabel, DietSex.values, sex, s.sex, onSex),
         const SizedBox(height: 8),
-        Row(children: [
-          _number(s.ageLabel, age, 'diet-age', decimals: 0),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _number(s.ageLabel, age, BodyLimit.age, decimals: 0),
           const SizedBox(width: 8),
-          _number(s.heightLabel, height, 'diet-height'),
+          _number(s.heightLabel, height, BodyLimit.height),
           const SizedBox(width: 8),
-          _number(s.weightLabel, weight, 'diet-weight'),
+          _number(s.weightLabel, weight, BodyLimit.weight),
         ]),
         _chips(s.activityLabel, DietActivity.values, activity, s.activity, onActivity),
         _chips(s.goalLabel, DietGoal.values, goal, s.goal, onGoal),

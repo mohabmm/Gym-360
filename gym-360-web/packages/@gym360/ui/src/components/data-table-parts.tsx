@@ -1,12 +1,17 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { flexRender, type Header, type Row, type Table } from '@tanstack/react-table';
+import { flexRender, type Cell, type Header, type Row, type Table } from '@tanstack/react-table';
+import { uiText } from '../lib/ui-text';
 import { cn } from '../lib/utils';
 import { ChevronUp, ChevronDown, ChevronsUpDown, ChevronLeft, ChevronRight, Download } from 'lucide-react';
 
 const TOOLBAR_BUTTON = 'inline-flex items-center gap-1.5 rounded-lg border bg-background px-3 py-1.5 text-xs font-medium hover:bg-accent';
 const PAGE_BUTTON = 'inline-flex h-8 w-8 items-center justify-center rounded-lg border bg-background hover:bg-accent disabled:opacity-50';
+
+/** The column of a row's buttons: a wide table slides under it, so they are always in sight. */
+const ACTIONS = 'actions';
+const ALWAYS_IN_SIGHT = 'sticky end-0 z-10 bg-card shadow-[0_0_8px_rgba(0,0,0,0.08)]';
 
 interface DataTableToolbarProps<TData> {
   table: Table<TData>;
@@ -62,8 +67,9 @@ function HeaderCell<TData>({ header }: { header: Header<TData, unknown> }) {
   return (
     <th
       className={cn(
-        'h-10 px-4 text-left font-semibold text-muted-foreground whitespace-nowrap',
-        canSort && 'cursor-pointer select-none hover:text-foreground'
+        'h-10 px-4 text-start font-semibold text-muted-foreground whitespace-nowrap',
+        canSort && 'cursor-pointer select-none hover:text-foreground',
+        header.column.id === ACTIONS && ALWAYS_IN_SIGHT
       )}
       onClick={header.column.getToggleSortingHandler()}
     >
@@ -126,7 +132,7 @@ function DesktopBody<TData>({ rows, isLoading, pageSize, columnCount, emptyMessa
           onClick={() => onRowClick?.(row.original)}
         >
           {row.getVisibleCells().map((cell) => (
-            <td key={cell.id} className="px-4 py-3 whitespace-nowrap">
+            <td key={cell.id} className={cn('px-4 py-3 whitespace-nowrap', cell.column.id === ACTIONS && ALWAYS_IN_SIGHT)}>
               {flexRender(cell.column.columnDef.cell, cell.getContext())}
             </td>
           ))}
@@ -175,7 +181,20 @@ interface MobileRowProps<TData> {
   onRowClick?: (row: TData) => void;
 }
 
-/** Default mobile layout: first visible cell as title, remaining cells as label/value pairs. */
+function MobileValue<TData>({ table, cell }: { table: Table<TData>; cell: Cell<TData, unknown> }) {
+  const value = flexRender(cell.column.columnDef.cell, cell.getContext());
+  if (cell.column.id === ACTIONS) return <div className="col-span-2 flex flex-wrap pt-1">{value}</div>;
+  return (
+    <div className="min-w-0">
+      <dt className="truncate font-medium uppercase tracking-wide text-muted-foreground">
+        {headerLabel(table, cell.column.id)}
+      </dt>
+      <dd className="mt-0.5 truncate text-foreground">{value}</dd>
+    </div>
+  );
+}
+
+/** Default mobile layout: first visible cell as title, remaining cells as label/value pairs, the buttons on a line of their own. */
 function DefaultMobileCard<TData>({ table, row, onRowClick }: MobileRowProps<TData>) {
   const [primary, ...rest] = row.getVisibleCells();
   return (
@@ -195,16 +214,7 @@ function DefaultMobileCard<TData>({ table, row, onRowClick }: MobileRowProps<TDa
       )}
       {rest.length > 0 && (
         <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
-          {rest.map((cell) => (
-            <div key={cell.id} className="min-w-0">
-              <dt className="truncate font-medium uppercase tracking-wide text-muted-foreground">
-                {headerLabel(table, cell.column.id)}
-              </dt>
-              <dd className="mt-0.5 truncate text-foreground">
-                {flexRender(cell.column.columnDef.cell, cell.getContext())}
-              </dd>
-            </div>
-          ))}
+          {rest.map((cell) => <MobileValue key={cell.id} table={table} cell={cell} />)}
         </dl>
       )}
     </div>
@@ -258,20 +268,21 @@ export function MobileCards<TData>(props: MobileCardsProps<TData>) {
 }
 
 export function DataTablePagination<TData>({ table, shown, total }: { table: Table<TData>; shown: number; total: number }) {
+  const t = uiText.use();
   return (
     <div className="flex flex-col items-start justify-between gap-2 text-sm text-muted-foreground sm:flex-row sm:items-center">
       <p>
-        Showing {shown} of {total} results
+        {t.showing(shown, total)}
       </p>
       <div className="flex items-center gap-2">
-        <button className={PAGE_BUTTON} onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>
-          <ChevronLeft className="h-4 w-4" />
+        <button aria-label={t.previousPage} className={PAGE_BUTTON} onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>
+          <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
         </button>
         <span className="text-sm font-medium">
-          Page {table.getState().pagination.pageIndex + 1} of {Math.max(table.getPageCount(), 1)}
+          {t.pageOf(table.getState().pagination.pageIndex + 1, Math.max(table.getPageCount(), 1))}
         </span>
-        <button className={PAGE_BUTTON} onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>
-          <ChevronRight className="h-4 w-4" />
+        <button aria-label={t.nextPage} className={PAGE_BUTTON} onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>
+          <ChevronRight className="h-4 w-4 rtl:rotate-180" />
         </button>
       </div>
     </div>

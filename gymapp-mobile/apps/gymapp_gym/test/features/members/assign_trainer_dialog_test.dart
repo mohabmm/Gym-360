@@ -98,6 +98,7 @@ Future<_SlowServer> _openFillAndAssign(WidgetTester tester) async {
   await tester.tap(find.text('Bassem Coach').last);
   await tester.pumpAndSettle();
   await tester.enterText(find.byKey(const ValueKey('assign-sessions')), '8');
+  await tester.enterText(find.byKey(const ValueKey('assign-price')), '900');
   await _tapAssign(tester);
   return server;
 }

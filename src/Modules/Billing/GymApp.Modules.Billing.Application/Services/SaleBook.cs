@@ -14,6 +14,9 @@ namespace GymApp.Modules.Billing.Application.Services;
 internal sealed record SaleMoney(string? Method, Guid? PaymentId = null)
 {
     public bool IsPaid => !string.IsNullOrWhiteSpace(Method);
+
+    /// <summary>What was received now, when it is only a part of the price; null: all of it.</summary>
+    public decimal? Received { get; init; }
 }
 
 /// <summary>The payment of a sale: just written (and still to be saved), or taken before.</summary>
@@ -58,8 +61,9 @@ internal sealed class SaleBook
     {
         await _handover.MoveSessionsLeftAsync(
             new PackageParticipants(package.GymId, package.MemberId, package.TrainerId), cancellationToken);
+        var before = await _packages.GetByMemberAsync(package.GymId, package.MemberId, cancellationToken);
         await _packages.AddAsync(package, cancellationToken);
-        PackageAssignedPublisher.Enqueue(_notices, package);
+        PackageAssignedPublisher.Enqueue(_notices, package, before.Any(p => p.TrainerId == package.TrainerId));
     }
 
     public async Task AddPaymentAsync(Payment payment, CancellationToken cancellationToken)
@@ -69,12 +73,19 @@ internal sealed class SaleBook
     }
 
     /// <summary>
+    /// The sale was sent again after it was saved: this copy may bring the money the first one came
+    /// without. Read again to change it: the one found is read-only.
+    /// </summary>
+    public async Task<Result<MoneyTaken>> TakeMoneyOfRepeatAsync(
+        SessionPackage sold, SaleMoney money, CancellationToken cancellationToken) =>
+        await TakeMoneyForAsync(await _packages.GetByIdAsync(sold.Id, cancellationToken) ?? sold, money, cancellationToken);
+
+    /// <summary>
     /// The money for a sale, so the income, the member's payments and the coach's sales say the same
     /// as the package. No payment is written for a free package, or when the desk did not say how it
-    /// was paid. The sale may be sent again after it was saved: it brings the money the first copy came
-    /// without, and money already taken is answered with, never taken twice.
+    /// was paid. Money already taken is answered with, never taken twice.
     /// </summary>
-    public async Task<Result<MoneyTaken>> TakeMoneyForAsync(
+    private async Task<Result<MoneyTaken>> TakeMoneyForAsync(
         SessionPackage package, SaleMoney money, CancellationToken cancellationToken)
     {
         var recorded = await PaymentsForAsync(package, cancellationToken);
@@ -87,19 +98,24 @@ internal sealed class SaleBook
         if (ReadMethod(money.Method!) is not { } method)
             return Result.Failure<MoneyTaken>(BillingErrors.InvalidPaymentMethod);
 
+        var received = money.Received ?? package.TotalPrice.Amount;
+        if (received > package.TotalPrice.Amount)
+            return Result.Failure<MoneyTaken>(BillingErrors.PaidMoreThanOwed);
+
         var payment = Payment.Create(new PaymentDetails
         {
             // Copies of one sale sent at the same moment ask for the same id, so one of them is kept.
             Id = money.PaymentId ?? StableId.From($"payment|{package.Id:N}|{recorded.Count}"),
             GymId = package.GymId,
             MemberId = package.MemberId,
-            Amount = Money.Create(package.TotalPrice.Amount),
+            Amount = Money.Create(received),
             PaymentMethod = method,
             Purpose = PaymentPurpose.SessionPackage,
             ReceiptNumber = ReceiptNumber.New(DateTime.UtcNow),
             RecordedBy = package.AssignedBy,
             ReferenceId = package.Id
         });
+        package.WriteMoney();
         await AddPaymentAsync(payment, cancellationToken);
         return Result.Success(new MoneyTaken(payment.Id, IsNew: true));
     }

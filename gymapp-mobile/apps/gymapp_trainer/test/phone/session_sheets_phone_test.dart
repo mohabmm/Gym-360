@@ -30,6 +30,7 @@ RecordSessionSheet _record() => RecordSessionSheet(
 Future<void> _open(WidgetTester tester, Widget sheet, Phone phone) async {
   await pumpOnPhone(tester, SheetOpener(sheet: sheet), phone: phone, overrides: [
     isFeatureEnabledProvider.overrideWith((ref, flag) => true),
+    sellableSessionCountsProvider.overrideWith((ref) async => const [8, 12, 24]),
   ]);
   await tester.tap(find.text('open'));
   await tester.pumpAndSettle();

@@ -1,14 +1,26 @@
 'use client';
 
 import { useState } from 'react';
-import { Plus } from 'lucide-react';
-import { formatDate } from '@gym360/ui';
-import { type ActivePackage, useActivePackages, useOwedPackages } from '@/lib/hooks/useBilling';
+import Link from 'next/link';
+import { FEATURE_FLAG_KEYS as K, formatDate } from '@gym360/ui';
+import { useStaffFlags } from '@/lib/feature-flags';
+import type { ActivePackage } from '@/lib/hooks/useBilling';
+import { usePackagesList, type PackageOf, type PackagesList, type Shown } from '@/lib/hooks/usePackagesList';
+import { packageName, useMemberText } from '@/lib/members-text';
+import { asItIsNow, type OpenPackage, type PackageStep } from '@/lib/open-package';
+import { usePackageText } from '@/lib/package-text';
+import { useCorrectionText } from '@/lib/corrections-text';
+import type { CorrectablePackage } from '@/lib/package-corrections';
 import { usePtText } from '@/lib/pt-text';
-import { PackageMoney } from './PackageMoney';
+import { Pages } from '@/components/Pages';
+import { PtList } from '@/components/pt/PtList';
+import { PtCell, PtPerson, PtRow } from '@/components/pt/PtTable';
+import { CorrectionLines } from './CorrectionLines';
+import { INPUT } from './Fields';
+import { PackageButtons } from './PackageButtons';
+import { PackageWindow } from './PackageWindow';
 
-const HEAD = 'text-left py-2.5 px-4 font-semibold text-muted-foreground';
-const CELL = 'py-2.5 px-4';
+const correctable = ({ remaining, total, ...pkg }: ActivePackage): CorrectablePackage => ({ ...pkg, remainingSessions: remaining, totalSessions: total });
 
 function SessionsLeft({ pkg }: { pkg: ActivePackage }) {
   const pt = usePtText();
@@ -22,56 +34,84 @@ function SessionsLeft({ pkg }: { pkg: ActivePackage }) {
   );
 }
 
-function Rows({ packages }: { packages: ActivePackage[] }) {
-  return packages.map((pk) => (
-    <tr key={pk.id} className="border-b last:border-0 hover:bg-muted/50">
-      <td className={`${CELL} font-medium`}>{pk.memberName}</td>
-      <td className={CELL}>{pk.templateName}</td>
-      <td className={CELL}><SessionsLeft pkg={pk} /></td>
-      <td className={CELL}><PackageMoney pkg={pk} /></td>
-      <td className={CELL}>{formatDate(pk.expiresAt)}</td>
-    </tr>
-  ));
+/** Their page, unless they were removed: then only the name, and that they left. */
+function MemberName({ pkg }: { pkg: ActivePackage }) {
+  const t = usePackageText();
+  if (pkg.memberId && !pkg.memberLeft) return <Link href={`/members/${pkg.memberId}`} className="hover:underline">{pkg.memberName}</Link>;
+  return <>{pkg.memberName}{pkg.memberLeft && <span className="block text-xs text-muted-foreground">{t.noLongerMember}</span>}</>;
 }
 
-/** The gym's running packages, or everybody with money still to pay (also after the last session). */
-function useShownPackages(onlyOwed: boolean) {
-  const active = useActivePackages();
-  const owed = useOwedPackages(onlyOwed);
-  return onlyOwed ? owed : active;
-}
-
-export function PackagesTable({ onSell }: { onSell: () => void }) {
-  const pt = usePtText();
-  const [onlyOwed, setOnlyOwed] = useState(false);
-  const { data: packages = [], isLoading, isError } = useShownPackages(onlyOwed);
-  const nothing = isError ? 'Could not load the packages. Refresh the page to try again.' : 'Nobody owes anything on a package.';
-
+function Row({ of: { pkg, phone }, withEnd, onOpen }: { of: PackageOf; withEnd: boolean; onOpen: (opened: OpenPackage) => void }) {
+  const m = useMemberText();
+  const known = correctable(pkg);
   return (
-    <div>
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <h3 className="text-sm font-semibold">{onlyOwed ? 'Still to pay' : 'Active Packages'} ({packages.length})</h3>
-        <div className="flex items-center gap-4">
-          <label className="flex items-center gap-2 text-xs font-medium">
-            <input type="checkbox" checked={onlyOwed} onChange={(e) => setOnlyOwed(e.target.checked)} />
-            Only who still owes
-          </label>
-          <button onClick={onSell} className="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium hover:bg-accent">
-            <Plus className="h-3.5 w-3.5" /> Assign to member
-          </button>
+    <PtRow>
+      <PtPerson name={<MemberName pkg={pkg} />} phone={phone} />
+      <PtCell>{packageName(pkg.templateName, m)}</PtCell>
+      <PtCell>{pkg.status === 'Cancelled' ? <CorrectionLines pkg={known} /> : <SessionsLeft pkg={pkg} />}</PtCell>
+      <PtCell><PackageButtons pkg={known} onOpen={(step) => onOpen({ pkg: known, step })} /></PtCell>
+      {withEnd && <PtCell>{pkg.expiresAt ? formatDate(pkg.expiresAt) : '—'}</PtCell>}
+    </PtRow>
+  );
+}
+
+function OnlyThese({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <label className="flex items-center gap-2 text-sm font-medium">
+      <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} />
+      {label}
+    </label>
+  );
+}
+
+/** Which packages, how many, and the box that finds one by the member's name or phone. */
+function ListTop({ list }: { list: PackagesList }) {
+  const t = usePackageText();
+  const c = useCorrectionText();
+  const { shown, typed, found, go } = list;
+  const titles: Record<Shown, string> = { active: t.active, owed: t.owed, cancelled: c.onlyCancelled };
+  const pick = (which: Shown) => (on: boolean) => go({ shown: on ? which : 'active' });
+  return (
+    <div className="mb-3 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold">{titles[shown]}{found.total > 0 && ` (${found.total})`}</h3>
+        <div className="flex flex-wrap gap-x-4 gap-y-2">
+          <OnlyThese label={t.onlyOwed} on={shown === 'owed'} onChange={pick('owed')} />
+          <OnlyThese label={c.onlyCancelled} on={shown === 'cancelled'} onChange={pick('cancelled')} />
         </div>
       </div>
-      <div className="rounded-xl border bg-card shadow-sm overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b bg-muted/50">
-              {['Member', 'Template', pt.sessions, 'Paid', 'Expires'].map((name) => <th key={name} className={HEAD}>{name}</th>)}
-            </tr>
-          </thead>
-          <tbody><Rows packages={packages} /></tbody>
-        </table>
-        {(onlyOwed || isError) && !isLoading && packages.length === 0 && <p className="p-4 text-sm text-muted-foreground">{nothing}</p>}
-      </div>
+      <input type="search" aria-label={t.findMember} placeholder={t.findMember} value={typed} onChange={(e) => go({ typed: e.target.value })} className={`${INPUT} mt-0 max-w-sm`} />
     </div>
+  );
+}
+
+/** What an empty list says: nobody by that name, or nothing of that kind yet. */
+function useNobody({ shown, typed }: PackagesList): string {
+  const t = usePackageText();
+  const c = useCorrectionText();
+  const { empty } = useMemberText();
+  return typed.trim() ? empty : { active: t.noneActive, owed: t.nobodyOwes, cancelled: c.nobodyCancelled }[shown];
+}
+
+export function PackagesTable() {
+  const pt = usePtText();
+  const t = usePackageText();
+  const withEnd = useStaffFlags().isEnabled(K.PT_AUTO_EXPIRY);
+  const list = usePackagesList();
+  const nobody = useNobody(list);
+  const [opened, setOpened] = useState<OpenPackage | null>(null);
+  const now = opened && { ...opened, pkg: asItIsNow(opened.pkg, { packages: list.packages.map(correctable), onlyOwed: list.shown === 'owed' }) };
+  const goTo = (step: PackageStep) => opened && setOpened({ ...opened, step });
+  const head = [t.member, t.package, pt.sessions, t.paid, ...(withEnd ? [t.expires] : [])];
+
+  return (
+    <section>
+      <ListTop list={list} />
+      <PtList read={list.read} items={list.found.rows} words={{ failed: t.loadError, empty: nobody }} head={head}>
+        {(one) => <Row key={one.pkg.id} of={one} withEnd={withEnd} onOpen={setOpened} />}
+      </PtList>
+      <Pages of={list.found} onTurn={(page) => list.go({ page })} />
+      <PackageWindow opened={now} onStep={goTo} onClose={() => setOpened(null)} />
+    </section>
   );
 }

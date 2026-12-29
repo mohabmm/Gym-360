@@ -14,4 +14,8 @@ public sealed record ProgressGoalDto(
     string? EventLabel = null,
     decimal? ExpectedMinKg = null,
     decimal? ExpectedMaxKg = null,
-    Guid? ExpectedSetBy = null);
+    Guid? ExpectedSetBy = null,
+    // The goal and date the coach was answering, and the day they said it. Empty when nobody knows.
+    string? ExpectedForGoal = null,
+    DateOnly? ExpectedForDate = null,
+    DateTime? ExpectedSetAt = null);

@@ -12,6 +12,7 @@ import '../../theme/surface_tones.dart';
 import '../../utils/extensions.dart';
 import '../progress_counts.dart';
 import '../session_detail_strings.dart';
+import '../set_lines.dart';
 
 /// The month's sessions, newest first, grouped by week ("This week · 3 sessions"); each card opens
 /// the session's recap.
@@ -177,18 +178,22 @@ class _Stats extends StatelessWidget {
         Expanded(
           child: _Stat(
             label: strings.topSet,
-            value: top == null ? '-' : strings.topSetValue(top, highlights.topReps),
+            value: top == null ? '-' : strings.topSetValue(ExerciseSetEntryModel(reps: highlights.topReps, weight: top)),
             note: highlights.topRow?.exercise.displayName(strings.isArabic),
           ),
         ),
-        Expanded(
-          child: _Stat(
-            label: strings.coachEffort,
-            valueWidget: effort > 0 ? EffortDots(rating: effort, label: strings.coachEffort) : null,
-            value: '-',
-            note: minutes == null ? null : strings.minutesShort(minutes),
-          ),
-        ),
+        if (effort > 0)
+          Expanded(
+            child: _Stat(
+              label: strings.coachEffort,
+              valueWidget: EffortDots(rating: effort, label: strings.coachEffort),
+              value: '-',
+              note: minutes == null ? null : strings.minutesShort(minutes),
+            ),
+          )
+        // Most sessions have no effort rating: its place is not kept with a dash.
+        else if (minutes != null)
+          Expanded(child: _Stat(label: strings.sessionLength, value: strings.minutesShort(minutes))),
       ],
     );
   }
@@ -277,6 +282,6 @@ class _Chip extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(color: context.trackFill, borderRadius: BorderRadius.circular(999)),
-        child: Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.grey700, fontWeight: FontWeight.w600)),
+        child: Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: context.chipText, fontWeight: FontWeight.w600)),
       );
 }

@@ -20,7 +20,7 @@ void _confirmTests() {
   memberTestInBothLanguages('that was not theirs: the member says so, with or without a reason', given: (app) {
     app.server.answers[ApiEndpoints.featureFlagsMe] = ptGymFlags();
   }, (tester, app, isArabic) async {
-    await app.tap(tester, find.text(isArabic ? 'ليست لي' : 'Not me'));
+    await app.tap(tester, find.text(isArabic ? 'ماحضرتش' : 'I was not there'));
     expectOneLanguage(tester, app);
     await app.tap(tester, find.text(isArabic ? 'إرسال' : 'Send'));
 
@@ -28,6 +28,42 @@ void _confirmTests() {
       {'reason': ''},
     ]);
     expect(find.text(isArabic ? 'تم إبلاغ الاستقبال' : 'The desk has been told'), findsOneWidget);
+  });
+
+  memberTestInBothLanguages('and "not there" was a mistake: until reception has answered, the session page takes it back',
+      given: (app) {
+    app.server.answers[ApiEndpoints.sessionById(const SessionId('x5'))] = {
+      ...sessionDetailJson('x5'),
+      'memberConfirmation': 'Disputed',
+    };
+  }, (tester, app, isArabic) async {
+    await app.go(tester, '/schedule/sessions/x5');
+    app.server.answers[ApiEndpoints.sessionById(const SessionId('x5'))] = {
+      ...sessionDetailJson('x5'),
+      'memberConfirmation': 'Confirmed',
+    };
+
+    await app.tap(tester, find.text(isArabic ? 'لا، حضرتها' : 'No, I was there'));
+
+    expect(app.server.sent('POST', ApiEndpoints.sessionMemberConfirm('x5')), hasLength(1));
+    expect(find.text(isArabic ? 'لا، حضرتها' : 'No, I was there'), findsNothing);
+    expect(find.text(isArabic ? 'قيد المراجعة' : 'Under review'), findsNothing);
+    expectOneLanguage(tester, app);
+  });
+
+  memberTest('looked at before it was objected to: its page says it is under review, not what it was', (tester, app) async {
+    final page = ApiEndpoints.sessionById(const SessionId('x5'));
+    app.server.answers[page] = {...sessionDetailJson('x5'), 'memberConfirmation': 'Pending'};
+    await app.open(tester);
+    await app.go(tester, '/schedule/sessions/x5');
+    await app.go(tester, AppRoutes.home);
+    app.server.answers[page] = {...sessionDetailJson('x5'), 'memberConfirmation': 'Disputed'};
+
+    await app.tap(tester, find.text('ماحضرتش'));
+    await app.tap(tester, find.text('إرسال'));
+    await app.go(tester, '/schedule/sessions/x5');
+
+    expect(find.text('قيد المراجعة'), findsOneWidget);
   });
 
   memberTest('confirmed goes off the list, and the sessions left are read again', (tester, app) async {
@@ -38,7 +74,7 @@ void _confirmTests() {
 
     await app.tap(tester, find.text('تأكيد'));
 
-    expect(find.text('ليست لي'), findsNothing);
+    expect(find.text('ماحضرتش'), findsNothing);
     await app.go(tester, AppRoutes.membership);
     expect(app.server.reads(ApiEndpoints.myPackages), before + 2);
   });
@@ -62,7 +98,7 @@ void _answeredElsewhereTests() {
     await app.tap(tester, find.text(isArabic ? 'تأكيد' : 'Confirm'));
 
     expect(find.text(isArabic ? 'الحصة دي اترد عليها قبل كده' : 'This session was already answered'), findsOneWidget);
-    expect(find.text(isArabic ? 'ليست لي' : 'Not me'), findsNothing);
+    expect(find.text(isArabic ? 'ماحضرتش' : 'I was not there'), findsNothing);
     expectOneLanguage(tester, app);
   });
 }
@@ -71,34 +107,32 @@ void _ratingTests() {
   final session = ApiEndpoints.sessionById(const SessionId('x4'));
   final log = ApiEndpoints.sessionMemberLog(const SessionId('x4'));
 
-  memberTestInBothLanguages('starts from what the member moved, is sent, and the session then says it was rated', given: (app) {
+  memberTestInBothLanguages('what the member picked is sent, nothing else, and the session then shows their note', given: (app) {
     app.server.answers[session] = sessionDetailJson('x4');
   }, (tester, app, isArabic) async {
     await app.go(tester, '/schedule/sessions/x4');
-    await app.tap(tester, find.text(isArabic ? 'أضف تقييمك' : 'Add feedback'));
+    await app.tap(tester, find.text(isArabic ? 'قيّم مدربك' : 'Rate your coach'));
     expectOneLanguage(tester, app);
-    await app.tap(tester, find.byIcon(Icons.star).at(1));
+    await app.tap(tester, find.byKey(const Key('star_2')));
     expect(find.byIcon(Icons.star), findsNWidgets(2));
-    // The low end is on the right in Arabic.
-    final toLow = Offset(isArabic ? 600 : -600, 0);
-    await tester.drag(find.byType(Slider).first, toLow);
-    await tester.drag(find.byType(Slider).last, -toLow);
+    await app.tap(tester, find.byKey(const Key('feel_9')));
+    await tester.enterText(find.byType(TextField), '1 2 3');
     await tester.pump();
     app.server.answers[session] = {
       ...sessionDetailJson('x4'),
-      'memberLog': {'id': 'm1', 'rating': 2},
+      'memberLog': {'id': 'm1', 'rating': 2, 'perceivedExertion': 9, 'personalNotes': '1 2 3'},
     };
 
     await app.tap(tester, find.byType(FilledButton));
 
     expect(app.server.sent('POST', log), [
-      {'rating': 2, 'satisfaction': 1, 'perceivedExertion': 10},
+      {'rating': 2, 'perceivedExertion': 9, 'personalNotes': '1 2 3'},
     ]);
     expect(app.at, '/schedule/sessions/x4');
-    expect(find.text(isArabic ? 'تم التقييم' : 'Already rated'), findsOneWidget);
-    await app.go(tester, '/schedule/feedback/x4');
+    await app.tap(tester, find.text(isArabic ? 'رأيك اللي بعته' : 'What you sent'));
     expectOneLanguage(tester, app);
     expect(find.byType(FilledButton), findsNothing);
+    expect(find.textContaining('1 2 3'), findsOneWidget);
   });
 }
 
@@ -118,13 +152,28 @@ void _feelTests() {
 
     app.server.answers[ApiEndpoints.sessionById(const SessionId('s3'))] = {
       ...sessionDetailJson('s3'),
-      'memberLog': {'id': 'm1', 'perceivedExertion': 5, 'rating': 5},
+      'memberLog': {'id': 'm1', 'perceivedExertion': 5, 'rating': 5, 'personalNotes': 'x'},
     };
     await app.restart(tester);
     await app.go(tester, recap);
 
     expect(find.byKey(const Key('feel_thanks')), findsOneWidget);
     expect(find.text('قيّم مدربك'), findsNothing);
+  });
+
+  memberTest('where the gym does not rate its coaches the member is asked for a note, never for stars', (tester, app) async {
+    app.server.answers[ApiEndpoints.featureFlagsMe] = ptGymFlags();
+    app.server.answers[ApiEndpoints.sessionById(const SessionId('s3'))] = {
+      ...sessionDetailJson('s3'),
+      'memberLog': {'id': 'm1', 'perceivedExertion': 5},
+    };
+    await app.open(tester);
+    await app.go(tester, recap);
+
+    expect(find.text('قيّم مدربك'), findsNothing);
+    await app.tap(tester, find.text('اكتب ملاحظة'));
+    expect(find.byKey(const Key('star_1')), findsNothing);
+    expect(find.text('ملاحظة لمدربك'), findsOneWidget);
   });
 
   memberTestInBothLanguages('that did not go says so, and can be tapped again', (tester, app, isArabic) async {

@@ -58,7 +58,7 @@ test("the member page knows that the member's coach left the gym", async () => {
 test('who still owes is asked for over all packages, finished ones too, and only when looked at', async () => {
   const sent = fakeNetwork(apiClient, { 'GET /billing/packages': [SOLD] });
   const { data, key } = await runQuery(() => useOwedPackages(true));
-  expect(sent).toEqual([{ method: 'GET', url: '/billing/packages', params: { owes: true } }]);
+  expect(sent).toEqual([{ method: 'GET', url: '/billing/packages', params: { owes: true, withLeft: true } }]);
   expect(data[0]).toMatchObject({ memberName: 'Ali Hassan', ...partPaid });
   expect(key).toEqual(['packages', GYM, 'owed']);
   expect((await runQuery(() => useOwedPackages(false))).enabled).toBe(false);

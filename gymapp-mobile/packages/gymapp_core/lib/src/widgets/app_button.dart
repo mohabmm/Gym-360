@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../constants/app_constants.dart';
 import '../theme/app_colors.dart';
+import '../theme/surface_tones.dart';
 
 enum AppButtonSize { small, medium, large }
 
@@ -107,7 +108,7 @@ class AppButton extends StatelessWidget {
     final theme = Theme.of(context);
     final effectiveBgColor = backgroundColor ?? theme.colorScheme.primary;
     final effectiveTextColor = textColor ??
-        (isOutlined || isText ? theme.colorScheme.primary : AppColors.white);
+        (isOutlined || isText ? context.linkText : AppColors.white);
     final resolvedHeight = _effectiveHeight;
 
     Widget child;

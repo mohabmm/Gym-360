@@ -37,8 +37,9 @@ class WayToTarget {
 
   bool get isDone => share >= 1;
 
-  /// Whole percents, never 100 before the end.
-  int get percent => (share * 100).floor();
+  /// Whole percents, never 100 before the end. 3.6 of 12 kilos is 29.999…% to a computer and 30 to
+  /// everybody else.
+  int get percent => (share * 100 + 1e-6).floor();
 }
 
 /// One point on a metric's chart.
@@ -190,15 +191,24 @@ class ProgressJourney {
             MetricPoint(date: dateOf(e), value: v, coachMeasured: measuredBy(e) == MeasuredBy.coach),
       ];
 
-  /// Share (0–1) of the way from the day-one weight to the target weight; null without a target.
+  /// Share (0–1) of the way to the target weight, from the day-one weight or, when that lies on the
+  /// wrong side of a goal set later (92 kg on day one, 88 now, "build muscle to 90"), from the
+  /// weight when the goal was set. Null without a target, or when the target goes against the goal.
   double? get targetProgress {
     final target = goal?.realTarget;
-    final start = _startWeight;
-    if (target == null || start == null) return null;
+    if (target == null) return null;
+    final start = [_startWeight, _weightWhenGoalWasSet].nonNulls.where((w) => goal!.leadsFrom(w)).firstOrNull;
+    if (start == null) return null;
     final distance = start - target;
     if (distance.abs() < ProgressMetric.noChange) return null;
     final now = change(ProgressMetric.weight)?.latest ?? start;
     return ((start - now) / distance).clamp(0.0, 1.0);
+  }
+
+  double? get _weightWhenGoalWasSet {
+    final setOn = goal?.updatedAt;
+    if (setOn == null) return null;
+    return fromDayOne.where((e) => setOn.calendarDaysSince(dateOf(e)) >= 0).map(ProgressMetric.weight.valueOf).nonNulls.lastOrNull;
   }
 
   /// The same way in kilos, to say it in words; null without a target.

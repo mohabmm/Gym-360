@@ -19,7 +19,10 @@ internal sealed class DeleteSessionExerciseLogCommandHandler : ICommandHandler<D
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<Result> Handle(DeleteSessionExerciseLogCommand request, CancellationToken cancellationToken)
+    public Task<Result> Handle(DeleteSessionExerciseLogCommand request, CancellationToken cancellationToken) =>
+        SameMoment.RunAsync(() => HandleOnceAsync(request, cancellationToken));
+
+    private async Task<Result> HandleOnceAsync(DeleteSessionExerciseLogCommand request, CancellationToken cancellationToken)
     {
         var session = await _sessionRepository.GetByIdAsync(request.SessionId, cancellationToken);
         if (session is null)

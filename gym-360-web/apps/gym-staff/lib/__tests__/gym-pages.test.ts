@@ -43,7 +43,7 @@ test('the gym settings show the saved contacts, address and colours', async () =
   });
   expect((await runQuery(useGym)).data).toEqual({
     id: GYM, name: 'First', description: 'x', phone: '0100', email: 'g@x.com', website: 'w', street: 'Road 90', city: 'Cairo', area: 'Tagamoa',
-    amenities: ['Pool'], primaryColor: '#111111', logoUrl: 'l.png', secondaryColor: undefined, coverPhotoUrl: undefined,
+    amenities: ['Pool'], primaryColor: '#111111', logoUrl: 'l.png', secondaryColor: undefined, coverPhotoUrl: undefined, status: '',
   });
   fakeNetwork(apiClient, { [`GET /gyms/${GYM}`]: { gymId: GYM, phone: '0111', address: null, branding: null } });
   expect((await runQuery(useGym)).data).toMatchObject({ id: GYM, name: '', phone: '0111', street: '', area: '', amenities: [] });

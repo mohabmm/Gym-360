@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using GymApp.Common.Application.Tenancy;
 using GymApp.Common.Infrastructure.Tenancy.Registry;
 using GymApp.Modules.Billing.Application.Abstractions;
@@ -16,7 +17,6 @@ using GymApp.Modules.Identity.Application.Abstractions;
 using GymApp.Modules.Identity.Domain.Entities;
 using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Modules.Identity.Domain.Repositories;
-using GymApp.Modules.Identity.Domain.ValueObjects;
 using GymApp.Modules.Progress.Domain.Entities;
 using GymApp.Modules.Progress.Domain.Enums;
 using GymApp.Modules.Progress.Infrastructure.Persistence;
@@ -42,24 +42,27 @@ public sealed class AdminUserManagementIntegrationTests : BaseIntegrationTest
 
     private static string StatusUrl(Guid id) => $"{UserUrl(id)}/status";
 
-    private async Task<User> SeedUserAsync(UserRole role = UserRole.Trainee)
+    private Task<User> SeedUserAsync(UserRole role = UserRole.Trainee) => AccountSeed.CreateAsync(Factory.Services, role);
+
+    // The users' list said "Never" next to everybody, also to somebody who signed in a minute ago.
+    [Fact]
+    public async Task The_users_list_says_when_somebody_last_signed_in()
     {
-        using var scope = Factory.Services.CreateScope();
-        var user = User.Create(
-            new NewUserDetails
-            {
-                Email = Email.Create($"adm-{Guid.NewGuid():N}@test.com").Value,
-                PhoneNumber = PhoneNumber.Create("+201011112222").Value,
-                PasswordHash = "hashed",
-                FirstName = "Salma",
-                LastName = "Nabil",
-                Gender = Gender.Female
-            },
-            role);
-        user.Activate();
-        await scope.ServiceProvider.GetRequiredService<IUserRepository>().AddAsync(user);
-        await scope.ServiceProvider.GetRequiredService<IIdentityUnitOfWork>().SaveChangesAsync();
-        return user;
+        var user = await SeedUserAsync(UserRole.GymOwner);
+        (await LastLoginAsync(user.Id)).Should().BeNull("they did not sign in yet");
+
+        await HttpClient.PostAsync("api/v1/identity/login", new { email = user.Email.Value, password = AccountSeed.Password }).ShouldBeAsync(HttpStatusCode.OK);
+
+        (await LastLoginAsync(user.Id)).Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
+    }
+
+    /// <summary>As the list of users and the user's own page both say it.</summary>
+    private async Task<DateTime?> LastLoginAsync(Guid userId)
+    {
+        var listed = (await (await CreateAdminClient().GetAsync("api/v1/admin/users")).DataAsync()).EnumerateArray().Single(u => u.GetProperty("id").GetGuid() == userId);
+        var single = await (await CreateAdminClient().GetAsync(UserUrl(userId))).DataAsync();
+        single.GetProperty("lastLoginAt").ToString().Should().Be(listed.GetProperty("lastLoginAt").ToString());
+        return listed.GetProperty("lastLoginAt").ValueKind == JsonValueKind.Null ? null : listed.GetProperty("lastLoginAt").GetDateTime().ToUniversalTime();
     }
 
     private async Task SeedPersonalAndFinancialDataAsync(Guid userId, Guid gymId)

@@ -75,4 +75,8 @@ internal static class PtTestGym
         response.IsSuccessStatusCode.Should().BeTrue($"{url} → {(int)response.StatusCode} {body}");
         return JsonDocument.Parse(body).RootElement.GetProperty("data").Clone();
     }
+
+    /// <summary>The <c>data</c> element of an answer that is already here.</summary>
+    public static async Task<JsonElement> DataOf(HttpResponseMessage response) =>
+        JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("data").Clone();
 }

@@ -320,7 +320,7 @@ class DeltaText extends StatelessWidget {
   Widget build(BuildContext context) => Text(
         strings.delta(delta),
         style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: delta.isUp ? AppColors.success : (delta.isFirstTime ? AppColors.info : AppColors.grey600),
+              color: delta.isUp ? AppColors.success : (delta.isFirstTime ? AppColors.info : context.chipText),
               fontWeight: FontWeight.w700,
             ),
       );
@@ -350,8 +350,8 @@ class _CoachRecapCard extends StatelessWidget {
                 radius: 18,
                 backgroundColor: AppColors.primary.withValues(alpha: 0.12),
                 child: _initials.isEmpty
-                    ? const Icon(Icons.format_quote, color: AppColors.primary, size: 18)
-                    : Text(_initials, style: text.labelLarge?.copyWith(color: AppColors.primary, fontWeight: FontWeight.w800)),
+                    ? Icon(Icons.format_quote, color: context.accentText, size: 18)
+                    : Text(_initials, style: text.labelLarge?.copyWith(color: context.accentText, fontWeight: FontWeight.w800)),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -378,7 +378,7 @@ class _CoachRecapCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(strings.nextSessionFocus, style: text.labelSmall?.copyWith(color: context.mutedText, fontWeight: FontWeight.w700)),
-                  Text(recap.nextSessionFocus!, style: text.bodyMedium?.copyWith(color: AppColors.grey900, fontWeight: FontWeight.w600)),
+                  Text(recap.nextSessionFocus!, style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
                 ],
               ),
             ),

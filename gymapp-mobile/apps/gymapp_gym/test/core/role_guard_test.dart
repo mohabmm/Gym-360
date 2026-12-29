@@ -139,7 +139,7 @@ void main() {
 
   group('entries a role cannot use are not shown', () {
     final entries = <String, (Widget, Finder)>{
-      'coach sign-up requests on the coaches list': (const TrainerListScreen(), find.text('طلبات الانضمام')),
+      'coach sign-up requests on the coaches list': (const TrainerListScreen(), find.text('مدرب سجّل بنفسه')),
       'approve / reject on a sign-up request': (const PendingTrainerApprovalScreen(), find.byIcon(Icons.check_circle)),
       'custom exercises in the exercise library': (const ExerciseLibraryScreen(), find.text('تمارين مخصصة')),
     };

@@ -108,6 +108,8 @@ CREATE TABLE [billing].[payments] (
     [ReceiptNumber] nvarchar(50) NOT NULL,
     [RecordedBy] uniqueidentifier NOT NULL,
     [VoidReason] nvarchar(500) NULL,
+    [VoidedAt] datetime2 NULL,
+    [VoidedBy] uniqueidentifier NULL,
     [PaidAt] datetime2 NULL,
     [CreatedAt] datetime2 NOT NULL,
     CONSTRAINT [PK_payments] PRIMARY KEY ([Id])
@@ -171,6 +173,15 @@ GO
 
 CREATE TABLE [billing].[session_packages] (
     [Id] uniqueidentifier NOT NULL,
+    [CancelledSessions] int NOT NULL DEFAULT 0,
+    [CancelledAt] datetime2 NULL,
+    [CancelledBy] uniqueidentifier NULL,
+    [CancelReason] nvarchar(500) NULL,
+    [PriceBefore] decimal(10,2) NULL,
+    [PriceCorrectedAt] datetime2 NULL,
+    [PriceCorrectedBy] uniqueidentifier NULL,
+    [PriceCorrectionReason] nvarchar(500) NULL,
+    [MoneyChanges] int NOT NULL DEFAULT 0,
     [GymId] uniqueidentifier NOT NULL,
     [TrainerId] uniqueidentifier NOT NULL,
     [MemberId] uniqueidentifier NOT NULL,

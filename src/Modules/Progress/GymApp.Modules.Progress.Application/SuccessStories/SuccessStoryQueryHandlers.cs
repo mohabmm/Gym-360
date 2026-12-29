@@ -58,7 +58,7 @@ internal sealed class GetSuccessStoriesFeedQueryHandler : IQueryHandler<GetSucce
             .Where(s => s.UserId != request.UserId)
             .OrderByDescending(s => Relevance(s, coach, goal))
             .ThenByDescending(s => s.ModeratedAt)
-            .Take(FeedSize)
+            .Take(request.IsForDesk ? Window : FeedSize)
             .Select(s => SuccessStoryMapper.ToDto(s, coach))
             .ToList();
         return Result.Success<IReadOnlyList<SuccessStoryDto>>(feed);
@@ -75,11 +75,13 @@ internal sealed class GetPendingSuccessStoriesQueryHandler : IQueryHandler<GetPe
 
     private readonly ISuccessStoryRepository _stories;
     private readonly IFeatureFlagService _flags;
+    private readonly ITimeWithGymLookup _timeWithGym;
 
-    public GetPendingSuccessStoriesQueryHandler(ISuccessStoryRepository stories, IFeatureFlagService flags)
+    public GetPendingSuccessStoriesQueryHandler(ISuccessStoryRepository stories, IFeatureFlagService flags, ITimeWithGymLookup timeWithGym)
     {
         _stories = stories;
         _flags = flags;
+        _timeWithGym = timeWithGym;
     }
 
     public async Task<Result<IReadOnlyList<SuccessStoryDto>>> Handle(GetPendingSuccessStoriesQuery request, CancellationToken cancellationToken)
@@ -89,6 +91,13 @@ internal sealed class GetPendingSuccessStoriesQueryHandler : IQueryHandler<GetPe
             return Result.Failure<IReadOnlyList<SuccessStoryDto>>(gate);
 
         var pending = await _stories.GetByStatusAsync(request.GymId, SuccessStoryStatus.Pending, Max, cancellationToken);
-        return Result.Success<IReadOnlyList<SuccessStoryDto>>(pending.Select(s => SuccessStoryMapper.ToDto(s)).ToList());
+        var toReview = new List<SuccessStoryDto>();
+        foreach (var story in pending)
+        {
+            var here = await _timeWithGym.GetAsync(request.GymId, story.UserId, cancellationToken);
+            toReview.Add(SuccessStoryMapper.ToDto(story) with { WithGymSince = here.Since, SessionsTaken = here.Sessions });
+        }
+
+        return Result.Success<IReadOnlyList<SuccessStoryDto>>(toReview);
     }
 }

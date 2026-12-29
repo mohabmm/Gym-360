@@ -1,7 +1,11 @@
+import { pageLocale } from '@gym360/ui/lib/locale';
+import { siteText } from '@/lib/site-text';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import apiClient from '@/lib/api-client';
 import type { TrainerListItem } from '@gym360/ui';
 import { apiErrorMessage } from '@/lib/api-error';
+import { typedName, type TypedName } from '@/lib/person-name';
+import { trainerWords } from '@/lib/trainers-text';
 import { listData, postData, useGymMutation, useGymScope, type GymScope } from './query-helpers';
 
 export interface TrainerClientItem {
@@ -75,13 +79,18 @@ const sessionRow = (s: any): TrainerSessionItem => ({
   type: s.sessionType,
 });
 
-export function useTrainers() {
+/** Coaches who left while clients of theirs still have sessions, waiting for another coach. */
+export const useCoachesWhoLeft = () => useCoachList('left');
+
+export const useTrainers = () => useCoachList();
+
+function useCoachList(status?: 'left') {
   const { gymId } = useGymScope();
   return useQuery<TrainerListItem[]>({
-    queryKey: ['trainers', gymId],
+    queryKey: ['trainers', gymId, ...(status ? ['with-status', status] : [])],
     enabled: !!gymId,
     queryFn: async () => {
-      const res = await apiClient.get(`/gyms/${gymId}/trainers`, { params: { page: 1, pageSize: 100 } });
+      const res = await apiClient.get(`/gyms/${gymId}/trainers`, { params: { page: 1, pageSize: 100, status } });
       return listData(res).map(normaliseTrainer);
     },
   });
@@ -101,8 +110,8 @@ export function useTrainer(id: string) {
   });
 }
 
-export interface CreateTrainerInput {
-  name: string; email: string; phone: string;
+export interface CreateTrainerInput extends TypedName {
+  email: string; phone: string;
 }
 
 // Identity may return `{ userId }`, `{ id }` or the bare id as the payload.
@@ -120,18 +129,15 @@ export interface CreatedTrainer {
 }
 
 async function createTrainerUser(data: CreateTrainerInput): Promise<CreatedTrainer> {
-  const [firstName, ...rest] = data.name.trim().split(/\s+/);
-  const lastName = rest.join(' ') || firstName;
   const userRes = await apiClient.post('/identity/users/staff-create-trainer', {
-    firstName,
-    lastName,
+    ...typedName(data),
     phone: data.phone,
     email: data.email,
   });
   const payload = userRes.data?.data;
   const userId = extractUserId(payload);
   if (!userId) {
-    throw new Error('Identity service did not return a user id.');
+    throw new Error(siteText(pageLocale()).noAccount);
   }
   return { userId, initialPassword: payload?.initialPassword ?? null };
 }
@@ -146,7 +152,7 @@ export function useCreateTrainer() {
       return created;
     } catch (e) {
       if (!created.initialPassword) throw e;
-      return { ...created, listError: apiErrorMessage(e, "Failed to put the coach on the gym's list.") };
+      return { ...created, listError: apiErrorMessage(e, trainerWords.of(pageLocale()).listFailed) };
     }
   }, trainersKey);
 }

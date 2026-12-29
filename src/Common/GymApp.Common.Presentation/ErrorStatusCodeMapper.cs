@@ -23,6 +23,7 @@ public static class ErrorStatusCodeMapper
         ["UNAUTHORIZED"] = StatusCodes.Status401Unauthorized,
         ["NOT_FOUND"] = StatusCodes.Status404NotFound,
         ["CONFLICT"] = StatusCodes.Status409Conflict,
+        ["User.TooManyTries"] = StatusCodes.Status429TooManyRequests,
     };
 
     // Module error-code conventions, evaluated in order; the first match wins.

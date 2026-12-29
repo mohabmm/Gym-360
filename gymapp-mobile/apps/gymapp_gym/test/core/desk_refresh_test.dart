@@ -11,6 +11,7 @@ import 'package:gymapp_gym/features/members/presentation/providers/members_provi
 import 'package:gymapp_gym/features/members/presentation/screens/member_detail_screen.dart';
 import 'package:gymapp_gym/features/members/presentation/screens/member_list_screen.dart';
 import 'package:gymapp_gym/features/members/presentation/widgets/current_coach.dart';
+import 'package:gymapp_gym/features/notices/data/notices.dart';
 import 'package:gymapp_gym/features/pt/presentation/providers/pt_providers.dart';
 import 'package:gymapp_gym/features/pt/presentation/widgets/pt_dashboard_card.dart';
 import 'package:gymapp_gym/features/pt/presentation/widgets/pt_desk_home.dart';
@@ -49,6 +50,8 @@ class _Reads {
         activePackagesProvider.overrideWith((ref) async => _read('running packages', [runningPackage()])),
         notConvertedTrialsProvider.overrideWith((ref) async => _read('finished trials', [finishedTrial()])),
         pendingInterestsProvider.overrideWith((ref) async => _read('interested members', [lead()])),
+        finishedPackagesProvider.overrideWith((ref) async => _read('finished packages', const <FinishedPackage>[])),
+        unreadNoticesProvider.overrideWith((ref) async => _read('new notices', 2)),
         disputedSessionsProvider.overrideWith((ref) async => _read('sessions to review', [disputedSession()])),
         membersProvider.overrideWith((ref) async => _read('members list', _oneMember)),
         memberCurrentCoachProvider.overrideWith((ref, id) async => _read('coach of $id', runningPackage())),
@@ -72,6 +75,8 @@ class _EveryNumber extends ConsumerWidget {
       ptDashboardProvider(ptThisMonth),
       activePackagesProvider,
       notConvertedTrialsProvider,
+      finishedPackagesProvider,
+      unreadNoticesProvider,
       pendingInterestsProvider,
       disputedSessionsProvider,
       membersProvider,
@@ -127,7 +132,7 @@ void _reloadThatFails() {
     testWidgets('$name keeps its numbers when the reload on coming back fails', (tester) async {
       final reads = _Reads();
       const tall = PhoneSetup(size: Size(390, 2400), textScale: 1);
-      await pumpOnPhone(tester, const GymDashboardScreen(), overrides: [...reads.overrides, ...home.flags], phone: tall);
+      await pumpOnPhone(tester, const DeskStaysFresh(child: GymDashboardScreen()), overrides: [...reads.overrides, ...home.flags], phone: tall);
       expect(home.number, findsOneWidget);
 
       reads.down = true;
@@ -171,7 +176,7 @@ void main() {
     testWidgets('$what every number the desk shows is read again', (tester) async {
       final reads = _Reads();
       await pumpOnPhone(tester, const _EveryNumber(), overrides: reads.overrides);
-      expect(reads.read(1), hasLength(12));
+      expect(reads.read(1), hasLength(14));
 
       await tester.tap(find.text(button));
       await tester.pumpAndSettle();
@@ -183,13 +188,30 @@ void main() {
   testWidgets('the home screen reads its numbers again when the app comes back to the front', (tester) async {
     final reads = _Reads();
     // Tall enough for the owner's numbers card under the follow-up rows.
-    await pumpOnPhone(tester, const GymDashboardScreen(), overrides: reads.overrides, phone: const PhoneSetup(size: Size(390, 1600), textScale: 1));
+    await pumpOnPhone(tester, const DeskStaysFresh(child: GymDashboardScreen()), overrides: reads.overrides, phone: const PhoneSetup(size: Size(390, 1600), textScale: 1));
     final onHome = reads.read(1);
     expect(onHome, containsAll(['home numbers (30 days)', 'finished trials', 'interested members', 'sessions to review']));
 
     await _comeBack(tester);
 
     expect(reads.read(2), onHome);
+  });
+
+  // D-25: a request to buy sent at noon was not on the tablet that had been open since the morning.
+  testWidgets('a page left open is read again every minute, and not while the app is in the background', (tester) async {
+    final reads = _Reads();
+    await pumpOnPhone(tester, const DeskStaysFresh(child: GymDashboardScreen()), overrides: reads.overrides, phone: const PhoneSetup(size: Size(390, 1600), textScale: 1));
+    final onHome = reads.read(1);
+
+    await tester.pump(DeskStaysFresh.everyMinute);
+    await tester.pumpAndSettle();
+    expect(reads.read(2), onHome);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump(DeskStaysFresh.everyMinute * 3);
+    expect(reads.read(2), onHome);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('pulling the members list down reloads the sessions-left numbers too', (tester) async {

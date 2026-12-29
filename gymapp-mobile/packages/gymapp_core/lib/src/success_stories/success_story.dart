@@ -19,6 +19,11 @@ class SuccessStoryModel {
   final String afterPhotoUrl;
   final DateTime? createdAt;
 
+  /// Only on the list the staff review: since when the member is with the gym, and how many sessions
+  /// they took with a coach there.
+  final DateTime? withGymSince;
+  final int? sessionsTaken;
+
   const SuccessStoryModel({
     required this.id,
     required this.status,
@@ -30,6 +35,8 @@ class SuccessStoryModel {
     required this.beforePhotoUrl,
     required this.afterPhotoUrl,
     this.createdAt,
+    this.withGymSince,
+    this.sessionsTaken,
   });
 
   factory SuccessStoryModel.fromJson(Map<String, dynamic> json) => SuccessStoryModel(
@@ -43,6 +50,8 @@ class SuccessStoryModel {
         beforePhotoUrl: json['beforePhotoUrl']?.toString() ?? '',
         afterPhotoUrl: json['afterPhotoUrl']?.toString() ?? '',
         createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? ''),
+        withGymSince: DateTime.tryParse(json['withGymSince']?.toString() ?? ''),
+        sessionsTaken: (json['sessionsTaken'] as num?)?.toInt(),
       );
 
   bool get isLive => status == SuccessStoryStatus.pending || status == SuccessStoryStatus.approved;
@@ -88,9 +97,29 @@ class SuccessStoryApi {
   /// Staff: stories waiting for review.
   Future<List<SuccessStoryModel>> pending() => _client.get(ApiEndpoints.pendingSuccessStories, parser: _list);
 
-  /// Staff: approve or reject.
-  Future<void> moderate(String id, {required bool approve}) => _client.post<Object?>(
-        approve ? ApiEndpoints.approveSuccessStory(id) : ApiEndpoints.rejectSuccessStory(id),
+  /// As long as the server takes.
+  static const int longestReason = 300;
+
+  /// Staff: the answer to a story.
+  Future<void> decide(StoryDecision decision) => _client.post<Object?>(
+        switch (decision.answer) {
+          StoryAnswer.approved => ApiEndpoints.approveSuccessStory(decision.storyId),
+          StoryAnswer.rejected => ApiEndpoints.rejectSuccessStory(decision.storyId),
+          StoryAnswer.takenDown => ApiEndpoints.takeDownSuccessStory(decision.storyId),
+        },
+        data: decision.reason.isEmpty ? null : {'reason': decision.reason},
         parser: (data) => data,
       );
+}
+
+/// [takenDown] is for the owner and managers: members stop seeing a story they saw until now.
+enum StoryAnswer { approved, rejected, takenDown }
+
+/// What the staff decided about a story. The member reads [reason], when there is one.
+class StoryDecision {
+  final String storyId;
+  final StoryAnswer answer;
+  final String reason;
+
+  StoryDecision(SuccessStoryModel story, this.answer, {this.reason = ''}) : storyId = story.id;
 }

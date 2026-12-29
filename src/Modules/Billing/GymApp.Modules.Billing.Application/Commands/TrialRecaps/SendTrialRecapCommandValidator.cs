@@ -13,6 +13,6 @@ internal sealed class SendTrialRecapCommandValidator : AbstractValidator<SendTri
         RuleFor(x => x.Note).NotEmpty().MaximumLength(TrialRecap.MaxNoteLength);
         RuleFor(x => x.RecommendedSessions)
             .Must(TrialRecap.IsValidSize)
-            .WithMessage("Recommended sessions must be a multiple of 4 between 4 and 40.");
+            .WithMessage("Recommended sessions must be between 1 and 1000.");
     }
 }

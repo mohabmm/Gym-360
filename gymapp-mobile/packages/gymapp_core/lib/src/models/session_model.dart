@@ -40,10 +40,41 @@ class SessionModel with _$SessionModel {
 
     /// What the member wrote when they said it did not happen; the desk's review list only.
     String? disputeReason,
+
+    /// The coach recorded it today and may still undo it himself; after that the desk takes it back.
+    @Default(false) bool canUndo,
+
+    /// What the member said after it: how hard it was (1-10) and their note to the coach.
+    int? memberExertion,
+    String? memberNote,
+
+    /// Set once it stopped counting: who took it back, when, and (for the staff) why.
+    SessionTakenBackModel? takenBack,
+
+    /// The package that counted it; the desk only.
+    String? packageId,
   }) = _SessionModel;
 
   factory SessionModel.fromJson(Map<String, dynamic> json) =>
       _$SessionModelFromJson(_normalizeScheduledAt(json));
+}
+
+/// A recorded session that was taken back. It stays in the lists, marked with this.
+@freezed
+class SessionTakenBackModel with _$SessionTakenBackModel {
+  const factory SessionTakenBackModel({
+    DateTime? at,
+
+    /// The coach undid his own record; otherwise somebody at the desk did it.
+    @Default(false) bool byCoach,
+
+    /// The member said it was not theirs and the desk agreed.
+    @Default(false) bool afterObjection,
+    String? reason,
+    String? byName,
+  }) = _SessionTakenBackModel;
+
+  factory SessionTakenBackModel.fromJson(Map<String, dynamic> json) => _$SessionTakenBackModelFromJson(json);
 }
 
 @freezed
@@ -125,6 +156,9 @@ class SessionDetailModel with _$SessionDetailModel {
     String? recurrenceRule,
     String? cancellationReason,
     DateTime? cancelledAt,
+
+    /// It stopped counting because the coach undid it himself; otherwise the desk took it back.
+    @Default(false) bool takenBackByCoach,
     required DateTime createdAt,
     SessionTrainerLogModel? trainerLog,
     SessionMemberLogModel? memberLog,

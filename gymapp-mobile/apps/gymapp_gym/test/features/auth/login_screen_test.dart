@@ -57,6 +57,16 @@ class _LoginDesk {
 }
 
 void main() {
+  testWidgets('after too many wrong passwords the page says how long to wait (X-21)', (tester) async {
+    final desk = _LoginDesk();
+    desk.server.api.adapter.onPost(ApiEndpoints.login,
+        respond: (_) => desk.server.api.adapter.error(429, code: 'User.TooManyTries', message: 'Too many wrong tries. Wait 2 minutes and try again.'));
+    await desk.signIn(tester);
+
+    expect(find.text('كلمة المرور اتكتبت غلط كذا مرة. استنى دقيقتين وجرّب تاني.'), findsOneWidget);
+    expect(desk.door.letIn, isNull);
+  });
+
   testWidgets('reception signs in with the email as typed, without a stray space', (tester) async {
     final desk = _LoginDesk()..answersLogin(_answer('staff'));
     await desk.signIn(tester);

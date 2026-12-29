@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/load_failed.dart';
 import '../../../../core/reloads.dart';
 import '../../../scheduling/presentation/providers/scheduling_providers.dart';
 import '../providers/exercise_progress_providers.dart';
@@ -65,9 +66,9 @@ class SessionProgressScreen extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => AppErrorWidget(
+        error: (_, __) => LoadFailed(
           message: "Couldn't load your exercise progress",
-          messageAr: 'تعذر تحميل تقدم التمارين',
+          messageAr: 'ماقدرناش نحمّل تقدم التمارين',
           onRetry: () => ref.invalidate(myExerciseProgressProvider),
         ),
       ),

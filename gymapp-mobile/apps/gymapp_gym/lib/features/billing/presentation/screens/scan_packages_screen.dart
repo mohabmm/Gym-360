@@ -3,13 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../../core/desk_ui.dart';
 import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../../data/package_sheet_parser.dart';
 import '../../data/package_sheet_reader.dart';
 import '../package_numbers.dart';
 import '../providers/billing_provider.dart';
-import 'package_templates_screen.dart';
+import '../widgets/package_form_dialog.dart';
 
 bool _ar(BuildContext c) => Localizations.localeOf(c).languageCode == 'ar';
 String _t(BuildContext c, String ar, String en) => _ar(c) ? ar : en;
@@ -18,10 +19,18 @@ String _t(BuildContext c, String ar, String en) => _ar(c) ? ar : en;
 /// staff member cancels or the review screen closes.
 Future<void> scanPackageSheet(BuildContext context, WidgetRef ref) async {
   if (!ref.read(sheetScanSupportedProvider)) return _sayPhoneAppOnly(context);
+  final path = await _pickPhoto(context, ref);
+  if (path == null || !context.mounted) return;
+  await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ScanPackagesScreen(imagePath: path)));
+}
+
+/// Camera or gallery, then the photo; null when either was left.
+Future<String?> _pickPhoto(BuildContext context, WidgetRef ref) async {
   final source = await showModalBottomSheet<ImageSource>(
     context: context,
     builder: (sheet) => SafeArea(
       child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 4), child: Text(_englishOnly(sheet))),
         ListTile(
           key: const Key('scan_source_camera'),
           leading: const Icon(Icons.photo_camera_outlined),
@@ -37,11 +46,12 @@ Future<void> scanPackageSheet(BuildContext context, WidgetRef ref) async {
       ]),
     ),
   );
-  if (source == null || !context.mounted) return;
-  final path = await ref.read(sheetPhotoPickerProvider)(source);
-  if (path == null || !context.mounted) return;
-  await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ScanPackagesScreen(imagePath: path)));
+  return source == null ? null : ref.read(sheetPhotoPickerProvider)(source);
 }
+
+/// The reader knows Latin letters only.
+String _englishOnly(BuildContext context) =>
+    _t(context, 'بتقرا الورق المطبوع بالإنجليزي بس.', 'It reads sheets printed in English only.');
 
 /// On the web link: says where scanning works instead of asking for a photo it cannot read.
 Future<void> _sayPhoneAppOnly(BuildContext context) => showDialog<void>(
@@ -72,24 +82,22 @@ class _Draft {
   _Draft(ScannedPackage p, {required this.duplicate, required bool ticked})
       : name = TextEditingController(text: p.name),
         sessions = TextEditingController(text: '${p.sessions}'),
-        price = TextEditingController(text: p.totalPrice == null ? '' : _plain(p.totalPrice!)),
+        price = TextEditingController(text: p.totalPrice == null ? '' : plainAmount(p.totalPrice!)),
         days = TextEditingController(text: p.validityDays?.toString() ?? ''),
         include = ticked;
-
-  static String _plain(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
 
   int get sessionCount => PackageNumbers.sessions(sessions.text) ?? 0;
   double get totalPrice => PackageNumbers.price(price.text) ?? 0;
   int? get validityDays => PackageNumbers.sessions(days.text);
   bool get isComplete => name.text.trim().isNotEmpty && sessionCount > 0 && totalPrice > 0;
 
-  Map<String, dynamic> body(String gymId) => {
+  Map<String, dynamic> body(String gymId, {required bool daysCount}) => {
         'gymId': gymId,
         'name': name.text.trim(),
         'sessionCount': sessionCount,
         'pricePerSession': totalPrice / sessionCount,
         'totalPrice': totalPrice,
-        if (validityDays case final days?) 'validityDays': days,
+        if (validityDays case final days? when daysCount) 'validityDays': days,
       };
 
   void dispose() {
@@ -119,12 +127,23 @@ class _ScanPackagesScreenState extends ConsumerState<ScanPackagesScreen> {
   @override
   void initState() {
     super.initState();
-    _read();
+    _read(widget.imagePath);
   }
 
-  Future<void> _read() async {
+  /// Nothing was read: another photo is tried in the same page.
+  Future<void> _tryAnother() async {
+    final path = await _pickPhoto(context, ref);
+    if (path == null || !mounted) return;
+    setState(() {
+      _failed = false;
+      _drafts = null;
+    });
+    await _read(path);
+  }
+
+  Future<void> _read(String photo) async {
     try {
-      final rows = await ref.read(packageSheetReaderProvider).read(widget.imagePath);
+      final rows = await ref.read(packageSheetReaderProvider).read(photo);
       final sold = await _sizesSold();
       if (!mounted) return;
       setState(() {
@@ -168,7 +187,7 @@ class _ScanPackagesScreenState extends ConsumerState<ScanPackagesScreen> {
     if (chosen.any((d) => !d.isComplete)) {
       return _t(context, 'كمّل الاسم وعدد الحصص والسعر للباقات المختارة', 'Fill in name, sessions and price for the ticked packages');
     }
-    return chosen.every((d) => isValidity(d.days.text)) ? null : validityRule(_ar(context));
+    return !ref.read(daysCountProvider) || chosen.every((d) => isValidity(d.days.text)) ? null : validityRule(_ar(context));
   }
 
   Future<void> _save() async {
@@ -178,16 +197,18 @@ class _ScanPackagesScreenState extends ConsumerState<ScanPackagesScreen> {
     setState(() => _saving = true);
     final gymId = ref.read(currentGymIdProvider);
     final api = ref.read(apiClientProvider);
+    final daysCount = ref.read(daysCountProvider);
+    final container = ProviderScope.containerOf(context, listen: false);
     final failed = <String>[];
     for (final d in chosen) {
       try {
-        await api.post<void>(ApiEndpoints.packageTemplates, data: d.body(gymId), parser: (_) {});
+        await api.post<void>(ApiEndpoints.packageTemplates, data: d.body(gymId, daysCount: daysCount), parser: (_) {});
         d.include = false;
       } catch (e) {
         failed.add('${d.name.text.trim()}: ${staffErrorText(e)}');
       }
     }
-    refreshPackageTemplates(ref);
+    refreshPackageTemplates(container);
     if (!mounted) return;
     final added = chosen.length - failed.length;
     if (failed.isEmpty) {
@@ -228,7 +249,7 @@ class _ScanPackagesScreenState extends ConsumerState<ScanPackagesScreen> {
 
   Widget _body(BuildContext context) {
     final drafts = _drafts;
-    if (_failed || (drafts != null && drafts.isEmpty)) return _NothingFound(failed: _failed);
+    if (_failed || (drafts != null && drafts.isEmpty)) return _NothingFound(failed: _failed, onTryAnother: _tryAnother);
     if (drafts == null) {
       return Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -262,7 +283,7 @@ class _ScanPackagesScreenState extends ConsumerState<ScanPackagesScreen> {
   }
 }
 
-class _DraftCard extends StatelessWidget {
+class _DraftCard extends ConsumerWidget {
   final int index;
   final _Draft draft;
   final VoidCallback onChanged;
@@ -270,7 +291,7 @@ class _DraftCard extends StatelessWidget {
   const _DraftCard({required this.index, required this.draft, required this.onChanged});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     Widget field(String key, TextEditingController c, String label, {bool number = true, bool required = true}) => Expanded(
           child: AppTextField(
@@ -311,8 +332,10 @@ class _DraftCard extends StatelessWidget {
           field('sessions', draft.sessions, _t(context, 'الحصص', 'Sessions')),
           const SizedBox(width: 8),
           field('price', draft.price, _t(context, 'السعر (جنيه)', 'Price (EGP)')),
-          const SizedBox(width: 8),
-          field('days', draft.days, _t(context, 'صالحة (يوم)', 'Valid (days)'), required: false),
+          if (ref.watch(daysCountProvider)) ...[
+            const SizedBox(width: 8),
+            field('days', draft.days, _t(context, 'صالحة (يوم)', 'Valid (days)'), required: false),
+          ],
         ]),
       ]),
     );
@@ -321,26 +344,34 @@ class _DraftCard extends StatelessWidget {
 
 class _NothingFound extends StatelessWidget {
   final bool failed;
+  final VoidCallback onTryAnother;
 
-  const _NothingFound({required this.failed});
+  const _NothingFound({required this.failed, required this.onTryAnother});
 
   @override
   Widget build(BuildContext context) {
-    return Consumer(
-      builder: (context, ref, _) => EmptyState(
+    final hint = _t(
+      context,
+      'صوّر جدول الباقات قريب وواضح (مثلاً «10 Sessions  1800 L.E»)، أو أضف الباقة بنفسك.',
+      'Photograph the packages table close up and sharp (e.g. "10 Sessions  1800 L.E"), or add the package yourself.',
+    );
+    return ListView(children: [
+      EmptyState(
         key: const Key('scan_empty'),
         icon: Icons.document_scanner_outlined,
         title: failed
             ? _t(context, 'تعذر قراءة الصورة', "Couldn't read the photo")
             : _t(context, 'مفيش باقات في الصورة', 'No packages found in the photo'),
-        subtitle: _t(
-          context,
-          'صوّر جدول الباقات قريب وواضح (مثلاً «10 Sessions  1800 L.E»)، أو أضف الباقة بنفسك.',
-          'Photograph the packages table close up and sharp (e.g. "10 Sessions  1800 L.E"), or add the package yourself.',
-        ),
-        actionLabel: _t(context, 'أضف باقة بنفسك', 'Add manually'),
-        onAction: () => showPackageTemplateForm(context, ref),
+        subtitle: '${_englishOnly(context)}\n$hint',
+        actionLabel: _t(context, 'جرّب صورة تانية', 'Try another photo'),
+        onAction: onTryAnother,
       ),
-    );
+      Center(
+        child: TextButton(
+          onPressed: () => showPackageTemplateForm(context),
+          child: Text(_t(context, 'أضف باقة بنفسك', 'Add manually')),
+        ),
+      ),
+    ]);
   }
 }

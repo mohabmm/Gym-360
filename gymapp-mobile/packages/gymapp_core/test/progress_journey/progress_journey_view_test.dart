@@ -52,6 +52,7 @@ void main() {
   group('interaction and states', _stateTests);
   group('coach view and goal picker', _extraTests);
   group('goal picker on a phone screen', _goalPickerPhoneTests);
+  _goalAgainstTargetTests();
 }
 
 void _layoutTests() {
@@ -61,7 +62,7 @@ void _layoutTests() {
       ProgressJourneyView(
         journey: threeCheckIns(),
         isArabic: false,
-        viewer: const MemberViewer(coachId: 'coach-1', coachName: 'Ahmed'),
+        viewer: const MemberViewer(coachNames: {'coach-1': 'Ahmed'}),
         now: _now,
       ),
     );
@@ -93,7 +94,7 @@ void _layoutTests() {
     expect(find.text('نزلت 4 كجم'), findsOneWidget);
     expect(find.text('104 ← 99 سم'), findsOneWidget);
     final chart = tester.widget<LineChart>(find.byType(LineChart)).data.lineBarsData.single.spots;
-    expect([for (final spot in chart) spot.y], [91, 93, 95], reason: 'the first day is on the right');
+    expect([for (final spot in chart) spot.y], [95, 93, 91], reason: 'losing weight goes down, as on every other chart');
     await openCheckIns(tester);
     expect(find.text('المدرب'), findsNWidgets(2));
     final dir = tester.widget<Directionality>(find.byType(Directionality).first);
@@ -111,7 +112,7 @@ void _layoutTests() {
       ProgressJourneyView(
         journey: journey,
         isArabic: true,
-        viewer: const MemberViewer(coachId: 'coach-1', coachName: 'عبد الرحمن'),
+        viewer: const MemberViewer(coachNames: {'coach-1': 'عبد الرحمن'}),
         onEditGoal: () {},
         now: _now,
       ),
@@ -340,6 +341,35 @@ void _extraTests() {
   });
 }
 
+void _goalAgainstTargetTests() {
+  testWidgets('"lose fat, 95 kg" for someone who weighs 88 is asked about once, then taken as meant', (tester) async {
+    GoalSelection? picked;
+    await pump(
+      tester,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () async => picked =
+              await showGoalPicker(context, strings: const ProgressJourneyStrings(true), now: const GoalNow(weight: 88)),
+          child: const Text('open'),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(const ProgressJourneyStrings(true).goal(ProgressGoalType.loseFat)));
+    await tester.enterText(find.byType(TextField), '95');
+
+    await tester.tap(find.text('حفظ'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('الوزن دلوقتي 88 كجم'), findsOneWidget);
+    expect(picked, isNull);
+
+    await tester.tap(find.text('حفظ'));
+    await tester.pumpAndSettle();
+    expect(picked?.targetWeight, 95);
+  });
+}
+
 void _goalPickerPhoneTests() {
   testWidgets('coach goal picker with an occasion keeps Save on a phone screen and saves the roadmap', (tester) async {
     // A phone-sized screen: before the fix the coach's roadmap fields pushed Save off the bottom.
@@ -354,11 +384,13 @@ void _goalPickerPhoneTests() {
             onPressed: () async => picked = await showGoalPicker(
               context,
               strings: const ProgressJourneyStrings(false),
-              current: ProgressGoalModel(
-                goal: ProgressGoalType.loseFat,
-                targetWeight: 80,
-                eventType: GoalEventType.wedding,
-                eventDate: DateTime.now().add(const Duration(days: 60)),
+              now: GoalNow(
+                goal: ProgressGoalModel(
+                  goal: ProgressGoalType.loseFat,
+                  targetWeight: 80,
+                  eventType: GoalEventType.wedding,
+                  eventDate: DateTime.now().add(const Duration(days: 60)),
+                ),
               ),
               roadmap: GoalRoadmapMode.coach,
             ),

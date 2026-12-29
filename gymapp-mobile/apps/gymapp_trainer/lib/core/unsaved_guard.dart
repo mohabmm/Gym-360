@@ -8,9 +8,12 @@ class UnsavedGuard extends StatelessWidget {
   /// What would be lost, as the question's second line.
   final String body;
   final bool isArabic;
+  /// The coach chose to leave without saving.
+  final VoidCallback? onLeave;
   final Widget child;
 
-  const UnsavedGuard({super.key, required this.hasUnsaved, required this.body, required this.isArabic, required this.child});
+  const UnsavedGuard(
+      {super.key, required this.hasUnsaved, required this.body, required this.isArabic, this.onLeave, required this.child});
 
   @override
   Widget build(BuildContext context) => PopScope(
@@ -20,7 +23,9 @@ class UnsavedGuard extends StatelessWidget {
       );
 
   Future<void> _ask(BuildContext context) async {
-    if (await leaves(context, body: body, isArabic: isArabic) && context.mounted) Navigator.of(context).pop();
+    if (!await leaves(context, body: body, isArabic: isArabic) || !context.mounted) return;
+    onLeave?.call();
+    Navigator.of(context).pop();
   }
 
   /// Asks the same question for a way out of the page that is not "back".

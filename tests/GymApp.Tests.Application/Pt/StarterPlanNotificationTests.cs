@@ -21,6 +21,7 @@ public class StarterPlanNotificationTests
     private readonly IFeatureFlagService _flags = Substitute.For<IFeatureFlagService>();
     private readonly IPushNotificationService _push = Substitute.For<IPushNotificationService>();
     private readonly StarterPlanIntegrationEventHandlers _sut;
+    private readonly SessionPackageAssignedIntegrationEventHandler _opened;
     private readonly List<(Guid To, PushContent Content)> _pushed = new();
 
     public StarterPlanNotificationTests()
@@ -38,34 +39,49 @@ public class StarterPlanNotificationTests
             users,
             Substitute.For<ICommunicationUnitOfWork>());
         _sut = new StarterPlanIntegrationEventHandlers(_flags, notifier);
+        _opened = new SessionPackageAssignedIntegrationEventHandler(_flags, notifier);
     }
 
     private static SessionPackageAssignedIntegrationEvent Assigned(bool trial) =>
         new(Guid.NewGuid(), Gym, Member, Coach, trial, "pkg", trial ? 2 : 12);
 
+    // Neither was told: the member had just paid, and the coach found the client by scrolling his list.
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Every_package_tells_only_the_coach_and_opens_the_member(bool trial)
+    [InlineData(true, "حصتين تجريبية")]
+    [InlineData(false, "12 حصة")]
+    public async Task Every_package_tells_the_coach_who_and_the_member_how_many_sessions_with_whom(bool trial, string sessions)
     {
-        await _sut.Handle(Assigned(trial), CancellationToken.None);
+        await _opened.Handle(Assigned(trial), CancellationToken.None);
 
-        _pushed.Should().ContainSingle();
-        _pushed[0].To.Should().Be(Coach);
-        _pushed[0].Content.Data!["type"].Should().Be(StarterPlanIntegrationEventHandlers.NewClientType);
-        _pushed[0].Content.Body.Should().Contain(trial ? "حصص تجريبية (2)" : "باقة 12 حصة");
-        _pushed[0].Content.Data!["route"].Should().Be($"/clients/{Member}");
+        var coach = _pushed.Single(p => p.To == Coach).Content;
+        coach.Title.Should().StartWith("عميل جديد معاك");
+        coach.Body.Should().Contain(sessions);
+        coach.Data!["route"].Should().Be($"/clients/{Member}");
+        var member = _pushed.Single(p => p.To == Member).Content;
+        member.Body.Should().StartWith(ArabicCount.Sessions(trial ? 2 : 12)).And.Contain("مع كابتن");
+        member.Data!["route"].Should().Be("/more/membership");
     }
 
     [Fact]
-    public async Task Nothing_is_sent_when_the_flag_is_off()
+    public async Task Someone_who_goes_on_with_the_same_coach_is_not_called_a_new_client()
     {
-        _flags.IsEnabledAsync(Gym, FeatureKeys.PtStarterPlan, Arg.Any<CancellationToken>()).Returns(false);
+        await _opened.Handle(Assigned(trial: false) with { IsAlreadyTheirClient = true }, CancellationToken.None);
 
-        await _sut.Handle(Assigned(trial: true), CancellationToken.None);
+        _pushed.Single(p => p.To == Coach).Content.Title.Should().StartWith("باقة جديدة معاك");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_three_day_plan_is_the_first_step_only_where_the_gym_has_it(bool hasIt)
+    {
+        _flags.IsEnabledAsync(Gym, FeatureKeys.PtStarterPlan, Arg.Any<CancellationToken>()).Returns(hasIt);
+
+        await _opened.Handle(Assigned(trial: true), CancellationToken.None);
         await _sut.Handle(new PlanProgramsUnlockedIntegrationEvent(Gym, Coach, Member, Guid.NewGuid()), CancellationToken.None);
 
-        _pushed.Should().BeEmpty();
+        _pushed.Any(p => p.Content.Body.Contains("خطة 3 أيام")).Should().Be(hasIt);
+        _pushed.Any(p => p.Content.Data!["type"] == StarterPlanIntegrationEventHandlers.ProgramsUnlockedType).Should().Be(hasIt);
     }
 
     [Fact]

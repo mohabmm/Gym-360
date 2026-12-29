@@ -20,6 +20,9 @@ class ExerciseDraft {
   /// The library's demo animation, shown while editing; never sent (the server resolves it).
   String? demoMediaUrl;
 
+  /// The reps it was opened with: a plan written elsewhere may say "max", and stays editable.
+  final String _openedReps;
+
   ExerciseDraft({
     this.key = '',
     this.exerciseId,
@@ -33,7 +36,7 @@ class ExerciseDraft {
     this.rpe,
     this.notes = '',
     this.videoUrl = '',
-  });
+  }) : _openedReps = reps;
 
   factory ExerciseDraft.from(PlanExerciseModel e) => ExerciseDraft(
         key: e.key,
@@ -60,7 +63,12 @@ class ExerciseDraft {
   bool get isValid =>
       name.trim().isNotEmpty && sets >= 1 && isMeasureValid && isWeightValid && isVideoValid;
 
-  bool get isMeasureValid => isTimed ? seconds! >= 1 && seconds! <= maxSeconds : reps.trim().isNotEmpty;
+  bool get isMeasureValid => isTimed ? seconds! >= 1 && seconds! <= maxSeconds : _isRepsValid;
+
+  static final _reps = RegExp(r'^0*[1-9]\d*([-,]0*[1-9]\d*)*$');
+
+  /// "10", "8-12" or "12,10,8"; never "-5", which the client would read in the plan.
+  bool get _isRepsValid => reps.trim().isNotEmpty && (reps == _openedReps || _reps.hasMatch(reps.trim()));
 
   bool get isWeightValid => (targetWeightKg ?? 0) <= maxWeightKg;
 

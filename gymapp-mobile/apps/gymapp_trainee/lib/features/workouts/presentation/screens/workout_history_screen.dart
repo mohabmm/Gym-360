@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/load_failed.dart';
 import '../../../../core/friendly_error.dart';
 import '../../../plan/presentation/trainee_plan_strings.dart';
 import '../providers/workouts_providers.dart';
@@ -40,7 +41,7 @@ class WorkoutHistoryScreen extends ConsumerWidget {
             );
           },
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => AppErrorWidget(
+          error: (error, _) => LoadFailed(
             message: friendlyError(error, isArabic: isArabic),
             onRetry: () => ref.invalidate(workoutLogsProvider),
           ),

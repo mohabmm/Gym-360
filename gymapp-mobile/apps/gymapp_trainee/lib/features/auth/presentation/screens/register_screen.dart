@@ -35,7 +35,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 
   void _handleNext() {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validateInView()) return;
 
     final notifier = ref.read(registrationProvider.notifier);
     notifier.updateFirstName(_firstNameController.text.trim());

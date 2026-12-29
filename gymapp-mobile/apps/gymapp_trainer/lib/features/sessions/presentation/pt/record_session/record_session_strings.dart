@@ -36,6 +36,14 @@ class RecordSessionStrings {
   String get noSessionsLeft => _t('لا توجد حصص متبقية في الباقة', 'No sessions left in the package');
   String get notYourClient => _t('هذا العميل ليس لديه باقة معك', 'This client has no package with you');
 
+  /// [start]: when the session already recorded began, when known.
+  String overlapTitle(String? start) => start == null
+      ? _t('مسجّل له حصة في نفس الوقت', 'There is already a session at that time')
+      : _t('مسجّل له حصة الساعة $start', 'A session at $start is already recorded');
+  String get overlapBody => _t('تسجّل كمان واحدة؟ هتتخصم حصة تانية من الباقة.', 'Record another one? It uses one more session.');
+  String get overlapYes => _t('سجّل كمان واحدة', 'Record another');
+  String get overlapNo => _t('لأ', 'No');
+
   String get planDay => _t('يوم من الخطة (اختياري)', 'Plan day (optional)');
   String get noPlanDay => _t('بدون', 'None');
   String get planDayHint => _t('يتحسب للعميل تمرين من خطته', 'Counts as this workout of the client\'s plan');

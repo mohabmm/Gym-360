@@ -93,6 +93,8 @@ public static class DatabaseInitializer
             await PatchTrainingPlanTablesAsync();
             await PatchSessionVoiceNotesAsync();
             await PatchNoticesAndFeelAsync();
+            await PatchDietTablesAsync();
+            await PatchExerciseNamesAsync();
 
             await SeedFeatureFlagsAsync();
 
@@ -269,8 +271,11 @@ IF LEN(@outboxUpgrade) > 0 EXEC sp_executesql @outboxUpgrade;");
 
         // Step 1a5 — pt.goal_roadmap columns on progress_goals. Same reason as above. Idempotent
         // (adds nullable columns only if missing). Runs after the progress_goals table patch.
-        private Task PatchGoalRoadmapColumnsAsync() =>
-            ApplySchemaPatchAsync("Goal roadmap columns", GoalRoadmapSchemaPatch.Sql, "goal & date roadmaps");
+        private async Task PatchGoalRoadmapColumnsAsync()
+        {
+            await ApplySchemaPatchAsync("Goal roadmap columns", GoalRoadmapSchemaPatch.Sql, "goal & date roadmaps");
+            await ApplySchemaPatchAsync("Goal estimate columns", GoalRoadmapSchemaPatch.EstimateSql, "the coach's estimate");
+        }
 
         // Step 1a6 — pt.success_stories: progress_photos.StorageKey and the success_stories table. Same
         // reason as above. Idempotent (adds a nullable column / creates the table only if missing).
@@ -292,6 +297,15 @@ IF LEN(@outboxUpgrade) > 0 EXEC sp_executesql @outboxUpgrade;");
         // Runs after the migrations (the legacy schemas get the same from their own migrations).
         private Task PatchNoticesAndFeelAsync() =>
             ApplySchemaPatchAsync("Announcement notices and member log columns", NoticesAndFeelSchemaPatch.Sql, "announcements and session feedback");
+
+        // Step 2d — meal_plans.StoppedAt and one food day per person and gym. Same reason as above. Runs
+        // after the migrations (the legacy nutrition schema gets the column from its own migration).
+        private Task PatchDietTablesAsync() =>
+            ApplySchemaPatchAsync("Diet tables", DietTablesSchemaPatch.Sql, "diet pages");
+
+        // Step 2e — an Arabic exercise name of ours that was wrong. Same reason as above.
+        private Task PatchExerciseNamesAsync() =>
+            ApplySchemaPatchAsync("Exercise names", ExerciseNamesSchemaPatch.Sql, "the exercise library's Arabic names");
 
         /// <summary>Runs one idempotent schema patch across existing schemas. Failure is logged, never fatal.</summary>
         private async Task ApplySchemaPatchAsync(string patch, string sql, string affected)

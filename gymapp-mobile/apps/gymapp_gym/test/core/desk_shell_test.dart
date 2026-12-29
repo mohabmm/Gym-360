@@ -16,8 +16,8 @@ const _menu = {
   'لوحة الإيرادات': RoutePaths.revenueDashboard,
   'تسجيل دفع': RoutePaths.recordPayment,
   'الباقات النشطة': RoutePaths.activePackages,
-  'تعيين باقة': RoutePaths.assignPackage,
-  'قوالب الباقات': RoutePaths.packageTemplates,
+  'بيع باقة': RoutePaths.assignPackage,
+  'باقات الحصص': RoutePaths.packageTemplates,
   'الإعلانات': RoutePaths.announcements,
   'تسجيل الحضور': RoutePaths.checkInLog,
   'لوحة المدربين': RoutePaths.coachLeaderboard,
@@ -25,6 +25,7 @@ const _menu = {
   'مراجعة آراء العملاء': RoutePaths.moderateTestimonials,
   'قصص النجاح': RoutePaths.moderateStories,
   'أنهوا التجربة ولم يشتركوا': RoutePaths.ptTrials,
+  'خلصوا ومجددوش': RoutePaths.ptFinished,
   'مهتمون بالباقات': RoutePaths.ptInterests,
   'مكافآت الشهر الأول': RoutePaths.ptChallenge,
   'حصص للمراجعة': RoutePaths.ptReview,
@@ -97,9 +98,10 @@ void _menuTests() {
 
     expect(_menuEntries(tester), [
       'الباقات النشطة',
-      'تعيين باقة',
-      'قوالب الباقات',
+      'بيع باقة',
+      'باقات الحصص',
       'أنهوا التجربة ولم يشتركوا',
+      'خلصوا ومجددوش',
       'مهتمون بالباقات',
       'مكافآت الشهر الأول',
       'حصص للمراجعة',
@@ -168,6 +170,17 @@ void _switchedOffTests() {
     expect(app.address, RoutePaths.dashboard);
     await app.tapText('المزيد');
     expect(_menuEntries(tester), isNot(contains('تسجيل دفع')));
+    await app.close();
+  });
+
+  // D-44: no button led to them, but the address did, for the owner and the manager.
+  testWidgets('testing mode and the booking rules stay shut by their address too while booking is off', (tester) async {
+    final app = DeskApp(tester, role: 'owner', features: _ptGym);
+    await app.start();
+    for (final page in [RoutePaths.testingMode, RoutePaths.sessionPolicies]) {
+      await app.go(page);
+      expect(app.address, RoutePaths.dashboard, reason: page);
+    }
     await app.close();
   });
 

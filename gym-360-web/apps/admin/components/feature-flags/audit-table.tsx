@@ -82,8 +82,8 @@ export function AuditTable() {
 function AuditRow({ entry: r, text, nameOfFlag }: { entry: FlagAuditEntry; text: FlagsText; nameOfFlag: (key: string) => string }) {
   return (
     <tr className="border-t border-border">
-      <td className="whitespace-nowrap px-4 py-2.5" dir="ltr">{formatDateTime(r.occurredAtUtc)}</td>
-      <td className="px-4 py-2.5">{r.actorEmail ?? r.actorUserId}</td>
+      <td className="whitespace-nowrap px-4 py-2.5">{formatDateTime(r.occurredAtUtc)}</td>
+      <td className="px-4 py-2.5"><bdi>{r.actorEmail ?? r.actorUserId}</bdi></td>
       <td className="px-4 py-2.5">{dash(r.gymName ?? r.gymId)}</td>
       <td className="px-4 py-2.5">{text.changeType(r.changeType)}</td>
       <td className="px-4 py-2.5">{r.featureKey ? nameOfFlag(r.featureKey) : '—'}</td>

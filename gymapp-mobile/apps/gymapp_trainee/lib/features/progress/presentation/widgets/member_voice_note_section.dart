@@ -25,7 +25,7 @@ class MemberVoiceNoteSection extends ConsumerWidget {
     final api = SessionVoiceNoteApi(ref.watch(apiClientProvider));
     return CoachVoiceNoteCard(
       note: note,
-      coachName: ref.watch(myCoachNameProvider),
+      coachName: ref.watch(coachOfSessionProvider(sessionId)),
       loadAudio: () => api.audio(SessionId(sessionId)),
     );
   }

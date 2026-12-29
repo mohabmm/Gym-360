@@ -1,6 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import '../network/api_base_url.dart';
 import '../theme/app_colors.dart';
+import '../theme/surface_tones.dart';
 import '../utils/extensions.dart';
 
 bool _isValidImageUrl(String url) {
@@ -38,7 +40,8 @@ class AvatarWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final initials = name.initials;
+    final initials = _InitialsAvatar(initials: name.initials, size: size, theme: theme);
+    final photo = apiFileUrl(imageUrl);
 
     Widget avatar = Container(
       width: size,
@@ -53,28 +56,16 @@ class AvatarWidget extends StatelessWidget {
             : null,
       ),
       child: ClipOval(
-        child: imageUrl != null && imageUrl!.isNotEmpty && _isValidImageUrl(imageUrl!)
+        child: photo != null && _isValidImageUrl(photo)
             ? CachedNetworkImage(
-                imageUrl: imageUrl!,
+                imageUrl: photo,
                 width: size,
                 height: size,
                 fit: BoxFit.cover,
-                placeholder: (_, __) => _InitialsAvatar(
-                  initials: initials,
-                  size: size,
-                  theme: theme,
-                ),
-                errorWidget: (_, __, ___) => _InitialsAvatar(
-                  initials: initials,
-                  size: size,
-                  theme: theme,
-                ),
+                placeholder: (_, __) => initials,
+                errorWidget: (_, __, ___) => initials,
               )
-            : _InitialsAvatar(
-                initials: initials,
-                size: size,
-                theme: theme,
-              ),
+            : initials,
       ),
     );
 
@@ -134,7 +125,7 @@ class _InitialsAvatar extends StatelessWidget {
       child: Text(
         initials,
         style: TextStyle(
-          color: theme.colorScheme.primary,
+          color: context.accentText,
           fontSize: size * 0.35,
           fontWeight: FontWeight.w600,
         ),

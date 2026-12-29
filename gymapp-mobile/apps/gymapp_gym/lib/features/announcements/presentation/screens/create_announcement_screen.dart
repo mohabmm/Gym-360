@@ -33,7 +33,7 @@ class _CreateAnnouncementScreenState
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validateInView()) return;
     setState(() => _loading = true);
     try {
       final apiClient = ref.read(apiClientProvider);

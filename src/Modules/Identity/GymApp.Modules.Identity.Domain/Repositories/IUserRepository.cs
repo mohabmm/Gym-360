@@ -11,6 +11,9 @@ public interface IUserRepository
     /// <summary>Tracked user with memberships AND refresh tokens loaded (needed to revoke / hard-delete).</summary>
     Task<User?> GetByIdWithRefreshTokensAsync(Guid id, CancellationToken cancellationToken = default);
     Task<User?> GetByRefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default);
+    /// <summary>Whether the picture at this address is on somebody else's profile.</summary>
+    Task<bool> IsPhotoOfAnotherAsync(string address, Guid userId, CancellationToken cancellationToken = default);
+
     Task<bool> ExistsAsync(Email email, CancellationToken cancellationToken = default);
     Task AddAsync(User user, CancellationToken cancellationToken = default);
     void Update(User user);

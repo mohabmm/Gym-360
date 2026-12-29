@@ -114,7 +114,7 @@ void _refusedBeforeSendingTests() {
 
 void _refusedByTheServerTests() {
   for (final (what, refusal, says) in [
-    ('no connection', const ApiException(message: 'x', errorCode: 'NETWORK_ERROR'), 'مش قادرين نوصل للسيرفر'),
+    ('no connection', const ApiException(message: 'x', errorCode: 'NETWORK_ERROR'), 'النت فصل قبل ما الرد يوصل'),
     ('a password the server finds too weak', const ApiException(message: 'Password must be at least 8 characters.', errorCode: 'VALIDATION_ERROR'), 'الجديدة ضعيفة'),
     ('anything else', const ApiException(message: 'boom', errorCode: 'SERVER_ERROR'), 'ماقدرناش نغيّر كلمة المرور'),
   ]) {

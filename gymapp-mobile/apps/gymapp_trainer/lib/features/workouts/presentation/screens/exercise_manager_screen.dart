@@ -331,7 +331,7 @@ class _CreateExerciseDialogState extends ConsumerState<_CreateExerciseDialog> {
     // A second tap before the button is redrawn as busy must not add it twice.
     if (_submitting) return;
     final isArabic = widget.isArabic;
-    final isFormValid = _formKey.currentState?.validate() ?? false;
+    final isFormValid = _formKey.currentState?.validateInView() ?? false;
     final hasMuscles = _selectedMuscles.isNotEmpty;
     setState(() => _muscleGroupError = !hasMuscles);
     if (!isFormValid || !hasMuscles) return;

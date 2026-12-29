@@ -1,120 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../../../billing/data/package_sale_guard.dart';
-import '../../../billing/presentation/widgets/assign_package_sections.dart' show PaidByField, saleDoneText;
-import '../../../billing/presentation/package_numbers.dart';
+import '../../../billing/presentation/providers/billing_provider.dart';
+import '../../../billing/presentation/sale_draft.dart';
+import '../../../billing/presentation/widgets/assign_package_sections.dart' show saleDoneText;
+import '../../../billing/presentation/widgets/sale_fields.dart';
 import '../../../trainers/presentation/providers/trainers_provider.dart';
 
-/// An inclusive range of session counts the desk may pick.
-class SessionRange {
-  final int min;
-  final int max;
-  const SessionRange(this.min, this.max);
-
-  bool contains(int? count) => count != null && count >= min && count <= max;
-}
-
-/// Desk-chosen session counts: any number in this range (free or paid).
-const SessionRange kAssignSessionRange = SessionRange(1, 100);
-
-/// Free trial (pt.trial_sessions): 1–20 sessions, once per trainee.
-const SessionRange kTrialSessionRange = SessionRange(1, 20);
-
-/// Payment methods the backend accepts (wallets/InstaPay are 'Online'), with (Arabic, English) labels.
-const Map<String, (String, String)> kAssignPaymentMethods = {
-  'Cash': ('نقدي', 'Cash'),
-  'Card': ('بطاقة', 'Card'),
-  'BankTransfer': ('تحويل بنكي', 'Bank Transfer'),
-  'Online': ('محفظة الكترونية / انستاباي', 'Mobile wallet / InstaPay'),
-};
-
-/// Trainers the desk can assign: everyone except pending or rejected sign-ups.
-/// The backend sends the request status as `Pending` / `Approved` / `Rejected`.
-List<UserModel> assignableTrainers(List<UserModel> trainers) => trainers.where((t) {
-      final status = (t.status ?? '').toLowerCase();
-      return !const {'pending', 'pending_approval', 'rejected'}.contains(status);
-    }).toList();
-
-/// What the desk picked: coach, session count, optional price, and trial mode.
-class AssignTrainerDraft {
-  String? trainerId;
-  bool isTrial = false;
-  /// Null: the member has not paid yet.
-  String? paymentMethod = 'Cash';
-  final TextEditingController sessions = TextEditingController();
-  final TextEditingController price = TextEditingController();
-
-  /// Arabic-Indic digits (١٢) count too: that is what an Arabic keyboard types.
-  int? get sessionCount => PackageNumbers.sessions(sessions.text);
-
-  /// Null when blank (free) or not a number.
-  double? get totalPrice => PackageNumbers.price(price.text);
-
-  bool get isPaid => !isTrial && (totalPrice ?? 0) > 0;
-
-  void dispose() {
-    sessions.dispose();
-    price.dispose();
-  }
-}
-
-/// Validation for the session count: trial 1–20, otherwise 1–100.
-String? validateSessionCount(String? value, {required bool isTrial, required bool isArabic}) {
-  final range = isTrial ? kTrialSessionRange : kAssignSessionRange;
-  if (range.contains(PackageNumbers.sessions(value ?? ''))) return null;
-  return isArabic ? 'أدخل عددًا من ${range.min} إلى ${range.max}' : 'Enter a number from ${range.min} to ${range.max}';
-}
-
-/// Validation for the optional total price: blank means free.
-String? validatePrice(String? value, {required bool isArabic}) {
-  final text = value?.trim() ?? '';
-  if (text.isEmpty) return null;
-  final price = PackageNumbers.price(text);
-  return price == null || price < 0 ? (isArabic ? 'سعر غير صالح' : 'Invalid price') : null;
-}
-
-/// Who the package is for, in which gym, and which desk user assigns it.
-typedef QuickAssignTarget = ({String gymId, String memberId, String assignedBy});
-
-/// Body for POST /billing/packages/quick-assign.
-Map<String, dynamic> quickAssignPayload(QuickAssignTarget target, AssignTrainerDraft draft) => {
-      'gymId': target.gymId,
-      'trainerId': draft.trainerId,
-      'memberId': target.memberId,
-      'sessionCount': draft.sessionCount,
-      'assignedBy': target.assignedBy,
-      if (draft.isTrial) 'isTrial': true,
-      if (draft.isPaid) 'totalPrice': draft.totalPrice,
-      if (draft.isPaid)
-        if (draft.paymentMethod case final method?) 'paymentMethod': method else 'notPaidYet': true,
-    };
-
-/// Sells what the desk picked to the member with the given id.
-typedef QuickAssignSale = Future<void> Function(String memberId);
-
-/// The sale in [draft] (the only way a member gets sessions), read from the form now: Add
-/// Member sends it after the member is created, when the page may already be closed.
-QuickAssignSale quickAssignSale(WidgetRef ref, AssignTrainerDraft draft) {
-  final assignedBy = ref.read(authProvider).valueOrNull?.user?.id;
-  if (assignedBy == null) {
-    throw const ApiException(message: 'No active session.', errorCode: 'NO_SESSION');
-  }
-  final api = ref.read(apiClientProvider);
-  final picked = quickAssignPayload(
-    (gymId: ref.read(currentGymIdProvider), memberId: '', assignedBy: assignedBy),
-    draft,
-  );
-  return (memberId) => api.post<void>(
-        ApiEndpoints.quickAssignPackage,
-        data: {...picked, 'memberId': memberId},
-        parser: (_) {},
-      );
-}
+export '../../../billing/presentation/sale_draft.dart';
 
 /// Coach picker, session count, and optional price/payment fields. Place inside a [Form].
 class AssignTrainerFields extends StatelessWidget {
@@ -122,6 +19,9 @@ class AssignTrainerFields extends StatelessWidget {
   final List<UserModel> trainers;
   final bool isArabic;
   final bool allowTrial;
+
+  /// The packages of the gym's list; without any the desk types the sessions and the price.
+  final List<SessionPackageTemplateModel> templates;
   final VoidCallback onChanged;
 
   const AssignTrainerFields({
@@ -131,7 +31,10 @@ class AssignTrainerFields extends StatelessWidget {
     required this.isArabic,
     required this.onChanged,
     this.allowTrial = false,
+    this.templates = const [],
   });
+
+  bool get _isTyping => draft.isTrial || draft.isTyped || templates.isEmpty;
 
   void _update(void Function() change) {
     change();
@@ -146,9 +49,9 @@ class AssignTrainerFields extends StatelessWidget {
       children: [
         _trainerPicker(),
         if (allowTrial) _trialSwitch(),
-        const SizedBox(height: 12),
-        _sessionsField(),
-        if (!draft.isTrial) ..._priceFields(),
+        if (!draft.isTrial && templates.isNotEmpty) ...[const SizedBox(height: 12), _packagePicker()],
+        if (_isTyping) ...[const SizedBox(height: 12), TypedSaleFields(draft: draft, isArabic: isArabic, onChanged: onChanged)],
+        if (draft.isPaid) ...[const SizedBox(height: 12), SalePaymentFields(draft: draft, isArabic: isArabic, onChanged: onChanged)],
       ],
     );
   }
@@ -168,57 +71,44 @@ class AssignTrainerFields extends StatelessWidget {
         onChanged: (v) => _update(() => draft.trainerId = v),
       );
 
+  static const _another = 'another';
+
+  String? get _pickedPackage => draft.isTyped ? _another : templates.where((t) => t.id == draft.template?.id).firstOrNull?.id;
+
+  Widget _packagePicker() => DropdownButtonFormField<String>(
+        key: const ValueKey('assign-template'),
+        initialValue: _pickedPackage,
+        isExpanded: true,
+        decoration: InputDecoration(labelText: isArabic ? 'الباقة' : 'Package'),
+        hint: Text(isArabic ? 'اختر الباقة' : 'Pick a package'),
+        items: [
+          for (final t in templates)
+            DropdownMenuItem(value: t.id, child: Text(templateLine(t, isArabic: isArabic), overflow: TextOverflow.ellipsis)),
+          DropdownMenuItem(value: _another, child: Text(anotherSizeText(isArabic))),
+        ],
+        validator: (v) => v == null ? (isArabic ? 'اختر الباقة' : 'Pick a package') : null,
+        onChanged: (v) => _update(() {
+          final picked = templates.where((t) => t.id == v).firstOrNull;
+          picked == null ? draft.pickTyped() : draft.pickTemplate(picked);
+        }),
+      );
+
   Widget _trialSwitch() => Padding(
         padding: const EdgeInsets.only(top: 8),
         child: SwitchListTile(
           contentPadding: EdgeInsets.zero,
           value: draft.isTrial,
           title: Text(isArabic ? 'حصص تجريبية مجانية' : 'Free trial'),
-          subtitle: Text(isArabic ? 'من 1 إلى 20 حصة، مرة واحدة لكل متدرب' : '1–20 sessions, once per trainee'),
-          onChanged: (v) => _update(() => draft.isTrial = v),
+          subtitle: Text(isArabic ? 'من 1 إلى 20 حصة، مرة واحدة لكل عضو' : '1–20 sessions, once per trainee'),
+          onChanged: (v) => _update(() => v ? draft.pickTrial() : draft.isTrial = false),
         ),
       );
-
-  Widget _sessionsField() => TextFormField(
-        key: const ValueKey('assign-sessions'),
-        controller: draft.sessions,
-        keyboardType: TextInputType.number,
-        // Western or Arabic-Indic digits (digitsOnly would drop ١٢ as it is typed).
-        inputFormatters: [FilteringTextInputFormatter.allow(RegExp('[0-9٠-٩]'))],
-        decoration: InputDecoration(
-          labelText: isArabic ? 'عدد الحصص' : 'Number of sessions',
-          hintText: draft.isTrial
-              ? (isArabic ? 'من 1 إلى 20' : '1 to 20')
-              : (isArabic ? 'من 1 إلى 100' : '1 to 100'),
-        ),
-        validator: (v) => validateSessionCount(v, isTrial: draft.isTrial, isArabic: isArabic),
-      );
-
-  List<Widget> _priceFields() => [
-        const SizedBox(height: 12),
-        TextFormField(
-          key: const ValueKey('assign-price'),
-          controller: draft.price,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(
-            labelText: isArabic ? 'السعر الإجمالي (ج.م)' : 'Total price (EGP)',
-            hintText: isArabic ? 'اتركه فارغًا لحصص مجانية' : 'Leave blank for free sessions',
-          ),
-          validator: (v) => validatePrice(v, isArabic: isArabic),
-          onChanged: (_) => onChanged(),
-        ),
-        if (draft.isPaid) ...[
-          const SizedBox(height: 12),
-          PaidByField(
-            value: draft.paymentMethod,
-            isArabic: isArabic,
-            onChanged: (v) => _update(() => draft.paymentMethod = v),
-          ),
-        ],
-      ];
 }
 
-/// The member-profile "Assign Trainer" dialog. Returns true when a package was created.
+/// What was picked in a sale that was refused, and why: the window opens on both.
+typedef FirstTry = ({AssignTrainerDraft picked, String reason});
+
+/// The "Assign Trainer" dialog, for a member whose first sale did not go through. Returns true when a package was created.
 ///
 /// The dialog sends the sale itself and stays open, busy, until the server answers, so the
 /// desk cannot start a second sale while the first is on its way. [guard] carries what is
@@ -228,6 +118,7 @@ Future<bool> showAssignTrainerDialog(
   WidgetRef ref, {
   required String memberId,
   PackageSaleGuard? guard,
+  FirstTry? firstTry,
 }) async {
   final isArabic = Localizations.localeOf(context).languageCode == 'ar';
   final messenger = ScaffoldMessenger.of(context);
@@ -248,7 +139,9 @@ Future<bool> showAssignTrainerDialog(
   final dialog = _AssignTrainerDialog(
     memberId: memberId,
     trainers: trainers,
+    templates: ref.read(packageTemplatesProvider).valueOrNull?.where((t) => t.isActive).toList() ?? const [],
     allowTrial: ref.read(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptTrialSessions),
+    firstTry: firstTry,
     guard: guard ?? memberSaleGuard(ref.read(apiClientProvider), memberId),
   );
   // The dialog answers with what to tell the desk; null when cancelled.
@@ -273,14 +166,18 @@ String noCoachesText(bool isArabic) =>
 class _AssignTrainerDialog extends ConsumerStatefulWidget {
   final String memberId;
   final List<UserModel> trainers;
+  final List<SessionPackageTemplateModel> templates;
   final bool allowTrial;
   final PackageSaleGuard guard;
+  final FirstTry? firstTry;
 
   const _AssignTrainerDialog({
     required this.memberId,
     required this.trainers,
+    required this.templates,
     required this.allowTrial,
     required this.guard,
+    this.firstTry,
   });
 
   @override
@@ -291,7 +188,13 @@ class _AssignTrainerDialogState extends ConsumerState<_AssignTrainerDialog> {
   final _formKey = GlobalKey<FormState>();
   final _draft = AssignTrainerDraft();
   bool _busy = false;
-  String? _error;
+  late String? _error = widget.firstTry?.reason;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.firstTry case final first?) _draft.copyFrom(first.picked);
+  }
 
   @override
   void dispose() {
@@ -300,8 +203,10 @@ class _AssignTrainerDialogState extends ConsumerState<_AssignTrainerDialog> {
   }
 
   Future<void> _assign() async {
-    if (_busy || !_formKey.currentState!.validate()) return;
+    if (_busy || !_formKey.currentState!.validateInView()) return;
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    if (_draft.isGift && !await confirmGift(context)) return;
+    if (!mounted) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -337,9 +242,11 @@ class _AssignTrainerDialogState extends ConsumerState<_AssignTrainerDialog> {
                 AssignTrainerFields(
                   draft: _draft,
                   trainers: widget.trainers,
+                  templates: widget.templates,
                   isArabic: isArabic,
                   allowTrial: widget.allowTrial,
-                  onChanged: () => setState(() {}),
+                  // The reason was about what was picked before.
+                  onChanged: () => setState(() => _error = null),
                 ),
                 if (error != null) ...[
                   const SizedBox(height: 12),

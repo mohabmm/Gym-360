@@ -129,7 +129,7 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
   }
 
   void _agree() {
-    if (!_form.currentState!.validate()) return;
+    if (!_form.currentState!.validateInView()) return;
     Navigator.of(context).pop<_Agreed>((email: widget.needsEmail ? _email.text.trim() : null));
   }
 

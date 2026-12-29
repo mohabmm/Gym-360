@@ -11,6 +11,7 @@ import 'exercise_history_sheet.dart';
 import 'exercise_sparkline.dart';
 import 'progress_badge.dart';
 import 'delta_badge.dart';
+import '../set_lines.dart';
 
 /// One exercise: latest numbers, change for the goal, badges, next target and a trend line.
 class ExerciseCard extends StatelessWidget {

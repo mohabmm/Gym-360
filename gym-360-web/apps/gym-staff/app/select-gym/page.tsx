@@ -5,6 +5,9 @@ import { useRouter } from 'next/navigation';
 import { changeSession } from '@gym360/ui/lib/session-now';
 import { signOut, useSession } from 'next-auth/react';
 import { openGym } from '@/lib/select-gym';
+import { uiText } from '@gym360/ui';
+import { useLoginText } from '@/lib/login-text';
+import { useSiteText } from '@/lib/site-text';
 
 type OwnedGym = { gymId: string; name: string; schemaPrefix: string };
 
@@ -14,15 +17,17 @@ function shouldAutoSelect(status: string, activeGymId: string | undefined, gymCo
 }
 
 function NoOwnedGyms() {
+  const t = useLoginText();
+  const { signOut: leave } = uiText.use();
   return (
     <div className="flex min-h-screen items-center justify-center">
       <div className="text-center">
-        <p className="mb-4">No owned gyms found for this account.</p>
+        <p className="mb-4">{t.noGyms}</p>
         <button
           onClick={() => signOut({ callbackUrl: '/login' })}
           className="rounded bg-[#C41E3A] px-4 py-2 text-white"
         >
-          Sign out
+          {leave}
         </button>
       </div>
     </div>
@@ -30,20 +35,20 @@ function NoOwnedGyms() {
 }
 
 function GymOption({ gym, onSelect, disabled, pending }: { gym: OwnedGym; onSelect: (gymId: string) => void; disabled: boolean; pending: boolean }) {
+  const t = useLoginText();
   return (
     <button
       onClick={() => onSelect(gym.gymId)}
       disabled={disabled}
-      className="flex w-full items-center justify-between rounded-lg border border-border bg-background px-4 py-3 text-left transition hover:border-[#C41E3A] hover:bg-[#C41E3A]/5 disabled:opacity-50"
+      className="flex w-full items-center justify-between rounded-lg border border-border bg-background px-4 py-3 text-start transition hover:border-[#C41E3A] hover:bg-[#C41E3A]/5 disabled:opacity-50"
     >
       <span>
-        <span className="block font-semibold">{gym.name}</span>
-        <span className="block text-xs text-muted-foreground">{gym.schemaPrefix}</span>
+        <span className="block font-semibold" dir="auto">{gym.name}</span>
       </span>
       {pending ? (
         <span className="text-xs">…</span>
       ) : (
-        <span className="text-xs text-muted-foreground">Open →</span>
+        <span className="text-xs text-muted-foreground">{t.open} <span aria-hidden className="inline-block rtl:rotate-180">→</span></span>
       )}
     </button>
   );
@@ -67,6 +72,7 @@ function useGymSelection() {
   const { update } = useSession();
   const [submitting, setSubmitting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { openFailed } = useLoginText();
 
   async function selectGym(gymId: string) {
     setSubmitting(gymId);
@@ -75,8 +81,8 @@ function useGymSelection() {
       const { accessToken, refreshToken, gymId: newGymId, gymName, schemaPrefix } = await openGym(gymId);
       await changeSession(() => update({ accessToken, refreshToken, gymId: newGymId, gymName, schemaPrefix }));
       router.replace('/');
-    } catch (e: any) {
-      setError(e.message ?? 'Selection failed');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : openFailed);
       setSubmitting(null);
     }
   }
@@ -85,6 +91,8 @@ function useGymSelection() {
 }
 
 export default function SelectGymPage() {
+  const t = useLoginText();
+  const { loading } = useSiteText();
   const { data: session, status } = useSession();
   const activeGymId = session?.user?.gymId;
   const { submitting, error, selectGym } = useGymSelection();
@@ -101,7 +109,7 @@ export default function SelectGymPage() {
   }, [status, activeGymId, ownedGyms.length]);
 
   if (status === 'loading') {
-    return <div className="flex min-h-screen items-center justify-center">Loading…</div>;
+    return <div className="flex min-h-screen items-center justify-center">{loading}</div>;
   }
 
   if (ownedGyms.length === 0) return <NoOwnedGyms />;
@@ -109,9 +117,9 @@ export default function SelectGymPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow">
-        <h1 className="mb-1 text-2xl font-bold">Select Gym</h1>
+        <h1 className="mb-1 text-2xl font-bold">{t.selectGym}</h1>
         <p className="mb-6 text-sm text-muted-foreground">
-          You manage multiple gyms. Pick one to continue. You can switch from the header anytime.
+          {t.selectHint}
         </p>
 
         {error && (

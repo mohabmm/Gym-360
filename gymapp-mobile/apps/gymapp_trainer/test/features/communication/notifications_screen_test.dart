@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,22 +17,23 @@ late TestApiClient t;
 
 /// What the server has, unread until marked.
 late Set<String> _read;
+late List<Map<String, dynamic>> Function() _inbox;
 
-Map<String, dynamic> _alert(String id, String type, String title, {Map<String, String> data = const {}}) => {
+/// A notice of the server: its number and [about] it, its type and title at least.
+Map<String, dynamic> _alert(String id, Map<String, Object> about) => {
       'id': id,
       'userId': kTrainerId,
       'gymId': kGymId,
-      'title': title,
       'body': 'تفاصيل $id',
-      'type': type,
-      'data': data,
+      'data': const <String, String>{},
       'isRead': _read.contains(id),
       'createdAt': '2026-12-20T10:00:00',
+      ...about,
     };
 
-List<Map<String, dynamic>> _inbox() => [
-      _alert('low', 'PackageLow', 'باقي حصة واحدة لمنى', data: {'memberId': 'mona'}),
-      _alert('news', 'Announcement', 'الجيم إجازة بكرة'),
+List<Map<String, dynamic>> _twoAlerts() => [
+      _alert('low', {'type': 'PackageLow', 'title': 'باقي حصة واحدة لمنى', 'data': {'memberId': 'mona'}}),
+      _alert('news', {'type': 'Announcement', 'title': 'الجيم إجازة بكرة'}),
     ];
 
 Future<void> _open(WidgetTester tester) async {
@@ -43,6 +45,7 @@ Future<void> _open(WidgetTester tester) async {
       routerConfig: GoRouter(routes: [
         GoRoute(path: '/', builder: (_, __) => const Scaffold(body: NotificationBell())),
         GoRoute(path: '/more/notifications', builder: (_, __) => const NotificationsScreen()),
+        GoRoute(path: '/more/settings', builder: (_, __) => const Scaffold(body: Text('settings'))),
         GoRoute(path: '/clients/:id', builder: (_, state) => Scaffold(body: Text('client ${state.pathParameters['id']}'))),
       ]),
       locale: const Locale('ar'),
@@ -62,6 +65,7 @@ void main() {
   setUp(() {
     t = buildTestApiClient();
     _read = {};
+    _inbox = _twoAlerts;
     t.adapter
       ..onGet(ApiEndpoints.notifications, respond: (_) => t.adapter.ok({'items': _inbox()}))
       ..onGet(ApiEndpoints.notificationsUnreadCount, respond: (_) => t.adapter.ok({'unreadNotifications': 2 - _read.length}))
@@ -77,12 +81,49 @@ void main() {
     }
   });
 
+  testWidgets('a notice is read to its last word, and the one about a new password opens the settings', (tester) async {
+    const text = 'الاستقبال عمل لك كلمة مرور جديدة يوم 28/12/2026 الساعة 11:37 م. تغييرها متاح في أي وقت من الإعدادات. '
+        'ولو مش إنت اللي طلبتها، الاستقبال موجود.';
+    _inbox = () => [
+          _alert('news', {'type': 'Account', 'title': 'كلمة مرور جديدة', 'body': text, 'data': {'type': 'new_password', 'route': '/more/settings'}}),
+        ];
+    await _openInbox(tester);
+    expect(tester.renderObject<RenderParagraph>(find.text(text)).didExceedMaxLines, isFalse, reason: 'cut in the middle');
+
+    await tapAndSettle(tester, find.text(text));
+    expect(find.text('settings'), findsOneWidget);
+  });
+
+  // "Written on the session" sent him looking: the words themselves are what he needs before the next session.
+  testWidgets("a member's note is read in the notice itself", (tester) async {
+    _inbox = () => [
+          _alert('news', {
+            'type': 'MemberNews',
+            'title': 'ملاحظة من منى بعد الحصة',
+            'data': {'type': 'session_note', 'memberId': 'mona', 'sessionId': 's-1', 'note': 'ركبتي وجعتني'},
+          }),
+        ];
+    await _openInbox(tester);
+    expect(find.text('«ركبتي وجعتني»'), findsOneWidget);
+  });
+
   testWidgets('the bell counts what is not read yet', (tester) async {
     await _open(tester);
 
     expect(find.text('2'), findsOneWidget);
   });
+  _tappedTests();
 
+  testWidgets('alerts that cannot load are never shown as "no notifications"', (tester) async {
+    t = buildTestApiClient();
+    await _openInbox(tester);
+
+    expect(find.text('لا توجد إشعارات'), findsNothing);
+    expect(find.byType(AppErrorWidget), findsOneWidget);
+  });
+}
+
+void _tappedTests() {
   testWidgets('tapping an alert about a client opens that client and marks it read', (tester) async {
     await _openInbox(tester);
 
@@ -111,13 +152,5 @@ void main() {
     expect(_read, {'low', 'news'});
     expect(router.canPop(), isFalse);
     expect(find.text('2'), findsNothing);
-  });
-
-  testWidgets('alerts that cannot load are never shown as "no notifications"', (tester) async {
-    t = buildTestApiClient();
-    await _openInbox(tester);
-
-    expect(find.text('لا توجد إشعارات'), findsNothing);
-    expect(find.byType(AppErrorWidget), findsOneWidget);
   });
 }

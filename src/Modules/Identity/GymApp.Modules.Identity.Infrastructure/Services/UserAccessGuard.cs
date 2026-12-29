@@ -68,6 +68,33 @@ internal sealed class UserAccessGuard : IUserAccessGuard, IUserLockoutCache
     public Task ClearAsync(Guid userId, CancellationToken cancellationToken = default) =>
         TryCacheAsync(() => _cache.RemoveAsync(Key(userId), cancellationToken));
 
+    internal static string GymKey(WorkerAtGym worker) => $"identity:works-at-gym:{worker.UserId}:{worker.GymId}";
+
+    // Only "still works here" is remembered. Someone who left is asked about in the database each
+    // time: their phones sign out after one refusal, and coming back opens the door at once.
+    public async Task<bool> HasLeftGymAsync(WorkerAtGym worker, CancellationToken cancellationToken = default)
+    {
+        if (await TryCacheAsync(() => _cache.GetAsync<string>(GymKey(worker), cancellationToken)) is not null)
+            return false;
+
+        var jobs = await _dbContext.Users
+            .AsNoTracking()
+            .Where(u => u.Id == worker.UserId)
+            .SelectMany(u => u.GymMemberships)
+            .Where(m => m.GymId == worker.GymId && (m.Role == UserRole.GymStaff || m.Role == UserRole.Trainer))
+            .Select(m => m.IsActive)
+            .ToListAsync(cancellationToken);
+
+        if (jobs.Count > 0 && !jobs.Contains(true))
+            return true;
+
+        await TryCacheAsync(() => _cache.SetAsync(GymKey(worker), Allowed, DefaultTtl, cancellationToken));
+        return false;
+    }
+
+    public Task ForgetGymAsync(WorkerAtGym worker, CancellationToken cancellationToken = default) =>
+        TryCacheAsync(() => _cache.RemoveAsync(GymKey(worker), cancellationToken));
+
     private async Task TryCacheAsync(Func<Task> action) =>
         await TryCacheAsync(async () => { await action(); return (string?)null; });
 

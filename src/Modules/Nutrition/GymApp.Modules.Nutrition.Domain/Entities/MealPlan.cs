@@ -22,6 +22,9 @@ public sealed class MealPlan : Entity
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
 
+    /// <summary>The coach stopped it: the client follows no plan until another is given.</summary>
+    public DateTime? StoppedAt { get; private set; }
+
     public IReadOnlyList<MealPlanDay> Days => _days.AsReadOnly();
 
     public static MealPlan Create(
@@ -62,6 +65,14 @@ public sealed class MealPlan : Entity
         RaiseDomainEvent(new MealPlanAssignedDomainEvent(Id, TrainerId, clientId));
 
         return Result.Success();
+    }
+
+    public void Stop()
+    {
+        if (StoppedAt is not null)
+            return;
+        StoppedAt = DateTime.UtcNow;
+        UpdatedAt = StoppedAt.Value;
     }
 
     public void AddDay(MealPlanDay day)

@@ -41,16 +41,16 @@ test('a package keeps its days when edited; more than 730 is stopped instead of 
   await enter('manager', '/billing');
   await openTab(page, 'Packages');
   await button(page, /Edit/).click();
-  const window = dialog(page, 'Edit Template');
-  await expect(field(window, 'Valid (days)')).toHaveValue('60');
-  await field(window, 'Valid (days)').fill('800');
-  await button(window, 'Save').click();
+  const window = dialog(page, 'Edit template');
+  await expect(field(window, 'Valid')).toHaveValue('60');
+  await field(window, 'Valid').fill('800');
+  await button(window, 'Edit').click();
   await expect(page.getByText(/Valid days must be from 1 to 730/)).toBeVisible();
   expect(await room.calls(TPL_1)).toEqual([]);
-  await field(window, 'Valid (days)').fill('730');
-  await button(window, 'Save').click();
-  await expect(page.getByText('Template updated.')).toBeVisible();
-  expect(await room.bodySent(TPL_1)).toEqual({ name: '12 sessions', sessionCount: 12, pricePerSession: 250, validityDays: 730 });
+  await field(window, 'Valid').fill('730');
+  await button(window, 'Edit').click();
+  await expect(page.getByText('Saved.')).toBeVisible();
+  expect(await room.bodySent(TPL_1)).toMatchObject({ name: '12 sessions', sessionCount: 12, pricePerSession: 250, totalPrice: 3000, validityDays: 730 });
 });
 
 test('a package with the days left empty has no limit', async ({ page, room, enter }) => {
@@ -59,9 +59,9 @@ test('a package with the days left empty has no limit', async ({ page, room, ent
   await openTab(page, 'Packages');
   await expect(page.getByText('No limit')).toBeVisible();
   await button(page, /Edit/).click();
-  await button(dialog(page, 'Edit Template'), 'Save').click();
-  await expect(page.getByText('Template updated.')).toBeVisible();
-  expect(await room.bodySent(TPL_1)).toMatchObject({ validityDays: null });
+  await button(dialog(page, 'Edit template'), 'Edit').click();
+  await expect(page.getByText('Saved.')).toBeVisible();
+  expect(await room.bodySent(TPL_1)).toMatchObject({ clearValidity: true });
 });
 
 test('a hidden package is marked, and can be shown to members again', async ({ page, room, enter }) => {
@@ -71,6 +71,6 @@ test('a hidden package is marked, and can be shown to members again', async ({ p
   await expect(page.getByText('Hidden from members')).toBeVisible();
   await expect(button(page, /Deactivate/)).toHaveCount(0);
   await button(page, 'Show to members').click();
-  await expect(page.getByText('"12 sessions" is visible to members again.')).toBeVisible();
+  await expect(page.getByText('Saved.')).toBeVisible();
   expect(await room.bodySent(TPL_1)).toEqual({ isActive: true });
 });

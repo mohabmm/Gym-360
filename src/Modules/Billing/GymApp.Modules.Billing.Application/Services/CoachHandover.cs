@@ -1,6 +1,7 @@
 using GymApp.Modules.Billing.Domain.Enums;
 using GymApp.Modules.Billing.Domain.Repositories;
 using GymApp.Modules.Billing.Domain.ValueObjects;
+using GymApp.Modules.Billing.Shared;
 using GymApp.Modules.Gyms.Shared;
 
 namespace GymApp.Modules.Billing.Application.Services;
@@ -33,6 +34,21 @@ internal sealed class CoachHandover
             // Read again to change it: the list above is read-only, and only the coach is written.
             var kept = await _packages.GetByIdAsync(package.Id, cancellationToken);
             kept?.HandOverTo(to.TrainerId);
+        }
+    }
+
+    /// <summary>The coach stops working at the gym: each member named goes on with the coach named for them.</summary>
+    public async Task MoveFromAsync(CoachAtGym from, IReadOnlyCollection<ClientMove> clients, CancellationToken cancellationToken)
+    {
+        var next = clients.ToDictionary(c => c.MemberId, c => c.ToTrainerId);
+        var running = (await _packages.GetByTrainerAsync(from.GymId, from.TrainerId, cancellationToken))
+            .Where(p => p.Status == PackageStatus.Active && next.ContainsKey(p.MemberId));
+
+        foreach (var package in running)
+        {
+            // Read again to change it: the list above is read-only.
+            var kept = await _packages.GetByIdAsync(package.Id, cancellationToken);
+            kept?.HandOverTo(next[package.MemberId]);
         }
     }
 }

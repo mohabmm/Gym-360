@@ -12,6 +12,8 @@ import { apiErrorMessage } from '@/lib/api-error';
 import type { GymClass } from '@gym360/ui';
 import { classCoach, groupByDay } from '@/lib/class-form';
 import { useGymName } from '@/lib/hooks/query-helpers';
+import { useClassText } from '@/lib/classes-text';
+import { useSiteText } from '@/lib/site-text';
 
 const BLANK: ClassDraft = {
   name: '',
@@ -28,6 +30,7 @@ const draftOf = ({ id, name, description, trainerId, capacity, dayOfWeek, startT
 
 /** The window that creates or edits a class: what is typed in it, and saving it. */
 function useClassWindow() {
+  const t = useClassText();
   const { data: trainers = [] } = useTrainers();
   const createClass = useCreateClass();
   const updateClass = useUpdateClass();
@@ -44,11 +47,11 @@ function useClassWindow() {
     const { id, ...payload } = draft;
     const answers = {
       onSuccess: () => {
-        toast.success(id ? 'Class updated.' : 'Class created.');
+        toast.success(id ? t.updated : t.created);
         setOpen(false);
       },
       onError: (err: unknown) => {
-        toast.error(apiErrorMessage(err, 'Failed to save class.'));
+        toast.error(apiErrorMessage(err, t.saveFailed));
       },
     };
     if (id) updateClass.mutate({ id, ...payload }, answers);
@@ -67,13 +70,15 @@ function useClassWindow() {
 }
 
 function DeleteClassQuestion({ asked, onClose }: { asked: GymClass | null; onClose: () => void }) {
+  const t = useClassText();
+  const site = useSiteText();
   const deleteClass = useDeleteClass();
 
   const onConfirm = () => {
     if (!asked) return;
     deleteClass.mutate(asked.id, {
-      onSuccess: () => toast.success('Class deleted.'),
-      onError: (err) => toast.error(apiErrorMessage(err, 'Failed to delete class.')),
+      onSuccess: () => toast.success(t.deleted),
+      onError: (err) => toast.error(apiErrorMessage(err, t.deleteFailed)),
     });
     onClose();
   };
@@ -83,9 +88,9 @@ function DeleteClassQuestion({ asked, onClose }: { asked: GymClass | null; onClo
       open={!!asked}
       onClose={onClose}
       onConfirm={onConfirm}
-      title="Delete Class"
-      description={asked ? `Delete "${asked.name}"? Enrolled members will be notified.` : ''}
-      confirmLabel="Delete"
+      title={t.deleteTitle}
+      description={asked ? t.deleteQuestion(asked.name) : ''}
+      confirmLabel={site.delete}
       variant="danger"
     />
   );
@@ -103,6 +108,7 @@ function AddButton({ label, className = '', onClick }: { label: string; classNam
 }
 
 export default function ClassesPage() {
+  const t = useClassText();
   const gymName = useGymName();
   const { data: classes = [], isLoading } = useClasses();
   const { openWith, shown } = useClassWindow();
@@ -113,21 +119,21 @@ export default function ClassesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Classes"
-        description={`${classes.length} weekly classes at ${gymName}`}
-        actions={<AddButton label="Create Class" onClick={create} />}
+        title={t.title}
+        description={t.count(classes.length, gymName)}
+        actions={<AddButton label={t.create} onClick={create} />}
       />
 
       {isLoading && (
         <div className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">
-          Loading classes…
+          {t.loading}
         </div>
       )}
 
       {!isLoading && days.length === 0 && (
         <div className="rounded-xl border bg-card p-10 text-center">
-          <p className="text-sm text-muted-foreground">No classes scheduled yet.</p>
-          <AddButton label="Add your first class" className="mt-4" onClick={create} />
+          <p className="text-sm text-muted-foreground">{t.empty}</p>
+          <AddButton label={t.addFirst} className="mt-4" onClick={create} />
         </div>
       )}
 

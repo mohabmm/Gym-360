@@ -79,7 +79,7 @@ internal sealed class SessionRepository : ISessionRepository
                     && s.GymId == member.GymId
                     && s.Status == SessionStatus.Completed
                     && s.MemberConfirmation != MemberConfirmationStatus.Reversed))
-            .Select(s => new AttendedSession(s.Id, s.ScheduledDate))
+            .Select(s => new AttendedSession(s.Id, s.ScheduledDate, s.TrainerId))
             .ToListAsync(cancellationToken);
 
     public Task<bool> HasSessionWithMemberAsync(
@@ -221,12 +221,12 @@ internal sealed class SessionRepository : ISessionRepository
             .Include(s => s.TrainerLog)
             .Include(s => s.MemberLog);
 
+    /// <summary>Tracked: who deletes the account has these cancelled, and a cancel is saved against the state it was read in.</summary>
     private IQueryable<Session> UpcomingActiveSessions()
     {
         var today = GymLocalTime.Today();
 
         return _dbContext.Sessions
-            .AsNoTracking()
             .Where(s => s.ScheduledDate >= today)
             .Where(s => s.Status != SessionStatus.CancelledByTrainer
                 && s.Status != SessionStatus.CancelledByMember

@@ -20,6 +20,7 @@ public sealed class SuccessStoryTests
         Goal = ProgressGoalType.LoseFat,
         Before = before ?? new StoryPhoto(Guid.NewGuid(), Member, Day1, true),
         After = after ?? new StoryPhoto(Guid.NewGuid(), Member, Day1.AddDays(84), true),
+        WithGymSince = Day1.AddDays(-7),
         WeightChangeKg = -9m,
         DisplayName = "  Mohamed A. ",
         ConsentText = consent,

@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart';
+
 import '../progress_journey/progress_journey_model.dart';
 import '../utils/arabic_counts.dart';
 import 'success_story.dart';
@@ -19,13 +21,15 @@ class SuccessStoryStrings {
   String get shareTitle => _t('شارك قصتك', 'Share your story');
   String get shareIntro => _t('اختار صورة «قبل» وصورة «بعد». الجيم هيراجعهم قبل ما يظهروا لأعضاء تانيين.',
       'Pick a "before" and an "after" photo. The gym reviews them before other members see them.');
+  String get wrongWayRound => _t('الصورة اللي في «قبل» أحدث من اللي في «بعد».', 'The "before" photo is newer than the "after" one.');
+  String get swap => _t('بدّلهم', 'Swap them');
   String get pickBefore => _t('اختار صورة قبل', 'Pick the before photo');
   String get pickAfter => _t('اختار صورة بعد', 'Pick the after photo');
 
   /// How many of the two photos are still missing.
   String photosToGo(int count) => count == 1
       ? _t('فاضل صورة واحدة', 'One photo to go')
-      : _t('محتاج صورتين: «قبل» و«بعد»', 'You need two photos: before and after');
+      : _t('فاضل صورتين: «قبل» و«بعد»', 'You need two photos: before and after');
   String get addBefore => _t('ضيف صورة «قبل»', 'Add the before photo');
   String get addAfter => _t('ضيف صورة «بعد»', 'Add the after photo');
   String get addHint => _t('ينفع صورة قديمة من موبايلك.', 'An old photo from your phone is fine.');
@@ -62,8 +66,31 @@ class SuccessStoryStrings {
   String get reject => _t('رفض', 'Reject');
   String get approved => _t('اتوافق عليها', 'Approved');
   String get rejected => _t('اترفضت', 'Rejected');
+  String get rejectQuestion => _t('مش هننشر القصة دي؟', "Don't show this story?");
+  String get rejectExplained => _t('مش هتظهر للأعضاء، وصاحب القصة هيوصله إشعار بكده.',
+      'Members will not see it, and whoever shared it is told.');
+  String get shownNow => _t('ظاهرة للأعضاء دلوقتي', 'Members see these now');
+  String get shownNotLoaded => _t('ماقدرناش نحمّل القصص الظاهرة', 'Could not load the stories members see');
+  String get takeDown => _t('شيلها من العرض', 'Take down');
+  String get takeDownQuestion => _t('نشيل القصة دي من العرض؟', 'Take this story down?');
+  String get takeDownExplained => _t('الأعضاء مش هيشوفوها من دلوقتي، وصاحب القصة هيوصله إشعار بكده.',
+      'Members stop seeing it at once, and whoever shared it is told.');
+  String get takenDown => _t('القصة اتشالت من العرض', 'The story was taken down');
+  String get reasonLabel => _t('السبب (اختياري، وهيتقري عند صاحب القصة)', 'Reason (optional, they will read it)');
   String get reviewHint => _t('اتأكد إن الصور لائقة ومفيهاش حد تاني قبل الموافقة.',
       'Check the photos are appropriate and show only the member before approving.');
+
+  /// "معاكم من 28 ديسمبر 2026 · حصة واحدة": how much of it happened here. Null when the server is older.
+  String? timeHere(SuccessStoryModel story) {
+    final since = story.withGymSince;
+    final sessions = story.sessionsTaken;
+    if (since == null || sessions == null) return null;
+    final day = DateFormat('d MMMM y', isArabic ? 'ar' : 'en').format(since);
+    final taken = sessions == 0
+        ? _t('من غير حصص لسه', 'no sessions yet')
+        : _t(sessionsAr(sessions), sessions == 1 ? '1 session' : '$sessions sessions');
+    return _t('في الجيم من $day · $taken', 'At the gym since $day · $taken');
+  }
 
   /// "−9 كجم في 12 أسبوع" / "−9 kg in 12 weeks"; just the weight or just the weeks when only one
   /// is known. Photos less than a week apart have no weeks to show.

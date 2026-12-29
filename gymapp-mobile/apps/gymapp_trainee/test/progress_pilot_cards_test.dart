@@ -176,6 +176,8 @@ void _roadmapWithADateTests() {
           eventLabel: "my sister's wedding",
           expectedMinKg: 6,
           expectedMaxKg: 8,
+          expectedForGoal: ProgressGoalType.loseFat,
+          expectedForDate: event,
         ),
       ),
     );
@@ -186,10 +188,25 @@ void _roadmapWithADateTests() {
       'An estimate, not a promise.',
       'The other weeks open with a package',
     ]);
-    expect(find.textContaining("Coach Ahmed's estimate: 6 – 8 kg loss"), findsOneWidget);
+    expect(find.textContaining("Your coach's estimate: 6 – 8 kg loss by"), findsOneWidget);
     expect(find.byKey(const Key('roadmap_cta')), findsOneWidget);
   });
+  _otherMembersTests();
 
+  testWidgets('a one-week phase keeps room for its name beside the long ones', (tester) async {
+    await _pump(
+      tester,
+      GoalRoadmapCard(onEditGoal: () {}),
+      _readyForSummer(days: 84),
+    );
+    double start(String phase) => tester.getTopRight(find.text(phase)).dx;
+
+    final strip = start('التجربة') - tester.getTopLeft(find.byType(GoalRoadmapCard)).dx;
+    expect(start('التجربة') - start('تأسيس'), greaterThan(strip / 8));
+  });
+}
+
+void _otherMembersTests() {
   // The member weighs 90.
   testWidgets('a member already past the target is not told to lose it again', (tester) async {
     await _pump(
@@ -218,18 +235,6 @@ void _roadmapWithADateTests() {
     expect(find.textContaining('تقدير تلقائي بمعدل آمن'), findsOneWidget);
     expect(find.text('التجربة'), findsNothing, reason: 'their trial is behind them');
     expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('a one-week phase keeps room for its name beside the long ones', (tester) async {
-    await _pump(
-      tester,
-      GoalRoadmapCard(onEditGoal: () {}),
-      _readyForSummer(days: 84),
-    );
-    double start(String phase) => tester.getTopRight(find.text(phase)).dx;
-
-    final strip = start('التجربة') - tester.getTopLeft(find.byType(GoalRoadmapCard)).dx;
-    expect(start('التجربة') - start('تأسيس'), greaterThan(strip / 8));
   });
 }
 

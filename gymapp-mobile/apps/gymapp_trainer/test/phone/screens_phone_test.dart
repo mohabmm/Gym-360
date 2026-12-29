@@ -45,7 +45,6 @@ List<Override> _coach() => [
       clientNameByIdProvider.overrideWithValue(const {}),
       clientDetailProvider('m2').overrideWith((ref) async => const ClientDetailData(
             user: _client,
-            activePackage: _package,
             intake: IntakeForm(fitnessLevel: 'Intermediate', injuries: 'خشونة في الركبة الشمال من سنتين ومحتاج أخد بالي من القرفصاء'),
           )),
       clientJourneyProvider.overrideWith((ref, id) async => throw ApiException(message: 'not needed here')),

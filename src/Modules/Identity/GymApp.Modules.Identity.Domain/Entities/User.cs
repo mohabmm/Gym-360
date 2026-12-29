@@ -41,6 +41,9 @@ public sealed class User : Entity
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
 
+    /// <summary>When they last typed their password. Null: not since this is kept.</summary>
+    public DateTime? LastLoginAt { get; private set; }
+
     /// <summary>
     /// Set when this User is the principal of an Owner aggregate (multi-gym tenant root).
     /// Trainees/trainers/staff bind to a single gym via <see cref="GymMemberships"/> instead.
@@ -141,11 +144,33 @@ public sealed class User : Entity
         UpdatedAt = DateTime.UtcNow;
     }
 
+    /// <summary>
+    /// A deleted account lets go of its phone and email, so the same person can be given a new one.
+    /// Nobody can sign in with what is put in their place.
+    /// </summary>
+    public void GiveUpContacts()
+    {
+        if (Status != UserStatus.Deleted)
+            throw new InvalidOperationException("Only a deleted account gives up its phone and email.");
+
+        var number = BitConverter.ToUInt64(Id.ToByteArray()) % 10_000_000_000;
+        Email = Email.Create($"deleted-{Id:N}@gymapp.local").Value;
+        PhoneNumber = PhoneNumber.Create($"+998{number:D10}").Value;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
     public void UpdatePasswordHash(string passwordHash)
     {
         PasswordHash = passwordHash;
         UpdatedAt = DateTime.UtcNow;
     }
+
+    /// <summary>
+    /// Made for them today by the desk, and never signed in to. Needs the refresh tokens loaded: every
+    /// sign-in leaves one.
+    /// </summary>
+    public bool IsNewAndNeverUsed(DateTime utcNow) =>
+        OnFirstPassword && _refreshTokens.Count == 0 && CreatedAt > utcNow.AddDays(-1);
 
     /// <summary>They chose it themselves: at the first sign-in, in settings, or with an emailed code.</summary>
     public void ChooseOwnPassword(string passwordHash)
@@ -219,6 +244,24 @@ public sealed class User : Entity
         UpdatedAt = DateTime.UtcNow;
     }
 
+    /// <summary>
+    /// They stop working at the gym: the job there ends and every phone is signed out. False when there
+    /// was nothing to end: they left before, or came back after <paramref name="leftAtUtc"/>.
+    /// </summary>
+    public bool EndJobAt(Guid gymId, DateTime leftAtUtc, IReadOnlyCollection<UserRole> roles)
+    {
+        var jobs = _gymMemberships
+            .Where(m => m.IsActiveAt(gymId) && roles.Contains(m.Role) && m.JoinedAt <= leftAtUtc)
+            .ToList();
+        if (jobs.Count == 0)
+            return false;
+
+        jobs.ForEach(m => m.Deactivate());
+        RevokeAllRefreshTokens();
+        UpdatedAt = DateTime.UtcNow;
+        return true;
+    }
+
     // One-Gym principal rule (CLAUDE.md Rule 11): Trainer/Trainee/GymStaff hold at
     // most one Active membership across ALL gyms — enforced in the DB by the filtered
     // unique index UX_user_gym_memberships_active_per_user. Mirror it here so callers
@@ -244,6 +287,7 @@ public sealed class User : Entity
 
     public void RecordLogin()
     {
+        LastLoginAt = DateTime.UtcNow;
         RaiseDomainEvent(new UserLoggedInDomainEvent(Id));
     }
 

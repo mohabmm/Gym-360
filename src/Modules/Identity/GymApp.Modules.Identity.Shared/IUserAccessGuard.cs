@@ -9,4 +9,10 @@ namespace GymApp.Modules.Identity.Shared;
 public interface IUserAccessGuard
 {
     Task<bool> IsBlockedAsync(Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Did this receptionist, manager or coach stop working at the gym their token is for? The token
+    /// lives on for up to an hour after they left. Someone never known to the gym has not left it.
+    /// </summary>
+    Task<bool> HasLeftGymAsync(WorkerAtGym worker, CancellationToken cancellationToken = default);
 }

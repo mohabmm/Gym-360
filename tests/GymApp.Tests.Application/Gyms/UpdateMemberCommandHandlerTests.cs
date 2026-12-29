@@ -17,6 +17,7 @@ public class UpdateMemberCommandHandlerTests
 
     private readonly IGymMemberRepository _members = Substitute.For<IGymMemberRepository>();
     private readonly IUserProfileUpdater _profileUpdater = Substitute.For<IUserProfileUpdater>();
+    private readonly IUserProfileLookup _profiles = Substitute.For<IUserProfileLookup>();
     private readonly IGymsUnitOfWork _unitOfWork = Substitute.For<IGymsUnitOfWork>();
     private readonly GymMember _member = GymMember.Create(GymId, MemberId, "M-001", "Mixed");
     private readonly UpdateMemberCommandHandler _sut;
@@ -24,7 +25,7 @@ public class UpdateMemberCommandHandlerTests
     public UpdateMemberCommandHandlerTests()
     {
         _members.GetAsync(GymId, MemberId, Arg.Any<CancellationToken>()).Returns(_member);
-        _sut = new UpdateMemberCommandHandler(_members, _profileUpdater, _unitOfWork);
+        _sut = new UpdateMemberCommandHandler(_members, _profileUpdater, _profiles, _unitOfWork);
     }
 
     private void ProfileUpdateAnswers(UserProfileUpdateOutcome outcome) =>
@@ -63,6 +64,47 @@ public class UpdateMemberCommandHandlerTests
             new UserProfileChanges("Ahmed", "Mohamed Ali", "01000000123"),
             Arg.Any<CancellationToken>());
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    private Task NameShouldBecomeAsync(string first, string last) =>
+        _profileUpdater.Received(1).UpdateAsync(MemberId, new UserProfileChanges(first, last, null), Arg.Any<CancellationToken>());
+
+    // Only the phone was changed, and every greeting said «عبد» from then on.
+    [Fact]
+    public async Task First_and_last_name_stay_as_they_were_typed()
+    {
+        ProfileUpdateAnswers(UserProfileUpdateOutcome.Updated);
+
+        await _sut.Handle(
+            new UpdateMemberCommand(GymId, MemberId, null, null, null) { FirstName = " محمد أحمد ", LastName = "الشناوي" }, CancellationToken.None);
+
+        await NameShouldBecomeAsync("محمد أحمد", "الشناوي");
+    }
+
+    [Fact]
+    public async Task An_older_app_that_sends_the_same_name_joined_does_not_cut_it_elsewhere()
+    {
+        ProfileUpdateAnswers(UserProfileUpdateOutcome.Updated);
+        _profiles.GetProfileAsync(MemberId, Arg.Any<CancellationToken>())
+            .Returns(new UserProfileInfo { Id = MemberId, Email = "m@test.com", FirstName = "محمد أحمد", LastName = "الشناوي", Role = "trainee", Status = "active" });
+
+        await Edit("محمد أحمد الشناوي", phone: null);
+
+        await NameShouldBecomeAsync("محمد أحمد", "الشناوي");
+    }
+
+    [Theory]
+    [InlineData("عبد الرحمن محمد", "عبد الرحمن", "محمد")]
+    [InlineData("أبو بكر حسن", "أبو بكر", "حسن")]
+    [InlineData("منة الله علي", "منة الله", "علي")]
+    [InlineData("عبد الله", "عبد الله", "")]
+    public async Task A_name_of_two_words_is_not_cut_in_the_middle(string typed, string first, string last)
+    {
+        ProfileUpdateAnswers(UserProfileUpdateOutcome.Updated);
+
+        await Edit(typed, phone: null);
+
+        await NameShouldBecomeAsync(first, last);
     }
 
     [Fact]

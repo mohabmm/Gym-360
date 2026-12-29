@@ -56,7 +56,7 @@ Future<(TestApiClient, _FakeReader, List<ImageSource>)> _pump(
     overrides: [
       apiClientProvider.overrideWithValue(t.apiClient),
       currentGymIdProvider.overrideWithValue('gym-1'),
-      isFeatureEnabledProvider.overrideWith((ref, key) => key == FeatureFlagKeys.ptPackageScan),
+      isFeatureEnabledProvider.overrideWith((ref, key) => const {FeatureFlagKeys.ptPackageScan, FeatureFlagKeys.ptAutoExpiry}.contains(key)),
       managedPackageTemplatesProvider.overrideWith((ref) async => existing),
       packageSheetReaderProvider.overrideWithValue(reader),
       if (onWebLink) sheetScanSupportedProvider.overrideWithValue(false),
@@ -170,8 +170,19 @@ void _whatCanGoWrongTests() {
     await _pump(tester, rows: const []);
 
     expect(find.text('No packages found in the photo'), findsOneWidget);
+    // D-6: an Arabic sheet was photographed again and again, and nothing said it cannot be read.
+    expect(find.textContaining('printed in English only'), findsOneWidget);
     await tester.tap(find.text('Add manually'));
     await tester.pumpAndSettle();
     expect(find.text('New Package'), findsOneWidget);
+  });
+
+  testWidgets('nothing read → another photo can be tried from the same page', (tester) async {
+    final (_, _, sources) = await _pump(tester, rows: const []);
+    await tester.tap(find.text('Try another photo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('scan_source_camera')));
+    await tester.pumpAndSettle();
+    expect(sources, [ImageSource.gallery, ImageSource.camera]);
   });
 }

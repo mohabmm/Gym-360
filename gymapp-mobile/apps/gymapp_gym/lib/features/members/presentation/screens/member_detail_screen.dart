@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
-import '../../../../core/desk_ui.dart';
 import '../../../../core/permissions.dart';
 import '../../../../core/error_text.dart';
 import '../../../../core/first_login.dart';
@@ -11,11 +10,13 @@ import '../../../../core/give_first_password.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../providers/members_provider.dart';
-import 'member_list_screen.dart' show memberStatusLabel;
 import '../widgets/current_coach.dart';
-import '../widgets/member_package_money.dart';
-import '../widgets/assign_trainer_form.dart';
+import '../widgets/deleted_account.dart';
+import '../widgets/member_packages_card.dart';
+import '../widgets/member_sessions_card.dart';
+import '../widgets/member_profile_parts.dart';
 import '../widgets/monthly_programs_card.dart';
+import '../widgets/remove_member_question.dart';
 import '../../../../core/close_screen.dart';
 import '../../../../core/desk_refresh.dart';
 
@@ -37,36 +38,14 @@ class MemberDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final member = ref.watch(memberDetailProvider(memberId));
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final authState = ref.watch(authProvider).valueOrNull;
-    final flags = ref.watch(featureFlagsProvider);
-    // Payments and freeze belong to modules PT gyms keep off: not built, not fetched.
-    final showPayments = flags.isEnabled(FeatureFlagKeys.gymFinance);
-    final payments = showPayments
-        ? ref.watch(memberPaymentsProvider(memberId))
-        : const AsyncValue<List<PaymentModel>>.data([]);
-    final canFreeze =
-        (authState?.hasPermission(StaffPermission.freezeMember) ?? false) &&
-            flags.isEnabled(FeatureFlagKeys.gymMemberships);
-    final canDelete =
-        authState?.hasPermission(StaffPermission.deleteMember) ?? false;
-    final canEdit =
-        authState?.hasPermission(StaffPermission.editMember) ?? false;
-    final canAssignTrainer =
-        authState?.hasPermission(StaffPermission.assignPackage) ?? false;
-    // One coach at a time: while the member has sessions left with a coach, show that
-    // coach instead of "Assign Trainer". On a failed lookup the button stays (the
-    // backend still refuses a second coach).
-    final currentCoach = canAssignTrainer
-        ? ref.watch(memberCurrentCoachProvider(memberId))
-        : const AsyncValue<SessionPackageModel?>.data(null);
-    final coachPackage = currentCoach.valueOrNull;
-    final showAssign = canAssignTrainer && !currentCoach.isLoading && (coachPackage?.coachLeft ?? true);
+    // Nothing is sold, given or changed on an account that was deleted.
+    final isDeleted = member.valueOrNull?.hasDeletedAccount ?? false;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(isArabic ? 'ملف العضو' : 'Member Profile'),
         actions: [
-          if (canEdit)
+          if (_may(ref, StaffPermission.editMember) && !isDeleted)
             IconButton(
               key: const Key('member_edit'),
               icon: const Icon(Icons.edit_outlined),
@@ -78,210 +57,8 @@ class MemberDetailScreen extends ConsumerWidget {
         ],
       ),
       body: TabletBody(child: member.when(
-        data: (m) {
-          final membership = m.gymMemberships?.isNotEmpty == true
-              ? m.gymMemberships!.first
-              : null;
-          return RefreshIndicator(
-            onRefresh: () async => refreshAfterPackageChange(ref, memberId),
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                // Profile Header
-                AppCard(
-                  child: Row(
-                    children: [
-                      AvatarWidget(
-                        imageUrl: m.photoUrl,
-                        name: '${m.firstName} ${m.lastName}',
-                        size: 64,
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${m.firstName} ${m.lastName}',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleMedium
-                                  ?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                            ),
-                            if (m.status?.toLowerCase() ==
-                                AppConstants.memberFrozen)
-                              Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 4),
-                                child: Chip(
-                                  avatar: const Icon(Icons.ac_unit, size: 16),
-                                  label: Text(isArabic ? 'مجمد' : 'Frozen'),
-                                  visualDensity: VisualDensity.compact,
-                                ),
-                              ),
-                            if (m.memberNumber != null)
-                              PhoneText(
-                                '#${m.memberNumber}',
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                            if (m.phone != null) PhoneText(m.phone!),
-                            if (m.email.isNotEmpty) PhoneText(m.email),
-                            if (m.nationalId != null &&
-                                m.nationalId!.isNotEmpty)
-                              Text(
-                                '${isArabic ? 'الرقم القومي' : 'National ID'}: ${ltr(m.nationalId!)}',
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-
-                // Membership Details
-                if (membership != null)
-                  AppCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          isArabic ? 'تفاصيل الاشتراك' : 'Membership Details',
-                          style:
-                              Theme.of(context).textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                        ),
-                        const SizedBox(height: 8),
-                        _DetailRow(
-                          label: isArabic ? 'النوع' : 'Type',
-                          value: membership.membershipType ?? '-',
-                        ),
-                        _DetailRow(
-                          label: isArabic ? 'تاريخ الانتهاء' : 'Expires',
-                          value: membership.endDate != null
-                              ? DateFormatter.formatShort(membership.endDate!)
-                              : '-',
-                        ),
-                        _DetailRow(
-                          label: isArabic ? 'الحالة' : 'Status',
-                          value: _membershipStatus(membership.status, isArabic),
-                        ),
-                      ],
-                    ),
-                  ),
-                const SizedBox(height: 12),
-
-                // Quick Actions
-                if (coachPackage != null) ...[
-                  CurrentCoachCard(package: coachPackage, isArabic: isArabic),
-                  const SizedBox(height: 8),
-                ],
-                if (canAssignTrainer) MemberPackageMoney(memberId: memberId),
-                // pt.starter_plan: the desk opens the coach's monthly programs for this member.
-                if (flags.isEnabled(FeatureFlagKeys.ptStarterPlan)) ...[
-                  MonthlyProgramsCard(memberId: memberId, isArabic: isArabic),
-                  const SizedBox(height: 8),
-                ],
-                if (showAssign)
-                  SizedBox(
-                    width: double.infinity,
-                    child: AppButton(
-                      text: isArabic ? 'تعيين مدرب' : 'Assign Trainer',
-                      icon: Icons.fitness_center,
-                      onPressed: () => _showAssignTrainerDialog(context, ref, isArabic),
-                    ),
-                  ),
-                if (showAssign) const SizedBox(height: 8),
-                if (canAssignTrainer && flags.isEnabled(FeatureFlagKeys.ptPackages)) ...[
-                  SizedBox(
-                    width: double.infinity,
-                    child: AppButton.outlined(
-                      key: const ValueKey('member-assign-package'),
-                      text: isArabic ? 'تعيين باقة' : 'Assign package',
-                      icon: Icons.card_membership_outlined,
-                      onPressed: () => context.push('${RoutePaths.assignPackage}?memberId=$memberId'),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                ],
-                _newPassword(m),
-                if (canFreeze)
-                  SizedBox(
-                    width: double.infinity,
-                    child: m.status?.toLowerCase() == AppConstants.memberFrozen
-                        ? AppButton.outlined(
-                            text: isArabic ? 'إلغاء التجميد' : 'Unfreeze',
-                            icon: Icons.play_arrow,
-                            onPressed: () => _showFreezeDialog(
-                                context, ref, isArabic,
-                                freeze: false),
-                          )
-                        : AppButton.outlined(
-                            text: isArabic ? 'تجميد' : 'Freeze',
-                            icon: Icons.ac_unit,
-                            onPressed: () => _showFreezeDialog(
-                                context, ref, isArabic,
-                                freeze: true),
-                          ),
-                  ),
-                const SizedBox(height: 20),
-
-                // Payment History
-                if (showPayments) ...[
-                  Text(
-                    isArabic ? 'سجل المدفوعات' : 'Payment History',
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                  ),
-                  const SizedBox(height: 8),
-                  payments.when(
-                    data: (payList) {
-                      if (payList.isEmpty) {
-                        return Text(
-                          isArabic ? 'لا توجد مدفوعات' : 'No payments yet',
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        );
-                      }
-                      return Column(
-                        children: payList.map((p) {
-                          return ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: const Icon(Icons.receipt),
-                            title: Text(
-                              NumberFormatter.formatCurrency(Egp(p.amount)),
-                            ),
-                            subtitle: p.day != null
-                                ? Text(DateFormatter.formatShort(p.day!))
-                                : null,
-                            trailing:
-                                Text(_paymentStatusLabel(p.status, isArabic)),
-                          );
-                        }).toList(),
-                      );
-                    },
-                    loading: () => const CircularProgressIndicator(),
-                    error: (_, __) =>
-                        Text(isArabic ? 'تعذر التحميل' : 'Failed to load'),
-                  ),
-                ],
-
-                if (canDelete) ...[
-                  const SizedBox(height: 20),
-                  AppButton(
-                    text: isArabic ? 'حذف العضو' : 'Remove Member',
-                    backgroundColor: AppColors.error,
-                    onPressed: () => _showDeleteDialog(context, ref, isArabic),
-                  ),
-                ],
-              ],
-            ),
-          );
-        },
+        skipError: true,
+        data: (m) => _page(context, ref, m),
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
           message: isArabic ? 'خطأ في تحميل الملف' : 'Error loading profile',
@@ -291,13 +68,90 @@ class MemberDetailScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _showAssignTrainerDialog(
-      BuildContext context, WidgetRef ref, bool isArabic) async {
-    final container = ProviderScope.containerOf(context, listen: false);
-    await showAssignTrainerDialog(context, ref, memberId: memberId);
-    // Also when the dialog was closed after a failure: a sale that was saved after all
-    // then shows as the member's coach instead of leaving "Assign Trainer" on screen.
-    refreshDeskNumbers(container, memberId);
+  static bool _may(WidgetRef ref, StaffPermission permission) =>
+      ref.watch(authProvider).valueOrNull?.hasPermission(permission) ?? false;
+
+  static bool _has(WidgetRef ref, String feature) => ref.watch(featureFlagsProvider).isEnabled(feature);
+
+  Widget _page(BuildContext context, WidgetRef ref, UserModel m) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    return RefreshIndicator(
+      onRefresh: () async => refreshAfterPackageChange(ref, memberId),
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          MemberHeaderCard(m),
+          const SizedBox(height: 12),
+          if (m.hasDeletedAccount) DeletedAccountCard(member: m, canAdd: _may(ref, StaffPermission.addMember)),
+          MembershipCard(m),
+          const SizedBox(height: 12),
+          ..._training(ref, m),
+          if (!m.hasDeletedAccount) ..._actions(context, ref, m),
+          const SizedBox(height: 20),
+          // Payments and freeze belong to modules PT gyms keep off: not built, not fetched.
+          if (_has(ref, FeatureFlagKeys.gymFinance)) MemberPaymentHistory(memberId),
+          if (_may(ref, StaffPermission.deleteMember)) ...[
+            const SizedBox(height: 20),
+            AppButton(
+              text: isArabic ? 'حذف العضو' : 'Remove Member',
+              backgroundColor: AppColors.error,
+              onPressed: () => _showDeleteDialog(context, ref, isArabic),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// The coach, the packages and the sessions.
+  List<Widget> _training(WidgetRef ref, UserModel m) {
+    final isArabic = Localizations.localeOf(ref.context).languageCode == 'ar';
+    final mayAssign = _may(ref, StaffPermission.assignPackage);
+    // One coach at a time: while the member has sessions left, the page says with whom.
+    final withCoach = mayAssign ? ref.watch(memberCurrentCoachProvider(memberId)).valueOrNull : null;
+    return [
+      if (withCoach != null) ...[
+        CurrentCoachCard(package: withCoach, isArabic: isArabic),
+        const SizedBox(height: 8),
+      ],
+      if (mayAssign) MemberPackagesCard(memberId: memberId),
+      if (mayAssign && _has(ref, FeatureFlagKeys.ptDualSessionLogging)) MemberSessionsCard(memberId: memberId),
+      // pt.starter_plan: the desk opens the coach's monthly programs for this member.
+      if (_has(ref, FeatureFlagKeys.ptStarterPlan) && !m.hasDeletedAccount) ...[
+        MonthlyProgramsCard(memberId: memberId, isArabic: isArabic),
+        const SizedBox(height: 8),
+      ],
+    ];
+  }
+
+  List<Widget> _actions(BuildContext context, WidgetRef ref, UserModel m) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    String t(String arabic, String english) => isArabic ? arabic : english;
+    final isFrozen = m.status?.toLowerCase() == AppConstants.memberFrozen;
+    return [
+      if (_may(ref, StaffPermission.assignPackage) && _has(ref, FeatureFlagKeys.ptPackages)) ...[
+        SizedBox(
+          width: double.infinity,
+          child: AppButton(
+            key: const ValueKey('member-assign-package'),
+            text: t('بيع باقة', 'Sell a package'),
+            icon: Icons.card_membership_outlined,
+            onPressed: () => context.push('${RoutePaths.assignPackage}?memberId=$memberId'),
+          ),
+        ),
+        const SizedBox(height: 8),
+      ],
+      _newPassword(m),
+      if (_may(ref, StaffPermission.freezeMember) && _has(ref, FeatureFlagKeys.gymMemberships))
+        SizedBox(
+          width: double.infinity,
+          child: AppButton.outlined(
+            text: isFrozen ? t('إلغاء التجميد', 'Unfreeze') : t('تجميد', 'Freeze'),
+            icon: isFrozen ? Icons.play_arrow : Icons.ac_unit,
+            onPressed: () => _showFreezeDialog(context, ref, isArabic, freeze: !isFrozen),
+          ),
+        ),
+    ];
   }
 
   Future<void> _showFreezeDialog(
@@ -367,25 +221,7 @@ class MemberDetailScreen extends ConsumerWidget {
       BuildContext context, WidgetRef ref, bool isArabic) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(isArabic ? 'حذف العضو' : 'Remove Member'),
-        content: Text(
-          isArabic
-              ? 'هل أنت متأكد من حذف هذا العضو؟ لا يمكن التراجع عن هذا الإجراء.'
-              : 'Are you sure you want to remove this member? This action cannot be undone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(isArabic ? 'إلغاء' : 'Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.error),
-            child: Text(isArabic ? 'حذف' : 'Remove'),
-          ),
-        ],
-      ),
+      builder: (_) => RemoveMemberQuestion(memberId: memberId),
     );
     if (confirmed != true || !context.mounted) return;
 
@@ -408,61 +244,5 @@ class MemberDetailScreen extends ConsumerWidget {
       messenger.showSnackBar(
           SnackBar(content: Text(staffErrorText(e, isArabic: isArabic))));
     }
-  }
-}
-
-/// The membership's status in the screen's language; a dash when the API sent none.
-String _membershipStatus(String? status, bool isArabic) =>
-    status == null ? '-' : memberStatusLabel(status, isArabic: isArabic).$1;
-
-String _paymentStatusLabel(String status, bool isArabic) {
-  if (!isArabic) return status;
-  switch (status.toLowerCase()) {
-    case 'completed':
-    case 'succeeded':
-    case 'paid':
-      return 'مكتمل';
-    case 'pending':
-      return 'قيد الانتظار';
-    case 'failed':
-      return 'فشل';
-    case 'refunded':
-      return 'مسترد';
-    case 'voided':
-    case 'void':
-      return 'ملغي';
-    default:
-      return status;
-  }
-}
-
-class _DetailRow extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _DetailRow({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(width: 12),
-          // A long plan name wraps under itself instead of pushing off the screen.
-          Expanded(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w500,
-                  ),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }

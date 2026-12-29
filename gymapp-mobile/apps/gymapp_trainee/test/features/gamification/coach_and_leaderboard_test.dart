@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainee/core/providers.dart';
+import 'package:gymapp_trainee/features/gamification/presentation/providers/gamification_providers.dart';
 import 'package:gymapp_trainee/features/gamification/presentation/screens/leaderboard_screen.dart';
 import 'package:gymapp_trainee/features/gamification/presentation/screens/rate_trainer_screen.dart';
 import 'package:gymapp_trainee/features/gamification/presentation/screens/trainer_public_profile_screen.dart';
+import 'package:gymapp_trainee/features/scheduling/presentation/providers/scheduling_providers.dart';
 
 import '../../helpers/member_screen.dart';
 import '../../phone/phone_harness.dart';
+import '../../phone/session_fixtures.dart';
 
 void main() {
   group('the coach\'s page', _coachTests);
@@ -46,27 +49,67 @@ Map<String, dynamic> _coach({double rating = 0, int months = 0, List<String> com
       ],
     };
 
-Future<MemberScreen> _openCoach(WidgetTester tester, Map<String, dynamic>? coach) async {
+final _whoPath = ApiEndpoints.gymTrainer(const GymId('g1'), const TrainerId('t1'));
+
+/// TrainerDto; what the coach did not write is null.
+Map<String, dynamic> _who({String? bio, List<String> specialities = const []}) => {
+      'trainerId': 't1',
+      'gymId': 'g1',
+      'firstName': 'عمر',
+      'lastName': 'حسن',
+      'profilePhotoUrl': '/api/v1/identity/photos/a/b.jpg',
+      'bio': bio,
+      'specializations': specialities,
+    };
+
+Future<MemberScreen> _openCoach(WidgetTester tester, Map<String, dynamic>? who,
+    {Map<String, dynamic>? ratings, List<SessionModel> sessions = const []}) async {
   final app = MemberScreen();
-  app.server.onGet(_coachPath, respond: (_) => coach == null ? app.server.error(400, message: 'In English.') : app.server.ok(coach));
-  await app.open(tester, const TrainerPublicProfileScreen(trainerId: 't1'), overrides: _coached);
+  app.server
+    ..onGet(_whoPath, respond: (_) => who == null ? app.server.error(400, message: 'In English.') : app.server.ok(who))
+    ..onGet(_coachPath, respond: (_) => app.server.ok(ratings ?? _coach()));
+  await app.open(tester, const TrainerPublicProfileScreen(trainerId: 't1'), overrides: [
+    ..._coached,
+    coachRatingsOnProvider.overrideWithValue(ratings != null),
+    mySessionsAllProvider.overrideWith((ref) async => sessions),
+  ]);
   return app;
 }
 
 void _coachTests() {
-  testWidgets('shows the coach\'s name, rating, months as coach of the month and what clients wrote', (tester) async {
-    await _openCoach(tester, _coach(rating: 4.7, months: 2, comments: ['بيتابعني كل يوم']));
+  testWidgets('shows who the coach is: photo, words, specialities and the sessions you had together', (tester) async {
+    await _openCoach(tester, _who(bio: '10 سنين مع المبتدئين', specialities: ['نزول وزن', 'تأهيل']), sessions: [
+      loggedSession('s1', DateTime(2026, 12, 1, 18)),
+      loggedSession('s2', DateTime(2026, 12, 3, 18)),
+      loggedSession('s3', DateTime(2026, 12, 5, 18)).copyWith(trainerId: 'other'),
+    ]);
 
-    for (final text in ['كابتن عمر', '4.7', '2', 'بيتابعني كل يوم']) {
+    for (final text in ['كابتن عمر حسن', '10 سنين مع المبتدئين', 'نزول وزن', 'تأهيل', 'حصصكم سوا لحد دلوقتي: حصتين']) {
+      expect(find.text(text), findsOneWidget, reason: text);
+    }
+    expect(tester.widget<AvatarWidget>(find.byType(AvatarWidget)).imageUrl, '/api/v1/identity/photos/a/b.jpg');
+  });
+
+  testWidgets('says nothing of ratings while the gym keeps them off', (tester) async {
+    final app = await _openCoach(tester, _who());
+
+    expect(find.text('التقييم'), findsNothing);
+    expect(find.text('—'), findsNothing);
+    expect(app.server.recorded.where((r) => r.path == _coachPath), isEmpty);
+  });
+
+  testWidgets('with ratings on shows the stars, the months as coach of the month and what clients wrote', (tester) async {
+    await _openCoach(tester, _who(), ratings: _coach(rating: 4.7, months: 2, comments: ['بيتابعني كل يوم']));
+
+    for (final text in ['4.7', '2', 'بيتابعني كل يوم']) {
       expect(find.text(text), findsOneWidget, reason: text);
     }
   });
 
-  testWidgets('a coach nobody rated yet shows a dash, not a rating of zero', (tester) async {
-    await _openCoach(tester, _coach());
+  testWidgets('a coach nobody rated yet has no rating, not one of zero', (tester) async {
+    await _openCoach(tester, _who(), ratings: _coach());
 
-    expect(find.text('—'), findsOneWidget);
-    expect(find.textContaining('0'), findsNothing);
+    expect(find.text('التقييم'), findsNothing);
   });
 
   testWidgets('a page that cannot be loaded says so in Arabic', (tester) async {

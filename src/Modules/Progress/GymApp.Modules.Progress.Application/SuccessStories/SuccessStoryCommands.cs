@@ -15,13 +15,24 @@ public sealed record SubmitSuccessStoryCommand(
 public sealed record WithdrawSuccessStoryCommand(Guid UserId, Guid GymId, Guid StoryId) : ICommand;
 
 /// <summary>Staff approve (true) or reject (false) a pending story at their gym.</summary>
-public sealed record ModerateSuccessStoryCommand(Guid StaffId, Guid GymId, Guid StoryId, bool Approve) : ICommand<SuccessStoryDto>;
+public sealed record ModerateSuccessStoryCommand(Guid StaffId, Guid GymId, Guid StoryId, bool Approve) : ICommand<SuccessStoryDto>
+{
+    /// <summary>Why it is not shown, in the gym's words, for the member to read. Optional.</summary>
+    public string? Reason { get; init; }
+}
+
+/// <summary>The gym takes down a story members see. Sending it again is fine.</summary>
+public sealed record TakeDownSuccessStoryCommand(Guid StaffId, Guid GymId, Guid StoryId, string? Reason) : ICommand<SuccessStoryDto>;
 
 /// <summary>The member's own stories, newest first.</summary>
 public sealed record GetMySuccessStoriesQuery(Guid UserId, Guid GymId) : IQuery<IReadOnlyList<SuccessStoryDto>>;
 
 /// <summary>Approved stories at the gym for a member to see: same coach first, then same goal.</summary>
-public sealed record GetSuccessStoriesFeedQuery(Guid UserId, Guid GymId) : IQuery<IReadOnlyList<SuccessStoryDto>>;
+public sealed record GetSuccessStoriesFeedQuery(Guid UserId, Guid GymId) : IQuery<IReadOnlyList<SuccessStoryDto>>
+{
+    /// <summary>The desk looks after them, so it gets every one, the newest first.</summary>
+    public bool IsForDesk { get; init; }
+}
 
 /// <summary>Stories waiting for staff review at the gym.</summary>
 public sealed record GetPendingSuccessStoriesQuery(Guid GymId) : IQuery<IReadOnlyList<SuccessStoryDto>>;

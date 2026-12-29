@@ -1,211 +1,169 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { Modal, FEATURE_FLAG_KEYS as K } from '@gym360/ui';
-import { SALE_PAYMENT_METHODS } from '@/lib/assign-package';
+import { FEATURE_FLAG_KEYS as K, Modal, type TrainerListItem } from '@gym360/ui';
+import { Amount, Field, INPUT, Pick, PLAIN, PRIMARY, Problem } from '@/components/billing/Fields';
+import { apiErrorMessage } from '@/lib/api-error';
 import { useStaffFlags } from '@/lib/feature-flags';
-import { usePtText, type PtText } from '@/lib/pt-text';
-import type { TrainerListItem } from '@gym360/ui';
-import { useQuickAssignTrainer } from '@/lib/hooks/useMembers';
+import { useSessionPackageTemplates } from '@/lib/hooks/useBilling';
+import { useMemberSale } from '@/lib/hooks/useMemberSale';
+import { usePendingInterests } from '@/lib/hooks/usePt';
+import { MOST_SESSIONS, MOST_TRIAL, OTHER, TRIAL, saleProblem, saleRequest, startOfSale, termsOf, type Offers, type SaleForm } from '@/lib/member-sale';
+import { priceText } from '@/lib/package-money';
+import { payChoices, usePackageText } from '@/lib/package-text';
+import { usePtText } from '@/lib/pt-text';
+import { useSaleText } from '@/lib/sale-text';
+import { useSiteText } from '@/lib/site-text';
 
-const SESSION_COUNT_OPTIONS = [4, 8, 12, 16, 20, 24, 28, 32, 36, 40];
-/** pt.trial_sessions: one free trial per trainee, 1–20 sessions. */
-const TRIAL_SESSION_OPTIONS = Array.from({ length: 20 }, (_, i) => i + 1);
+type SetForm = (changed: Partial<SaleForm>) => void;
 
-const INPUT_CLASS = 'w-full h-9 rounded-lg border border-input bg-background px-3 text-sm';
-
-interface AssignForm {
-  trainerId: string;
-  sessionCount: number;
-  totalPrice: string;
-  paymentMethod: string;
-  isTrial: boolean;
+/** What can be sold to this member here; undefined while the gym's packages and the member's request are being read. */
+function useOffers(memberId: string): Offers | undefined {
+  const { isEnabled } = useStaffFlags();
+  const packages = isEnabled(K.PT_PACKAGES);
+  const { data: templates, isLoading } = useSessionPackageTemplates(packages);
+  const { data: leads, isLoading: asking } = usePendingInterests(isEnabled(K.PT_PACKAGE_INTEREST));
+  if (isLoading || asking) return undefined;
+  return {
+    templates: packages ? (templates ?? []).filter((p) => p.isActive) : [],
+    asked: leads?.find((lead) => lead.memberId === memberId),
+    packages,
+    trials: isEnabled(K.PT_TRIAL_SESSIONS),
+  };
 }
 
-const EMPTY_FORM: AssignForm = { trainerId: '', sessionCount: 4, totalPrice: '', paymentMethod: 'Cash', isTrial: false };
+function useSale(memberId: string, offers: Offers, onClose: () => void) {
+  const t = useSaleText();
+  const p = usePackageText();
+  const [form, setForm] = useState(() => startOfSale(offers));
+  const [problem, setProblem] = useState<string | null>(null);
+  const { sell, selling } = useMemberSale();
+  const { sessions, price } = termsOf(form, offers.templates);
+  const isTrial = form.what === TRIAL;
+  const asksForMoney = isTrial || price > 0;
+  // An empty price gave the sessions away without a word.
+  const isMeant = () => asksForMoney || window.confirm(p.freeQuestion(sessions));
 
-function TrialToggle({ form, set, t }: { form: AssignForm; set: (p: Partial<AssignForm>) => void; t: PtText }) {
+  const submit = () => {
+    const wrong = saleProblem(form, offers.templates, t, p);
+    setProblem(wrong);
+    if (wrong || !isMeant()) return;
+    sell(saleRequest(form, offers.templates, memberId), {
+      onSuccess: () => {
+        toast.success(isTrial ? t.given(sessions) : t.sold(sessions));
+        onClose();
+      },
+      onError: (err) => setProblem(apiErrorMessage(err, t.failed)),
+    });
+  };
+  const set: SetForm = (changed) => {
+    setForm({ ...form, ...changed });
+    // It was about what stood there before.
+    setProblem(null);
+  };
+  return { form, set, price, problem, submit, selling };
+}
+
+function TrainerPick({ trainers, form, set }: { trainers: TrainerListItem[]; form: SaleForm; set: SetForm }) {
+  const t = useSaleText();
+  const options = trainers
+    .filter((coach) => coach.status === 'active')
+    .map((coach) => ({ id: coach.id, name: [coach.name, coach.specializations?.join(', ')].filter(Boolean).join(' — ') }));
   return (
-    <label className="flex items-start gap-3 rounded-lg border p-3 cursor-pointer">
-      <input
-        type="checkbox"
-        className="mt-1"
-        checked={form.isTrial}
-        onChange={(e) => set({ isTrial: e.target.checked, sessionCount: e.target.checked ? 1 : 4, totalPrice: '' })}
-      />
-      <span>
-        <span className="block text-sm font-medium">{t.freeTrial}</span>
-        <span className="block text-xs text-muted-foreground">{t.trialHint}</span>
-      </span>
-    </label>
+    <div>
+      <Pick label={t.trainer} none={t.pickTrainer} value={form.trainerId} options={options} onPick={(trainerId) => set({ trainerId })} />
+      {options.length === 0 && <p className="text-xs text-muted-foreground mt-1">{t.noTrainers}</p>}
+    </div>
   );
 }
 
-// Blank price means a free assignment (undefined); otherwise the parsed number.
-function parsePrice(raw: string): number | undefined {
-  return raw.trim() === '' ? undefined : Number(raw);
+/** The gym's packages first; any other number and the free trial after them. */
+function WhatPick({ offers, form, set }: { offers: Offers; form: SaleForm; set: SetForm }) {
+  const t = useSaleText();
+  const pt = usePtText();
+  const { asked } = offers;
+  const options = [
+    ...offers.templates.map((p) => ({ id: p.id, name: t.offer(p.name, p.sessionCount, priceText(p.totalPrice)) })),
+    ...(offers.packages ? [{ id: OTHER, name: t.otherNumber }] : []),
+    ...(offers.trials ? [{ id: TRIAL, name: t.freeTrial }] : []),
+  ];
+  return (
+    <div>
+      <Pick label={t.what} value={form.what} options={options} onPick={(what) => set({ what, sessionCount: what === TRIAL ? '1' : '', totalPrice: '', received: '' })} />
+      {asked?.requestedSessions && (
+        <p className="mt-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">{t.asked(asked.requestedPackageName || pt.sessionsCount(asked.requestedSessions))}</p>
+      )}
+    </div>
+  );
 }
 
-const isInvalidPrice = (price: number | undefined) =>
-  price !== undefined && (Number.isNaN(price) || price < 0);
-
-/** Money only for something with a price; "not paid yet" is told to the server, so the package is listed as owed. */
-function howPaid(price: number | undefined, paymentMethod: string) {
-  if (!price) return {};
-  return paymentMethod ? { paymentMethod } : { notPaidYet: true };
+function NumbersOf({ form, set }: { form: SaleForm; set: SetForm }) {
+  const t = useSaleText();
+  const isTrial = form.what === TRIAL;
+  if (!isTrial && form.what !== OTHER) return null;
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-4">
+        <Field label={t.sessions}>
+          <input type="number" min={1} max={isTrial ? MOST_TRIAL : MOST_SESSIONS} step={1} value={form.sessionCount} onChange={(e) => set({ sessionCount: e.target.value })} className={INPUT} />
+        </Field>
+        {!isTrial && <Amount label={t.price} value={form.totalPrice} placeholder={t.pricePlaceholder} onChange={(totalPrice) => set({ totalPrice })} />}
+      </div>
+      <p className="text-xs text-muted-foreground">{isTrial ? t.trialHint : t.priceHint}</p>
+    </>
+  );
 }
 
-const isAssignable = (t: TrainerListItem) => t.status === 'active';
-
-function trainerOptionLabel(t: TrainerListItem) {
-  return t.specializations?.length ? ` — ${t.specializations.join(', ')}` : '';
+function MoneyOf({ form, set }: { form: SaleForm; set: SetForm }) {
+  const t = useSaleText();
+  const p = usePackageText();
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-4">
+        <Pick label={t.method} value={form.paymentMethod} options={payChoices(p)} none={p.notPaidYet} onPick={(paymentMethod) => set({ paymentMethod })} />
+        {form.paymentMethod && <Amount label={p.receivedNow} value={form.received} placeholder={p.allOfIt} onChange={(received) => set({ received })} />}
+      </div>
+      <p className="text-xs text-muted-foreground">{t.moneyHint}</p>
+    </>
+  );
 }
 
 interface Props {
-  open: boolean;
   onClose: () => void;
   memberId: string;
   trainers: TrainerListItem[];
 }
 
-export function AssignTrainerModal({ open, onClose, memberId, trainers }: Props) {
-  const quickAssign = useQuickAssignTrainer();
-  const [form, setForm] = useState<AssignForm>(EMPTY_FORM);
-  const set = (patch: Partial<AssignForm>) => setForm({ ...form, ...patch });
-  const t = usePtText();
-  const { isEnabled } = useStaffFlags();
-  const trialsEnabled = isEnabled(K.PT_TRIAL_SESSIONS);
-  // Paid packages need pt.packages; with only trials ON the desk can still start a free trial.
-  const packagesEnabled = isEnabled(K.PT_PACKAGES);
-  const showTrial = trialsEnabled && (form.isTrial || !packagesEnabled);
-  const sessionCount = showTrial && !TRIAL_SESSION_OPTIONS.includes(form.sessionCount) ? 1 : form.sessionCount;
-
-  const handleConfirm = () => {
-    if (!form.trainerId) {
-      toast.error('Pick a trainer first.');
-      return;
-    }
-    const isTrial = showTrial;
-    const priceNum = isTrial ? undefined : parsePrice(form.totalPrice);
-    if (isInvalidPrice(priceNum)) {
-      toast.error('Price must be a non-negative number.');
-      return;
-    }
-    quickAssign.mutate(
-      {
-        memberId,
-        trainerId: form.trainerId,
-        sessionCount,
-        totalPrice: priceNum,
-        ...howPaid(priceNum, form.paymentMethod),
-        isTrial,
-      },
-      {
-        onSuccess: () => {
-          toast.success(isTrial ? t.freeTrial : `Assigned ${sessionCount} sessions.`);
-          onClose();
-          setForm(EMPTY_FORM);
-        },
-        onError: (e: unknown) => {
-          const msg = e instanceof Error ? e.message : 'Failed to assign trainer.';
-          toast.error(msg);
-        },
-      },
-    );
-  };
-
+function SaleWindow({ onClose, memberId, trainers, offers }: Props & { offers: Offers }) {
+  const t = useSaleText();
+  const site = useSiteText();
+  const { form, set, price, problem, submit, selling } = useSale(memberId, offers, onClose);
+  const doIt = form.what === TRIAL ? t.give : t.sell;
   return (
     <Modal
-      open={open}
-      onClose={() => !quickAssign.isPending && onClose()}
-      title="Assign Trainer"
+      open
+      onClose={() => !selling && onClose()}
+      title={t.title}
       size="md"
       footer={
         <>
-          <button
-            onClick={onClose}
-            disabled={quickAssign.isPending}
-            className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleConfirm}
-            disabled={quickAssign.isPending || !form.trainerId}
-            className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
-          >
-            {quickAssign.isPending ? 'Assigning…' : 'Assign'}
-          </button>
+          <button onClick={onClose} disabled={selling} className={PLAIN}>{site.cancel}</button>
+          <button onClick={submit} disabled={selling} className={PRIMARY}>{selling ? t.selling : doIt}</button>
         </>
       }
     >
       <div className="space-y-4">
-        <div>
-          <label className="block text-sm font-medium mb-1.5">Trainer</label>
-          <select
-            value={form.trainerId}
-            onChange={(e) => set({ trainerId: e.target.value })}
-            className={INPUT_CLASS}
-          >
-            <option value="">Select a trainer…</option>
-            {trainers.filter(isAssignable).map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-                {trainerOptionLabel(t)}
-              </option>
-            ))}
-          </select>
-          {trainers.length === 0 && (
-            <p className="text-xs text-muted-foreground mt-1">No trainers approved at this gym yet.</p>
-          )}
-        </div>
-        {trialsEnabled && packagesEnabled && <TrialToggle form={form} set={set} t={t} />}
-        <div>
-          <label className="block text-sm font-medium mb-1.5">{showTrial ? t.trialSessions : 'Sessions'}</label>
-          <select
-            value={sessionCount}
-            onChange={(e) => set({ sessionCount: Number(e.target.value) })}
-            className={INPUT_CLASS}
-          >
-            {(showTrial ? TRIAL_SESSION_OPTIONS : SESSION_COUNT_OPTIONS).map((n) => (
-              <option key={n} value={n}>{n} sessions</option>
-            ))}
-          </select>
-          {!showTrial && <p className="text-xs text-muted-foreground mt-1">Multiples of 4.</p>}
-        </div>
-        {!showTrial && (
-        <>
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium mb-1.5">Total price (EGP)</label>
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              placeholder="0 (no payment)"
-              value={form.totalPrice}
-              onChange={(e) => set({ totalPrice: e.target.value })}
-              className={INPUT_CLASS}
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1.5">Payment method</label>
-            <select
-              value={form.paymentMethod}
-              onChange={(e) => set({ paymentMethod: e.target.value })}
-              disabled={!form.totalPrice || Number(form.totalPrice) === 0}
-              className={`${INPUT_CLASS} disabled:opacity-50`}
-            >
-              <option value="">Not paid yet</option>
-              {SALE_PAYMENT_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-            </select>
-          </div>
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Total package price for all sessions. Leave blank for a free assignment. With a payment method, the money is recorded with it; "Not paid yet" lists the package as owed.
-        </p>
-        </>
-        )}
+        <TrainerPick trainers={trainers} form={form} set={set} />
+        <WhatPick offers={offers} form={form} set={set} />
+        <NumbersOf form={form} set={set} />
+        {price > 0 && <MoneyOf form={form} set={set} />}
+        <Problem text={problem} />
       </div>
     </Modal>
   );
+}
+
+/** Sells this member sessions with a coach: one of the gym's packages, any other number, or the free trial. */
+export function AssignTrainerModal({ open, ...sale }: Props & { open: boolean }) {
+  const offers = useOffers(sale.memberId);
+  return open && offers ? <SaleWindow {...sale} offers={offers} /> : null;
 }

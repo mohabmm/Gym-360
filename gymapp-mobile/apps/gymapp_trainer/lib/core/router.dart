@@ -231,7 +231,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.clientDetail,
         builder: (context, state) {
           final clientId = state.pathParameters['clientId']!;
-          return ClientDetailScreen(clientId: clientId);
+          return ClientDetailScreen(clientId: clientId, openSession: state.uri.queryParameters['session']);
         },
       ),
       GoRoute(
@@ -394,15 +394,33 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
 
-  // Call router.refresh() directly when auth state changes — more reliable
+  // Call router.refresh() directly when somebody signs in or out — more reliable
   // than refreshListenable which can miss state transitions in some Riverpod
   // versions.
-  ref.listen<AuthState>(authProvider, (_, __) => router.refresh());
-  // Re-run the redirect when flags change so an open disabled screen closes.
-  ref.listen<FeatureFlags>(featureFlagsProvider, (_, __) => router.refresh());
+  ref.listen<AuthStatus>(authProvider.select((auth) => auth.status), (_, __) => router.refresh());
+  // An open screen whose feature was switched off closes. Nothing else moves: a refresh would read
+  // every open page from its address again, and a page opened with something in hand (the plan a
+  // coach is writing) has more than its address.
+  ref.listen<FeatureFlags>(featureFlagsProvider, (_, flags) {
+    final open = _openPages(router.routerDelegate.currentConfiguration);
+    if (open.any((page) => trainerFeatureRedirect(page, flags) != null)) router.go(AppRoutes.home);
+  });
 
   return router;
 });
+
+/// The address of every page that is open now, the ones under the top page included.
+Iterable<String> _openPages(RouteMatchList open) sync* {
+  yield open.uri.toString();
+  yield* _pushedPages(open.matches);
+}
+
+Iterable<String> _pushedPages(List<RouteMatchBase> matches) sync* {
+  for (final match in matches) {
+    if (match is ImperativeRouteMatch) yield match.matches.uri.toString();
+    if (match is ShellRouteMatch) yield* _pushedPages(match.matches);
+  }
+}
 
 /// More-menu entries: icon, title, subtitle, route, owning flag.
 List<(IconData, String, String, String, String?)> _moreItems(bool ar) => [
@@ -461,7 +479,7 @@ class MoreMenuScreen extends ConsumerWidget {
           _MoreMenuItem(
             icon: Icons.settings_outlined,
             title: isArabic ? 'الإعدادات' : 'Settings',
-            subtitle: isArabic ? 'اللغة والإشعارات' : 'Language & notifications',
+            subtitle: isArabic ? 'اللغة والمظهر وكلمة السر' : 'Language, look and password',
             onTap: () => context.push(AppRoutes.settings),
           ),
         ],

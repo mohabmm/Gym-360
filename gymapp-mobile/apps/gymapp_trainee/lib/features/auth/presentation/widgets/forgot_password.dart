@@ -98,11 +98,10 @@ class _NewPasswordDialog extends ConsumerStatefulWidget {
   ConsumerState<_NewPasswordDialog> createState() => _NewPasswordDialogState();
 }
 
-class _NewPasswordDialogState extends ConsumerState<_NewPasswordDialog> {
+class _NewPasswordDialogState extends ConsumerState<_NewPasswordDialog> with SavesOnce {
   final _form = GlobalKey<FormState>();
   final _code = TextEditingController();
   final _password = TextEditingController();
-  bool _saving = false;
   String? _error;
 
   @override
@@ -113,20 +112,18 @@ class _NewPasswordDialogState extends ConsumerState<_NewPasswordDialog> {
   }
 
   Future<void> _save() async {
-    if (!_form.currentState!.validate()) return;
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
+    if (_form.currentState!.validateInView()) await saveOnce(_send);
+  }
+
+  Future<void> _send() async {
+    setState(() => _error = null);
     try {
       await ref.read(authRepositoryProvider).resetPassword(
             ForgottenPasswordChange(email: widget.email, code: _typedCode, newPassword: _password.text),
           );
-      if (mounted) Navigator.pop(context, true);
+      closeSelf(true);
     } catch (e) {
       if (mounted) setState(() => _error = authErrorText(e, isArabic: _isArabic(context)));
-    } finally {
-      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -136,7 +133,7 @@ class _NewPasswordDialogState extends ConsumerState<_NewPasswordDialog> {
   @override
   Widget build(BuildContext context) {
     final error = _error;
-    return AlertDialog(
+    return staysWhileSaving(AlertDialog(
       title: Text(_t(context, 'كلمة مرور جديدة', 'New password')),
       content: Form(
         key: _form,
@@ -171,12 +168,12 @@ class _NewPasswordDialogState extends ConsumerState<_NewPasswordDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: _saving ? null : () => Navigator.pop(context), child: Text(_t(context, 'إلغاء', 'Cancel'))),
+        TextButton(onPressed: isSaving ? null : () => Navigator.pop(context), child: Text(_t(context, 'إلغاء', 'Cancel'))),
         FilledButton(
-          onPressed: _saving ? null : _save,
+          onPressed: isSaving ? null : _save,
           child: Text(_t(context, 'غيّر كلمة المرور', 'Change password')),
         ),
       ],
-    );
+    ));
   }
 }

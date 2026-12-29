@@ -19,15 +19,18 @@ internal sealed class LoginAuthenticator
     private readonly IUserRepository _userRepository;
     private readonly IPasswordHasher _passwordHasher;
     private readonly RemovedCoachGate _removedCoachGate;
+    private readonly ISignInTries _tries;
 
     public LoginAuthenticator(
         IUserRepository userRepository,
         IPasswordHasher passwordHasher,
-        RemovedCoachGate removedCoachGate)
+        RemovedCoachGate removedCoachGate,
+        ISignInTries tries)
     {
         _userRepository = userRepository;
         _passwordHasher = passwordHasher;
         _removedCoachGate = removedCoachGate;
+        _tries = tries;
     }
 
     public async Task<Result<DomainEntities.User>> AuthenticateAsync(LoginCommand request, CancellationToken cancellationToken)
@@ -36,9 +39,18 @@ internal sealed class LoginAuthenticator
         if (emailResult.IsFailure)
             return Result.Failure<DomainEntities.User>(UserErrors.InvalidCredentials);
 
-        var user = await _userRepository.GetByEmailAsync(emailResult.Value, cancellationToken);
+        var email = emailResult.Value;
+        if (await _tries.BeginAsync(email.Value, cancellationToken) is { } wait)
+            return Result.Failure<DomainEntities.User>(UserErrors.TooManyTries(wait));
+
+        var user = await _userRepository.GetByEmailAsync(email, cancellationToken);
         if (user is null || !_passwordHasher.Verify(request.Password, user.PasswordHash))
+        {
+            await _tries.WrongAsync(email.Value, cancellationToken);
             return Result.Failure<DomainEntities.User>(UserErrors.InvalidCredentials);
+        }
+
+        await _tries.ForgetAsync(email.Value, cancellationToken);
 
         var account = EnsureAccountCanSignIn(user);
         if (account.IsFailure)

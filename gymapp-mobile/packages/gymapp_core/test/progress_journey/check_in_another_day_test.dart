@@ -13,7 +13,8 @@ final _history = journeyOf([
     ]);
 
 /// The check-in form, opened from a page with a way back; [saved] is what it sends.
-Future<void> _open(WidgetTester tester, List<MeasurementSubmission> saved) async {
+/// The server takes [answersAfter] to answer.
+Future<void> _open(WidgetTester tester, List<MeasurementSubmission> saved, {Duration answersAfter = Duration.zero}) async {
   tester.view.physicalSize = const Size(1080, 8000);
   tester.view.devicePixelRatio = 2.5;
   addTearDown(tester.view.reset);
@@ -27,6 +28,7 @@ Future<void> _open(WidgetTester tester, List<MeasurementSubmission> saved) async
                 now: DateTime(2026, 11, 13),
                 onSubmit: (s) async {
                   saved.add(s);
+                  if (answersAfter > Duration.zero) await Future<void>.delayed(answersAfter);
                   return null;
                 },
               ))),
@@ -54,6 +56,20 @@ Future<void> _save(WidgetTester tester) async {
 
 void main() {
   setUpAll(() => initializeDateFormatting('en'));
+
+  testWidgets('two taps in the same instant save the check-in once and leave the page under it open', (tester) async {
+    final saved = <MeasurementSubmission>[];
+    await _open(tester, saved, answersAfter: const Duration(seconds: 2));
+    await tester.enterText(_field(ProgressMetric.weight), '79');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('save-measurements')));
+    await tester.tap(find.byKey(const ValueKey('save-measurements')));
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+
+    expect(saved, hasLength(1));
+    expect(find.text('open'), findsOneWidget);
+  });
 
   testWidgets('picking another day shows that day, and never saves today\'s numbers under it', (tester) async {
     final saved = <MeasurementSubmission>[];

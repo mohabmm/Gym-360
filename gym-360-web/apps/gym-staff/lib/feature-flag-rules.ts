@@ -10,6 +10,9 @@ export const STAFF_ROUTE_RULES: readonly RouteFlagRule[] = [
   { prefix: '/exercises', flags: [K.TRAINING_WORKOUTS] },
   { prefix: '/messages', flags: [K.COMMUNICATION_CHAT] },
   { prefix: '/billing', flags: [K.GYM_FINANCE] },
+  // The money of a package belongs to selling it: the income reports (gym.finance) may stay off.
+  { prefix: '/packages', flags: [K.PT_PACKAGES] },
+  { prefix: '/pt/finished', flags: [K.PT_PACKAGES] },
   { prefix: '/gamification', flags: [K.GAMIFICATION_MEMBER_LEADERBOARD, K.COACH_LEADERBOARD, K.COACH_TESTIMONIALS] },
   { prefix: '/announcements', flags: [K.COMMUNICATION_ANNOUNCEMENTS] },
   { prefix: '/analytics', flags: [K.ANALYTICS] },
@@ -20,6 +23,7 @@ export const STAFF_ROUTE_RULES: readonly RouteFlagRule[] = [
   { prefix: '/pt/review', flags: [K.PT_DUAL_SESSION_LOGGING] },
   { prefix: '/pt/dashboard', flags: [K.PT_OWNER_DASHBOARD] },
   { prefix: '/pt/interests', flags: [K.PT_PACKAGE_INTEREST] },
+  { prefix: '/pt/stories', flags: [K.PT_SUCCESS_STORIES] },
   { prefix: '/pt/plan-templates', flags: [K.PT_TRAINING_PLAN] },
   // Needs pt.training_plan too; the API answers FEATURE_DISABLED without it.
   { prefix: '/pt/challenge', flags: [K.MEM_FIRST_MONTH_CHALLENGE] },

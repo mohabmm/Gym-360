@@ -104,6 +104,7 @@ public sealed class SchedulingDbContext : DbContext, ISchedulingUnitOfWork
             entity.ToTable("package_usage", billingSchema, t => t.ExcludeFromMigrations());
             entity.HasKey(e => e.Id);
             entity.Property(e => e.SessionId).IsRequired();
+            entity.Property(e => e.UsageType).IsRequired().HasMaxLength(20);
         });
     }
 }

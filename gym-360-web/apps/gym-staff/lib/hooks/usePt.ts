@@ -1,16 +1,31 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 import apiClient from '@/lib/api-client';
+import { useRefresh } from './refresh-soon';
 
 /** A trainee who finished a free trial and has not bought a package (pt.trial_end_alerts). */
 export interface NotConvertedTrial {
   packageId: string;
   memberId: string;
   memberName: string;
+  memberPhone?: string | null;
   trainerName: string;
   finishedAt: string;
   daysSinceFinished: number;
   conversionWindowClosed: boolean;
+}
+
+/** A member whose paid package is used up, with no new one (pt.packages). */
+export interface FinishedPackage {
+  packageId: string;
+  memberId: string;
+  memberName: string;
+  memberPhone?: string | null;
+  trainerId: string;
+  trainerName: string;
+  totalSessions: number;
+  finishedAt: string;
+  daysSinceFinished: number;
 }
 
 export interface PtCoachRow {
@@ -24,8 +39,16 @@ export interface PtCoachRow {
   sessionsLogged: number;
 }
 
+export interface PtTotals extends PtCoachRow {
+  activeTrials?: number;
+  notConvertedTrials?: number;
+  /** Money taken for packages in the period, and money given back on them. An older server says neither. */
+  moneyReceived?: number | null;
+  moneyGivenBack?: number | null;
+}
+
 export interface PtDashboard {
-  totals: PtCoachRow & { activeTrials?: number; notConvertedTrials?: number };
+  totals: PtTotals;
   coaches: PtCoachRow[];
 }
 
@@ -53,6 +76,7 @@ export interface PackageInterestLead {
   /** The package the member picked in the app (trial-complete screen), if any. */
   requestedSessions?: number | null;
   requestedPackageName?: string | null;
+  requestedTemplateId?: string | null;
   state: 'pending' | 'converted' | 'dismissed' | string;
   createdAt: string;
 }
@@ -60,6 +84,7 @@ export interface PackageInterestLead {
 const KEYS = {
   interests: 'pt-interests',
   notConverted: 'pt-not-converted',
+  finished: 'finished',
   review: 'pt-review',
   dashboard: 'pt-dashboard',
 } as const;
@@ -74,6 +99,16 @@ export function useNotConvertedTrials(enabled = true) {
   return useQuery<NotConvertedTrial[]>({
     queryKey: [KEYS.notConverted, gymId],
     queryFn: async () => (await apiClient.get('/billing/trials/not-converted')).data?.data ?? [],
+    enabled: enabled && !!gymId,
+  });
+}
+
+export function useFinishedPackages(enabled = true) {
+  const gymId = useGymId();
+  return useQuery<FinishedPackage[]>({
+    // Under 'packages': a sale takes them off this list too.
+    queryKey: ['packages', gymId, KEYS.finished],
+    queryFn: async () => (await apiClient.get('/billing/packages/finished')).data?.data ?? [],
     enabled: enabled && !!gymId,
   });
 }
@@ -100,12 +135,6 @@ export function useDismissInterest() {
   });
 }
 
-/** wa.me link for an Egyptian number: digits only, local 01x… becomes 201x…. */
-export function whatsAppUrl(phone: string): string {
-  const digits = phone.replace(/\D/g, '').replace(/^00/, '');
-  return `https://wa.me/${digits.startsWith('0') ? `2${digits}` : digits}`;
-}
-
 export function useSessionsForReview(enabled = true) {
   const gymId = useGymId();
   return useQuery<ReviewSession[]>({
@@ -120,15 +149,14 @@ export const useReverseSession = () => useSettleDispute((id) => apiClient.post(`
 export const useKeepSession = () => useSettleDispute((id) => apiClient.post(`/scheduling/sessions/${id}/dispute/reject`));
 
 function useSettleDispute(send: (sessionId: string) => Promise<unknown>) {
-  const qc = useQueryClient();
+  const refresh = useRefresh();
   return useMutation({
     mutationFn: async (sessionId: string) => {
       await send(sessionId);
     },
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: [KEYS.review] });
-      void qc.invalidateQueries({ queryKey: ['packages'] });
-    },
+    onSuccess: () => refresh.soon(['packages']),
+    // Also after a refusal: somebody else may have answered it.
+    onSettled: () => refresh.now([KEYS.review, 'packages', 'member-sessions']),
   });
 }
 

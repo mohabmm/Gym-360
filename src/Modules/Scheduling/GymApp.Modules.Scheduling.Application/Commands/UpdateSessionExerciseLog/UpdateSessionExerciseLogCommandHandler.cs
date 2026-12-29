@@ -20,7 +20,10 @@ internal sealed class UpdateSessionExerciseLogCommandHandler : ICommandHandler<U
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<Result> Handle(UpdateSessionExerciseLogCommand request, CancellationToken cancellationToken)
+    public Task<Result> Handle(UpdateSessionExerciseLogCommand request, CancellationToken cancellationToken) =>
+        SameMoment.RunAsync(() => HandleOnceAsync(request, cancellationToken));
+
+    private async Task<Result> HandleOnceAsync(UpdateSessionExerciseLogCommand request, CancellationToken cancellationToken)
     {
         var session = await _sessionRepository.GetByIdAsync(request.SessionId, cancellationToken);
         if (session is null)

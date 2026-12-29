@@ -17,6 +17,7 @@ internal sealed class ForgotPasswordCommandHandler : ICommandHandler<ForgotPassw
     private readonly IOtpSender _otpSender;
 
     private const int MaxCodesPerHour = 5;
+    private static readonly TimeSpan BetweenMails = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan OtpValidity = TimeSpan.FromMinutes(15);
 
     public ForgotPasswordCommandHandler(
@@ -45,7 +46,7 @@ internal sealed class ForgotPasswordCommandHandler : ICommandHandler<ForgotPassw
         // at the account, and lands in the person's inbox. The answer stays the same.
         var sentLastHour = await _otpCodeRepository.GetCountInWindowAsync(
             user.Id, OtpPurpose.PasswordReset, TimeSpan.FromHours(1), cancellationToken);
-        if (sentLastHour >= MaxCodesPerHour)
+        if (sentLastHour >= MaxCodesPerHour || await WasJustSentAsync(user.Id, cancellationToken))
             return Result.Success();
 
         var code = Random.Shared.Next(100000, 999999).ToString();
@@ -58,5 +59,12 @@ internal sealed class ForgotPasswordCommandHandler : ICommandHandler<ForgotPassw
             new OtpMessage(user.Email.Value, code, OtpPurpose.PasswordReset, OtpValidity), cancellationToken);
 
         return Result.Success();
+    }
+
+    // Pressed again and again: the mail of a moment ago is on its way, and its code still works.
+    private async Task<bool> WasJustSentAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var last = await _otpCodeRepository.GetLatestAsync(userId, OtpPurpose.PasswordReset, cancellationToken);
+        return last is { IsUsed: false, WrongTries: < OtpCode.MaxWrongTries } && last.CreatedAt > DateTime.UtcNow - BetweenMails;
     }
 }

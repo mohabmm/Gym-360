@@ -10,7 +10,7 @@ namespace GymApp.Modules.Billing.Application.IntegrationEvents;
 /// </summary>
 internal static class PackageAssignedPublisher
 {
-    public static void Enqueue(IIntegrationEventPublisher publisher, SessionPackage package) =>
+    public static void Enqueue(IIntegrationEventPublisher publisher, SessionPackage package, bool isAlreadyTheirClient) =>
         publisher.Enqueue(new SessionPackageAssignedIntegrationEvent(
             package.Id,
             package.GymId,
@@ -18,5 +18,6 @@ internal static class PackageAssignedPublisher
             package.TrainerId,
             package.IsTrial,
             package.Name,
-            package.TotalSessions));
+            package.TotalSessions,
+            isAlreadyTheirClient));
 }

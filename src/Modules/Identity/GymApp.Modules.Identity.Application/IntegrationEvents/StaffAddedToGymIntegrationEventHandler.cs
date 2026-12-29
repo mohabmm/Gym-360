@@ -1,4 +1,5 @@
 using GymApp.Modules.Gyms.IntegrationEvents;
+using GymApp.Modules.Gyms.Shared;
 using GymApp.Modules.Identity.Application.Abstractions;
 using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Modules.Identity.Domain.Repositories;
@@ -7,20 +8,27 @@ using Microsoft.Extensions.Logging;
 
 namespace GymApp.Modules.Identity.Application.IntegrationEvents;
 
+/// <summary>
+/// Ties the account to the gym it was added at. The news comes some seconds later: whoever left again in
+/// the meantime stays out, or their phone would be let in once more.
+/// </summary>
 internal sealed class StaffAddedToGymIntegrationEventHandler
     : INotificationHandler<StaffAddedToGymIntegrationEvent>
 {
     private readonly IUserRepository _userRepository;
     private readonly IIdentityUnitOfWork _unitOfWork;
+    private readonly IStaffSubRoleResolver _jobs;
     private readonly ILogger<StaffAddedToGymIntegrationEventHandler> _logger;
 
     public StaffAddedToGymIntegrationEventHandler(
         IUserRepository userRepository,
         IIdentityUnitOfWork unitOfWork,
+        IStaffSubRoleResolver jobs,
         ILogger<StaffAddedToGymIntegrationEventHandler> logger)
     {
         _userRepository = userRepository;
         _unitOfWork = unitOfWork;
+        _jobs = jobs;
         _logger = logger;
     }
 
@@ -36,6 +44,9 @@ internal sealed class StaffAddedToGymIntegrationEventHandler
         }
 
         if (user.GymMemberships.Any(m => m.IsActiveAs(n.GymId, UserRole.GymStaff)))
+            return;
+
+        if (await _jobs.GetSubRoleAsync(n.GymId, n.UserId, ct) is null)
             return;
 
         var otherActive = user.GymMemberships.FirstOrDefault(m => m.IsActive && m.GymId != n.GymId);

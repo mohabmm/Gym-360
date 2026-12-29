@@ -335,7 +335,7 @@ void _leavingTests() {
     await tapAndSettle(tester, find.text('إضافة'));
     await fillFields(tester, {'التمرين': 'سكوات', 'تكرار': '١٠', 'وزن (كج)': '٦٢٫٥'});
     await tapAndSettle(tester, find.text('تسجيل'));
-    expect(find.text('10 عدة • 62.5 كج'), findsOneWidget);
+    expect(find.text('10 عدات • 62.5 كج'), findsOneWidget);
 
     await tapAndSettle(tester, find.text('اتمام الجلسة'));
     await tapAndSettle(tester, find.text('نعم، انهي'));

@@ -55,12 +55,12 @@ void main() {
 }
 
 void _doneTests() {
-  // One tap on "hard" is not a rating: the member could never rate that session afterwards.
+  // One tap on "hard" is not all there is to say: the note to the coach is still open.
   for (final (log, label) in const [
-    (SessionMemberLogModel(id: 'l', perceivedExertion: 9), 'Add feedback'),
-    (SessionMemberLogModel(id: 'l', perceivedExertion: 9, rating: 4), 'Already rated'),
+    (SessionMemberLogModel(id: 'l', perceivedExertion: 9), 'Write your coach a note'),
+    (SessionMemberLogModel(id: 'l', perceivedExertion: 9, personalNotes: 'My knee hurt'), 'What you sent'),
   ]) {
-    testWidgets('with a log rated ${log.rating} offers "$label"', (tester) async {
+    testWidgets('with the note "${log.personalNotes}" offers "$label"', (tester) async {
       await _open(tester, _session().copyWith(memberLog: log));
 
       expect(find.text(label), findsOneWidget);
@@ -86,7 +86,7 @@ void _doneTests() {
     await _open(tester, _session());
 
     expect(find.byKey(const Key('session_no_numbers_note')), findsOneWidget);
-    expect(find.text('Add feedback'), findsOneWidget);
+    expect(find.text('Write your coach a note'), findsOneWidget);
   });
 
   testWidgets('names what the session was about only when the coach said so', (tester) async {
@@ -98,19 +98,12 @@ void _doneTests() {
     expect(find.text('Focus'), findsNothing);
   });
 
-  testWidgets('already rated is not asked about again', (tester) async {
-    await _open(tester, _session().copyWith(memberLog: const SessionMemberLogModel(id: 'f1', rating: 5)));
-
-    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
-    expect(find.text('Already rated'), findsOneWidget);
-  });
-
   testWidgets('a session still to come asks for no rating and promises no numbers', (tester) async {
     await _open(tester, _session(id: 's3', status: 'Confirmed'));
 
     expect(find.byKey(const Key('session_summary_card')), findsOneWidget);
     expect(find.byKey(const Key('session_no_numbers_note')), findsNothing);
-    expect(find.text('Add feedback'), findsNothing);
+    expect(find.text('Write your coach a note'), findsNothing);
   });
 }
 
@@ -118,7 +111,7 @@ void _objectedTests() {
   // It read "Completed", asked for a rating of the coach and, once taken back, for the numbers.
   for (final (answer, status, says) in const [
     ('Disputed', 'قيد المراجعة', 'قلت إنك ماحضرتش الحصة دي'),
-    ('Reversed', 'ملغاة', 'رجعت لباقتك'),
+    ('Reversed', 'اترجّعت', 'مش محسوبة من باقتك'),
   ]) {
     testWidgets('and is now $answer says where it stands and asks for no rating', (tester) async {
       await _open(tester, _session(id: 's3').copyWith(memberConfirmation: answer), locale: 'ar');

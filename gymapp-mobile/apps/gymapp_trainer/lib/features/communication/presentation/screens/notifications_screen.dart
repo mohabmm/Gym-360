@@ -105,7 +105,8 @@ class _NotificationTile extends ConsumerWidget {
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(body, maxLines: 2, overflow: TextOverflow.ellipsis),
+          Text(body),
+          if (_memberNote case final note? when !body.contains(note)) Text('«$note»', style: theme.textTheme.bodyLarge),
           const SizedBox(height: 2),
           Text(
             whenText(notification.createdAt, isArabic: isArabic),
@@ -136,11 +137,20 @@ class _NotificationTile extends ConsumerWidget {
     );
   }
 
+  /// What the member wrote after a session, when the notice brings it.
+  String? get _memberNote {
+    final note = notification.data?['note']?.toString().trim() ?? '';
+    return note.isEmpty ? null : note;
+  }
+
   IconData get _icon => switch (notification.type) {
         'Announcement' => Icons.campaign_outlined,
         'SessionReminder' => Icons.event_available_outlined,
         'TrainerFeedback' || 'CoachOfTheMonth' => Icons.star_outline,
         'NewClientAssigned' => Icons.person_add_alt_1_outlined,
+        'MemberNews' => Icons.person_outline,
+        'PackageLow' => Icons.card_membership_outlined,
+        'Account' => Icons.lock_outline,
         'PlanProgramsUnlocked' => Icons.lock_open_outlined,
         _ => Icons.notifications_outlined,
       };

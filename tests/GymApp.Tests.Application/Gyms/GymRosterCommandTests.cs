@@ -12,12 +12,15 @@ using GymApp.Modules.Gyms.Application.Commands.RemoveMember;
 using GymApp.Modules.Gyms.Application.Commands.SetTrainerRate;
 using GymApp.Modules.Gyms.Application.Commands.UnfreezeMember;
 using GymApp.Modules.Gyms.Application.Contracts;
+using GymApp.Modules.Gyms.Application.IntegrationEvents;
 using GymApp.Modules.Gyms.Application.Services;
 using GymApp.Modules.Gyms.Domain.Entities;
 using GymApp.Modules.Gyms.Domain.Enums;
 using GymApp.Modules.Gyms.Domain.Repositories;
 using GymApp.Modules.Gyms.Domain.ValueObjects;
 using GymApp.Modules.Gyms.IntegrationEvents;
+using GymApp.Modules.Identity.IntegrationEvents;
+using GymApp.Modules.Identity.Shared;
 
 namespace GymApp.Tests.Application.Gyms;
 
@@ -186,7 +189,8 @@ public class GymRosterCommandTests
         new ApproveTrainerCommandHandler(_gyms, _requests, _unitOfWork).Handle(new(_gym.Id, _person), default);
 
     private Task<Result> RejectAsync() =>
-        new RejectTrainerCommandHandler(_gyms, _requests, _unitOfWork).Handle(new(_gym.Id, _person), default);
+        new RejectTrainerCommandHandler(_gyms, new TrainerExit(
+            _gyms, _requests, _unitOfWork, new CoachFarewell(_events, Substitute.For<ICoachClients>(), Substitute.For<IGymJobs>()))).Handle(new(_gym.Id, _person), default);
 
     [Fact]
     public async Task Approving_a_coach_puts_them_on_the_roster_and_removing_them_takes_them_off()
@@ -240,6 +244,13 @@ public class GymRosterCommandTests
             Arg.Any<CancellationToken>());
     }
 
+    [Fact]
+    public async Task Somebody_who_is_no_coach_here_cannot_be_removed_as_one()
+    {
+        (await RejectAsync()).Outcome().Should().Be("Gyms.TrainerNotFound");
+        await ShouldBeSavedAsync(times: 0);
+    }
+
     private Task SetRateAsync(decimal rate) =>
         new SetTrainerRateCommandHandler(_gyms, _rates, _unitOfWork)
             .Handle(new SetTrainerRateCommand(_gym.Id, _person, rate, Guid.NewGuid()), CancellationToken.None);
@@ -259,5 +270,20 @@ public class GymRosterCommandTests
         saved.RatePerSession.Should().Be(180m);
         await _rates.ReceivedWithAnyArgs(1).AddAsync(default!, default);
         await ShouldBeSavedAsync(times: 2);
+    }
+
+    // The coach could go on recording sessions for someone whose account was gone.
+    [Fact]
+    public async Task Someone_who_deletes_the_account_leaves_the_gyms_list_and_the_gym_is_told()
+    {
+        _gym.AddMember(new MemberId(_person));
+        var handler = new LetGoOfDeletedAccountHandler(
+            new DeletedAccountOnTheRoster(_gyms, Substitute.For<IOpenAccountLookup>()), _unitOfWork, _events);
+
+        await handler.Handle(new AccountDeletionRequestedIntegrationEvent(_person, DateTime.UtcNow, new[] { _gym.Id }), default);
+
+        _gym.MemberIds.Should().NotContain(new MemberId(_person));
+        _events.Received(1).Enqueue(new MemberDeletedAccountIntegrationEvent(_gym.Id, _person));
+        await ShouldBeSavedAsync();
     }
 }

@@ -1,0 +1,66 @@
+import type { Count } from '@gym360/ui/lib/said';
+import { arabicCount } from '@gym360/ui/lib/utils';
+import { words } from '@gym360/ui/lib/words';
+
+/** The success stories page: before and after pictures that members agreed to share. */
+export const storyWords = words(
+  {
+    title: 'Success stories',
+    description: 'Before and after pictures members agreed to share. Nobody in the gym sees one until you approve it.',
+    waiting: 'Waiting for your yes',
+    noneWaiting: 'No stories waiting.',
+    shown: 'Members see these now',
+    noneShown: 'No story is shown yet.',
+    before: 'Before',
+    after: 'After',
+    noPicture: 'The picture could not be loaded.',
+    hiddenName: 'Name hidden, as they asked',
+    weeks: (n: Count) => `${n} week${n === 1 ? '' : 's'} between the two`,
+    goals: { LoseFat: 'Losing fat', BuildMuscle: 'Building muscle', GeneralFitness: 'General fitness' } as Record<string, string>,
+    lost: (kg: Count) => `${kg} kg down`,
+    gained: (kg: Count) => `${kg} kg up`,
+    approve: 'Approve',
+    refuse: 'Refuse',
+    refuseTitle: 'Refuse this story?',
+    refuseBody: 'It is not shown to anybody. The member can send another one.',
+    takeDown: 'Take down',
+    takeDownTitle: 'Take this story down?',
+    takeDownBody: 'Members stop seeing it at once.',
+    approved: 'Approved. Members can see it now.',
+    refused: 'Refused. Nobody sees it.',
+    takenDown: 'Taken down. Nobody sees it now.',
+    failed: 'It did not work. Try again.',
+    loadError: 'Could not load the stories. Try again in a moment.',
+  },
+  {
+    title: 'قصص النجاح',
+    description: 'صور قبل وبعد وافق أصحابها ينشروها. محدش في الجيم بيشوف أي قصة غير بعد موافقتك.',
+    waiting: 'مستنية موافقتك',
+    noneWaiting: 'مفيش قصص مستنية.',
+    shown: 'ظاهرة للأعضاء دلوقتي',
+    noneShown: 'لسه مفيش قصص ظاهرة.',
+    before: 'قبل',
+    after: 'بعد',
+    noPicture: 'الصورة ما اتحمّلتش.',
+    hiddenName: 'الاسم مخفي بناءً على طلب صاحب القصة',
+    weeks: (n: Count) => `${arabicCount(n, ['أسبوع واحد', 'أسبوعين', 'أسابيع', 'أسبوع'])} بين الصورتين`,
+    goals: { LoseFat: 'حرق دهون', BuildMuscle: 'بناء عضل', GeneralFitness: 'لياقة عامة' } as Record<string, string>,
+    lost: (kg: Count) => `نزول ${kg} كجم`,
+    gained: (kg: Count) => `زيادة ${kg} كجم`,
+    approve: 'موافقة',
+    refuse: 'رفض',
+    refuseTitle: 'نرفض القصة دي؟',
+    refuseBody: 'مش هتظهر لحد. ممكن العضو يبعت قصة تانية.',
+    takeDown: 'شيلها من العرض',
+    takeDownTitle: 'نشيل القصة دي من العرض؟',
+    takeDownBody: 'مش هتظهر للأعضاء من دلوقتي.',
+    approved: 'تمت الموافقة. القصة ظاهرة للأعضاء دلوقتي.',
+    refused: 'القصة اترفضت ومش ظاهرة لحد.',
+    takenDown: 'القصة اتشالت ومش ظاهرة لحد دلوقتي.',
+    failed: 'ما تمّش. جرّب تاني.',
+    loadError: 'ما قدرناش نحمّل القصص دلوقتي. جرّب تاني كمان شوية.',
+  },
+);
+
+export type StoryText = typeof storyWords.en;
+export const useStoryText = storyWords.use;

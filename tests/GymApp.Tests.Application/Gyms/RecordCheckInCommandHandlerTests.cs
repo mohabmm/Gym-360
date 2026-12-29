@@ -107,7 +107,7 @@ public class RecordCheckInCommandHandlerTests
         var (gymId, memberId) = (Guid.NewGuid(), Guid.NewGuid());
         GivenActiveGym(gymId, memberId);
         _userProfileLookup.GetProfileAsync(memberId, Arg.Any<CancellationToken>())
-            .Returns(new UserProfileInfo(memberId, "a@x.com", "Ahmed", "Ali", null, "a.jpg", "Trainee", "Active"));
+            .Returns(new UserProfileInfo { Id = memberId, Email = "a@x.com", FirstName = "Ahmed", LastName = "Ali", ProfilePhotoUrl = "a.jpg", Role = "Trainee", Status = "Active" });
 
         var result = await _sut.Handle(
             new RecordCheckInCommand(gymId, "manual", null, null, memberId, null), CancellationToken.None);

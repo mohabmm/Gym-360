@@ -7,6 +7,7 @@ import '../../../../core/permissions.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../../../../core/staff_passwords.dart';
+import '../widgets/look_and_language.dart';
 
 class GymProfileScreen extends ConsumerWidget {
   const GymProfileScreen({super.key});
@@ -15,146 +16,25 @@ class GymProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final gym = ref.watch(activeGymProvider);
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final theme = Theme.of(context);
     final apiClient = ref.read(apiClientProvider);
-    final auth = ref.watch(authProvider).valueOrNull;
-    final flags = ref.watch(featureFlagsProvider);
-    bool on(String key) => flags.isEnabled(key);
-    bool can(StaffPermission permission) =>
-        auth?.hasPermission(permission) ?? false;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'ملف الجيم' : 'Gym Profile'),
+        title: Text(isArabic ? 'الإعدادات' : 'Settings'),
       ),
       body: TabletBody(child: gym.when(
         data: (g) {
           if (g == null) {
-            // No gym to show. Keep sign-out reachable so the user is never stuck in the app.
-            return ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                const SizedBox(height: 48),
-                // A linked gym that failed to load also comes back as null.
-                if (ref.watch(currentGymIdProvider).isEmpty)
-                  _NotLinkedNotice(isArabic: isArabic)
-                else
-                  AppErrorWidget(
-                    message: isArabic ? 'خطأ في التحميل' : 'Error loading gym',
-                    onRetry: () => ref.invalidate(activeGymProvider),
-                  ),
-                const SizedBox(height: 32),
-                const _ChangePasswordTile(),
-                _SettingsTile(
-                  icon: Icons.logout,
-                  title: isArabic ? 'تسجيل الخروج' : 'Sign Out',
-                  iconColor: AppColors.error,
-                  titleColor: AppColors.error,
-                  onTap: () => _confirmLogout(context, ref, isArabic),
-                ),
-              ],
-            );
+            return _noGym(context, ref, isArabic);
           }
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        AvatarWidget(
-                          imageUrl: g.branding?.logoUrl,
-                          name: g.name,
-                          size: 64,
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                g.name,
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              if (g.phone != null) PhoneText(g.phone!),
-                              if (g.email != null) Text(g.email!),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (_addressText(g.address) case final address?) ...[
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          const Icon(Icons.location_on, size: 16),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(address),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
-              ),
+              _gymCard(context, g),
               const SizedBox(height: 16),
-              if (can(StaffPermission.editBranding) &&
-                  on(FeatureFlagKeys.gymBranding))
-                _SettingsTile(
-                  icon: Icons.palette_outlined,
-                  title: isArabic ? 'العلامة التجارية' : 'Branding',
-                  onTap: () => context.push(RoutePaths.branding),
-                ),
-              if (can(StaffPermission.editAmenities))
-                _SettingsTile(
-                  icon: Icons.hotel_outlined,
-                  title: isArabic ? 'مرافق الجيم' : 'Gym Amenities',
-                  onTap: () => context.push(RoutePaths.amenities),
-                ),
-              if (can(StaffPermission.editSessionPolicies) &&
-                  on(FeatureFlagKeys.schedulingBooking))
-                _SettingsTile(
-                  icon: Icons.policy_outlined,
-                  title: isArabic ? 'سياسات الحصص' : 'Session Policies',
-                  onTap: () => context.push(RoutePaths.sessionPolicies),
-                ),
-              if (can(StaffPermission.editSections))
-                _SettingsTile(
-                  icon: Icons.meeting_room_outlined,
-                  title: isArabic ? 'أقسام الجيم' : 'Gym Sections',
-                  onTap: () => context.push(RoutePaths.gymSections),
-                ),
-              if (can(StaffPermission.editSeasonalHours))
-                _SettingsTile(
-                  icon: Icons.wb_sunny_outlined,
-                  title: isArabic ? 'ساعات موسمية' : 'Seasonal Hours',
-                  onTap: () => context.push(RoutePaths.seasonalHours),
-                ),
-              _SettingsTile(
-                icon: Icons.notifications_outlined,
-                title: isArabic ? 'إعدادات الإشعارات' : 'Notification Settings',
-                onTap: () => context.push(RoutePaths.notificationSettings),
-              ),
-              if (can(StaffPermission.editGymProfile) &&
-                  on(FeatureFlagKeys.gymAttendance))
-                _SettingsTile(
-                  icon: Icons.lock_outline,
-                  title: isArabic ? 'رقم PIN الكيوسك' : 'Kiosk PIN',
-                  onTap: () => context.push(RoutePaths.kioskPin),
-                ),
-              if (can(StaffPermission.editGymProfile) &&
-                  on(FeatureFlagKeys.schedulingBooking))
-                _SettingsTile(
-                  icon: Icons.bug_report_outlined,
-                  title: isArabic ? 'وضع الاختبار' : 'Testing Mode',
-                  onTap: () => context.push(RoutePaths.testingMode),
-                ),
+              ..._gymSettings(context, ref, isArabic),
               const SizedBox(height: 16),
+              const LookAndLanguage(),
               const _ChangePasswordTile(),
               PdplSettingsSection(
                 apiClient: apiClient,
@@ -164,13 +44,7 @@ class GymProfileScreen extends ConsumerWidget {
                 },
               ),
               const SizedBox(height: 16),
-              _SettingsTile(
-                icon: Icons.logout,
-                title: isArabic ? 'تسجيل الخروج' : 'Sign Out',
-                iconColor: AppColors.error,
-                titleColor: AppColors.error,
-                onTap: () => _confirmLogout(context, ref, isArabic),
-              ),
+              _signOut(context, ref, isArabic),
             ],
           );
         },
@@ -181,6 +55,147 @@ class GymProfileScreen extends ConsumerWidget {
         ),
       )),
     );
+  }
+
+  /// No gym to show. Keep sign-out reachable so the user is never stuck in the app.
+  Widget _noGym(BuildContext context, WidgetRef ref, bool isArabic) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const SizedBox(height: 48),
+        // A linked gym that failed to load also comes back as null.
+        if (ref.watch(currentGymIdProvider).isEmpty)
+          _NotLinkedNotice(isArabic: isArabic)
+        else
+          AppErrorWidget(
+            message: isArabic ? 'خطأ في التحميل' : 'Error loading gym',
+            onRetry: () => ref.invalidate(activeGymProvider),
+          ),
+        const SizedBox(height: 32),
+        const _ChangePasswordTile(),
+        _signOut(context, ref, isArabic),
+        const LookAndLanguage(),
+      ],
+    );
+  }
+
+  Widget _signOut(BuildContext context, WidgetRef ref, bool isArabic) =>
+      _SettingsTile(
+        icon: Icons.logout,
+        title: isArabic ? 'تسجيل الخروج' : 'Sign Out',
+        iconColor: AppColors.error,
+        titleColor: AppColors.error,
+        onTap: () => _confirmLogout(context, ref, isArabic),
+      );
+
+  Widget _gymCard(BuildContext context, GymModel g) =>
+      AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                AvatarWidget(
+                  imageUrl: g.branding?.logoUrl,
+                  name: g.name,
+                  size: 64,
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        g.name,
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      if (g.phone != null) PhoneText(g.phone!),
+                      if (g.email != null) Text(g.email!),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (_addressText(g.address) case final address?) ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  const Icon(Icons.location_on, size: 16),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(address),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      );
+
+  /// What this person may change of the gym, in a gym that has it.
+  List<Widget> _gymSettings(BuildContext context, WidgetRef ref, bool isArabic) {
+    String t(String arabic, String english) => isArabic ? arabic : english;
+    final auth = ref.watch(authProvider).valueOrNull;
+    final flags = ref.watch(featureFlagsProvider);
+    bool can(StaffPermission permission, [String? feature]) =>
+        (auth?.hasPermission(permission) ?? false) && (feature == null || flags.isEnabled(feature));
+    return [
+      if (can(StaffPermission.editGymProfile))
+        _SettingsTile(
+          icon: Icons.edit_outlined,
+          title: t('اسم الجيم ورقمه وعنوانه', 'Gym name, phone and address'),
+          onTap: () => context.push(RoutePaths.editGym),
+        ),
+      if (can(StaffPermission.editBranding, FeatureFlagKeys.gymBranding))
+        _SettingsTile(
+          icon: Icons.palette_outlined,
+          title: t('العلامة التجارية', 'Branding'),
+          onTap: () => context.push(RoutePaths.branding),
+        ),
+      if (can(StaffPermission.editAmenities))
+        _SettingsTile(
+          icon: Icons.hotel_outlined,
+          title: t('مرافق الجيم', 'Gym Amenities'),
+          onTap: () => context.push(RoutePaths.amenities),
+        ),
+      if (can(StaffPermission.editSessionPolicies, FeatureFlagKeys.schedulingBooking))
+        _SettingsTile(
+          icon: Icons.policy_outlined,
+          title: t('سياسات الحصص', 'Session Policies'),
+          onTap: () => context.push(RoutePaths.sessionPolicies),
+        ),
+      if (can(StaffPermission.editSections))
+        _SettingsTile(
+          icon: Icons.meeting_room_outlined,
+          title: t('أقسام الجيم', 'Gym Sections'),
+          onTap: () => context.push(RoutePaths.gymSections),
+        ),
+      if (can(StaffPermission.editSeasonalHours))
+        _SettingsTile(
+          icon: Icons.wb_sunny_outlined,
+          title: t('ساعات موسمية', 'Seasonal Hours'),
+          onTap: () => context.push(RoutePaths.seasonalHours),
+        ),
+      _SettingsTile(
+        icon: Icons.notifications_outlined,
+        title: t('إعدادات الإشعارات', 'Notification Settings'),
+        onTap: () => context.push(RoutePaths.notificationSettings),
+      ),
+      if (can(StaffPermission.editGymProfile, FeatureFlagKeys.gymAttendance))
+        _SettingsTile(
+          icon: Icons.lock_outline,
+          title: t('رقم PIN الكيوسك', 'Kiosk PIN'),
+          onTap: () => context.push(RoutePaths.kioskPin),
+        ),
+      if (can(StaffPermission.editGymProfile, FeatureFlagKeys.schedulingBooking))
+        _SettingsTile(
+          icon: Icons.bug_report_outlined,
+          title: t('وضع الاختبار', 'Testing Mode'),
+          onTap: () => context.push(RoutePaths.testingMode),
+        ),
+    ];
   }
 
   Future<void> _confirmLogout(

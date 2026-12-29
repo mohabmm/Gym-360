@@ -17,6 +17,9 @@ export interface CreateGymOwnerResponse {
   ownerId: string;
 }
 
+/** The owner's first gym opens by itself, a little after the owner: by then it is on the server's list. */
+const FIRST_GYM_IS_OPEN = 20_000;
+
 export function useCreateGymOwner() {
   const { invalidate } = useInvalidateQueries();
   return useApiMutation<CreateGymOwnerResponse, CreateGymOwnerPayload>(
@@ -25,7 +28,8 @@ export function useCreateGymOwner() {
     {
       onSuccess: () => {
         invalidate(['admin-users']);
-        invalidate(['gyms']); // the owner's first gym opens by itself
+        invalidate(['gyms']);
+        setTimeout(() => invalidate(['gyms']), FIRST_GYM_IS_OPEN);
       },
     },
   );

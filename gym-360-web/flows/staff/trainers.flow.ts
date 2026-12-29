@@ -6,6 +6,9 @@ import { GYM, OMAR } from '../support/staff-data';
 const CREATE = 'POST /identity/users/staff-create-trainer';
 const T1 = `${GYM}/trainers/t1`;
 
+/** A badge writes the state small and draws its first letter as a capital: read what is drawn. */
+const AS_DRAWN = { useInnerText: true };
+
 test('coaches of the gym are shown; new ones wait for a decision', async ({ page, enter }) => {
   await enter('manager', '/trainers');
   await expect(page.getByText('2 trainers at Gold House')).toBeVisible();
@@ -56,7 +59,7 @@ test('a new coach needs a name, a phone and an email; a refusal keeps what was t
   const window = dialog(page, 'Add Trainer');
   const add = button(window, 'Add Trainer');
   for (const [label, value, missing] of [
-    ['Name', 'Hany Salah', 'Name is required.'], ['Phone', '01000000001', 'Phone is required.'], ['Email', 'hany@x.com', 'A valid email is required'],
+    ['First name', 'Hany', 'Name is required.'], ['Phone', '01000000001', 'Phone is required.'], ['Email', 'hany@x.com', 'A valid email is required'],
   ]) {
     await add.click();
     await expect(window).toContainText(missing);
@@ -65,7 +68,7 @@ test('a new coach needs a name, a phone and an email; a refusal keeps what was t
   expect(await room.calls(CREATE)).toEqual([]);
   await add.click();
   await expect(window).toContainText('This phone belongs to another coach.');
-  await expect(field(window, 'Name')).toHaveValue('Hany Salah');
+  await expect(field(window, 'First name')).toHaveValue('Hany');
   expect(await room.calls(`POST ${GYM}/trainers`)).toEqual([]);
 });
 
@@ -75,8 +78,8 @@ test('a coach is added in two steps: an account, then a place in this gym', asyn
   await button(page, /Add Trainer/).click();
   const window = dialog(page, 'Add Trainer');
   // Only what the server keeps is asked for.
-  await expect(window.locator('input')).toHaveCount(3);
-  for (const [label, value] of [['Name', 'Hany Salah'], ['Email', 'hany@x.com'], ['Phone', '01000000001']]) await field(window, label).fill(value);
+  await expect(window.locator('input')).toHaveCount(4);
+  for (const [label, value] of [['First name', 'Hany'], ['Last name', 'Salah'], ['Email', 'hany@x.com'], ['Phone', '01000000001']]) await field(window, label).fill(value);
   await button(window, 'Add Trainer').click();
   await expect(page.getByText('Hany Salah added.')).toBeVisible();
   const login = dialog(page, 'Trainer added');
@@ -92,7 +95,7 @@ test("the gym's list refuses a new coach: the desk still gets their password, an
   await enter('receptionist', '/trainers');
   await button(page, /Add Trainer/).click();
   const window = dialog(page, 'Add Trainer');
-  for (const [label, value] of [['Name', 'Hany Salah'], ['Email', 'hany@x.com'], ['Phone', '01000000001']]) await field(window, label).fill(value);
+  for (const [label, value] of [['First name', 'Hany'], ['Last name', 'Salah'], ['Email', 'hany@x.com'], ['Phone', '01000000001']]) await field(window, label).fill(value);
   await button(window, 'Add Trainer').click();
   await expect(dialog(page, 'Trainer added')).toContainText('first-pass');
   await expect(page.getByText('Please try again.')).toBeVisible();
@@ -123,9 +126,9 @@ test.describe('the page of one coach', () => {
 
   test('what the coach earned this month, from the first of the month', async ({ page, room, enter }) => {
     await enter('owner', '/trainers/t1');
-    await expect(card(page, 'Session Rate')).toContainText('150 EGP');
+    await expect(card(page, 'Session Rate')).toContainText('150');
     await button(page, 'Earnings').click();
-    await expect(box(page, 'Earnings This Month')).toContainText('2,100 EGP');
+    await expect(box(page, 'Earnings This Month')).toContainText('2,100');
     await expect(box(page, 'Earnings This Month')).toContainText('14');
     expect((await room.sent('GET /billing/trainers/t1/earnings')).query.from).toMatch(/-01/);
   });
@@ -173,14 +176,14 @@ test.describe('the page of one coach', () => {
   test('his clients and his sessions', async ({ page, room, enter }) => {
     await room.answers({
       [`GET ${T1}/clients`]: [{ memberId: 'm1', firstName: 'Ali', lastName: 'Hassan', memberNumber: '101', phoneNumber: '010', joinedAt: '2026-12-01T10:00:00Z' }],
-      'GET /scheduling/sessions': listPage([{ id: 's1', memberId: 'm1', scheduledAt: '2026-12-20T16:00:00Z', status: 'Completed', sessionType: 'Personal' }]),
+      'GET /scheduling/sessions': listPage([{ id: 's1', memberId: 'm1', scheduledAt: '2026-12-20T16:00:00Z', status: 'Completed', sessionType: 'PersonalTraining' }]),
     });
     await enter('manager', '/trainers/t1');
     await button(page, 'Members').click();
     await expect(page.locator('main a[href="/members/m1"]')).toContainText('#101 · 010');
     await button(page, 'Sessions').click();
-    await expect(page.getByText('Completed', { exact: true })).toBeVisible();
-    await expect(page.getByText('Ali Hassan · Personal')).toBeVisible();
+    await expect(page.getByText('completed', { exact: true })).toHaveText('Completed', AS_DRAWN);
+    await expect(page.getByText('Ali Hassan · Private session')).toBeVisible();
     expect((await room.sent('GET /scheduling/sessions')).query).toMatchObject({ gymId: 'gym-1', trainerId: 't1' });
   });
 });

@@ -21,7 +21,17 @@ public sealed record PtDashboardTotals(
     int ActiveTrials,
     int NotConvertedTrials,
     // pt.package_interest: leads waiting for the desk (0 when the flag is off).
-    int PendingInterests = 0);
+    int PendingInterests = 0)
+{
+    /// <summary>
+    /// Money taken for packages in the period, by the gym's own days; what was given back is not taken off.
+    /// Said in every gym, also where the income pages are switched off: the till is counted against it.
+    /// </summary>
+    public decimal MoneyReceived { get; init; }
+
+    /// <summary>Money given back on packages in the period, as a plain sum.</summary>
+    public decimal MoneyGivenBack { get; init; }
+}
 
 public sealed record PtCoachRowDto(
     Guid TrainerId,

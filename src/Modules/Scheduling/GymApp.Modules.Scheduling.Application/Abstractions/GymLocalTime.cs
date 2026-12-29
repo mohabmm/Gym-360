@@ -1,3 +1,5 @@
+using GymApp.Modules.Scheduling.Domain.ValueObjects;
+
 namespace GymApp.Modules.Scheduling.Application.Abstractions;
 
 /// <summary>
@@ -20,6 +22,13 @@ internal static class GymLocalTime
     /// midnight and 02:00/03:00 Cairo time the UTC date is still yesterday.
     /// </summary>
     public static DateOnly Today(DateTime utcNow) => DateOnly.FromDateTime(FromUtc(utcNow));
+
+    /// <summary>The gym's day at the given UTC instant, with the moment it began.</summary>
+    public static GymDay DayAt(DateTime utcNow)
+    {
+        var today = Today(utcNow);
+        return new GymDay(today, ToUtc(today, TimeOnly.MinValue));
+    }
 
     /// <summary>The gym's calendar date right now.</summary>
     public static DateOnly Today() => Today(DateTime.UtcNow);

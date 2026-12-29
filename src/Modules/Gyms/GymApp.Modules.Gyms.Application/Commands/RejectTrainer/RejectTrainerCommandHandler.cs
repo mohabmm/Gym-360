@@ -1,27 +1,24 @@
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
-using GymApp.Modules.Gyms.Application.Abstractions;
-using GymApp.Modules.Gyms.Domain.Entities;
+using GymApp.Modules.Gyms.Application.Services;
 using GymApp.Modules.Gyms.Domain.Errors;
 using GymApp.Modules.Gyms.Domain.Repositories;
-using GymApp.Modules.Gyms.Domain.ValueObjects;
 
 namespace GymApp.Modules.Gyms.Application.Commands.RejectTrainer;
 
+/// <summary>
+/// Turns down a coach who asked to join. Older pages also use it for a coach of the gym who leaves:
+/// the clients then keep their sessions and wait for another coach.
+/// </summary>
 internal sealed class RejectTrainerCommandHandler : ICommandHandler<RejectTrainerCommand>
 {
     private readonly IGymRepository _gymRepository;
-    private readonly IGymTrainerRequestRepository _trainerRequestRepository;
-    private readonly IGymsUnitOfWork _unitOfWork;
+    private readonly TrainerExit _exit;
 
-    public RejectTrainerCommandHandler(
-        IGymRepository gymRepository,
-        IGymTrainerRequestRepository trainerRequestRepository,
-        IGymsUnitOfWork unitOfWork)
+    public RejectTrainerCommandHandler(IGymRepository gymRepository, TrainerExit exit)
     {
         _gymRepository = gymRepository;
-        _trainerRequestRepository = trainerRequestRepository;
-        _unitOfWork = unitOfWork;
+        _exit = exit;
     }
 
     public async Task<Result> Handle(RejectTrainerCommand request, CancellationToken cancellationToken)
@@ -30,25 +27,10 @@ internal sealed class RejectTrainerCommandHandler : ICommandHandler<RejectTraine
         if (gym is null)
             return Result.Failure(GymErrors.NotFound);
 
-        var trainerRequest = await _trainerRequestRepository.GetAsync(
-            request.GymId, request.TrainerId, cancellationToken);
+        if (!await _exit.KnowsAsync(gym, request.TrainerId, cancellationToken))
+            return Result.Failure(GymErrors.TrainerNotFound);
 
-        if (trainerRequest is null)
-        {
-            gym.RemoveTrainer(new TrainerId(request.TrainerId));
-            var newRequest = GymTrainerRequest.CreateRejected(request.GymId, request.TrainerId);
-            await _trainerRequestRepository.AddAsync(newRequest, cancellationToken);
-        }
-        else
-        {
-            trainerRequest.Reject();
-            gym.RemoveTrainer(new TrainerId(request.TrainerId));
-            _trainerRequestRepository.Update(trainerRequest);
-        }
-
-        _gymRepository.Update(gym);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
-
+        await _exit.LeaveAsync(gym, request.TrainerId, [], cancellationToken);
         return Result.Success();
     }
 }

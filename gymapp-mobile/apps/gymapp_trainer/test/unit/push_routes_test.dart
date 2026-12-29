@@ -33,6 +33,13 @@ void main() {
     expect(trainerPushRoute({'type': 'new_client_assigned', 'route': '/plan', 'memberId': 'm-1'}), '/clients/m-1');
   });
 
+  test("a member's note after a session opens their page at that session", () {
+    expect(trainerPushRoute({'type': 'session_note', 'memberId': 'm-1', 'sessionId': 's-1', 'route': '/clients/m-1'}),
+        '/clients/m-1?session=s-1');
+    expect(trainerPushRoute({'type': 'session_note', 'memberId': 'm-1', 'sessionId': 's&x=/..'}), '/clients/m-1');
+    expect(trainerPushRoute({'type': 'package_low', 'memberId': 'm-1', 'sessionId': 's-1'}), '/clients/m-1');
+  });
+
   test('a member id that is not an id is ignored', () {
     expect(trainerPushRoute({'type': 'package_low', 'memberId': ''}), isNull);
     expect(trainerPushRoute({'type': 'package_low', 'memberId': '../settings'}), isNull);

@@ -295,6 +295,67 @@ void _answeredSessionTests() {
       expect(find.text('Completed'), findsNothing);
     });
   }
+
+  _noteTests();
+
+  testWidgets('one the desk took back says who, when and why', (tester) async {
+    t.adapter.onGet(ApiEndpoints.sessions,
+        respond: (_) => t.adapter.ok({
+              'items': [
+                {
+                  ..._session(DateTime(2026, 12, 3, 18, 30), 'Completed'),
+                  'memberConfirmation': 'Reversed',
+                  'takenBack': {'at': '2020-12-29T12:00:00Z', 'byCoach': false, 'afterObjection': false, 'reason': 'Wrong day'},
+                },
+              ],
+            }));
+    await _open(tester);
+    await _openTab(tester, 'Sessions');
+
+    expect(find.text('Taken back · the front desk · 29 Dec 2020'), findsOneWidget);
+    expect(find.text('Reason: Wrong day'), findsOneWidget);
+  });
+}
+
+/// The member wrote "my knee hurt" after a session: the coach must meet it, not search for it.
+void _noteTests() {
+  void sessions() => t.adapter.onGet(ApiEndpoints.sessions,
+      respond: (_) => t.adapter.ok({
+            'items': [
+              for (final day in [3, 5])
+                {..._session(DateTime(2026, 12, day, 18, 30), 'Completed'), 'id': 's-$day', 'memberNote': 'note of day $day'},
+            ],
+          }));
+
+  testWidgets('the notice opens that session on the sessions tab, once', (tester) async {
+    sessions();
+    final app = await openCoachApp(tester, t);
+    app.push.tapped({'type': 'session_note', 'memberId': kClientId, 'sessionId': 's-3'});
+    await tester.pumpAndSettle();
+
+    final sheet = find.byType(BottomSheet);
+    expect(find.descendant(of: sheet, matching: find.textContaining('note of day 3')), findsOneWidget);
+    await app.back();
+    expect(find.textContaining('note of day 5'), findsOneWidget, reason: 'the sessions tab is under it');
+
+    await _openTab(tester, 'Overview');
+    await _openTab(tester, 'Sessions');
+    expect(sheet, findsNothing);
+  });
+
+  testWidgets('the sessions tab is on screen without pulling the tabs, 390 wide', (tester) async {
+    sessions();
+    await _open(tester, features: {
+      FeatureFlagKeys.ptTrainingPlan,
+      FeatureFlagKeys.ptPlanAssignment,
+      FeatureFlagKeys.nutrition,
+      FeatureFlagKeys.ptProgressMeasurements,
+      FeatureFlagKeys.ptExerciseProgress,
+    });
+    tester.view.physicalSize = Size(390 * tester.view.devicePixelRatio, 844 * tester.view.devicePixelRatio);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(_tab('Sessions')).right, lessThan(390));
+  });
 }
 
 void _progressTests() {
@@ -331,13 +392,13 @@ void _progressTests() {
       return t.adapter.ok(null);
     });
 
-    final app = await setGoal(tester, '٧٢٫٥');
+    final app = await setGoal(tester, '٨٢٫٥');
 
     expect(app.sent('PUT', goalPath), [
-      {'goal': 'BuildMuscle', 'targetWeight': 72.5},
+      {'goal': 'BuildMuscle', 'targetWeight': 82.5},
     ]);
     expect(t.sent('PUT', goalPath).single.q('gymId'), kGymId);
-    expect(find.textContaining('72.5'), findsOneWidget);
+    expect(find.textContaining('82.5'), findsOneWidget);
   });
 
   testWidgets('a goal that was not saved says so', (tester) async {
@@ -420,7 +481,7 @@ void _overviewTests() {
 
   testWidgets('a package that cannot load is never shown as no package', (tester) async {
     var broken = true;
-    t.adapter.onGet(ApiEndpoints.sessionPackages,
+    t.adapter.onGet(ApiEndpoints.myClientPackages,
         respond: (_) => broken ? t.adapter.error(500) : t.adapter.ok([Samples.sessionPackage()]));
     await _open(tester);
     expect(find.text("Couldn't load the package. Try again."), findsOneWidget);

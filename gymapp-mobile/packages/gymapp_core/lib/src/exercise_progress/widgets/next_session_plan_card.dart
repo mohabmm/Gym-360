@@ -6,6 +6,7 @@ import '../exercise_progress_model.dart';
 import '../exercise_progress_strings.dart';
 import '../session_insights.dart';
 import '../session_strings.dart';
+import '../set_lines.dart';
 
 /// "Your next session — Free session 3 of 3 · Your coach set 2 targets for you".
 class NextSessionPlanCard extends StatelessWidget {

@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_trainee/features/membership/presentation/providers/membership_providers.dart';
 import 'package:gymapp_trainee/features/progress/presentation/providers/progress_providers.dart';
 import 'package:gymapp_trainee/features/progress/presentation/screens/progress_dashboard_screen.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -44,7 +45,7 @@ Future<void> _pump(WidgetTester tester, ProgressJourneyModel model, {String loca
       emptyBoardOverride,
       featureFlagServiceProvider.overrideWithValue(_PtFlags()),
       progressJourneyProvider.overrideWith((ref) async => ProgressJourney.from(model)),
-      assignedCoachProvider.overrideWithValue((id: 'coach-1', name: 'Ahmed')),
+      coachNamesProvider.overrideWithValue(const {'coach-1': 'Ahmed'}),
     ],
     child: MaterialApp(
       locale: Locale(locale),

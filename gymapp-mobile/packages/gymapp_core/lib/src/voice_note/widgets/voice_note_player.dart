@@ -7,6 +7,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../theme/app_colors.dart';
+import '../../theme/surface_tones.dart';
 import '../session_voice_note.dart';
 import '../voice_note_strings.dart';
 
@@ -29,7 +30,6 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
   bool _loaded = false;
   bool _loading = false;
   bool _failed = false;
-  String? _errorDetail;
 
   @override
   void initState() {
@@ -88,7 +88,6 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
       return true;
     } catch (e) {
       _failed = true;
-      _errorDetail = voiceNoteErrorDetail(e);
       debugPrint('[VoiceNotePlayer] load failed: $e');
       return false;
     } finally {
@@ -161,7 +160,7 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
                       ),
                       Text(
                         s.duration((_loaded && position > Duration.zero ? position : total).inSeconds),
-                        style: text.labelMedium?.copyWith(color: AppColors.grey600, fontFeatures: const [FontFeature.tabularFigures()]),
+                        style: text.labelMedium?.copyWith(color: context.mutedText, fontFeatures: const [FontFeature.tabularFigures()]),
                       ),
                     ],
                   );
@@ -177,8 +176,6 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
               TextButton(onPressed: _toggle, child: Text(s.retry)),
             ],
           ),
-        if (_failed && _errorDetail != null)
-          Text(_errorDetail!, key: const Key('voice_note_play_error_detail'), style: text.labelSmall?.copyWith(color: AppColors.grey500)),
       ],
     );
   }

@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../../core/unsaved_guard.dart';
 import '../../../../plans/data/session_plan_days.dart';
+import '../../../domain/voice_report/exercise_matcher.dart';
 import 'day_label_picker.dart';
 import 'exercise_progress_providers.dart';
+import 'exercise_history.dart';
 import 'exercise_row_editor.dart';
+import 'exercise_source.dart';
+import 'library_name_suggestions.dart';
 import 'session_exercises_draft.dart';
 import 'session_template_picker.dart';
 
@@ -32,16 +35,12 @@ class SessionExercisesScreen extends ConsumerStatefulWidget {
   ConsumerState<SessionExercisesScreen> createState() => _SessionExercisesScreenState();
 }
 
-/// Where the session's exercises come from.
-enum ExerciseSource { plan, template, scratch }
-
 /// The screen as it was, so a change can be undone (the form, and where it came from).
 typedef _Snapshot = ({SessionExercisesSnapshot draft, ExerciseSource source, String? planKey, SessionTemplate? template});
 
-class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen> {
+class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen> with SavesOnce {
   final _draft = SessionExercisesDraft();
   final _rowKeys = Expando<GlobalKey>();
-  bool _saving = false;
   bool _showErrors = false;
   ExerciseSource _source = ExerciseSource.scratch;
   String? _planKey;
@@ -100,7 +99,7 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
     final keys = days.slots.map((s) => s.day.key).toList();
     final key = _dayOnOpening(days).where(keys.contains).firstOrNull ?? keys.first;
     setState(() {
-      _draft.pickPlanDay(_slot(days, key).day, isArabic: _isArabic);
+      _draft.pickPlanDay(_slot(days, key).day, isArabic: _isArabic, history: _history);
       _source = ExerciseSource.plan;
       _planKey = key;
     });
@@ -121,6 +120,8 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
   String _t(String ar, String en) => _isArabic ? ar : en;
 
   ExerciseProgressModel? get _board => ref.read(clientExerciseProgressProvider(widget.clientId)).valueOrNull;
+
+  ExerciseHistory get _history => ExerciseHistory(_board, sessionId: widget.sessionId);
 
   String _dayName(String label) => ExerciseDays.display(label, _isArabic);
 
@@ -209,11 +210,11 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
     final day = _slot(days, key).day;
     final start = before ?? _snap();
     final from = _fromName(source);
-    var pick = _draft.pickPlanDay(day, isArabic: _isArabic);
+    var pick = _draft.pickPlanDay(day, isArabic: _isArabic, history: _history);
     if (pick == DayPick.needsConfirm) {
       final replace = await _confirmReplace(day.displayTitle(_isArabic), from: from);
       if (replace == null || !mounted) return false;
-      pick = replace ? _draft.pickPlanDay(day, isArabic: _isArabic, replace: true) : DayPick.labelled;
+      pick = replace ? _draft.pickPlanDay(day, isArabic: _isArabic, replace: true, history: _history) : DayPick.labelled;
       if (!replace) _draft.dayLabel = SessionExercisesDraft.planDayLabel(day, _isArabic);
     }
     setState(() {
@@ -299,22 +300,51 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
     return true;
   }
 
+  void _takeName(ExerciseRowDraft row, LibraryName exercise) => _changed(() {
+        row.take(exercise);
+        // The name field keeps its own text, so the editor is built again with the picked name.
+        _rowKeys[row] = GlobalKey();
+      });
+
   Future<void> _save() async {
-    if (_blockedByIncompleteRow()) return;
+    if (!_blockedByIncompleteRow()) await saveOnce(_send);
+  }
+
+  Future<void> _send() async {
     final messenger = ScaffoldMessenger.of(context);
-    final router = GoRouter.of(context);
-    setState(() => _saving = true);
     try {
       await saveSessionExercises(ref, sessionId: widget.sessionId, clientId: widget.clientId, draft: _draft);
       messenger.showSnackBar(SnackBar(content: Text(_t('تم حفظ التمارين', 'Exercises saved'))));
       // The coach may have left meanwhile: then it is another page's turn to stay open.
-      if (mounted) router.pop();
+      closeSelf();
     } on ApiException catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(_t('تعذر الحفظ، حاول مرة أخرى', "Couldn't save. Try again."))));
-    } finally {
-      if (mounted) setState(() => _saving = false);
     }
   }
+
+  /// With exercises still waiting for their tick, the button says how many will be saved.
+  String get _saveLabel {
+    final (done, all) = (_draft.filled.length, _draft.filled.length + _draft.waiting);
+    return done == all || done == 0
+        ? _t('حفظ التمارين', 'Save exercises')
+        : _t('حفظ $done من $all تمارين', 'Save $done of $all exercises');
+  }
+
+  /// What was filled in is what the session may be: the coach says what was done.
+  Widget _markDoneHint(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(children: [
+          Expanded(
+            child: Text(_t('علّم على اللي اتعمل، والباقي مش هيتحفظ.', 'Tick what was done. The rest is not saved.'),
+                style: Theme.of(context).textTheme.bodySmall),
+          ),
+          TextButton(
+            key: const ValueKey('all-done'),
+            onPressed: () => _changed(_draft.markAllDone),
+            child: Text(_t('كله اتعمل', 'All done')),
+          ),
+        ]),
+      );
 
   /// "Start over" with its words where they fit; on a narrow phone or with large text only the
   /// icon (with the words as its tooltip), so the screen title is not cut to a few letters.
@@ -348,12 +378,12 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
   }
 
   @override
-  Widget build(BuildContext context) => UnsavedGuard(
-        hasUnsaved: _hasOwnChanges && _draft.hasEntries,
+  Widget build(BuildContext context) => staysWhileSaving(UnsavedGuard(
+        hasUnsaved: _hasOwnChanges && _draft.hasEntries && !isSaving,
         isArabic: _isArabic,
         body: _t('التمارين اللي كتبتها لسه ماتحفظتش.', 'The exercises you wrote are not saved yet.'),
         child: _page(context),
-      );
+      ));
 
   void _changed([VoidCallback? change]) => setState(() {
         change?.call();
@@ -368,7 +398,6 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
     final hasPlan = planDays != null && planDays.slots.isNotEmpty;
     // The coach's library (templates and ready programs) is there whenever plans are on.
     final hasLibrary = ref.watch(sessionLibraryAvailableProvider);
-    final shownDays = _daysFor(_source);
     return RtlScaffold(
       isArabic: _isArabic,
       appBar: AppBar(
@@ -390,7 +419,7 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (hasPlan || hasLibrary) ...[
-              _SourceSwitch(
+              SourceSwitch(
                 source: _source,
                 withPlan: hasPlan,
                 withTemplate: hasLibrary,
@@ -399,31 +428,19 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
               ),
               const SizedBox(height: 16),
             ],
-            if (_source != ExerciseSource.scratch && shownDays != null)
-              _PlanDayPicker(
-                key: ValueKey('days-${_source.name}-${_template?.name}'),
-                days: shownDays,
-                selected: _planKey,
-                title: _source == ExerciseSource.template ? _template!.name : null,
-                onChangeTemplate: _source == ExerciseSource.template ? _chooseTemplate : null,
-                isArabic: _isArabic,
-                onPick: (key) => _chooseDay(_source, key),
-              )
-            else ...[
-              Text(_t('أي يوم تمرين؟', 'Which training day?'), style: Theme.of(context).textTheme.titleSmall),
-              const SizedBox(height: 8),
-              DayLabelPicker(
-                selected: _draft.dayLabel,
-                isArabic: _isArabic,
-                pastDays: SessionExercisesDraft.pastCustomDays(board),
-                onChanged: _pickDay,
-              ),
-            ],
+            ..._whichDay(board),
             const SizedBox(height: 16),
+            if (_draft.waiting > 0) _markDoneHint(context),
             for (final row in _draft.rows)
               ExerciseRowEditor(
                 key: _rowKeys[row] ??= GlobalKey(),
                 draft: row,
+                lastTime: _history.of(row)?.text(isArabic: _isArabic),
+                suggestions: LibraryNameSuggestions(
+                  draft: row,
+                  isArabic: _isArabic,
+                  onPick: (exercise) => _takeName(row, exercise),
+                ),
                 isArabic: _isArabic,
                 showErrors: _showErrors,
                 onChanged: _changed,
@@ -437,145 +454,50 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
           ],
         ),
       ),
-      // As wide as the page above it on a tablet, not across the whole iPad.
-      bottomNavigationBar: _waitingFor(boardState) ? null : TabletBar(
+      bottomNavigationBar: _waitingFor(boardState) ? null : _saveBar(),
+    );
+  }
+
+  /// The days of the plan or the template, else the usual names of a training day.
+  List<Widget> _whichDay(ExerciseProgressModel? board) {
+    final shownDays = _daysFor(_source);
+    return [
+      if (_source != ExerciseSource.scratch && shownDays != null)
+        PlanDayPicker(
+          key: ValueKey('days-${_source.name}-${_template?.name}'),
+          days: shownDays,
+          selected: _planKey,
+          title: _source == ExerciseSource.template ? _template!.name : null,
+          onChangeTemplate: _source == ExerciseSource.template ? _chooseTemplate : null,
+          isArabic: _isArabic,
+          onPick: (key) => _chooseDay(_source, key),
+        )
+      else ...[
+        Text(_t('أي يوم تمرين؟', 'Which training day?'), style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 8),
+        DayLabelPicker(
+          selected: _draft.dayLabel,
+          isArabic: _isArabic,
+          pastDays: SessionExercisesDraft.pastCustomDays(board),
+          onChanged: _pickDay,
+        ),
+      ],
+    ];
+  }
+
+  /// As wide as the page above it on a tablet, not across the whole iPad.
+  Widget _saveBar() =>
+      TabletBar(
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: FilledButton(
-              onPressed: _draft.hasEntries && !_saving ? _save : null,
-              child: _saving
+              onPressed: _draft.hasEntries && !isSaving ? _save : null,
+              child: isSaving
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : Text(_t('حفظ التمارين', 'Save exercises')),
+                  : Text(_saveLabel),
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// "From the member's plan", "Template" or "From scratch" — the coach can switch at any time.
-/// Tapping Template again picks another one.
-class _SourceSwitch extends StatelessWidget {
-  final ExerciseSource source;
-  final bool withPlan;
-  final bool withTemplate;
-  final bool isArabic;
-  final ValueChanged<ExerciseSource> onChanged;
-
-  const _SourceSwitch({
-    required this.source,
-    required this.withPlan,
-    required this.withTemplate,
-    required this.isArabic,
-    required this.onChanged,
-  });
-
-  ButtonSegment<ExerciseSource> _segment(ExerciseSource value, IconData icon, String ar, String en) => ButtonSegment(
-        value: value,
-        icon: Icon(icon),
-        label: Text(isArabic ? ar : en, key: ValueKey('source-${value.name}')),
       );
-
-  @override
-  Widget build(BuildContext context) => SegmentedButton<ExerciseSource>(
-        key: const ValueKey('exercise-source'),
-        showSelectedIcon: false,
-        segments: [
-          if (withPlan) _segment(ExerciseSource.plan, Icons.event_note_outlined, 'من خطة العضو', "Member's plan"),
-          if (withTemplate) _segment(ExerciseSource.template, Icons.library_books_outlined, 'من قالب', 'Template'),
-          _segment(ExerciseSource.scratch, Icons.edit_outlined, 'من البداية', 'From scratch'),
-        ],
-        selected: {source},
-        // Re-tapping the selected Template segment does nothing in SegmentedButton, so the
-        // day picker has its own "Change" button for that.
-        onSelectionChanged: (picked) => onChanged(picked.first),
-      );
-}
-
-/// The plan days of one week (week picker when the plan has more than one); tapping a day,
-/// even the selected one, fills its exercises.
-class _PlanDayPicker extends StatefulWidget {
-  final SessionPlanDays days;
-  final String? selected;
-  final bool isArabic;
-  final ValueChanged<String> onPick;
-
-  /// The template's name; null for the member's plan.
-  final String? title;
-
-  /// Picks another template; null for the member's plan.
-  final VoidCallback? onChangeTemplate;
-
-  const _PlanDayPicker({
-    super.key,
-    required this.days,
-    required this.selected,
-    required this.isArabic,
-    required this.onPick,
-    this.title,
-    this.onChangeTemplate,
-  });
-
-  @override
-  State<_PlanDayPicker> createState() => _PlanDayPickerState();
-}
-
-class _PlanDayPickerState extends State<_PlanDayPicker> {
-  int? _week;
-
-  List<int> get _weeks => widget.days.slots.map((s) => s.week).toSet().toList()..sort();
-
-  int get _shownWeek =>
-      _week ??
-      widget.days.slots.where((s) => s.day.key == widget.selected).firstOrNull?.week ??
-      widget.days.shown.firstOrNull?.week ??
-      _weeks.first;
-
-  @override
-  Widget build(BuildContext context) {
-    final ar = widget.isArabic;
-    final week = _shownWeek;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(children: [
-          Expanded(
-            child: Text(widget.title ?? (ar ? 'يوم الخطة' : 'Plan day'),
-                style: Theme.of(context).textTheme.titleSmall, overflow: TextOverflow.ellipsis),
-          ),
-          if (widget.onChangeTemplate != null)
-            TextButton(
-              key: const ValueKey('change-template'),
-              onPressed: widget.onChangeTemplate,
-              child: Text(ar ? 'غيّر القالب' : 'Change'),
-            ),
-          if (_weeks.length > 1)
-            DropdownButton<int>(
-              key: const ValueKey('plan-week'),
-              value: week,
-              items: [
-                for (final w in _weeks) DropdownMenuItem(value: w, child: Text(ar ? 'الأسبوع $w' : 'Week $w')),
-              ],
-              onChanged: (w) => setState(() => _week = w),
-            ),
-        ]),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final slot in widget.days.slots.where((s) => s.week == week))
-              ChoiceChip(
-                key: ValueKey('plan-exercises-day-${slot.day.key}'),
-                label: Text(slot.day.displayTitle(ar)),
-                selected: slot.day.key == widget.selected,
-                onSelected: (_) => widget.onPick(slot.day.key),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
 }

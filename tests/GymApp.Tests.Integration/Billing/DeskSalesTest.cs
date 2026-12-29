@@ -19,11 +19,14 @@ public abstract class DeskSalesTest : BaseIntegrationTest
     protected HttpClient Desk { get; private set; } = null!;
     protected HttpClient Owner { get; private set; } = null!;
 
+    /// <summary>What the gym has switched on; everything unless a test says otherwise.</summary>
+    protected virtual string Preset => FeatureRegistry.BusinessPreset;
+
     protected DeskSalesTest(IntegrationTestWebAppFactory factory) : base(factory) { }
 
     public override async Task InitializeAsync()
     {
-        GymId = await PtTestGym.RegisterAsync(Factory.Services, Member, FeatureRegistry.BusinessPreset);
+        GymId = await PtTestGym.RegisterAsync(Factory.Services, Member, Preset);
         Desk = InTheGym(Staff("Receptionist"));
         Owner = InTheGym(CreateGymOwnerClient(gymId: GymId));
     }
@@ -58,6 +61,15 @@ public abstract class DeskSalesTest : BaseIntegrationTest
 
     protected async Task<List<JsonElement>> PackagesAsync() =>
         (await Desk.ReadAsync($"api/v1/billing/packages?memberId={Member}")).EnumerateArray().ToList();
+
+    /// <summary>The platform switches one feature of this gym on or off.</summary>
+    protected async Task SwitchAsync(string feature, bool on)
+    {
+        using var scope = Factory.Services.CreateScope();
+        var admin = scope.ServiceProvider.GetRequiredService<IFeatureFlagAdminService>();
+        (await admin.SetOverrideAsync(GymId, new FlagOverrideChange(feature, on, "test"), new AdminActor(Guid.NewGuid(), "test")))
+            .IsSuccess.Should().BeTrue();
+    }
 
     protected Task CoachLeavesAsync() =>
         GymSeed.SaveAsync(Factory.Services, GymTrainerRequest.CreateRejected(GymId, Coach));

@@ -250,7 +250,7 @@ class _SessionCard extends ConsumerWidget {
                 child: Text(
                   timeStr,
                   style: TextStyle(
-                    color: theme.colorScheme.primary,
+                    color: context.linkText,
                     fontWeight: FontWeight.w600,
                     fontSize: 13,
                   ),

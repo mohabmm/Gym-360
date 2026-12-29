@@ -18,7 +18,7 @@ namespace GymApp.Tests.Integration.Pt;
 /// desk assigns a 2-session trial with a coach → coach quick-logs session 1 and records
 /// measurements → trainee confirms and sees progress → last-trial-session alert → coach logs
 /// session 2 → trial shows as "not converted" → trainee buys a 4-session package (list clears)
-/// → 3-left and 1-left reminders → owner dashboard shows the right numbers.
+/// → 1-left reminder → owner dashboard shows the right numbers.
 /// </summary>
 public sealed class PtModuleEndToEndTests : BaseIntegrationTest
 {
@@ -84,15 +84,15 @@ public sealed class PtModuleEndToEndTests : BaseIntegrationTest
         (await QuickAssignAsync(desk, sessions: 4, isTrial: false, price: 2000m)).StatusCode.Should().Be(HttpStatusCode.Created);
         (await NotConvertedAsync(desk)).Should().NotContain(_traineeId);
 
-        // 7. Coach logs 3 sessions: 3 left and 1 left reminders reach the trainee.
+        // 7. Coach logs 3 sessions: the 1 left reminder reaches the trainee. Three left of four is no warning.
         for (var i = 0; i < 3; i++)
         {
             await AgePreviousQuickLogsAsync();
             await QuickLogAsync(coach);
         }
 
-        await EventuallyAsync(() => HasNotificationAsync(trainee, "renewal_3_left"), "trainee gets the 3-left reminder");
         await EventuallyAsync(() => HasNotificationAsync(trainee, "renewal_1_left"), "trainee gets the 1-left reminder");
+        (await HasNotificationAsync(trainee, "renewal_3_left")).Should().BeFalse("one session into a package of four nothing is running out");
         await EventuallyAsync(() => HasNotificationAsync(coach, "renewal_1_left"), "the coach hears about 1 left too");
 
         // 8. Owner dashboard: 1 trial finished and converted (100%), 1 new paid package, 5 sessions.

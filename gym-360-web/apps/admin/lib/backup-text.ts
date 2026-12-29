@@ -1,3 +1,4 @@
+import type { Name, When } from '@gym360/ui/lib/said';
 import type { Locale } from '@gym360/ui';
 import type { BackupStatus } from './hooks/use-backup-status';
 
@@ -5,7 +6,7 @@ const TEXT = {
   en: {
     late: 'Today’s copy of the database was not taken',
     off: 'The daily copy of the database is switched off',
-    last: (when: string) => `The last good copy is from ${when}.`,
+    last: (when: When) => `The last good copy is from ${when}.`,
     never: 'There is no copy yet.',
     unknown: 'The state of the daily database copy could not be read',
     unknownDetail: 'Refresh the page. If this stays, check the server.',
@@ -13,14 +14,14 @@ const TEXT = {
   ar: {
     late: 'النسخة الاحتياطية بتاعة النهارده ما اتاخدتش',
     off: 'النسخة الاحتياطية اليومية مقفولة',
-    last: (when: string) => `آخر نسخة سليمة يوم ${when}.`,
+    last: (when: When) => `آخر نسخة سليمة يوم ${when}.`,
     never: 'مفيش ولا نسخة لحد دلوقتي.',
     unknown: 'مش قادرين نعرف حالة النسخة الاحتياطية',
     unknownDetail: 'حدّث الصفحة. لو فضلت كده، بص على السيرفر.',
   },
 };
 
-const cairoTime = (at: string, locale: Locale) =>
+const cairoTime = (at: Name, locale: Locale) =>
   new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Cairo' }).format(new Date(at));
 
 /** What the super admin is told about the copies; null = all is well, or the answer is on its way. */

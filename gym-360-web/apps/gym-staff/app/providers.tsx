@@ -4,10 +4,12 @@ import { useState, useEffect, useRef, type MutableRefObject, type ReactNode } fr
 import { QueryCache, QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { SessionProvider, useSession, signOut } from 'next-auth/react';
 import type { Session } from 'next-auth';
-import { useSignalR, useInvalidateQueries, SuspensionOverlay, configureApiClient, FEATURE_FLAGS_QUERY_KEY } from '@gym360/ui';
+import { useSignalR, useInvalidateQueries, configureApiClient, FEATURE_FLAGS_QUERY_KEY, ServerLocale, pageLocale, type Locale } from '@gym360/ui';
+import { FRESH_QUERIES } from '@gym360/ui/lib/fresh-queries';
 import { SiteAway, currentAccessToken, keepSession } from '@gym360/ui/lib/session-now';
 import { Toaster, toast } from 'sonner';
 import { apiErrorStatus } from '@/lib/api-error';
+import { siteText, useSiteText } from '@/lib/site-text';
 
 type SessionStatus = ReturnType<typeof useSession>['status'];
 
@@ -68,6 +70,7 @@ function useSignOutWhenTokenLost(
  * each request gets the latest value even before React re-renders.
  */
 function ApiClientConfigurator({ children }: { children: ReactNode }) {
+  const t = useSiteText();
   const { data: session, status } = useSession();
   const tokenRef = useRef<string | null>(null);
   const gymIdRef = useRef<string | null>(null);
@@ -85,7 +88,7 @@ function ApiClientConfigurator({ children }: { children: ReactNode }) {
   if (status === 'loading') {
     return (
       <div className="min-h-screen flex items-center justify-center text-sm text-muted-foreground">
-        Loading…
+        {t.loading}
       </div>
     );
   }
@@ -97,10 +100,9 @@ const hubUrl = () => `${(process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:80
 
 type LiveConnection = ReturnType<typeof useSignalR>;
 
-/** Acts on what the server says about the gym; true while the gym is suspended. */
+/** Acts on what the server says about the gym. */
 function useGymNews({ connection, on, off }: LiveConnection) {
   const { invalidate } = useInvalidateQueries();
-  const [isSuspended, setIsSuspended] = useState(false);
 
   useEffect(() => {
     if (!connection) return;
@@ -110,52 +112,24 @@ function useGymNews({ connection, on, off }: LiveConnection) {
       invalidate([FEATURE_FLAGS_QUERY_KEY]);
     };
 
-    const handleGymSuspended = () => {
-      setIsSuspended(true);
-    };
-
-    const handleGymReactivated = () => {
-      setIsSuspended(false);
-    };
-
     on('config_updated', handleConfigUpdate);
-    on('gym_suspended', handleGymSuspended);
-    on('gym_reactivated', handleGymReactivated);
-
-    return () => {
-      off('config_updated', handleConfigUpdate);
-      off('gym_suspended', handleGymSuspended);
-      off('gym_reactivated', handleGymReactivated);
-    };
+    return () => off('config_updated', handleConfigUpdate);
   }, [connection, on, off, invalidate]);
-
-  return isSuspended;
 }
 
 function SignalRProvider({ children }: { children: ReactNode }) {
   const { data: session } = useSession();
-  const user = session?.user;
 
   const live = useSignalR({
     hubUrl: hubUrl(),
     // Pass JWT so the hub's [Authorize] check succeeds. Without this,
     // SignalR negotiate returns 401 on every page load.
     accessToken: accessTokenOf(session),
-    gymId: user?.gymId,
+    gymId: session?.user?.gymId,
   });
-  const isSuspended = useGymNews(live);
+  useGymNews(live);
 
-  return (
-    <>
-      {isSuspended && (
-        <SuspensionOverlay
-          gymName={user?.gymName || 'Your gym'}
-          onContactSupport={() => window.open('mailto:support@gym-360.com')}
-        />
-      )}
-      {children}
-    </>
-  );
+  return <>{children}</>;
 }
 
 /** A list that did not load looks like an empty one: say so, once. Refusals (401, 403, 404) are told where they happen. */
@@ -163,33 +137,25 @@ function tellLoadFailed(error: unknown, { state }: { state: { data?: unknown } }
   if (error instanceof SiteAway && state.data !== undefined) return; // what is shown stays; the page asks again by itself
   const status = apiErrorStatus(error);
   if (status !== undefined && status < 500) return;
-  toast.error('Some information could not be loaded, so numbers and lists here may be incomplete. Refresh the page to try again.', { id: 'load-failed', duration: 10_000 });
+  toast.error(siteText(pageLocale()).loadFailed, { id: 'load-failed', duration: 10_000 });
 }
 
-export function Providers({ children }: { children: ReactNode }) {
-  const [queryClient] = useState(
-    () =>
-      new QueryClient({
-        queryCache: new QueryCache({ onError: tellLoadFailed }),
-        defaultOptions: {
-          queries: {
-            staleTime: 60 * 1000,
-            retry: 1,
-            refetchOnWindowFocus: false,
-          },
-        },
-      })
-  );
+const newQueryClient = () => new QueryClient({ queryCache: new QueryCache({ onError: tellLoadFailed }), defaultOptions: { queries: FRESH_QUERIES } });
+
+export function Providers({ children, locale }: { children: ReactNode; locale: Locale }) {
+  const [queryClient] = useState(newQueryClient);
 
   return (
     // Coming back to the tab does not ask for the session again: next-auth takes a site that is away for a moment
     // as "signed out" and never asks a second time, so the desk lost its gym. Every call asks by itself (session-now.ts).
     <SessionProvider refetchOnWindowFocus={false}>
       <QueryClientProvider client={queryClient}>
-        <ApiClientConfigurator>
-          <SignalRProvider>{children}</SignalRProvider>
-        </ApiClientConfigurator>
-        <Toaster position="top-right" richColors />
+        <ServerLocale.Provider value={locale}>
+          <ApiClientConfigurator>
+            <SignalRProvider>{children}</SignalRProvider>
+          </ApiClientConfigurator>
+          <Toaster position="top-center" richColors />
+        </ServerLocale.Provider>
       </QueryClientProvider>
     </SessionProvider>
   );

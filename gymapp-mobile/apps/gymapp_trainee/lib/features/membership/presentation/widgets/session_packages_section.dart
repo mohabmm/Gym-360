@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/load_failed.dart';
+import '../../../gamification/presentation/widgets/coach_link.dart';
 import '../../../home/domain/journey_snapshot.dart';
 import '../../../home/presentation/widgets/journey_strings.dart';
 import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
@@ -30,7 +32,7 @@ class SessionPackagesSection extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (running.isEmpty)
-              _NoRunningPackage(lastPackage: past.where((p) => !p.isTrial).firstOrNull ?? past.firstOrNull, isArabic: isArabic)
+              _NoRunningPackage(lastPackage: _toRenew(past), isArabic: isArabic)
             else
               for (final p in running)
                 _RunningPackageCard(package: p, timeToRenew: PackageBalance.of(running).isLow, isArabic: isArabic),
@@ -46,7 +48,7 @@ class SessionPackagesSection extends ConsumerWidget {
         );
       },
       loading: () => const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
-      error: (error, __) => AppErrorWidget(
+      error: (error, __) => LoadFailed(
         message: _loadFailed(error, isArabic: false),
         messageAr: _loadFailed(error, isArabic: true),
         onRetry: () => ref.invalidate(allPackagesProvider),
@@ -55,14 +57,18 @@ class SessionPackagesSection extends ConsumerWidget {
   }
 }
 
-/// "Couldn't load your packages" with the reason under it, so the member (and whoever they
-/// show the screen to) can tell a bad connection from a refusal by the API.
+/// The package the member goes on from: the last one bought, else the trial. One the desk cancelled
+/// is not renewed.
+SessionPackageModel? _toRenew(List<SessionPackageModel> past) {
+  final own = past.where((p) => !p.wasNeverUsed);
+  final last = own.where((p) => !p.isTrial).firstOrNull ?? own.firstOrNull;
+  return last == null || last.isCancelled ? null : last;
+}
+
+/// "Couldn't load your packages" with the reason under it in plain words: a bad connection or the server.
 String _loadFailed(Object error, {required bool isArabic}) {
-  final title = isArabic ? 'تعذر تحميل باقاتك' : "Couldn't load your packages";
-  final code = error is ApiException && ConnectionErrorText.of(error, isArabic: isArabic) == null
-      ? ' (${error.errorCode ?? error.statusCode})'
-      : '';
-  return '$title\n${friendlyError(error, isArabic: isArabic)}$code';
+  final title = isArabic ? 'ماقدرناش نحمّل باقاتك' : "Couldn't load your packages";
+  return '$title\n${friendlyError(error, isArabic: isArabic)}';
 }
 
 String _packageName(SessionPackageModel p, bool isArabic) {
@@ -109,7 +115,11 @@ class _RunningPackageCard extends StatelessWidget {
               if (package.isTrial) _Tag(text: s.freeTrial, color: AppColors.info),
             ],
           ),
-          if (coach != null) Text(coach, style: text.bodySmall?.copyWith(color: context.mutedText)),
+          if (coach != null)
+            CoachLink(
+              trainerId: package.trainerId,
+              name: Text(coach, style: text.bodySmall?.copyWith(color: context.mutedText)),
+            ),
           const SizedBox(height: 10),
           Text(s.leftOf(SessionsLeft.ofPackage(package)),
               style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
@@ -221,6 +231,14 @@ class _PastPackageRow extends StatelessWidget {
 
   const _PastPackageRow({required this.package, required this.isArabic});
 
+  /// «اتلغى الباقي · 7 حصص · 29 ديسمبر» and that the ones taken stay counted.
+  String get _cancelled {
+    final taken = package.takenSessions;
+    final what = cancelledRestText(package, isArabic: isArabic);
+    if (taken <= 0) return what;
+    return isArabic ? '$what\nاللي اتاخد محسوب: ${sessionsAr(taken)}' : '$what\nTaken and counted: $taken';
+  }
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -234,11 +252,14 @@ class _PastPackageRow extends StatelessWidget {
       contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       leading: CircleAvatar(
         backgroundColor: context.trackFill,
-        child: Icon(Icons.check_rounded, color: context.mutedText, size: 20),
+        child: Icon(package.isCancelled ? Icons.close_rounded : Icons.check_rounded, color: context.mutedText, size: 20),
       ),
       title: Text(_packageName(package, isArabic), style: text.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
-      subtitle: Text([s.size(SessionsLeft.ofPackage(package)), if (coach != null) coach].join(' · ')),
-      trailing: Text(done, style: text.bodySmall?.copyWith(color: context.mutedText)),
+      subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text([s.size(SessionsLeft.ofPackage(package)), if (coach != null) coach].join(' · ')),
+        if (package.isCancelled) Text(_cancelled, key: Key('package_cancelled_${package.id}')),
+      ]),
+      trailing: Text(package.isCancelled ? '' : done, style: text.bodySmall?.copyWith(color: context.mutedText)),
     );
   }
 }

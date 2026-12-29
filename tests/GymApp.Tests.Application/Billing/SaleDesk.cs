@@ -3,6 +3,7 @@ using GymApp.Modules.Billing.Application.Commands.SessionPackages;
 using GymApp.Modules.Billing.Application.Services;
 using GymApp.Modules.Billing.Domain.Repositories;
 using GymApp.Modules.Gyms.Shared;
+using GymApp.Modules.Identity.Shared;
 
 namespace GymApp.Tests.Application.Billing;
 
@@ -12,9 +13,11 @@ internal sealed record SaleDesk(ISessionPackageRepository Packages, IPaymentRepo
     /// <summary>Coaches the gym removed; nobody until a test says so.</summary>
     public IRemovedTrainerLookup RemovedCoaches { get; } = Substitute.For<IRemovedTrainerLookup>();
 
-    public PackageSaleRules Rules => new(Packages, WithEveryone(), RemovedCoaches);
+    public PackageSaleRules Rules => new(Packages, WithEveryone(), RemovedCoaches, Substitute.For<IUserProfileLookup>());
 
     public SaleBook Book => new(Packages, Payments, Notices, new CoachHandover(Packages, RemovedCoaches));
+
+    public PackageTill Till => new(Packages, Payments, Book);
 
     private static IGymMembershipChecker WithEveryone()
     {

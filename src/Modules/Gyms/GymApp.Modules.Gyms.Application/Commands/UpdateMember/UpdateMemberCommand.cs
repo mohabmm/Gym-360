@@ -7,4 +7,10 @@ public sealed record UpdateMemberCommand(
     Guid MemberId,
     string? Name,
     string? Phone,
-    string? Section) : ICommand;
+    string? Section) : ICommand
+{
+    /// <summary>First and last name as they stand in their own boxes. Used instead of <see cref="Name"/>, which older apps send joined.</summary>
+    public string? FirstName { get; init; }
+
+    public string? LastName { get; init; }
+}

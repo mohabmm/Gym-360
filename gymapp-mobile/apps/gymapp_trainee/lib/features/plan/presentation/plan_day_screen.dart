@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../core/load_failed.dart';
 import '../data/my_plan_view.dart';
 import '../data/plan_providers.dart';
 import 'trainee_plan_strings.dart';
@@ -32,7 +33,7 @@ class PlanDayScreen extends ConsumerWidget {
           error: (_, __) => RtlScaffold(
             isArabic: isArabic,
             appBar: AppBar(),
-            body: AppErrorWidget(message: s.loadError, onRetry: () => ref.invalidate(myPlanProvider), retryLabel: s.retry),
+            body: LoadFailed(message: s.loadError, onRetry: () => ref.invalidate(myPlanProvider), retryLabel: s.retry),
           ),
         );
   }

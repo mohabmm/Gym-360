@@ -1,6 +1,7 @@
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../domain/voice_report/exercise_matcher.dart';
+import '../../../domain/voice_report/library_names.dart';
 import '../../../domain/voice_report/report_exercises.dart';
 import '../../../domain/voice_report/report_sets.dart';
 import '../exercises/session_exercises_draft.dart';
@@ -60,11 +61,7 @@ class ReviewRow {
   bool get needsAttention =>
       reported != null && ((hasNameAsRead && reported!.certainty == NameMatch.none) || reported!.numbersNeedCheck);
 
-  void pick(LibraryName exercise) {
-    draft
-      ..name = exercise.name
-      ..source = ExerciseNameSource(exercise.name, nameAr: exercise.nameAr);
-  }
+  void pick(LibraryName exercise) => draft.take(exercise);
 }
 
 /// The review as the coach edits it. The session's saved exercises stay unless the coach chooses to replace them.
@@ -72,12 +69,14 @@ class ReportReviewForm {
   final List<ReviewRow> saved;
   final List<ReviewRow> fromReport;
   final List<LeftOutText> leftOut;
+  final LibraryNames _names;
   bool keepSaved = true;
 
   ReportReviewForm(ReportReview review)
       : saved = review.saved.map(ReviewRow.saved).toList(),
         fromReport = review.read.exercises.map(ReviewRow.of).toList(),
-        leftOut = [...review.read.leftOut];
+        leftOut = [...review.read.leftOut],
+        _names = LibraryNames(review.library);
 
   List<ReviewRow> get rows => [if (keepSaved) ...saved, ...fromReport];
 
@@ -86,10 +85,12 @@ class ReportReviewForm {
 
   int get attentionCount => fromReport.where((r) => r.needsAttention || isRepeated(r)).length;
 
-  /// The same exercise is also among the saved ones that will be kept.
+  /// The same exercise is also among the saved ones that will be kept, whichever way it was written
+  /// there: «سحب عالي» typed by hand is the library's «السحب العالي».
   bool isRepeated(ReviewRow row) {
-    final name = row.draft.name.trim().toLowerCase();
-    return keepSaved && !row.isSaved && name.isNotEmpty && saved.any((s) => s.draft.name.trim().toLowerCase() == name);
+    if (row.isSaved || row.draft.name.trim().isEmpty) return false;
+    final exercise = _names.keyOf(row.draft.name);
+    return keepSaved && saved.any((s) => _names.keyOf(s.draft.name) == exercise);
   }
 
   void remove(ReviewRow row) {

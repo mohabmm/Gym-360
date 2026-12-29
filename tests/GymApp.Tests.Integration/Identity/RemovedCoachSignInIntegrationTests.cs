@@ -76,12 +76,10 @@ public sealed class RemovedCoachSignInIntegrationTests : BaseIntegrationTest
     private Task<HttpResponseMessage> RefreshAsync(string refreshToken) =>
         HttpClient.PostAsJsonAsync("api/v1/identity/refresh-token", new { token = refreshToken });
 
-    private async Task RemoveFromGymAsync(Guid gymId, Guid coachId)
-    {
-        var response = await CreateGymOwnerClient(gymId: gymId)
-            .PostAsJsonAsync($"api/v1/gyms/{gymId}/trainers/{coachId}/reject", new { });
-        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
-    }
+    private Task<HttpResponseMessage> RejectAsync(Guid gymId, Guid coachId) =>
+        CreateGymOwnerClient(gymId: gymId).PostAsync($"api/v1/gyms/{gymId}/trainers/{coachId}/reject", new { });
+
+    private Task RemoveFromGymAsync(Guid gymId, Guid coachId) => RejectAsync(gymId, coachId).ShouldBeAsync(HttpStatusCode.OK);
 
     private static async Task<JsonElement> DataOf(HttpResponseMessage response)
     {
@@ -144,8 +142,8 @@ public sealed class RemovedCoachSignInIntegrationTests : BaseIntegrationTest
         var other = await CreateCoachAsync(gymB);
 
         await RemoveFromGymAsync(gymA, removed.Id);
-        // The same person id rejected at a gym they do not work at changes nothing for them.
-        await RemoveFromGymAsync(gymA, other.Id);
+        // Rejected at a gym they do not work at: that gym does not know them, and nothing changes for them.
+        await RejectAsync(gymA, other.Id).ShouldBeAsync(HttpStatusCode.NotFound);
 
         await AssertRemovedAsync(await LoginAsync(removed.Email));
         var login = await DataOf(await LoginAsync(other.Email));

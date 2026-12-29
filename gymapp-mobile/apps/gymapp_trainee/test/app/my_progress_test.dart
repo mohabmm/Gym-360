@@ -141,6 +141,10 @@ void _measuringTests() {
       expect(find.text(status == 409 ? says.alreadyRecorded : says.saveFailed), findsOneWidget);
       expect(find.text('76'), findsOneWidget);
       expectOneLanguage(tester, app);
+
+      app.server.recover(ApiEndpoints.bodyMetrics);
+      await app.tap(tester, save);
+      expect(app.server.sent('POST', ApiEndpoints.bodyMetrics), hasLength(2), reason: 'the message does not sit on the button');
     });
   }
 }

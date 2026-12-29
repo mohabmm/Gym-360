@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../core/coach_lists.dart';
+import '../../../core/stop_plan.dart';
 import 'client_diet_strings.dart';
 import 'diet_api.dart';
 import 'diet_draft.dart';
@@ -27,7 +29,7 @@ class ClientDietTab extends ConsumerWidget {
       onRefresh: () => ref.refresh(clientDietProvider(clientId).future),
       child: ListView(
         padding: const EdgeInsets.all(16),
-        children: diet.when(
+        children: diet.whenLastData(
           loading: () => const [Center(child: CircularProgressIndicator())],
           error: (_, __) => [
             DietLoadFailed(s: s, onRetry: () => ref.invalidate(clientDietProvider(clientId))),
@@ -53,6 +55,11 @@ class ClientDietTab extends ConsumerWidget {
         onEdit: () => openDietEditor(context, clientId, DietDraft.fromPlan(plan)),
         onReplace: give,
         onKeepAsTemplate: () => openTemplateEditor(context, DietDraft.copyOf(plan)),
+        onStop: () => askToStopPlan(
+          context,
+          StopPlanStrings.food(isArabic),
+          () => ref.read(dietApiProvider).stop(clientId),
+        ),
       ),
     ];
   }

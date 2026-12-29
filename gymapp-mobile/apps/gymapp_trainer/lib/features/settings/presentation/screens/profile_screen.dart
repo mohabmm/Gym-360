@@ -1,9 +1,14 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
+import '../../../../core/unsaved_guard.dart';
+import '../../data/my_client_page.dart';
+import '../widgets/my_client_page_fields.dart';
+import '../widgets/my_photo.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -16,8 +21,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   final _firstNameController = TextEditingController();
   final _lastNameController = TextEditingController();
   final _phoneController = TextEditingController();
+  final _clientPage = MyClientPageForm();
   bool _isSaving = false;
   bool _initialized = false;
+
+  /// What the server has, to know what leaving the page would lose.
+  List<String> _saved = const ['', '', ''];
+
+  List<String> get _typed =>
+      [for (final c in [_firstNameController, _lastNameController, _phoneController]) c.text.trim()];
+
+  void _markSaved() => setState(() => _saved = _typed);
 
   @override
   void initState() {
@@ -31,7 +45,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     if (_phoneOf(ref.read(authProvider).user).isNotEmpty) return;
     await ref.read(authProvider.notifier).refreshProfile();
     if (!mounted || _phoneController.text.isNotEmpty) return;
-    _phoneController.text = _phoneOf(ref.read(authProvider).user);
+    final phone = _phoneOf(ref.read(authProvider).user);
+    _saved = [..._saved.take(2), phone];
+    _phoneController.text = phone;
   }
 
   @override
@@ -39,6 +55,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     _firstNameController.dispose();
     _lastNameController.dispose();
     _phoneController.dispose();
+    _clientPage.dispose();
     super.dispose();
   }
 
@@ -54,6 +71,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     _firstNameController.text = user.firstName;
     _lastNameController.text = user.lastName;
     _phoneController.text = _phoneOf(user);
+    _saved = _typed;
   }
 
   /// What the coach can put right, in Arabic (the server's own sentences are English).
@@ -101,6 +119,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               : _phoneController.text.trim(),
         },
       );
+      if (!mounted) return;
+      await _clientPage.save(ProviderScope.containerOf(context, listen: false));
+      if (mounted) _markSaved();
       await ref.read(authProvider.notifier).refreshProfile();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -132,8 +153,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final user = auth.user;
 
     if (user != null) _initFromUser(user);
+    final clientPage = ref.watch(myClientPageProvider).valueOrNull;
+    if (clientPage != null) _clientPage.fill(clientPage);
 
-    return Scaffold(
+    return _asksBeforeLeaving(isArabic, Scaffold(
       appBar: AppBar(
         title: Text(isArabic ? 'الملف الشخصي' : 'Profile'),
         actions: [
@@ -155,16 +178,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       body: TabletBody(child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // Avatar
-          // No camera badge: the photo cannot be changed from the app yet, and a badge that
-          // does nothing when tapped reads as a broken button.
-          Center(
-            child: AvatarWidget(
-              imageUrl: user?.photoUrl,
-              name: user != null ? '${user.firstName} ${user.lastName}' : '',
-              size: 80,
-            ),
-          ),
+          const Center(child: MyPhoto()),
           const SizedBox(height: 24),
 
           // Fields
@@ -193,6 +207,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             // A number reads left to right; without this the plus lands at the end in Arabic.
             textDirection: TextDirection.ltr,
           ),
+          MyClientPageFields(form: _clientPage),
           if (user != null) ...[
             const SizedBox(height: 24),
             Card(
@@ -229,8 +244,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ),
         ],
       )),
-    );
+    ));
   }
+
+  Widget _asksBeforeLeaving(bool isArabic, Widget page) => ListenableBuilder(
+        listenable: Listenable.merge([_firstNameController, _lastNameController, _phoneController, _clientPage.bio, _clientPage.specialities]),
+        builder: (_, child) => UnsavedGuard(
+          hasUnsaved: !listEquals(_typed, _saved) || _clientPage.hasUnsaved,
+          body: isArabic ? 'اللي غيّرته في بياناتك لسه ماتحفظش.' : 'Your changes are not saved yet.',
+          isArabic: isArabic,
+          child: child!,
+        ),
+        child: page,
+      );
 }
 
 String _localizedRole(String role, bool isArabic) {

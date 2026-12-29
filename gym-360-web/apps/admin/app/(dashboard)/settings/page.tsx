@@ -6,26 +6,29 @@ import { useAdminUsers } from '@/lib/hooks';
 import { useSecuritySettings } from '@/components/settings/use-security-settings';
 import { useReleaseSettings, useSettingsActions, useSettingsToasts } from '@/components/settings/use-settings-actions';
 import {
-  PdplComplianceTab,
   PlatformConfigTab,
   ReleaseAutomationTab,
   SecurityTab,
   SettingsTabBar,
   type SettingsTab,
 } from '@/components/settings/settings-tabs';
+import { useAdminText } from '@/lib/admin-text';
+import { fullName } from '@/lib/person';
 import { LoadErrorBanner } from '@/components/plans/load-error-banner';
 import { AdminTeamTab } from '@/components/settings/admin-team-tab';
+import { usePlatformText } from '@/lib/platform-text';
 
 function Toast({ toast }: Pick<ReturnType<typeof useSettingsToasts>, 'toast'>) {
   if (!toast) return null;
   return (
-    <div role={toast.refused ? 'alert' : 'status'} className={`fixed top-4 right-4 z-[60] rounded-lg ${toast.refused ? 'bg-red-600' : 'bg-emerald-600'} px-4 py-2 text-sm font-medium text-white shadow-lg`}>
+    <div role={toast.refused ? 'alert' : 'status'} className={`fixed top-4 end-4 z-[60] rounded-lg ${toast.refused ? 'bg-red-600' : 'bg-emerald-600'} px-4 py-2 text-sm font-medium text-white shadow-lg`}>
       {toast.text}
     </div>
   );
 }
 
 export default function SettingsPage() {
+  const t = usePlatformText();
   const [activeTab, setActiveTab] = useState<SettingsTab>('Platform Config');
   const toasts = useSettingsToasts();
   const release = useReleaseSettings(toasts);
@@ -36,13 +39,14 @@ export default function SettingsPage() {
     (u) => u.role === 'admin' || u.role === 'platform_admin',
   );
   const { deleteAdmin } = actions;
+  const { remove } = useAdminText();
 
   return (
     <div className="space-y-6">
       <Toast toast={toasts.toast} />
       <PageHeader
-        title="Settings"
-        description="Platform configuration and administration"
+        title={t.title}
+        description={t.description}
       />
 
       {/* Tabs */}
@@ -51,7 +55,7 @@ export default function SettingsPage() {
       {activeTab === 'Platform Config' && <PlatformConfigTab busy={actions.busy} onSave={actions.savePlatformConfig} />}
 
       {activeTab === 'Admin Team' &&
-        (teamError ? <LoadErrorBanner message="Could not load the admin team." /> : <AdminTeamTab adminUsers={adminUsers} actions={actions} />)}
+        (teamError ? <LoadErrorBanner message={t.teamFailed} /> : <AdminTeamTab adminUsers={adminUsers} actions={actions} />)}
 
       {activeTab === 'Security' && <SecurityTab {...security} />}
 
@@ -61,14 +65,12 @@ export default function SettingsPage() {
         open={!!deleteAdmin}
         onClose={() => actions.setDeleteAdmin(null)}
         onConfirm={actions.removeAdmin}
-        title="Remove Admin User"
-        description={`Remove ${deleteAdmin?.firstName ?? ''} ${deleteAdmin?.lastName ?? ''} from the admin team? They will immediately lose access to the admin dashboard.`}
-        confirmLabel="Remove"
+        title={t.removeTitle}
+        description={deleteAdmin ? t.removeHint(fullName(deleteAdmin)) : ''}
+        confirmLabel={remove}
         variant="danger"
         isLoading={actions.busy}
       />
-
-      {activeTab === 'PDPL Compliance' && <PdplComplianceTab />}
     </div>
   );
 }

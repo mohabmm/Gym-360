@@ -1,4 +1,5 @@
 using GymApp.Modules.Gyms.IntegrationEvents;
+using GymApp.Modules.Gyms.Shared;
 using GymApp.Modules.Identity.Application.Abstractions;
 using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Modules.Identity.Domain.Repositories;
@@ -7,20 +8,26 @@ using Microsoft.Extensions.Logging;
 
 namespace GymApp.Modules.Identity.Application.IntegrationEvents;
 
+/// <summary>
+/// Ties the coach's account to the gym it was added at; not when they left again before this news came.
+/// </summary>
 internal sealed class TrainerAddedToGymIntegrationEventHandler
     : INotificationHandler<TrainerAddedToGymIntegrationEvent>
 {
     private readonly IUserRepository _userRepository;
     private readonly IIdentityUnitOfWork _unitOfWork;
+    private readonly IRemovedTrainerLookup _removed;
     private readonly ILogger<TrainerAddedToGymIntegrationEventHandler> _logger;
 
     public TrainerAddedToGymIntegrationEventHandler(
         IUserRepository userRepository,
         IIdentityUnitOfWork unitOfWork,
+        IRemovedTrainerLookup removed,
         ILogger<TrainerAddedToGymIntegrationEventHandler> logger)
     {
         _userRepository = userRepository;
         _unitOfWork = unitOfWork;
+        _removed = removed;
         _logger = logger;
     }
 
@@ -36,6 +43,9 @@ internal sealed class TrainerAddedToGymIntegrationEventHandler
         }
 
         if (user.GymMemberships.Any(m => m.IsActiveAs(n.GymId, UserRole.Trainer)))
+            return;
+
+        if (await _removed.IsRemovedAsync(n.GymId, n.TrainerId, ct))
             return;
 
         var linkResult = user.LinkToGym(new() { GymId = n.GymId, Role = UserRole.Trainer });

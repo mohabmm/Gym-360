@@ -7,7 +7,12 @@ namespace GymApp.Modules.Billing.Application.Queries.PtReports;
 internal static class PtFacts
 {
     public static List<PtPackageFact> Packages(IEnumerable<SessionPackage> packages) =>
-        packages.Select(p => new PtPackageFact(p.Id, p.MemberId, p.SoldWith, p.IsTrial, p.CreatedAt, p.ExhaustedAt, PackagePurchase.KindOf(p)))
+        packages.Select(p => new PtPackageFact(
+                p.Id, new PtPackagePeople(p.MemberId, p.SoldWith), p.IsTrial, new PtPackageLife(p.CreatedAt, p.ExhaustedAt))
+            {
+                Kind = PackagePurchase.KindOf(p),
+                WasCancelled = p.Status == PackageStatus.Cancelled,
+            })
             .ToList();
 
     public static List<PtUsageFact> Usages(IEnumerable<SessionPackage> packages) =>

@@ -43,10 +43,10 @@ internal sealed class AddTrainerCommandHandler : ICommandHandler<AddTrainerComma
             request.GymId, request.TrainerId, cancellationToken);
 
         // A new coach's account puts them on the list by itself (UserLinkedToGymIntegrationEventHandler),
-        // sometimes before this call: with no join request yet, this is still their first adding. An
-        // error here would hide the coach's first password from the desk for good.
+        // sometimes before this call: with no join request yet, or one from before they left, this is
+        // still their adding. An error here would hide the coach's first password from the desk for good.
         var trainerId = new TrainerId(request.TrainerId);
-        var listedByTheirAccount = joinRequest is null && gym.TrainerIds.Contains(trainerId);
+        var listedByTheirAccount = joinRequest is not { Status: TrainerRequestStatus.Approved } && gym.TrainerIds.Contains(trainerId);
         if (!listedByTheirAccount)
         {
             var listed = await PutOnListAsync(gym, trainerId, cancellationToken);

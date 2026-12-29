@@ -26,14 +26,28 @@ enum ClientSessionsLeft {
 
   /// The free trial sessions are used up and the client never bought a package.
   finishedTrial,
+
+  /// The desk cancelled what was left of the last package: nothing to train, and nothing to renew.
+  cancelled,
+}
+
+/// What the client had with this coach. One sold by mistake and cancelled before the first session never was.
+List<SessionPackageModel> _packagesOf(List<SessionPackageModel>? all, String memberId) =>
+    [for (final p in all ?? const <SessionPackageModel>[]) if (p.memberId == memberId && !p.wasNeverUsed) p];
+
+/// The package whose rest the desk cancelled, while no newer one was bought; the server lists the newest first.
+SessionPackageModel? cancelledPackageOf(List<SessionPackageModel>? all, String memberId) {
+  final last = _packagesOf(all, memberId).where((p) => !p.isTrial).firstOrNull;
+  return last != null && last.isCancelled ? last : null;
 }
 
 /// Works out [ClientSessionsLeft] for [memberId] from every package the coach has (any status).
 ClientSessionsLeft sessionsLeftFor(List<SessionPackageModel>? all, String memberId) {
-  final mine = all?.where((p) => p.memberId == memberId).toList() ?? const <SessionPackageModel>[];
+  final mine = _packagesOf(all, memberId);
   if (mine.isEmpty) return ClientSessionsLeft.unknown;
   final canLog = mine.any((p) => p.status.toLowerCase() == 'active' && p.remainingSessions > 0);
   if (canLog) return ClientSessionsLeft.some;
+  if (cancelledPackageOf(all, memberId) != null) return ClientSessionsLeft.cancelled;
   final triedOnly = mine.any((p) => p.isTrial) && !mine.any(_wasBought);
   return triedOnly ? ClientSessionsLeft.finishedTrial : ClientSessionsLeft.finishedPaid;
 }
@@ -57,12 +71,33 @@ final finishedPackagesProvider = Provider.autoDispose<List<SessionPackageModel>>
   return byMember.values.toList();
 });
 
+/// Everyone who trained with this coach and has nothing active left, trials included, one entry each
+/// and the last package first. The clients list keeps them: they are who the coach has to talk to.
+final finishedClientsProvider = Provider.autoDispose<List<SessionPackageModel>>((ref) {
+  final all = ref.watch(allClientPackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
+  final byMember = <String, SessionPackageModel>{};
+  for (final p in all.where((p) => !p.wasNeverUsed)) {
+    final left = sessionsLeftFor(all, p.memberId);
+    if (left == ClientSessionsLeft.some || left == ClientSessionsLeft.unknown) continue;
+    final known = byMember[p.memberId];
+    if (known == null || (known.isTrial && !p.isTrial)) byMember[p.memberId] = p;
+  }
+  return byMember.values.toList();
+});
+
 /// What the coach is told when a client has no sessions left.
-String sessionsFinishedMessage(ClientSessionsLeft state, bool isArabic) => state == ClientSessionsLeft.finishedTrial
-    ? (isArabic
-        ? 'الحصص التجريبية خلصت، كلّم الاستقبال يعمل له باقة'
-        : 'The free trial sessions are used up. Ask the desk to set up a package.')
-    : (isArabic ? 'الباقة خلصت، كلّم الاستقبال للتجديد' : 'The package is finished. Ask the desk to renew it.');
+String sessionsFinishedMessage(ClientSessionsLeft state, bool isArabic) => switch (state) {
+      ClientSessionsLeft.finishedTrial => isArabic
+          ? 'الحصص التجريبية خلصت، كلّم الاستقبال يعمل له باقة'
+          : 'The free trial sessions are used up. Ask the desk to set up a package.',
+      ClientSessionsLeft.cancelled => isArabic
+          ? 'الحصص اللي اتسجلت محسوبة زي ما هي. أي باقة جديدة بتتعمل عند الاستقبال.'
+          : 'The sessions already logged stay counted. A new package is opened at the desk.',
+      _ => isArabic ? 'الباقة خلصت، كلّم الاستقبال للتجديد' : 'The package is finished. Ask the desk to renew it.',
+    };
+
+/// Whether the client has nothing left to train with this coach, so logging is off.
+bool hasNothingToTrain(ClientSessionsLeft state) => state != ClientSessionsLeft.some && state != ClientSessionsLeft.unknown;
 
 /// Client page: a clear "package finished" notice. Renders nothing while sessions remain.
 class PackageFinishedNotice extends ConsumerWidget {
@@ -72,9 +107,13 @@ class PackageFinishedNotice extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(clientSessionsLeftProvider(memberId));
-    if (state != ClientSessionsLeft.finishedPaid && state != ClientSessionsLeft.finishedTrial) {
-      return const SizedBox.shrink();
-    }
+    if (!hasNothingToTrain(state)) return const SizedBox.shrink();
+    final cancelled = cancelledPackageOf(ref.watch(allClientPackagesProvider).valueOrNull, memberId);
+    final isArabic = _isArabic(context);
+    final message = [
+      if (cancelled != null) cancelledRestText(cancelled, isArabic: isArabic),
+      sessionsFinishedMessage(state, isArabic),
+    ].join('\n');
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Container(
@@ -88,7 +127,7 @@ class PackageFinishedNotice extends ConsumerWidget {
           const Icon(Icons.info_outline, color: AppColors.warning),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(sessionsFinishedMessage(state, _isArabic(context)),
+            child: Text(message,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
           ),
           // The desk just renewed it: load the packages again without leaving the page.

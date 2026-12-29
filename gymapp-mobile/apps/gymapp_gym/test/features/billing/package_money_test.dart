@@ -79,6 +79,19 @@ void _listTests() {
     await app.close();
   });
 
+  // It said "Active packages" above the cancelled ones and above packages that were used up.
+  testWidgets('the title says which packages are on the page', (tester) async {
+    final app = DeskApp(tester);
+    await app.open(RoutePaths.activePackages);
+    Finder title(String text) => find.descendant(of: find.byType(AppBar), matching: find.text(text));
+    expect(title('الباقات النشطة'), findsOneWidget);
+    await app.tapText('عليهم فلوس');
+    expect(title('باقات عليها فلوس'), findsOneWidget);
+    await app.tapText('اتلغى الباقي');
+    expect(title('باقات اتلغى باقيها'), findsOneWidget);
+    await app.close();
+  });
+
   testWidgets('nobody owes: the list says so instead of "no packages"', (tester) async {
     final app = DeskApp(tester);
     await app.open(RoutePaths.activePackages);
@@ -99,6 +112,8 @@ void _profileTests() {
     await app.open('/members/$kMemberId');
     expect(find.text('مدفوع 500 من 1,800 ج.م'), findsOneWidget);
     expect(find.text('مدفوعة بالكامل'), findsOneWidget);
+    expect(find.textContaining('باقي 3 حصص من 12'), findsWidgets);
+    expect(find.text('خلصت'), findsOneWidget, reason: 'each package says its own state beside its money');
     await app.close();
   });
 
@@ -122,7 +137,6 @@ void _profileTests() {
     app.server.answersGet(_packages, [{...packageJson(app.words), 'trainerName': 'هاني', 'coachLeft': true}]);
     await app.open('/members/$kMemberId');
     expect(find.textContaining('هتتنقل للمدرب الجديد'), findsOneWidget);
-    expect(find.widgetWithText(AppButton, 'تعيين مدرب'), findsOneWidget);
 
     await app.tap(find.byKey(const ValueKey('member-assign-package')));
     expect(find.byKey(const ValueKey('locked-coach')), findsNothing);

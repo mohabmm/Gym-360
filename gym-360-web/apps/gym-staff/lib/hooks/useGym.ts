@@ -5,6 +5,8 @@ import apiClient from '@/lib/api-client';
 export interface GymProfile {
   id: string;
   name: string;
+  /** The server's word: Active, Suspended, Terminated… */
+  status: string;
   description?: string;
   phone?: string;
   email?: string;
@@ -21,17 +23,22 @@ export interface GymProfile {
   secondaryColor?: string;
 }
 
+/** A gym made for a new owner starts with a made-up phone and address: blanks to fill in, not details to show. */
+const MADE_UP_PHONE = '+200000000000';
+const MADE_UP_STREET = 'TBD';
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // Contact fields may sit under `contact` or flat on the gym.
 function normaliseContact(g: any) {
   return {
-    phone: g.contact?.phone ?? g.phone ?? '',
+    phone: (g.contact?.phone ?? g.phone ?? '').replace(MADE_UP_PHONE, ''),
     email: g.contact?.email ?? g.email ?? '',
     website: g.contact?.website ?? g.website ?? '',
   };
 }
 
 function normaliseAddress(address: any = {}) {
+  if (address.street === MADE_UP_STREET) return { street: '', city: '', area: '' };
   return {
     street: address.street ?? '',
     city: address.city ?? '',
@@ -52,6 +59,7 @@ function normaliseGym(g: any): GymProfile {
   return {
     id: g.id ?? g.gymId ?? '',
     name: g.name ?? '',
+    status: g.status ?? '',
     description: g.description ?? '',
     amenities: g.amenities ?? [],
     ...normaliseContact(g),
@@ -98,6 +106,15 @@ export function useGym() {
     },
   });
 }
+
+export type GymStanding = 'running' | 'suspended' | 'closed';
+
+const STANDINGS: Record<string, GymStanding> = { suspended: 'suspended', terminated: 'closed' };
+
+/** Whether the gym may work now. Until the server says otherwise it may: a slow answer must not shut the desk out. */
+export const standingOf = (gym: Pick<GymProfile, 'status'> | null | undefined): GymStanding => STANDINGS[gym?.status.toLowerCase() ?? ''] ?? 'running';
+
+export const useGymStanding = () => standingOf(useGym().data);
 
 export function useUpdateGym() {
   const { data: session } = useSession();

@@ -4,16 +4,19 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../core/providers.dart';
+import '../../../../core/load_failed.dart';
+import '../../../gamification/presentation/providers/gamification_providers.dart';
 import '../../../../core/router.dart';
-import '../../../membership/presentation/providers/membership_providers.dart';
+import '../../../gamification/presentation/widgets/coach_link.dart';
 import '../../../progress/presentation/providers/exercise_progress_providers.dart';
 import '../../../progress/presentation/widgets/member_session_recap.dart';
 import '../../../progress/presentation/widgets/member_voice_note_section.dart';
 import '../cancel_booking.dart';
 import '../providers/scheduling_providers.dart';
+import 'session_feedback_screen.dart';
 import '../session_status_l10n.dart';
 import '../widgets/pt_session_widgets.dart';
+import '../widgets/take_back_objection.dart';
 import '../../../../core/last_data.dart';
 
 const _disputed = 'Disputed';
@@ -43,9 +46,9 @@ class SessionDetailScreen extends ConsumerWidget {
       body: TabletBody(child: asyncSession.when(
         skipError: ref.watch(keepLastDataProvider),
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => AppErrorWidget(
+        error: (e, _) => LoadFailed(
           message: ConnectionErrorText.of(e, isArabic: false) ?? "Couldn't load this session",
-          messageAr: ConnectionErrorText.of(e, isArabic: true) ?? 'تعذر تحميل الحصة',
+          messageAr: ConnectionErrorText.of(e, isArabic: true) ?? 'ماقدرناش نحمّل الحصة',
           onRetry: () => ref.invalidate(sessionDetailProvider(sessionId)),
         ),
         data: (s) => _RecapOrDetail(session: s, isArabic: isArabic),
@@ -114,23 +117,6 @@ class _Body extends ConsumerWidget {
 
   const _Body({required this.session, required this.isArabic});
 
-  /// The coach who ran the session: the one on the member's packages, else the membership's
-  /// assigned coach. Null when neither names them (the row is then left out).
-  String? _trainerName(WidgetRef ref) {
-    String? clean(String? s) => s == null || s.trim().isEmpty ? null : s.trim();
-    final packages = ref.watch(allPackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
-    final fromPackage =
-        packages.where((p) => p.trainerId == session.trainerId).map((p) => clean(p.trainerName)).whereType<String>().firstOrNull;
-    if (fromPackage != null) return fromPackage;
-    final memberships = ref.watch(authProvider).valueOrNull?.user?.gymMemberships ?? const <GymMembershipModel>[];
-    final fromMembership = memberships
-        .where((m) => m.assignedTrainerId == session.trainerId)
-        .map((m) => clean(m.assignedTrainerName))
-        .whereType<String>()
-        .firstOrNull;
-    return fromMembership ?? ref.watch(myCoachNameProvider);
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final policy = ref.watch(gymSessionPolicyProvider).valueOrNull;
@@ -142,7 +128,7 @@ class _Body extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        _SummaryCard(session: session, coach: _trainerName(ref), isArabic: isArabic),
+        _SummaryCard(session: session, coach: ref.watch(coachByIdProvider(session.trainerId)), isArabic: isArabic),
         if (session.exerciseLogs.isNotEmpty) ...[
           const SizedBox(height: 24),
           Text(
@@ -202,16 +188,7 @@ class _Body extends ConsumerWidget {
             ),
           ),
         if (session.wasTrained) ...[
-          FilledButton.icon(
-            onPressed: session.memberLog?.rating != null
-                ? null
-                : () => context.push(AppRoutes.sessionFeedback
-                    .replaceFirst(':sessionId', session.id)),
-            icon: const Icon(Icons.rate_review_outlined),
-            label: Text(session.memberLog?.rating != null
-                ? (isArabic ? 'تم التقييم' : 'Already rated')
-                : (isArabic ? 'أضف تقييمك' : 'Add feedback')),
-          ),
+          _SayButton(session: session, isArabic: isArabic),
         ],
       ],
     );
@@ -355,7 +332,7 @@ class _SetLine extends StatelessWidget {
       final time = s < 60 ? '$s${isArabic ? 'ث' : 's'}' : '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
       return kg == null ? time : '$time + $kg';
     }
-    final reps = '${set.reps ?? 0} ${isArabic ? 'عدة' : 'reps'}';
+    final reps = '${set.reps ?? 0} ${isArabic ? ArabicNoun.reps.beside(set.reps ?? 0) : 'reps'}';
     return kg == null ? reps : '$reps × $kg';
   }
 
@@ -484,9 +461,10 @@ class _SummaryCard extends StatelessWidget {
       _disputed => isArabic
           ? 'قلت إنك ماحضرتش الحصة دي. الاستقبال بيراجعها.'
           : 'You said you did not attend this session. Reception is looking into it.',
-      _reversed => isArabic
-          ? 'الحصة دي اتلغت ورجعت لباقتك.'
-          : 'This session was taken back and returned to your package.',
+      _reversed => [
+          takenBackText(SessionTakenBackModel(at: session.cancelledAt, byCoach: session.takenBackByCoach), isArabic: isArabic),
+          isArabic ? 'الحصة دي مش محسوبة من باقتك.' : 'This session does not count in your package.',
+        ].join('\n'),
       _ => null,
     };
     return text == null ? null : (const Key('session_objection_note'), text);
@@ -519,7 +497,13 @@ class _SummaryCard extends StatelessWidget {
             style: text.bodySmall?.copyWith(color: context.mutedText),
           ),
           const SizedBox(height: 12),
-          if (coach != null) _Fact(icon: Icons.person_outline_rounded, label: isArabic ? 'المدرب' : 'Coach', value: coach!),
+          if (coach != null)
+            _Fact(
+              icon: Icons.person_outline_rounded,
+              label: isArabic ? 'المدرب' : 'Coach',
+              value: coach!,
+              coachId: session.trainerId,
+            ),
           _Fact(
             icon: Icons.fitness_center_rounded,
             label: isArabic ? 'النوع' : 'Type',
@@ -542,6 +526,7 @@ class _SummaryCard extends StatelessWidget {
                 style: text.bodySmall?.copyWith(color: context.mutedText),
               ),
             ),
+            if (session.memberConfirmation == _disputed) TakeBackObjection(sessionId: session.id),
           ],
         ],
       ),
@@ -555,7 +540,10 @@ class _Fact extends StatelessWidget {
   final String label;
   final String value;
 
-  const _Fact({required this.icon, required this.label, required this.value});
+  /// The value is this coach's name: it opens their page.
+  final String? coachId;
+
+  const _Fact({required this.icon, required this.label, required this.value, this.coachId});
 
   @override
   Widget build(BuildContext context) {
@@ -570,10 +558,39 @@ class _Fact extends StatelessWidget {
           Text(label, style: text.bodyMedium?.copyWith(color: context.mutedText)),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(value, textAlign: TextAlign.end, style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: CoachLink(
+                trainerId: coachId,
+                name: Text(value, textAlign: TextAlign.end, style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
+              ),
+            ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Opens the member's note (and stars, where the gym has them) for a session that was trained.
+class _SayButton extends ConsumerWidget {
+  final SessionDetailModel session;
+  final bool isArabic;
+
+  const _SayButton({required this.session, required this.isArabic});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ratingsOn = ref.watch(coachRatingsOnProvider);
+    final said = session.memberLog;
+    final done = said.isComplete(ratingsOn: ratingsOn);
+    final ask = said.canRate(ratingsOn: ratingsOn)
+        ? (isArabic ? 'قيّم مدربك' : 'Rate your coach')
+        : (isArabic ? 'اكتب ملاحظة لمدربك' : 'Write your coach a note');
+    return FilledButton.icon(
+      onPressed: () => context.push(AppRoutes.sessionFeedback.replaceFirst(':sessionId', session.id)),
+      icon: const Icon(Icons.rate_review_outlined),
+      label: Text(done ? (isArabic ? 'رأيك اللي بعته' : 'What you sent') : ask),
     );
   }
 }

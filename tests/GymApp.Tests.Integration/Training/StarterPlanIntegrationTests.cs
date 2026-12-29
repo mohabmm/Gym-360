@@ -131,8 +131,7 @@ public sealed class StarterPlanIntegrationTests : BaseIntegrationTest
         var closed = await desk.GetAsync($"{Unlocks}?traineeId={_traineeId}");
         closed.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await closed.Content.ReadAsStringAsync()).Should().Contain("FEATURE_DISABLED");
-        await Task.Delay(TimeSpan.FromSeconds(5));
-        (await CountAsync(coach, "new_client_assigned")).Should().Be(0, "no new-client push while the flag is off");
+        await EventuallyAsync(async () => await CountAsync(coach, "new_client_assigned") == 1, "a coach is told of a new client in every gym");
     }
 
     // ------------------------------------------------------------------ helpers

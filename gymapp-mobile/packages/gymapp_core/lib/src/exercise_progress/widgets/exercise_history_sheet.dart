@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_colors.dart';
 import '../exercise_progress_model.dart';
 import '../exercise_progress_strings.dart';
+import '../set_lines.dart';
 import '../../theme/surface_tones.dart';
 
 /// Every time the exercise was done, newest first, with the coach's notes and targets.

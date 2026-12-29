@@ -219,7 +219,7 @@ void _latestSessionTests() {
     await _Scene.trained([runningPackage]).show(tester, const LatestSessionCard());
 
     expectTexts(['Session 3 · Push Day', '1 new record', '«Great energy today»', 'Next session: Add 2.5 kg on bench']);
-    expect(find.textContaining('Top set: 62.5 kg × 10'), findsOneWidget);
+    expect(find.textContaining('Top set: 10×62.5 kg'), findsOneWidget);
   });
 
   testWidgets("a tap opens that session's recap", (tester) async {

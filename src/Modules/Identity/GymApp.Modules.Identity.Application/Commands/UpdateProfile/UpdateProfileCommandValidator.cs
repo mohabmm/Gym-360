@@ -15,7 +15,6 @@ internal sealed class UpdateProfileCommandValidator : AbstractValidator<UpdatePr
             .When(x => x.FirstName is not null);
 
         RuleFor(x => x.LastName)
-            .NotEmpty().WithMessage("Last name is required.")
             .MaximumLength(100).WithMessage("Last name cannot exceed 100 characters.")
             .When(x => x.LastName is not null);
 

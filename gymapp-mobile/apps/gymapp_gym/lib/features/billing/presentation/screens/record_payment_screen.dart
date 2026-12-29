@@ -120,7 +120,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
 
   Future<void> _submit() async {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validateInView()) return;
     final missing = _missing(isArabic);
     if (missing != null) return _tell(missing);
     final amount = PackageNumbers.price(_amountController.text) ?? 0;
@@ -166,7 +166,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
           loading: () => const LinearProgressIndicator(),
           error: (_, __) => DeskLoadFailed(
             isArabic ? 'تعذر تحميل باقات العضو' : "Could not load the member's packages",
-            onRetry: () => ref.invalidate(memberBoughtPackagesProvider(_member!.id)),
+            onRetry: () => ref.invalidate(memberAllPackagesProvider(_member!.id)),
           ),
         ),
       );

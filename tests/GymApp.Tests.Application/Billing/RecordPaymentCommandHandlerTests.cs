@@ -23,7 +23,7 @@ public class RecordPaymentCommandHandlerTests
     public RecordPaymentCommandHandlerTests()
     {
         var desk = new SaleDesk(_sessionPackageRepository, _paymentRepository, _events);
-        _sut = new RecordPaymentCommandHandler(desk.Rules, desk.Book, _gymPlanService, _unitOfWork);
+        _sut = new RecordPaymentCommandHandler(desk.Rules, desk.Book, desk.Till, _gymPlanService, _unitOfWork);
     }
 
     private static RecordPaymentCommand CreateValidCommand(Guid? gymId = null) =>

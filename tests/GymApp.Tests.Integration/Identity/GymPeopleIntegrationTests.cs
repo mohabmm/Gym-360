@@ -131,6 +131,21 @@ public sealed class GymPeopleIntegrationTests : BaseIntegrationTest
         stranger.Should().Be(($"{member.LastName[0]}.", $"{member.Email.Value[0]}***@{member.Email.Value.Split('@')[1]}", member.PhoneNumber.Value));
     }
 
+    // They changed their number: the desk has the new one and the email they always had.
+    [Fact]
+    public async Task Someone_whose_phone_is_new_is_added_by_the_email_they_had()
+    {
+        var member = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainee);
+        var desk = CreateStaffClient(gymId: _gymId);
+        const string newPhone = "01099990001";
+
+        var found = await (await desk.GetAsync($"api/v1/identity/users/staff-lookup?phone={newPhone}&email={Uri.EscapeDataString(member.Email.Value)}")).DataAsync();
+        found.GetProperty("phone").GetString().Should().StartWith("***", "it is not the number the desk typed");
+
+        var added = await (await desk.PostAsync("api/v1/identity/users/staff-link-existing", new { phone = newPhone, email = member.Email.Value })).DataAsync(HttpStatusCode.Created);
+        added.GetProperty("userId").GetGuid().Should().Be(member.Id);
+    }
+
     [Fact]
     public async Task An_owner_account_whose_gym_was_approved_can_open_the_gym()
     {

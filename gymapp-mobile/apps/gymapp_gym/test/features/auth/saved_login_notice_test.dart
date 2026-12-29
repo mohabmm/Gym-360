@@ -72,7 +72,7 @@ void main() {
       expect(find.text('محتاجين تدخل تاني'), findsOneWidget);
       expect(find.text(droppedLoginText(dropped, isArabic: true)), findsOneWidget);
       expect(find.text('حاول تاني'), findsNothing, reason: 'only a new sign-in helps here');
-      expect(find.text('GET /profile 401 · refresh 401'), findsOneWidget, reason: 'the support line');
+      expect(find.textContaining('401'), findsNothing, reason: 'nobody at the desk reads codes');
     });
   }
 

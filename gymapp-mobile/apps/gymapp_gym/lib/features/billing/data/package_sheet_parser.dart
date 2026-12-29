@@ -38,17 +38,26 @@ class PackageSheetParser {
     final days = _values(normalised, _days, (m) => double.tryParse(m.group(1)!));
     final rows = _RowFit(anchors, [...prices, ...days]);
 
-    final seen = <int>{};
-    return [
+    return _withoutTwins([
       for (final a in anchors)
-        if (seen.add(a.sessions))
-          ScannedPackage(
-            name: a.name,
-            sessions: a.sessions,
-            totalPrice: a.inlinePrice ?? rows.closest(a, prices)?.value,
-            validityDays: (a.inlineDays ?? rows.closest(a, days)?.value)?.round(),
-          ),
-    ];
+        ScannedPackage(
+          name: a.name,
+          sessions: a.sessions,
+          totalPrice: a.inlinePrice ?? rows.closest(a, prices)?.value,
+          validityDays: (a.inlineDays ?? rows.closest(a, days)?.value)?.round(),
+        ),
+    ]);
+  }
+
+  /// The same package read twice off one photo is one. Two prices for the same number of sessions are
+  /// two packages (two coach levels, an offer): both are shown for the desk to name.
+  static List<ScannedPackage> _withoutTwins(List<ScannedPackage> rows) {
+    final kept = <ScannedPackage>[];
+    for (final row in rows) {
+      final twin = kept.any((k) => k.sessions == row.sessions && (row.totalPrice == null || k.totalPrice == row.totalPrice));
+      if (!twin) kept.add(row);
+    }
+    return kept;
   }
 
   // One character in, one out (unlike PackageNumbers.western), so match positions still index

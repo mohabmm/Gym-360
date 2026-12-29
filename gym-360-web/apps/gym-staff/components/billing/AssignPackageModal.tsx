@@ -2,95 +2,90 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { Modal, formatCurrency } from '@gym360/ui';
-import { SALE_PAYMENT_METHODS } from '@/lib/assign-package';
-import { useAssignPackage } from '@/lib/hooks/useBilling';
-import { useTrainers } from '@/lib/hooks/useTrainers';
+import { Modal } from '@gym360/ui';
+import { receivedOf } from '@/lib/assign-package';
 import { apiErrorMessage } from '@/lib/api-error';
+import { useAssignPackage, useSessionPackageTemplates } from '@/lib/hooks/useBilling';
+import { useMembers } from '@/lib/hooks/useMembers';
+import { useTrainers } from '@/lib/hooks/useTrainers';
+import { priceText } from '@/lib/package-money';
+import { payChoices, usePackageText } from '@/lib/package-text';
+import { MemberPick } from '@/components/members/MemberPick';
+import { Amount, Pick, PLAIN, PRIMARY, Problem } from './Fields';
 
-interface Option {
-  id: string;
-  name: string;
+/** What the sale starts from: a request to buy names the member, the coach and the package. */
+export interface SaleStart {
+  memberId?: string;
+  trainerId?: string;
+  templateId?: string;
 }
 
-interface PackageOption extends Option {
-  totalPrice: number;
-  isActive: boolean;
-}
-
-interface Props {
-  open: boolean;
-  onClose: () => void;
-  members: Option[];
-  templates: PackageOption[];
-}
-
-interface PickerProps {
-  label: string;
-  value: string;
-  options: Option[];
-  onPick: (id: string) => void;
-  none?: string;
-}
-
-const emptySale = { memberId: '', trainerId: '', templateId: '', paymentMethod: 'Cash' };
-
-const PAYMENTS = SALE_PAYMENT_METHODS.map((m) => ({ id: m.value, name: m.label }));
-
-function Picker({ label, value, options, onPick, none = `Select ${label.toLowerCase()}...` }: PickerProps) {
-  return (
-    <label className="block">
-      <span className="text-sm font-medium">{label}</span>
-      <select value={value} onChange={(e) => onPick(e.target.value)} className="mt-1 w-full h-9 rounded-lg border px-3 text-sm">
-        <option value="">{none}</option>
-        {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-      </select>
-    </label>
-  );
-}
-
-/** Sells a package template to a member with one of the gym's active coaches. */
-export function AssignPackageModal({ open, onClose, members, templates }: Props) {
-  const [sale, setSale] = useState(emptySale);
-  const { data: trainers = [] } = useTrainers();
+function useSale(start: SaleStart, onClose: () => void) {
+  const t = usePackageText();
+  const [sale, setSale] = useState({ memberId: '', trainerId: '', templateId: '', paymentMethod: 'Cash', received: '', ...start });
+  const [problem, setProblem] = useState<string | null>(null);
   const assignPackage = useAssignPackage();
-  const packages = templates
-    .filter((t) => t.isActive)
-    .map((t) => ({ id: t.id, name: `${t.name} — ${formatCurrency(t.totalPrice)}` }));
 
-  function submit() {
+  function submit(price: number) {
     if ([sale.memberId, sale.trainerId, sale.templateId].includes('')) {
-      toast.error('Select a member, a trainer and a template.');
+      setProblem(t.pickAll);
       return;
     }
-    assignPackage.mutate(sale, {
+    const { received, ...rest } = sale;
+    const part = sale.paymentMethod ? receivedOf(received, price) : {};
+    if (!part) {
+      setProblem(t.badReceived);
+      return;
+    }
+    setProblem(null);
+    assignPackage.mutate({ ...rest, ...part }, {
       onSuccess: () => {
-        toast.success('Package assigned.');
-        setSale(emptySale);
+        toast.success(t.sold);
         onClose();
       },
-      onError: (err) => toast.error(apiErrorMessage(err, 'Failed to assign package.')),
+      onError: (err) => setProblem(apiErrorMessage(err, t.saleFailed)),
     });
   }
+  // What was wrong is being put right: it is not said any more.
+  const set = (part: Partial<typeof sale>) => {
+    setSale({ ...sale, ...part });
+    setProblem(null);
+  };
+  return { sale, set, submit, problem, saving: assignPackage.isPending };
+}
+
+/** Sells one of the gym's packages to a member with one of its active coaches; paid in full, a part now, or not yet. */
+export function AssignPackageModal({ start = {}, onClose }: { start?: SaleStart; onClose: () => void }) {
+  const t = usePackageText();
+  const { data: members = [] } = useMembers();
+  const { data: trainers = [] } = useTrainers();
+  const { data: templates = [] } = useSessionPackageTemplates();
+  const { sale, set, submit, problem, saving } = useSale(start, onClose);
+  const price = templates.find((p) => p.id === sale.templateId)?.totalPrice ?? 0;
+  const packages = templates.filter((p) => p.isActive).map((p) => ({ id: p.id, name: `${p.name} — ${priceText(p.totalPrice)}` }));
 
   return (
     <Modal
-      open={open}
-      onClose={onClose}
-      title="Assign Package to Member"
+      open
+      onClose={() => !saving && onClose()}
+      title={t.sell}
       size="md"
       footer={
         <>
-          <button onClick={onClose} className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted">Cancel</button>
-          <button onClick={submit} disabled={assignPackage.isPending} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50">Assign</button>
+          <button onClick={onClose} disabled={saving} className={PLAIN}>{t.cancel}</button>
+          <button onClick={() => submit(price)} disabled={saving} className={PRIMARY}>{t.sell}</button>
         </>
       }
     >
       <div className="space-y-3">
-        <Picker label="Member" value={sale.memberId} options={members} onPick={(memberId) => setSale({ ...sale, memberId })} />
-        <Picker label="Trainer" value={sale.trainerId} options={trainers.filter((t) => t.status === 'active')} onPick={(trainerId) => setSale({ ...sale, trainerId })} />
-        <Picker label="Template" value={sale.templateId} options={packages} onPick={(templateId) => setSale({ ...sale, templateId })} />
-        <Picker label="Paid by" value={sale.paymentMethod} options={PAYMENTS} none="Not paid yet" onPick={(paymentMethod) => setSale({ ...sale, paymentMethod })} />
+        <MemberPick label={t.member} value={sale.memberId} members={members} onPick={(memberId) => set({ memberId })} />
+        <Pick label={t.coach} none="…" value={sale.trainerId} options={trainers.filter((c) => c.status === 'active')} onPick={(trainerId) => set({ trainerId })} />
+        <Pick label={t.package} none="…" value={sale.templateId} options={packages} onPick={(templateId) => set({ templateId })} />
+        <div className="grid grid-cols-2 gap-3">
+          <Pick label={t.howPaid} value={sale.paymentMethod} options={payChoices(t)} none={t.notPaidYet} onPick={(paymentMethod) => set({ paymentMethod })} />
+          {sale.paymentMethod && <Amount label={t.receivedNow} value={sale.received} placeholder={t.allOfIt} onChange={(received) => set({ received })} />}
+        </div>
+        <Problem text={problem} />
       </div>
     </Modal>
   );

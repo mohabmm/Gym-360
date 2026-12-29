@@ -171,6 +171,7 @@ Future<void> _fillAndSubmit(WidgetTester tester, {bool trial = false}) async {
     await tester.pumpAndSettle();
   }
   await tester.enterText(find.byKey(const ValueKey('assign-sessions')), '2');
+  if (!trial) await tester.enterText(find.byKey(const ValueKey('assign-price')), '300');
   await tester.tap(find.byType(AppButton));
   await _settle(tester);
 }
@@ -279,11 +280,7 @@ void main() {
     final dialog = find.byType(AlertDialog);
     expect(dialog, findsOneWidget, reason: 'as far as the desk knows nothing was saved');
 
-    await tester.tap(find.descendant(of: dialog, matching: find.byKey(const ValueKey('assign-trainer'))));
-    await _settle(tester);
-    await tester.tap(find.text('Bassem Coach').last);
-    await _settle(tester);
-    await tester.enterText(find.descendant(of: dialog, matching: find.byKey(const ValueKey('assign-sessions'))), '2');
+    // What was picked is still there: the desk only presses again.
     await tester.tap(find.byKey(const ValueKey('assign-confirm')));
     await _settle(tester);
 

@@ -265,7 +265,6 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
             loading: () => const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
             error: (e, _) => _LoadError(
               strings: s,
-              detail: voiceNoteErrorDetail(e),
               onRetry: () => ref.invalidate(coachSessionVoiceNoteProvider(widget.sessionId)),
             ),
             data: (n) => n == null
@@ -416,23 +415,20 @@ class _Recorder extends StatelessWidget {
   }
 }
 
-/// The report could not be loaded: the friendly line, the status and server code under it, and a retry.
+/// The report could not be loaded: the friendly line and a retry.
 class _LoadError extends StatelessWidget {
   final VoiceNoteStrings strings;
-  final String detail;
   final VoidCallback onRetry;
 
-  const _LoadError({required this.strings, required this.detail, required this.onRetry});
+  const _LoadError({required this.strings, required this.onRetry});
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     return Column(
       key: const Key('voice_note_load_error'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(strings.loadFailed),
-        Text(detail, style: text.labelSmall?.copyWith(color: Theme.of(context).colorScheme.outline)),
         TextButton(onPressed: onRetry, child: Text(strings.retry)),
       ],
     );

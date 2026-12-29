@@ -1,3 +1,6 @@
+import { pageLocale } from '../locale';
+import { FEATURE_OFF } from '../server-refusal';
+
 export const FEATURE_DISABLED_PREFIX = 'FEATURE_DISABLED:';
 /** Window event fired when the API answers FEATURE_DISABLED; the flags hook refetches on it. */
 export const FEATURE_DISABLED_EVENT = 'gym360:feature-disabled';
@@ -18,7 +21,7 @@ export function handleFeatureDisabledError(error: unknown): void {
   const key = featureDisabledKey(error);
   if (!key) return;
   if (error instanceof Error) {
-    error.message = 'هذه الميزة غير متاحة للجيم حاليًا · This feature is not available for your gym.';
+    error.message = pageLocale() === 'ar' ? FEATURE_OFF : 'This feature is not available for your gym.';
   }
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(FEATURE_DISABLED_EVENT, { detail: { key } }));

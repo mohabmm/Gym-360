@@ -34,7 +34,10 @@ internal sealed class CancelSessionCommandHandler : ICommandHandler<CancelSessio
         _integrationEvents = integrationEvents;
     }
 
-    public async Task<Result> Handle(CancelSessionCommand request, CancellationToken cancellationToken)
+    public Task<Result> Handle(CancelSessionCommand request, CancellationToken cancellationToken) =>
+        SameMoment.RunAsync(() => HandleOnceAsync(request, cancellationToken));
+
+    private async Task<Result> HandleOnceAsync(CancelSessionCommand request, CancellationToken cancellationToken)
     {
         var session = await _sessionRepository.GetByIdAsync(request.SessionId, cancellationToken);
 

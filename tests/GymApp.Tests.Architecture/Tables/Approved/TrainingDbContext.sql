@@ -376,7 +376,7 @@ VALUES ('a1b2c361-e5f6-7890-abcd-ef1234567890', N'Strength', NULL, NULL, NULL, N
 ('a1b2c36a-e5f6-7890-abcd-ef1234567890', N'Strength', NULL, NULL, NULL, N'Cable', NULL, NULL, CAST(1 AS bit), N'Core', N'Cable Pallof Press', N'ضغط بالوف بالكابل', N'Global'),
 ('a1b2c36b-e5f6-7890-abcd-ef1234567890', N'Strength', NULL, NULL, NULL, N'Machine', NULL, NULL, CAST(1 AS bit), N'Core', N'Machine Crunch', N'كرانش على الجهاز', N'Global'),
 ('a1b2c36c-e5f6-7890-abcd-ef1234567890', N'Strength', NULL, NULL, NULL, N'Bodyweight', NULL, NULL, CAST(1 AS bit), N'Core', N'Mountain Climbers', N'تسلق الجبل', N'Global'),
-('a1b2c36d-e5f6-7890-abcd-ef1234567890', N'Strength', NULL, NULL, NULL, N'Bodyweight', NULL, NULL, CAST(1 AS bit), N'Core', N'Dead Bug', N'تمرين الحشرة الميتة', N'Global'),
+('a1b2c36d-e5f6-7890-abcd-ef1234567890', N'Strength', NULL, NULL, NULL, N'Bodyweight', NULL, NULL, CAST(1 AS bit), N'Core', N'Dead Bug', N'ديد باج', N'Global'),
 ('a1b2c36e-e5f6-7890-abcd-ef1234567890', N'Strength', NULL, NULL, NULL, N'Bodyweight', NULL, NULL, CAST(1 AS bit), N'Core', N'Bird Dog', N'تمرين الطائر والكلب', N'Global'),
 ('a1b2c36f-e5f6-7890-abcd-ef1234567890', N'Strength', NULL, NULL, NULL, N'Other', NULL, NULL, CAST(1 AS bit), N'Core', N'Ab Wheel Rollout', N'عجلة البطن', N'Global'),
 ('a1b2c370-e5f6-7890-abcd-ef1234567890', N'Strength', NULL, NULL, NULL, N'Cable', NULL, NULL, CAST(1 AS bit), N'Glutes', N'Cable Hip Abduction', N'إبعاد الورك بالكابل', N'Global'),

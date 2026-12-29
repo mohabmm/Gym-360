@@ -10,9 +10,8 @@ namespace GymApp.Modules.Billing.Domain.ValueObjects;
 public sealed record TrialRecap
 {
     public const int MaxNoteLength = 500;
-    public const int SessionStep = 4;
-    public const int MinSessions = 4;
-    public const int MaxSessions = 40;
+    public const int MinSessions = 1;
+    public const int MaxSessions = 1000;
 
     private TrialRecap(string note, int recommendedSessions, DateTime sentAtUtc)
     {
@@ -25,7 +24,6 @@ public sealed record TrialRecap
     public int RecommendedSessions { get; }
     public DateTime SentAtUtc { get; }
 
-    /// <summary>Same size rule as quick-assign: a multiple of 4 between 4 and 40.</summary>
     public static Result<TrialRecap> Create(string? note, int recommendedSessions, DateTime sentAtUtc)
     {
         var trimmed = note?.Trim() ?? string.Empty;
@@ -38,6 +36,9 @@ public sealed record TrialRecap
         return Result.Success(new TrialRecap(trimmed, recommendedSessions, sentAtUtc));
     }
 
-    public static bool IsValidSize(int sessions) =>
-        sessions is >= MinSessions and <= MaxSessions && sessions % SessionStep == 0;
+    /// <summary>
+    /// Any size a gym may sell: the coach suggests from the gym's own packages, and a gym may well sell
+    /// 10. Older apps offer fixed sizes, which are within it.
+    /// </summary>
+    public static bool IsValidSize(int sessions) => sessions is >= MinSessions and <= MaxSessions;
 }

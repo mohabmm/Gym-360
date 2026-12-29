@@ -64,7 +64,7 @@ class WeeklyActivityChart extends ConsumerWidget {
               child: Center(
                 child: Text(
                   isArabic
-                      ? 'تعذر تحميل البيانات'
+                      ? 'ماقدرناش نحمّل البيانات'
                       : 'Could not load data',
                   style: theme.textTheme.bodySmall,
                 ),

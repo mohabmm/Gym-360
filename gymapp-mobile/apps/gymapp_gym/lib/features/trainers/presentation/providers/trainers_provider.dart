@@ -72,6 +72,19 @@ final pendingTrainersProvider =
   );
 });
 
+/// Coaches who left while clients of theirs still have sessions, waiting for another coach.
+final coachesWhoLeftProvider = FutureProvider.autoDispose<List<UserModel>>((ref) {
+  return ref.watch(apiClientProvider).get<List<UserModel>>(
+        ApiEndpoints.gymTrainers(GymId(ref.watch(currentGymIdProvider))),
+        queryParameters: const {'status': 'left'},
+        parser: (data) => [
+          for (final e in (data as List?) ?? const [])
+            // A server from before this answers "nobody"; its own list is of other coaches.
+            if ((e as Map<String, dynamic>)['status'] == 'Rejected') _trainerStubFromJson(e),
+        ],
+      );
+});
+
 final trainerRatingsProvider =
     FutureProvider.autoDispose.family<List<TrainerRatingModel>, String>(
   (ref, trainerId) async {

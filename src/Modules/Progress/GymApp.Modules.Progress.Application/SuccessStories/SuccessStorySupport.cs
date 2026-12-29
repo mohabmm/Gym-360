@@ -18,35 +18,25 @@ internal static class SuccessStoryGate
 
 internal static class SuccessStoryMapper
 {
-    public static SuccessStoryDto ToDto(SuccessStory story, Guid? viewerCoachId = null) => new(
-        story.Id,
-        story.Status.ToString(),
-        story.Goal?.ToString(),
-        story.Weeks,
-        story.WeightChangeKg,
-        story.DisplayName,
-        viewerCoachId is not null && story.TrainerId == viewerCoachId,
-        $"api/v1/progress/stories/{story.Id}/before",
-        $"api/v1/progress/stories/{story.Id}/after",
-        story.CreatedAt);
+    public static SuccessStoryDto ToDto(SuccessStory story, Guid? viewerCoachId = null) => new()
+    {
+        Id = story.Id,
+        Status = story.Status.ToString(),
+        Goal = story.Goal?.ToString(),
+        Weeks = story.Weeks,
+        WeightChangeKg = story.WeightChangeKg,
+        DisplayName = story.DisplayName,
+        IsSameCoach = viewerCoachId is not null && story.TrainerId == viewerCoachId,
+        BeforePhotoUrl = $"api/v1/progress/stories/{story.Id}/before",
+        AfterPhotoUrl = $"api/v1/progress/stories/{story.Id}/after",
+        CreatedAt = story.CreatedAt,
+    };
 }
 
 /// <summary>Pure helpers behind the story's name and weight change.</summary>
 internal static class StoryFacts
 {
     public const int NearbyDays = 14;
-
-    /// <summary>"First name + initial" ("Mohamed A."); null when the name is unknown.</summary>
-    public static string? ShortName(string? fullName)
-    {
-        var parts = (fullName ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return parts.Length switch
-        {
-            0 => null,
-            1 => parts[0],
-            _ => $"{parts[0]} {parts[^1][0]}.",
-        };
-    }
 
     /// <summary>End minus start weight in kg (1 decimal); null without two different weigh-ins.</summary>
     public static decimal? Change(BodyMetricEntry? start, BodyMetricEntry? end)

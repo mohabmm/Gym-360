@@ -2,6 +2,10 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using GymApp.Modules.Gyms.Application.Contracts;
+using GymApp.Modules.Gyms.Application.DTOs;
+using GymApp.Modules.Gyms.Domain.Entities;
+using GymApp.Modules.Gyms.Domain.ValueObjects;
 using GymApp.Modules.Identity.Shared;
 using GymApp.Tests.Integration.Abstractions;
 
@@ -108,6 +112,27 @@ public sealed class MemberSearchIntegrationTests : BaseIntegrationTest
 
         (await lookup.FilterProfileIdsAsync(candidates, $"احمد{unique} محمود", null))
             .Should().NotContain(userId, "every word of the term has to match");
+    }
+
+    [Theory]
+    [InlineData("0003")]
+    [InlineData("#0003")]
+    [InlineData("٣")]
+    public async Task The_member_whose_own_number_was_typed_comes_first(string typed)
+    {
+        // The others' phones have a 3 too, and they joined before.
+        var others = new List<Guid>();
+        for (var i = 0; i < 2; i++)
+            others.Add(await RegisterUserAsync("Mona", "Adel", $"{Guid.NewGuid():N}@search.test", $"+201033{Random.Shared.Next(100000, 999999)}"));
+        var third = await RegisterUserAsync("Sara", "Adel", $"{Guid.NewGuid():N}@search.test", $"+201033{Random.Shared.Next(100000, 999999)}");
+        var gym = await GymSeed.ActiveGymAsync(Factory.Services, g => others.Append(third).ToList().ForEach(id => g.AddMember(new MemberId(id))));
+        await GymSeed.SaveAsync(Factory.Services, GymMember.Create(gym.Id, others[0], "0013", null));
+        await GymSeed.SaveAsync(Factory.Services, GymMember.Create(gym.Id, third, "0003", null));
+
+        var page = await GetService<IGymQueryService>().GetMembersAsync(new GymId(gym.Id), new MemberRosterRequest(1, 20, Search: typed));
+
+        page.Items[0].MemberId.Should().Be(third);
+        page.TotalCount.Should().BeGreaterThan(1, "the same digits may also be the start of a phone");
     }
 
     [Fact]

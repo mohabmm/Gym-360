@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
+import '../../../../core/load_failed.dart';
 import '../../../home/presentation/providers/home_providers.dart';
 import '../../../scheduling/domain/session_glance.dart';
 import '../../../scheduling/presentation/providers/scheduling_providers.dart';
@@ -41,9 +42,9 @@ class ProgressOverview extends ConsumerWidget {
     return ref.watch(myExerciseProgressProvider).when(
           skipError: ref.watch(keepLastDataProvider),
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, __) => AppErrorWidget(
+          error: (_, __) => LoadFailed(
             message: "Couldn't load your progress",
-            messageAr: 'تعذر تحميل تقدمك',
+            messageAr: 'ماقدرناش نحمّل تقدمك',
             onRetry: () => ref.invalidate(myExerciseProgressProvider),
           ),
           data: (board) {
@@ -99,11 +100,13 @@ class _OverviewHero extends ConsumerWidget {
     final day = dayWithCoach(board.summary.firstSessionDate, DateTime.now());
     final gain = biggestGain(board);
     final journey = ref.watch(progressJourneyProvider).valueOrNull;
-    final title = day == null
-        ? _t(context, 'رحلتك بدأت', 'Your journey starts here')
-        : coach == null
-            ? _t(context, 'اليوم $day', 'Day $day')
-            : _t(context, 'اليوم $day مع كابتن $coach', 'Day $day with Coach $coach');
+    final startedWith = board.sessions.isEmpty ? coach : ref.watch(coachOfSessionProvider(board.sessions.first.sessionId));
+    final title = switch ((day, coach)) {
+      (null, _) => _t(context, 'رحلتك بدأت', 'Your journey starts here'),
+      (_, null) => _t(context, 'اليوم $day', 'Day $day'),
+      _ when startedWith != coach => _t(context, 'اليوم $day · دلوقتي مع كابتن $coach', 'Day $day · now with Coach $coach'),
+      _ => _t(context, 'اليوم $day مع كابتن $coach', 'Day $day with Coach $coach'),
+    };
     final win = gain == null
         ? _t(context, 'مدربك بيسجل كل رقم. كل حصة هتبان هنا.',
             'Your coach records every number. Each session shows up here.')
@@ -395,7 +398,7 @@ Widget _liftTile(BuildContext context, ExerciseHistoryModel ex, String value, ({
   );
 }
 
-/// "Body since day one": weight, waist and body fat from the coach's first check-in to now.
+/// "Body since day one": weight, waist and body fat from the first check-in to now.
 class _BodySinceDayOne extends ConsumerWidget {
   const _BodySinceDayOne();
 
@@ -417,43 +420,65 @@ class _BodySinceDayOne extends ConsumerWidget {
         key: const Key('overview_body'),
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            Expanded(
-              child: Text(_t(context, 'جسمك من أول يوم', 'Body since day one'),
-                  style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-            ),
-            Text(_t(context, 'قياسات مدربك', 'Measured by your coach'),
-                style: text.labelSmall?.copyWith(color: context.mutedText)),
+          // Side by side, or one under the other with big letters.
+          Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Text(_t(context, 'جسمك من أول يوم', 'Body since day one'),
+                style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+            if (journey.fromDayOne.every((e) => ProgressJourney.measuredBy(e) == MeasuredBy.coach))
+              Text(_t(context, 'قياسات مدربك', 'Measured by your coach'),
+                  style: text.labelSmall?.copyWith(color: context.mutedText)),
           ]),
           for (final c in changes)
             Padding(
               padding: const EdgeInsets.only(top: 10),
               child: Row(children: [
                 Expanded(
+                    flex: 2,
                     child:
                         Text(strings.metric(c.metric), style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600))),
-                Text('${c.first.compact} ${_t(context, '←', '→')} ', style: text.bodySmall?.copyWith(color: context.mutedText)),
-                Text(strings.value(c.latestValue),
-                    style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: (c.tone == ChangeTone.good ? AppColors.success : AppColors.grey500).withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(999),
+                // The numbers stay on one line, a little smaller where big letters leave no room.
+                Expanded(
+                  flex: 3,
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: FittedBox(fit: BoxFit.scaleDown, child: _Change(change: c, strings: strings)),
                   ),
-                  // A signed number reads left to right in Arabic too: "+2.5", never "2.5+".
-                  child: Text('${c.delta > 0 ? '+' : '−'}${c.delta.abs().compact}',
-                      key: Key('overview_change_${c.metric.name}'),
-                      textDirection: TextDirection.ltr,
-                      style: text.labelSmall?.copyWith(
-                          color: c.tone == ChangeTone.good ? AppColors.success : AppColors.grey600,
-                          fontWeight: FontWeight.w700)),
                 ),
               ]),
             ),
         ]),
       ),
     );
+  }
+}
+
+/// "92 ← 90 كجم" and how much that is, in green when it is the way the member wants to go.
+class _Change extends StatelessWidget {
+  final MetricChange change;
+  final ProgressJourneyStrings strings;
+
+  const _Change({required this.change, required this.strings});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final good = change.tone == ChangeTone.good;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Text('${change.first.compact} ${_t(context, '←', '→')} ', style: text.bodySmall?.copyWith(color: context.mutedText)),
+      Text(strings.value(change.latestValue), style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+      const SizedBox(width: 8),
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: (good ? AppColors.success : AppColors.grey500).withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        // A signed number reads left to right in Arabic too: "+2.5", never "2.5+".
+        child: Text('${change.delta > 0 ? '+' : '−'}${change.delta.abs().compact}',
+            key: Key('overview_change_${change.metric.name}'),
+            textDirection: TextDirection.ltr,
+            style: text.labelSmall?.copyWith(color: good ? AppColors.success : AppColors.grey600, fontWeight: FontWeight.w700)),
+      ),
+    ]);
   }
 }

@@ -59,7 +59,7 @@ test('switching a plan feature, moving a gym to another plan, and publishing cha
   const sent = fakeNetwork(apiClient);
   expect((await runMutation(useTogglePlanFeature, { planId: 'a', featureId: 'f1', isEnabled: false })).refreshed).toEqual([['plan-features']]);
   await runMutation(useTogglePlanFeature, { planId: 'a', featureId: 'f1', isEnabled: true, limitValue: 5 });
-  expect((await runMutation(useChangePlan, { gymId: 'g1', planId: 'b', reason: 'asked' })).refreshed).toEqual([['subscriptions'], ['gyms'], ['plan-change-log']]);
+  expect((await runMutation(useChangePlan, { gymId: 'g1', planId: 'b', reason: 'asked' })).refreshed).toEqual([['subscriptions'], ['gyms'], ['plan-change-log'], ['plan-features']]);
   expect((await runMutation(useDeploy, { scope: 'gym', targetId: 'g1' })).refreshed).toEqual([['plan-features'], ['plans'], ['features']]);
   await runMutation(useDeploy, { scope: 'all' });
   expect(sent.map((r) => [r.method, r.url, r.body])).toEqual([
@@ -77,7 +77,7 @@ test('one gym\'s preset and many gyms\' preset use their own addresses', async (
     { method: 'PUT', url: '/admin/feature-flags/gyms/g1/preset', body: { presetCode: 'business' } },
     { method: 'PUT', url: '/admin/feature-flags/gyms/preset', body: { gymIds: ['g1', 'g2'], presetCode: 'pt_module' } },
   ]);
-  expect(refreshed).toEqual([['ff-gyms'], ['ff-gym'], ['ff-presets'], ['ff-audit']]);
+  expect(refreshed).toEqual([['ff-gyms'], ['ff-gym'], ['ff-presets'], ['ff-audit'], ['plan-features']]);
 });
 
 test('switching one feature for one gym, taking it back, and editing a preset', async () => {

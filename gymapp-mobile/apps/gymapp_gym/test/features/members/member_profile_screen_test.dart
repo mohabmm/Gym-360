@@ -50,7 +50,7 @@ void main() {
       expect(find.textContaining(text), findsOneWidget, reason: text);
     }
     expect(find.text('منى علي'), findsOneWidget);
-    expect(find.text('تعيين مدرب'), findsOneWidget);
+    expect(find.text('بيع باقة'), findsOneWidget, reason: 'one way to sell');
 
     await tester.tap(find.byKey(const ValueKey('member-assign-package')));
     await tester.pumpAndSettle();
@@ -61,16 +61,40 @@ void main() {
     await _server(packages: [_package()]).open(tester, _screen);
 
     expect(find.text('كابتن عمر'), findsOneWidget);
-    expect(find.text('باقي 4 حصص من 12'), findsOneWidget);
-    expect(find.text('تعيين مدرب'), findsNothing);
+    expect(find.text('باقي 4 حصص من 12'), findsNWidgets(2), reason: 'with the coach, and on the package itself');
   });
 
+  testWidgets('what the member said after a session is on that session, on their page, the newest first', (tester) async {
+    Map<String, Object?> session(String id, String at, [String? note]) => {
+          'id': id, 'gymId': 'g-1', 'trainerId': 't-1', 'memberId': 'm-1', 'scheduledAt': at, 'durationMinutes': 60,
+          'sessionType': 'PersonalTraining', 'status': 'Completed', 'createdAt': at,
+          if (note != null) ...{'memberExertion': 7, 'memberNote': note},
+        };
+    final server = _server()
+      ..answersGet(ApiEndpoints.sessions, {
+        'items': [
+          session('s1', '2026-12-01T16:00:00Z', 'المدرب اتأخر'),
+          session('s2', '2026-12-10T16:00:00Z', 'ركبتي وجعتني'),
+          session('s3', '2026-12-12T16:00:00Z'),
+        ],
+      });
+    await server.open(tester, _screen);
+
+    double at(String text) => tester.getTopLeft(find.text(text)).dy;
+    expect(find.descendant(of: find.byKey(const ValueKey('member-session-s2')), matching: find.text('«ركبتي وجعتني»')), findsOneWidget);
+    expect(at('«ركبتي وجعتني»'), lessThan(at('«المدرب اتأخر»')));
+  });
+  _switchedOffTests();
+
+  _freezeAndRemoveTests();
+}
+
+void _switchedOffTests() {
   testWidgets('a role that may not sell, edit or remove gets none of those buttons', (tester) async {
     await _server().open(tester, _screen, role: 'unknown');
 
     expect(find.text('منى علي'), findsOneWidget);
     expect(find.byKey(const Key('member_edit')), findsNothing);
-    expect(find.text('تعيين مدرب'), findsNothing);
     expect(find.byKey(const ValueKey('member-assign-package')), findsNothing);
     expect(find.text('حذف العضو'), findsNothing);
   });
@@ -92,8 +116,6 @@ void main() {
     expect(find.text('20/12/2026'), findsOneWidget);
     expect(find.text('مكتمل'), findsOneWidget);
   });
-
-  _freezeAndRemoveTests();
 }
 
 void _freezeAndRemoveTests() {

@@ -103,43 +103,6 @@ class ExerciseProgressStrings {
         '${unit(c.first)} → ${unit(c.latest)} in ${c.sessions} sessions$pct');
   }
 
-  /// What the member did, set by set: "12×60 · 10×70 · 8×80 kg", "45s · 40s · 30s",
-  /// or "3 × 10,8,8 @ 60 kg" when every set had the same weight.
-  String entryLine(ExerciseEntryModel e) {
-    final sets = e.setEntries;
-    if (sets.isEmpty) return setLine(e.sets, e.reps, e.weight);
-    if (e.isTimed) return sets.map(_timedSet).join(' · ');
-    final weights = sets.map((s) => s.weight).toSet();
-    if (weights.length == 1) return setLine(sets.length, sets.map((s) => s.reps ?? 0).join(','), weights.first);
-    return '${sets.map((s) => s.weight == null ? '${s.reps}' : '${s.reps}×${number(s.weight!)}').join(' · ')} ${_t('كجم', 'kg')}';
-  }
-
-  /// The coach's per-set remarks: "S2 (10×70 kg): last 2 reps assisted" — one per set that has one.
-  List<String> setNotes(ExerciseEntryModel e) => [
-        for (final (i, s) in e.setEntries.indexed)
-          if (s.hasNote) '${_t('م${i + 1}', 'S${i + 1}')} (${_oneSet(s, e.isTimed)}): ${s.note}',
-      ];
-
-  String _oneSet(ExerciseSetEntryModel s, bool timed) {
-    if (timed) return _timedSet(s);
-    return s.weight == null ? '${s.reps ?? 0}' : '${s.reps ?? 0}×${kg(s.weight)}';
-  }
-
-  String _timedSet(ExerciseSetEntryModel s) {
-    final time = duration(s.seconds ?? 0);
-    return s.weight == null ? time : '$time +${kg(s.weight)}';
-  }
-
-  /// "3 × 10,8,8 @ 60 kg"
-  String setLine(int sets, String reps, double? weight) =>
-      weight == null ? '$sets × $reps' : '$sets × $reps @ ${kg(weight)}';
-
-  String target(ExerciseTargetModel t) => [
-        if (t.sets != null || (t.reps?.isNotEmpty ?? false) || t.seconds != null)
-          '${t.sets ?? '-'} × ${t.seconds != null ? duration(t.seconds!) : t.reps ?? '-'}',
-        if (t.weight != null) kg(t.weight),
-      ].join(' @ ');
-
   /// 45 → "45s" / "45ث"; 90 → "1:30".
   String duration(int seconds) {
     if (seconds < 60) return '$seconds${_t('ث', 's')}';

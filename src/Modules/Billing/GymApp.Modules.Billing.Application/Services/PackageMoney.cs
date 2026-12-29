@@ -22,22 +22,55 @@ internal enum PackageMoneyState
 /// <summary>What was paid of a package's price.</summary>
 internal sealed record PackageMoney(decimal Paid, PackageMoneyState State)
 {
+    /// <summary>What the member is charged in the end, already without <see cref="Forgiven"/>.</summary>
+    public required decimal Due { get; init; }
+
+    /// <summary>What can still be received for it: also for a package nobody wrote anything about.</summary>
+    public decimal Left => Math.Max(0m, Due - Paid);
+
+    /// <summary>What the gym gave back of it, as a plain sum. <see cref="Paid"/> is already without it.</summary>
+    public decimal GivenBack { get; init; }
+
+    /// <summary>
+    /// The part of a cancelled package's sessions taken that was paid for and then given back too: the
+    /// gym's own good will, and not a debt of the member's.
+    /// </summary>
+    public decimal Forgiven { get; init; }
+
     public bool IsOwed => State is PackageMoneyState.PartPaid or PackageMoneyState.NotPaid;
 
     /// <param name="payments">What was recorded for this package, cancelled payments included.</param>
     public static PackageMoney Of(SessionPackage package, IReadOnlyCollection<Payment> payments)
     {
-        var paid = payments.Where(p => p.Status == PaymentStatus.Completed).Sum(p => p.Amount.Amount);
-        var price = package.TotalPrice.Amount;
-        if (price <= 0m)
-            return new PackageMoney(paid, PackageMoneyState.Free);
-        if (paid >= price)
-            return new PackageMoney(paid, PackageMoneyState.Paid);
-        if (paid > 0m)
-            return new PackageMoney(paid, PackageMoneyState.PartPaid);
+        var counted = payments.Where(p => p.Status == PaymentStatus.Completed).ToList();
+        var paid = counted.Sum(p => p.Amount.Amount);
+        var givenBack = -counted.Where(p => p.IsGivenBack).Sum(p => p.Amount.Amount);
+        // Everything received before any of it went back. What it did not cover stays owed, whatever was given back.
+        var coveredOnce = Math.Min(package.AmountDue, paid + givenBack);
+        var forgiven = Math.Max(0m, coveredOnce - paid);
+        var due = package.AmountDue - forgiven;
+        return new PackageMoney(paid, StateOf(package, payments.Count, new Balance(due, paid)))
+        {
+            Due = due,
+            GivenBack = givenBack,
+            Forgiven = forgiven,
+        };
+    }
 
-        var deskFollowsIt = package.NotPaidYet || payments.Count > 0;
-        return new PackageMoney(0m, deskFollowsIt ? PackageMoneyState.NotPaid : PackageMoneyState.NotRecorded);
+    private readonly record struct Balance(decimal Due, decimal Paid);
+
+    /// <param name="written">How many payments were ever written down for it, cancelled ones included.</param>
+    private static PackageMoneyState StateOf(SessionPackage package, int written, Balance balance)
+    {
+        if (package.TotalPrice.Amount <= 0m)
+            return PackageMoneyState.Free;
+        if (balance.Paid >= balance.Due)
+            return PackageMoneyState.Paid;
+        if (balance.Paid > 0m)
+            return PackageMoneyState.PartPaid;
+
+        var deskFollowsIt = package.NotPaidYet || written > 0;
+        return deskFollowsIt ? PackageMoneyState.NotPaid : PackageMoneyState.NotRecorded;
     }
 }
 

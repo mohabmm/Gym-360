@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart' hide TextDirection;
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:percent_indicator/percent_indicator.dart';
 
+import '../../../../core/load_failed.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/reloads.dart';
 import '../../../home/presentation/providers/home_providers.dart';
 import '../../data/models/nutrition_requests.dart';
 import '../providers/nutrition_providers.dart';
 import '../water_amounts.dart';
+import '../widgets/todays_glasses.dart';
 
 class WaterTrackerScreen extends ConsumerWidget {
   const WaterTrackerScreen({super.key});
@@ -32,9 +33,9 @@ class WaterTrackerScreen extends ConsumerWidget {
         child: waterAsync.when(
           data: (log) => _WaterTrackerContent(log: log, isArabic: isArabic),
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => AppErrorWidget(
+          error: (e, _) => LoadFailed(
             message: isArabic
-                ? 'تعذر تحميل متابعة الماء. يرجى المحاولة مرة أخرى.'
+                ? 'ماقدرناش نحمّل متابعة الماء. جرّب تاني.'
                 : 'Could not load the water tracker. Please try again.',
             onRetry: () => ref.invalidate(waterLogProvider),
           ),
@@ -86,7 +87,7 @@ class _WaterTrackerContent extends StatelessWidget {
           const SizedBox(height: 24),
 
           // Recent entries
-          if (log.entries.isNotEmpty) ..._todaysLog(context),
+          if (log.entries.isNotEmpty) TodaysGlasses(glasses: log.entries, isArabic: isArabic),
         ],
       ),
     );
@@ -144,36 +145,6 @@ class _WaterTrackerContent extends StatelessWidget {
         _WaterButton(amount: amount, label: mlText(amount, isArabic: isArabic), isArabic: isArabic),
     ],
   );
-
-  List<Widget> _todaysLog(BuildContext context) => [
-      Align(
-        alignment: isArabic
-            ? Alignment.centerRight
-            : Alignment.centerLeft,
-        child: Text(
-          isArabic ? 'السجل اليومي' : 'Today\'s Log',
-          style: Theme.of(context)
-              .textTheme
-              .titleSmall
-              ?.copyWith(fontWeight: FontWeight.w600),
-        ),
-      ),
-      const SizedBox(height: 8),
-      ...log.entries.reversed.take(8).map(
-            (e) {
-              // BE ships loggedAt as UTC; render in the device's local
-              // zone so a 19:51 entry doesn't read as 17:51 (BUG-17).
-              final local = e.loggedAt.toLocal();
-              return ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.water_drop,
-                    color: Colors.cyan, size: 20),
-                title: Text(mlText(e.amountMl, isArabic: isArabic)),
-                subtitle: Text(DateFormat('h:mm a', isArabic ? 'ar' : 'en').format(local)),
-              );
-            },
-          ),
-      ];
 }
 
 /// Pluralised "N glasses today" label. Arabic follows its own plural rules
@@ -248,7 +219,7 @@ class _WaterButtonState extends ConsumerState<_WaterButton> {
             Localizations.localeOf(context).languageCode == 'ar';
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(isArabic
-              ? 'تعذر حفظ الإضافة. يرجى المحاولة مرة أخرى.'
+              ? 'ماقدرناش نحفظ الإضافة. جرّب تاني.'
               : 'Could not save the entry. Please try again.'),
         ));
       }

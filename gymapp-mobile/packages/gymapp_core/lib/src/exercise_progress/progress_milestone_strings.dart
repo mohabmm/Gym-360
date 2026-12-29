@@ -39,6 +39,6 @@ extension ProgressMilestoneStrings on ExerciseProgressStrings {
   String sessionsLeft(int n) =>
       _m('باقي ${sessionsAr(n)} في باقتك', n == 1 ? '1 session left in your package' : '$n sessions left in your package');
   String get keepMomentum => _m('جدد دلوقتي عشان ما توقفش تقدمك', "Renew now so your progress doesn't stop");
-  String get renewPackage => _m('عايز أجدد', 'I want to renew');
+  String get renewPackage => _m('طلب تجديد', 'I want to renew');
   String get bookNextSession => _m('احجز الحصة الجاية', 'Book next session');
 }

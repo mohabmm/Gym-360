@@ -23,7 +23,10 @@ internal sealed class ConfirmSessionCommandHandler : ICommandHandler<ConfirmSess
         _dateTimeProvider = dateTimeProvider;
     }
 
-    public async Task<Result> Handle(ConfirmSessionCommand request, CancellationToken cancellationToken)
+    public Task<Result> Handle(ConfirmSessionCommand request, CancellationToken cancellationToken) =>
+        SameMoment.RunAsync(() => HandleOnceAsync(request, cancellationToken));
+
+    private async Task<Result> HandleOnceAsync(ConfirmSessionCommand request, CancellationToken cancellationToken)
     {
         var session = await _sessionRepository.GetByIdAsync(request.SessionId, cancellationToken);
 

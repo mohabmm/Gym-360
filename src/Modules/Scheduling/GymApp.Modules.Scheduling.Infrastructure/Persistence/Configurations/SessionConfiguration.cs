@@ -44,6 +44,7 @@ internal sealed class SessionConfiguration : IEntityTypeConfiguration<Session>
         builder.Property(e => e.Status)
             .HasConversion<string>()
             .HasMaxLength(30)
+            .IsConcurrencyToken()
             .IsRequired();
 
         builder.Property(e => e.IsRecurring)
@@ -63,14 +64,7 @@ internal sealed class SessionConfiguration : IEntityTypeConfiguration<Session>
             .IsRequired()
             .HasDefaultValue(false);
 
-        builder.Property(e => e.MemberConfirmation)
-            .IsRequired()
-            .HasDefaultValue(MemberConfirmationStatus.None);
-
-        builder.Property(e => e.MemberRespondedAt);
-
-        builder.Property(e => e.DisputeReason)
-            .HasMaxLength(500);
+        ConfigureWhatTheMemberSaid(builder);
 
         builder.HasOne(e => e.TrainerLog)
             .WithOne()
@@ -99,6 +93,23 @@ internal sealed class SessionConfiguration : IEntityTypeConfiguration<Session>
 
         builder.HasIndex(e => new { e.GymId, e.Status })
             .HasDatabaseName("IX_sessions_gym_status");
+    }
+
+    private static void ConfigureWhatTheMemberSaid(EntityTypeBuilder<Session> builder)
+    {
+        // The desk, the owner and the coach take one session back at the same moment: the first one does,
+        // and the others look again, so the member is told once.
+        builder.Property(e => e.MemberConfirmation)
+            .IsConcurrencyToken()
+            .IsRequired()
+            .HasDefaultValue(MemberConfirmationStatus.None);
+
+        builder.Property(e => e.MemberRespondedAt);
+
+        builder.Property(e => e.DisputeReason)
+            .HasMaxLength(500);
+
+        builder.Property(e => e.TakenBackBy);
     }
 
     private static void ConfigureLabels(EntityTypeBuilder<Session> builder)

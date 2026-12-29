@@ -41,10 +41,11 @@ void main() {
         eventDate: DateTime(2027, 2, 17),
         weeksLeft: 9,
         phases: GoalRoadmap.phasesFor(9),
+        expected: const ExpectedResult(minKg: 4.5, maxKg: 9, isGain: false, fromCoach: false),
       );
       expect(s.countdown(roadmap), endsWith('فاضل 9 أسابيع'));
       expect(
-        s.expected(const ExpectedResult(minKg: 4.5, maxKg: 9, isGain: false, fromCoach: false), 9, null),
+        s.expected(roadmap, const Estimator(null)),
         'تقدير تلقائي بمعدل آمن: نزول 4.5 – 9 كجم في 9 أسابيع',
       );
     });

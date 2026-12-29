@@ -23,6 +23,7 @@ CREATE TABLE [scheduling].[sessions] (
     [MemberConfirmation] int NOT NULL DEFAULT 0,
     [MemberRespondedAt] datetime2 NULL,
     [DisputeReason] nvarchar(500) NULL,
+    [TakenBackBy] uniqueidentifier NULL,
     CONSTRAINT [PK_sessions] PRIMARY KEY ([Id])
 );
 GO

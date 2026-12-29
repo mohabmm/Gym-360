@@ -10,18 +10,38 @@ public enum PtPackageKind
     Free,
 
     /// <summary>Brought in from the gym's old records: sold before the gym joined, dated on the import day.</summary>
-    Imported
+    Imported,
+
+    /// <summary>Sold by mistake and cancelled before anybody trained: no sale at all.</summary>
+    Undone
 }
 
 /// <summary>A package as the PT metrics see it.</summary>
 public sealed record PtPackageFact(
     Guid PackageId,
-    Guid MemberId,
-    Guid TrainerId,
+    PtPackagePeople People,
     bool IsTrial,
-    DateTime CreatedAtUtc,
-    DateTime? ExhaustedAtUtc,
-    PtPackageKind Kind = PtPackageKind.Sold);
+    PtPackageLife Life)
+{
+    public Guid MemberId => People.MemberId;
+
+    public Guid TrainerId => People.TrainerId;
+
+    public DateTime CreatedAtUtc => Life.CreatedAtUtc;
+
+    public DateTime? ExhaustedAtUtc => Life.ExhaustedAtUtc;
+
+    public PtPackageKind Kind { get; init; } = PtPackageKind.Sold;
+
+    /// <summary>The desk cancelled what was left of it, untouched or after some sessions.</summary>
+    public bool WasCancelled { get; init; }
+}
+
+/// <summary>Whose package it is, and the coach it was sold with.</summary>
+public sealed record PtPackagePeople(Guid MemberId, Guid TrainerId);
+
+/// <summary>When it was sold, and when its last session was taken.</summary>
+public sealed record PtPackageLife(DateTime CreatedAtUtc, DateTime? ExhaustedAtUtc);
 
 /// <summary>One counted (or reversed) session on a package.</summary>
 /// <param name="TrainerId">Who gave it; null: the coach of the package.</param>
@@ -57,12 +77,13 @@ public sealed record PtNotConvertedTrial(
 /// <item><b>Trial finished</b>: a trial package whose last free session was used (ExhaustedAt).</item>
 /// <item><b>Converted</b>: the trainee bought a paid package with any coach after the trial
 /// started and no later than <see cref="ConversionWindow"/> after it finished. Credited to the trial coach.
-/// Free sessions the desk gave away (price 0) are not a purchase and convert nothing.</item>
+/// Free sessions the desk gave away (price 0) are not a purchase and convert nothing, and neither is a
+/// sale the desk cancelled before the first session. One cancelled later was a sale.</item>
 /// <item><b>Packages sold</b>: packages the trainee paid for, created in the period, credited to the
 /// coach the package is under. Free trials, free sessions the desk gave away (price 0) and packages
 /// imported from the gym's old records are not sales. Coaches come back best seller first.</item>
 /// <item><b>Renewal</b>: a sale to a trainee who had already bought a package (an imported one counts
-/// as bought). Every other sale is a new package.</item>
+/// as bought, one that was cancelled does not: the sale after it puts it right). Every other sale is a new package.</item>
 /// <item><b>Sessions logged</b>: counted sessions in the period, minus reversals.</item>
 /// </list>
 /// </summary>
@@ -76,7 +97,7 @@ public static class PtMetricsCalculator
         PtPeriod period)
     {
         var paidByMember = PaidPackagesByMember(packages);
-        var boughtByMember = packages.Where(IsBought).ToLookup(p => p.MemberId);
+        var boughtByMember = packages.Where(p => IsBought(p) && !p.WasCancelled).ToLookup(p => p.MemberId);
         var trials = packages.Where(p => p.IsTrial && period.Holds(p.ExhaustedAtUtc)).ToLookup(p => p.TrainerId);
         var sales = packages.Where(p => IsSale(p) && period.Holds(p.CreatedAtUtc)).ToLookup(p => p.TrainerId);
         var sessions = ByWhoGaveIt(usages.Where(u => period.Holds(u.AtUtc)), packages);

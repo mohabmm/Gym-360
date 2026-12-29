@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../network/api_exceptions.dart';
 import '../network/connection_error_text.dart';
 import '../widgets/app_text_field.dart';
+import '../widgets/first_problem.dart';
 import 'password_change.dart';
 import 'password_helper.dart';
 
@@ -30,11 +31,17 @@ class PasswordForm extends ChangeNotifier {
 
   bool get isSaving => _isSaving;
 
+  /// The last try got no answer: the password may be changed already.
+  bool get mayBeChanged => switch (_refusal) {
+        ApiException(errorCode: ConnectionErrorText.timeoutCode || ConnectionErrorText.networkCode) => true,
+        _ => false,
+      };
+
   String get _currentText => _known ?? _current.text;
 
   /// Sends what is typed with [save]. True once the server took it; otherwise the form says why.
   Future<bool> send(Future<void> Function(PasswordChange) save) async {
-    if (_isSaving || !_key.currentState!.validate()) return false;
+    if (_isSaving || !_key.currentState!.validateInView()) return false;
     _show(isSaving: true);
     try {
       await save(PasswordChange(current: _currentText, next: _next.text));
@@ -114,7 +121,7 @@ class PasswordFormFields extends StatelessWidget {
       ],
       if (refusal != null) ...[
         const SizedBox(height: 12),
-        Text(words.refusal(refusal), style: TextStyle(color: Theme.of(words.context).colorScheme.error)),
+        Text(form.mayBeChanged ? words.mayBeChanged : words.refusal(refusal), style: TextStyle(color: Theme.of(words.context).colorScheme.error)),
       ],
     ];
   }
@@ -135,6 +142,12 @@ class _Words {
   String t(String ar, String en) => _isArabic ? ar : en;
 
   String get notChanged => t('اختار كلمة مرور غير الحالية', 'Choose one that is not the current one');
+
+  String get mayBeChanged => t(
+        'النت فصل قبل ما الرد يوصل، وممكن تكون كلمة المرور اتغيّرت فعلاً. لما النت يرجع، الحفظ تاني هيأكد.',
+        'The connection dropped before the answer came, and the password may be changed already. '
+            'Save again once you are back online to make sure.',
+      );
 
   String refusal(Object error) =>
       ConnectionErrorText.of(error, isArabic: _isArabic) ??

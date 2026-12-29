@@ -67,7 +67,7 @@ class SeasonalHoursScreen extends ConsumerWidget {
                       icon: const Icon(Icons.delete_outline, color: AppColors.error),
                       onPressed: saving
                           ? null
-                          : () => _save(context, ref, [...hours]..removeAt(index)),
+                          : () => _delete(context, ref, (list: hours, index: index)),
                     ),
                   ),
                 );
@@ -95,6 +95,32 @@ class SeasonalHoursScreen extends ConsumerWidget {
     }
 
     return ' · ${short(first['openTime'])} - ${short(first['closeTime'])}';
+  }
+
+  /// A deleted season cannot be brought back, so it is asked about once.
+  static Future<void> _delete(
+    BuildContext context,
+    WidgetRef ref,
+    ({List<Map<String, dynamic>> list, int index}) season,
+  ) async {
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final name = season.list[season.index]['name']?.toString() ?? (ar ? 'الموسم' : 'this season');
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(ar ? 'تمسح «$name»؟' : 'Delete “$name”?'),
+        content: Text(ar ? 'مواعيده هتتمسح، ولو احتجتها تتكتب من الأول.' : 'Its hours are removed and would have to be typed again.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(ar ? 'رجوع' : 'Back')),
+          FilledButton(
+            key: const Key('season_delete_yes'),
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(ar ? 'امسحه' : 'Delete it'),
+          ),
+        ],
+      ),
+    );
+    if (sure == true && context.mounted) await _save(context, ref, [...season.list]..removeAt(season.index));
   }
 
   static Future<void> _save(
@@ -147,6 +173,7 @@ class _AddSeasonDialog extends StatefulWidget {
 
 class _AddSeasonDialogState extends State<_AddSeasonDialog> {
   final _name = TextEditingController();
+  bool _noName = false;
   DateTime _start = DateTime.now();
   DateTime _end = DateTime.now().add(const Duration(days: 30));
   TimeOfDay _open = const TimeOfDay(hour: 9, minute: 0);
@@ -198,12 +225,9 @@ class _AddSeasonDialogState extends State<_AddSeasonDialog> {
   }
 
   void _submit() {
-    final ar = widget.isArabic;
     final name = _name.text.trim();
     if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(ar ? 'اكتب اسم الموسم' : 'Enter a season name'),
-      ));
+      setState(() => _noName = true);
       return;
     }
     Navigator.pop(context);
@@ -229,6 +253,8 @@ class _AddSeasonDialogState extends State<_AddSeasonDialog> {
               controller: _name,
               label: ar ? 'اسم الموسم' : 'Season Name',
               hint: ar ? 'مثال: رمضان' : 'e.g. Ramadan',
+              errorText: _noName ? (ar ? 'اكتب اسم الموسم' : 'Enter a season name') : null,
+              onChanged: (_) => setState(() => _noName = false),
             ),
             const SizedBox(height: 8),
             _PickRow(label: ar ? 'من' : 'From', value: _date(_start), onTap: () => _pickDate(true)),

@@ -53,13 +53,13 @@ public sealed class SessionPackagePtTests
     }
 
     [Fact]
-    public void Paid_package_reminds_exactly_at_three_and_at_one_left()
+    public void Paid_package_is_told_at_three_left_at_one_left_and_when_it_is_used_up()
     {
         var package = Package(8);
 
         var milestones = UseAndCollectMilestones(package, 8);
 
-        milestones.Should().Equal(PackageMilestone.RenewalThreeLeft, PackageMilestone.RenewalOneLeft);
+        milestones.Should().Equal(PackageMilestone.RenewalThreeLeft, PackageMilestone.RenewalOneLeft, PackageMilestone.PackageFinished);
     }
 
     [Fact]
@@ -98,22 +98,32 @@ public sealed class SessionPackagePtTests
     [Theory]
     [InlineData(false, 3, PackageMilestone.RenewalThreeLeft)]
     [InlineData(false, 1, PackageMilestone.RenewalOneLeft)]
+    [InlineData(false, 0, PackageMilestone.PackageFinished)]
     [InlineData(true, 1, PackageMilestone.TrialLastSession)]
     [InlineData(true, 0, PackageMilestone.TrialFinished)]
     public void MilestoneFor_maps_remaining_sessions(bool isTrial, int remaining, PackageMilestone expected)
     {
-        SessionPackage.MilestoneFor(isTrial, remaining).Should().Be(expected);
+        PackageMilestones.For(isTrial, remaining, total: 8).Should().Be(expected);
     }
 
     [Theory]
     [InlineData(false, 2)]
-    [InlineData(false, 0)]
     [InlineData(false, 4)]
     [InlineData(true, 3)]
     [InlineData(true, 2)]
     public void MilestoneFor_is_silent_otherwise(bool isTrial, int remaining)
     {
-        SessionPackage.MilestoneFor(isTrial, remaining).Should().BeNull();
+        PackageMilestones.For(isTrial, remaining, total: 8).Should().BeNull();
+    }
+
+    // 4 bought, 1 done, 3 left: asked to pay again days after paying.
+    [Theory]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    public void A_small_package_is_not_up_for_renewal_before_it_is_more_than_half_used(int total)
+    {
+        UseAndCollectMilestones(Package(total), total).Should().Equal(PackageMilestone.RenewalOneLeft, PackageMilestone.PackageFinished);
     }
 
     [Fact]

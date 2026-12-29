@@ -47,7 +47,7 @@ class _EditMemberScreenState extends ConsumerState<EditMemberScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validateInView()) return;
     final container = ProviderScope.containerOf(context, listen: false);
     setState(() => _loading = true);
     try {
@@ -56,9 +56,11 @@ class _EditMemberScreenState extends ConsumerState<EditMemberScreen> {
       final gymId = ref.read(currentGymIdProvider);
       await apiClient.put<void>(
         ApiEndpoints.gymMemberById(GymId(gymId), MemberId(widget.memberId)),
-        // BE PUT /gyms/{gymId}/members/{memberId} takes one `name` (split
-        // into first and last on the server), `phone` and `section`.
+        // The two names as typed: joined into one, the server cut «أحمد محمد» + «علي» after
+        // the first word. `name` stays for a server that does not know them yet.
         data: {
+          'firstName': _firstNameController.text.trim(),
+          'lastName': _lastNameController.text.trim(),
           'name': [
             _firstNameController.text.trim(),
             _lastNameController.text.trim(),

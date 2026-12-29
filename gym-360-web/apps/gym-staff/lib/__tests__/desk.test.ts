@@ -1,11 +1,15 @@
 import { test, expect } from '@playwright/test';
+import PtDashboardPage from '../../app/(dashboard)/pt/dashboard/page';
 import apiClient from '../api-client';
 import {
   emptyRow, useDismissInterest, useKeepSession, useNotConvertedTrials, usePendingInterests, usePtDashboard, useReverseSession,
-  useSessionsForReview, whatsAppUrl,
+  useSessionsForReview,
 } from '../hooks/usePt';
 import { useChallengeAwards, usePlanSummary, useSetAwardDelivered } from '../hooks/useChallenge';
 import { useMemberProgramUnlocks, useSetProgramUnlock } from '../hooks/useStarterPlan';
+import { whatsAppLink } from '@gym360/ui/lib/utils';
+import { quietGym } from '../../../../flows/support/staff-data';
+import { drawPage, wordsOn } from '../../../../test-support/page';
 import { DESK, GYM, atTime, fakeNetwork, runMutation, runQuery } from './support';
 
 test('disputed sessions are listed, and giving one back refreshes the list and the package balance', async () => {
@@ -13,7 +17,7 @@ test('disputed sessions are listed, and giving one back refreshes the list and t
   expect((await runQuery(() => useSessionsForReview())).data).toEqual([{ id: 's1', memberId: 'm1' }]);
   const { refreshed } = await runMutation(useReverseSession, 's1');
   expect(sent[1]).toEqual({ method: 'POST', url: '/scheduling/sessions/s1/reverse' });
-  expect(refreshed).toEqual([['pt-review'], ['packages']]);
+  expect(refreshed).toEqual([['pt-review'], ['packages'], ['member-sessions']]);
 });
 
 test('a disputed session that did happen can be kept, so it leaves the list', async () => {
@@ -58,6 +62,16 @@ test('the PT dashboard asks for exactly the chosen number of days up to now', as
   expect(data.totals.sessionsLogged).toBe(9);
 });
 
+test('the PT dashboard says what stays in the till of the packages, and nothing where the server does not know', async () => {
+  const wordsWith = async (money: object) => {
+    fakeNetwork(apiClient, { ...quietGym(), 'GET /billing/pt-dashboard': { totals: { ...emptyRow(), ...money }, coaches: [] } });
+    return wordsOn(await drawPage(PtDashboardPage, {}, { lang: 'en' })).join(' ').replace(/\s+/g, ' ');
+  };
+  expect(await wordsWith({ moneyReceived: 3400, moneyGivenBack: 500 })).toMatch(/2,900 Package money kept \(received .*3,400, given back .*500\)/);
+  expect(await wordsWith({ moneyReceived: 3400, moneyGivenBack: 0 })).toMatch(/3,400 Package money received/);
+  expect(await wordsWith({})).not.toContain('Package money');
+});
+
 test('a gym with no PT activity shows zeros', async () => {
   fakeNetwork(apiClient, { 'GET /billing/pt-dashboard': null });
   expect((await runQuery(() => usePtDashboard(7))).data).toEqual({ totals: emptyRow(), coaches: [] });
@@ -67,9 +81,10 @@ test('a gym with no PT activity shows zeros', async () => {
 for (const [phone, link] of [
   ['01001234567', '201001234567'], ['+20 100 123 4567', '201001234567'], ['201001234567', '201001234567'], ['010-0123-4567', '201001234567'],
   ['00201001234567', '201001234567'],
+  ['٠١٠٠١٢٣٤٥٦٧', '201001234567'],
 ]) {
   test(`WhatsApp opens the right chat for ${phone}`, () => {
-    expect(whatsAppUrl(phone)).toBe(`https://wa.me/${link}`);
+    expect(whatsAppLink(phone)).toBe(`https://wa.me/${link}`);
   });
 }
 

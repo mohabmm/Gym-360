@@ -8,6 +8,7 @@ using GymApp.Modules.Billing.Application.Commands.TrialFollowUps;
 using GymApp.Modules.Billing.Application.Commands.TrialRecaps;
 using GymApp.Modules.Billing.Application.Queries.PackageInterests;
 using GymApp.Modules.Billing.Application.Queries.PtReports;
+using GymApp.Modules.Billing.Application.Queries.TrialRecaps;
 using GymApp.Modules.Billing.Application.Services;
 using GymApp.Modules.Billing.Domain.Entities;
 using GymApp.Modules.Billing.Domain.Errors;
@@ -85,6 +86,35 @@ public class TrialConversionHandlerTests
         trial.RecommendedSessions.Should().Be(12);
         _events.Received(1).Enqueue(Arg.Is<TrialRecapSentIntegrationEvent>(e => e.MemberId == trial.MemberId && e.RecommendedSessions == 12));
         await _uow.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    /// <summary>C-5: the coach fixed a word in the plan and the client was told "your plan is ready" again, 4 times.</summary>
+    [Fact]
+    public async Task A_corrected_recap_does_not_tell_the_trainee_again()
+    {
+        var trial = Stored(Package(2, isTrial: true));
+        await RecapHandler().Handle(new SendTrialRecapCommand(Gym, trial.Id, trial.TrainerId, "Great start", 12), CancellationToken.None);
+
+        var edited = await RecapHandler().Handle(
+            new SendTrialRecapCommand(Gym, trial.Id, trial.TrainerId, "Great start, three times a week", 8), CancellationToken.None);
+
+        edited.IsSuccess.Should().BeTrue();
+        (trial.RecapNote, trial.RecommendedSessions).Should().Be(("Great start, three times a week", (int?)8));
+        _events.ReceivedWithAnyArgs(1).Enqueue(default!);
+    }
+
+    [Fact]
+    public async Task The_coach_reads_back_the_plans_he_sent()
+    {
+        var sent = Stored(Package(2, isTrial: true));
+        await RecapHandler().Handle(new SendTrialRecapCommand(Gym, sent.Id, sent.TrainerId, "Great start", 10), CancellationToken.None);
+        _packages.GetByTrainerAsync(Gym, sent.TrainerId, Arg.Any<CancellationToken>())
+            .Returns(new[] { sent, Package(2, isTrial: true) });
+
+        var recaps = await new GetCoachTrialRecapsQueryHandler(_packages, _flags)
+            .Handle(new GetCoachTrialRecapsQuery(Gym, sent.TrainerId), CancellationToken.None);
+
+        recaps.Value.Should().Equal(new SentTrialRecapDto(sent.Id, sent.MemberId, "Great start", 10, Now));
     }
 
     [Theory]
@@ -318,8 +348,11 @@ public class TrialConversionHandlerTests
         _packages.GetByGymWithUsageAsync(Gym, Arg.Any<CancellationToken>()).Returns(packages);
         var names = Substitute.For<IUserDisplayLookup>();
         names.GetDisplayNamesAsync(default!, default).ReturnsForAnyArgs(new Dictionary<Guid, UserDisplay>());
+        var payments = Substitute.For<IPaymentRepository>();
+        payments.GetPackageMoneyAsync(default, default!, default).ReturnsForAnyArgs(new MoneyMoved(0m, 0m));
 
-        var result = await new GetPtDashboardQueryHandler(_packages, _interests, names, _flags, _clock)
+        var result = await new GetPtDashboardQueryHandler(
+                _packages, names, _flags, _clock, new PtDashboardExtras(payments, _interests, _flags))
             .Handle(new GetPtDashboardQuery(Gym, Now.AddDays(-30), Now), CancellationToken.None);
 
         return result.Value.Totals.PendingInterests;

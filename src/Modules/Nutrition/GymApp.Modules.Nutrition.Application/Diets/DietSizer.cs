@@ -68,14 +68,16 @@ internal static class DietSizer
     public static MealPlan CopyOf(MealPlan template, int? calories)
     {
         var own = CaloriesOf(template);
+        // As written, it is told by what its meals add up to: 1800 over meals of 387 is a number nobody eats.
+        var told = calories ?? (template.DailyCalorieTarget == 0 ? 0 : own);
         var share = calories is null || own == 0 ? 1 : (decimal)calories.Value / own;
         var factor = share == 1 ? 1 : ClosestFactor(template, share);
         var plan = MealPlan.Create(template.TrainerId, template.GymId, new MealPlanDetails
         {
             Name = template.Name,
             Description = template.Description,
-            DailyCalorieTarget = calories ?? (int)template.DailyCalorieTarget,
-            MacroTargets = MacrosFor(template, calories)
+            DailyCalorieTarget = told,
+            MacroTargets = MacrosFor(template, told)
         }, isTemplate: false);
         foreach (var day in template.Days)
             plan.AddDay(MealPlanDay.Create(plan.Id, day.DayOfWeek, Sized(day.PlannedMeals, factor), Sized(day.Alternatives, factor)));
@@ -97,10 +99,10 @@ internal static class DietSizer
         days.Select(meals => meals.Sum(m => m.TotalCalories)).DefaultIfEmpty(0).Average();
 
     /// <summary>The coach's macro targets, which go with their calorie target, for <paramref name="calories"/>.</summary>
-    private static MacroTargets MacrosFor(MealPlan template, int? calories)
+    private static MacroTargets MacrosFor(MealPlan template, int calories)
     {
         var macros = template.MacroTargets;
-        var share = calories is null || template.DailyCalorieTarget == 0 ? 1 : calories.Value / template.DailyCalorieTarget;
+        var share = template.DailyCalorieTarget == 0 ? 1 : calories / template.DailyCalorieTarget;
         return new(Math.Round(macros.ProteinGrams * share), Math.Round(macros.CarbsGrams * share), Math.Round(macros.FatGrams * share));
     }
 

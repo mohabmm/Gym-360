@@ -31,8 +31,8 @@ class LatestCoachNoteCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (board.sessions.isEmpty) return const SizedBox.shrink();
-    final coach = ref.watch(myCoachNameProvider);
     final session = latestCoachNote(board);
+    final coach = ref.watch(coachOfSessionProvider((session ?? board.sessions.last).sessionId));
     final recap = session?.coachRecap;
     final text = Theme.of(context).textTheme;
     final who = coach == null ? _t(context, 'الكابتن', 'Your coach') : _t(context, 'كابتن $coach', 'Coach $coach');
@@ -84,7 +84,7 @@ class LatestCoachNoteCard extends ConsumerWidget {
                 const SizedBox(height: 8),
                 Text(
                   _t(context, 'الحصة الجاية: ${recap.nextSessionFocus}', 'Next session: ${recap.nextSessionFocus}'),
-                  style: text.bodyMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.w600),
+                  style: text.bodyMedium?.copyWith(color: context.accentText, fontWeight: FontWeight.w600),
                 ),
               ],
             ],
@@ -120,7 +120,8 @@ class GoalRoadmapCard extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final goal = journey.goal!;
     // An unbelievable saved target (a typo like 2 kg) never turns into "lose 81 kg".
-    final toTarget = GoalRoadmap.distanceToTarget(goal, journey.currentWeight);
+    final way = WayToGo(targetKg: goal.realTarget, toGo: GoalRoadmap.distanceToTarget(goal, journey.currentWeight));
+    final estimator = Estimator(ref.watch(coachNamesProvider)[goal.expectedSetBy]);
     return Card(
       key: const Key('goal_roadmap_card'),
       margin: const EdgeInsets.only(bottom: 12),
@@ -132,27 +133,33 @@ class GoalRoadmapCard extends ConsumerWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(s.title, style: text.labelLarge?.copyWith(color: AppColors.primary)),
+                  child: Text(s.title, style: text.labelLarge?.copyWith(color: context.accentText)),
                 ),
                 TextButton(onPressed: onEditGoal, child: Text(s.editDate)),
               ],
             ),
             Text(
-              s.headline(goal.goal, roadmap, toTarget),
+              s.headline(goal.goal, roadmap, way),
               key: const Key('roadmap_headline'),
               style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800),
             ),
+            if (s.restOfTheWay(roadmap, way) case final rest?)
+              Text(rest, key: const Key('roadmap_rest'), style: text.bodyMedium),
             const SizedBox(height: 2),
             Text(s.countdown(roadmap), style: text.bodySmall),
             _PhaseStrip(roadmap: roadmap, strings: s, locked: !hasPaid),
-            if (roadmap.expected case final expected?) ...[
+            if (roadmap.expected != null) ...[
               const SizedBox(height: 12),
               Text(
-                s.expected(expected, roadmap.weeksLeft, ref.watch(myCoachNameProvider)),
+                s.expected(roadmap, estimator),
                 key: const Key('roadmap_expected'),
                 style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
               ),
               Text(s.noPromise, style: text.bodySmall),
+            ],
+            if (roadmap.beforeTheChange case final old?) ...[
+              const SizedBox(height: 8),
+              Text(s.beforeTheChange(old, estimator), key: const Key('roadmap_before_change'), style: text.bodySmall),
             ],
             if (!hasPaid && !roadmap.isToday) _GoOnButton(strings: s),
           ],
@@ -281,7 +288,7 @@ Future<void> editMyGoal(BuildContext context, WidgetRef ref, ProgressJourney jou
   final selection = await showGoalPicker(
     context,
     strings: ProgressJourneyStrings(isArabic),
-    current: journey.goal,
+    now: GoalNow(goal: journey.goal, weight: journey.currentWeight),
     roadmap: ref.read(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptGoalRoadmap)
         ? GoalRoadmapMode.member
         : GoalRoadmapMode.off,

@@ -1,3 +1,4 @@
+using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Scheduling.Application.Abstractions;
 using GymApp.Modules.Scheduling.Application.Commands.DeleteSessionExerciseLog;
@@ -8,6 +9,7 @@ using GymApp.Modules.Scheduling.Domain.Entities;
 using GymApp.Modules.Scheduling.Domain.Errors;
 using GymApp.Modules.Scheduling.Domain.Repositories;
 using GymApp.Modules.Scheduling.Domain.ValueObjects;
+using GymApp.Modules.Scheduling.IntegrationEvents;
 
 namespace GymApp.Tests.Application.Scheduling;
 
@@ -23,6 +25,7 @@ public sealed class SessionLogAccessTests
         new SessionParticipants(Guid.NewGuid(), Coach, Member),
         new SessionSchedule(new DateOnly(2026, 12, 1), new TimeOnly(18, 0), 60),
         notes: null);
+    private readonly IIntegrationEventPublisher _news = Substitute.For<IIntegrationEventPublisher>();
     private readonly SessionExerciseLog _bench;
 
     public SessionLogAccessTests()
@@ -40,8 +43,10 @@ public sealed class SessionLogAccessTests
             new DeleteSessionExerciseLogCommand(_session.Id, _bench.Id, by), CancellationToken.None);
 
     private Task<Result> Rate(Guid by) =>
-        new LogMemberSessionCommandHandler(_sessions, _unitOfWork).Handle(
-            new LogMemberSessionCommand(_session.Id, by, Rating: 5, PerceivedExertion: 10, "Hard", "Left knee", Satisfaction: 4), CancellationToken.None);
+        Answer(new LogMemberSessionCommand(_session.Id, by, Rating: 5, PerceivedExertion: 10, "Hard", "Left knee", Satisfaction: 4));
+
+    private Task<Result> Answer(LogMemberSessionCommand answer) =>
+        new LogMemberSessionCommandHandler(_sessions, _news, _unitOfWork).Handle(answer, CancellationToken.None);
 
     private async Task ShouldBeSaved()
     {
@@ -100,6 +105,17 @@ public sealed class SessionLogAccessTests
             Rating = 5, PerceivedExertion = 10, PersonalNotes = "Hard", Discomfort = "Left knee", Satisfaction = 4,
         });
         await ShouldBeSaved();
+    }
+
+    [Fact]
+    public async Task A_note_is_passed_on_to_the_coach_and_a_tap_on_how_it_felt_is_not()
+    {
+        await Answer(new LogMemberSessionCommand(_session.Id, Member, null, PerceivedExertion: 9, null, null, null));
+        _news.DidNotReceiveWithAnyArgs().Enqueue(default!);
+
+        await Answer(new LogMemberSessionCommand(_session.Id, Member, null, PerceivedExertion: 9, "ركبتي وجعتني", null, null));
+
+        _news.Received(1).Enqueue(new SessionNoteFromMemberIntegrationEvent(_session.Id, Coach, Member, _session.GymId) { Note = "ركبتي وجعتني" });
     }
 
     [Fact]

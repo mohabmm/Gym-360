@@ -23,7 +23,10 @@ internal sealed class CompleteSessionCommandHandler : ICommandHandler<CompleteSe
         _integrationEvents = integrationEvents;
     }
 
-    public async Task<Result> Handle(CompleteSessionCommand request, CancellationToken cancellationToken)
+    public Task<Result> Handle(CompleteSessionCommand request, CancellationToken cancellationToken) =>
+        SameMoment.RunAsync(() => HandleOnceAsync(request, cancellationToken));
+
+    private async Task<Result> HandleOnceAsync(CompleteSessionCommand request, CancellationToken cancellationToken)
     {
         var session = await _sessionRepository.GetByIdAsync(request.SessionId, cancellationToken);
 

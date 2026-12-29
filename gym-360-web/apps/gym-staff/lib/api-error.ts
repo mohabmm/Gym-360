@@ -1,10 +1,13 @@
+import { pageLocale } from '@gym360/ui/lib/locale';
+import { failureWords } from '@gym360/ui/lib/server-refusal';
+
 type ApiErrorShape = {
   response?: { status?: number; data?: { errors?: { message?: string }[] } };
 };
 
-/** First backend error message on a failed API call, or `fallback`. */
+/** Why a call failed, in the language of the page, or `fallback` when the server gave no reason. */
 export function apiErrorMessage(err: unknown, fallback: string): string {
-  return (err as ApiErrorShape)?.response?.data?.errors?.[0]?.message ?? fallback;
+  return failureWords(err, pageLocale()) ?? fallback;
 }
 
 /** HTTP status of a failed API call, when there was a response. */

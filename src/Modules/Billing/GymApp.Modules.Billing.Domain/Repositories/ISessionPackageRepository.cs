@@ -10,6 +10,8 @@ public interface ISessionPackageRepository
     Task<IReadOnlyList<SessionPackage>> GetByMemberAsync(Guid gymId, Guid memberId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<SessionPackage>> GetByTrainerAsync(Guid gymId, Guid trainerId, CancellationToken cancellationToken = default);
     Task<SessionPackage?> GetActiveByMemberAndTrainerAsync(PackageParticipants participants, CancellationToken cancellationToken = default);
+    /// <summary>The package with this coach whose rest the desk cancelled last, at or after <paramref name="sinceUtc"/> (tracked).</summary>
+    Task<SessionPackage?> GetCancelledSinceAsync(PackageParticipants participants, DateTime sinceUtc, CancellationToken cancellationToken = default);
     /// <summary>All of the gym's packages with their usage history, read-only (PT reporting).</summary>
     Task<IReadOnlyList<SessionPackage>> GetByGymWithUsageAsync(Guid gymId, CancellationToken cancellationToken = default);
     /// <summary>pt.trial_followups: trial packages whose last free session was used at or after <paramref name="finishedSinceUtc"/> (tracked).</summary>

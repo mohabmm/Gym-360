@@ -69,6 +69,25 @@ public sealed class ReadyDietIntegrationTests : DietIntegrationTest
         await ShouldHearOfADietAsync(trainee, times: 1);
     }
 
+    /// <summary>C-21: a diet sent to the wrong client could only be covered with another one.</summary>
+    [Fact]
+    public async Task A_stopped_diet_is_gone_for_the_member_and_the_one_before_it_does_not_come_back()
+    {
+        var (coach, trainee) = await StartAsync();
+        await GiveAsync(coach);
+        await GiveAsync(coach);
+
+        (await coach.DeleteAsync($"{Nutrition}/clients/{TraineeId}/diet")).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await PtTestGym.DataAsync(trainee, $"{Nutrition}/me/meal-plan")).ValueKind.Should().Be(JsonValueKind.Null);
+        (await PtTestGym.DataAsync(trainee, Today)).ValueKind.Should().Be(JsonValueKind.Null);
+        (await PtTestGym.DataAsync(coach, $"{Nutrition}/clients/{TraineeId}/diet")).GetProperty("plan").ValueKind.Should().Be(JsonValueKind.Null);
+        (await coach.DeleteAsync($"{Nutrition}/clients/{TraineeId}/diet")).StatusCode.Should().Be(HttpStatusCode.NotFound, "there is none to stop");
+
+        await GiveAsync(coach);
+        (await PtTestGym.DataAsync(trainee, $"{Nutrition}/me/meal-plan")).ValueKind.Should().Be(JsonValueKind.Object, "a new one starts as always");
+    }
+
     [Fact]
     public async Task Ticking_the_alternative_counts_the_meal_as_eaten()
     {

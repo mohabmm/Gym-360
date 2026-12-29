@@ -1,12 +1,16 @@
 using GymApp.Common.Application.FeatureFlags;
 using GymApp.Modules.Communication.Application.Notifications;
 using GymApp.Modules.Communication.Domain.Enums;
+using GymApp.Modules.Communication.Domain.ValueObjects;
 using GymApp.Modules.Scheduling.IntegrationEvents;
 using MediatR;
 
 namespace GymApp.Modules.Communication.Application.IntegrationEventHandlers;
 
-/// <summary>pt.dual_session_logging: the desk took a disputed session back. The member who objected and the coach who logged it are told.</summary>
+/// <summary>
+/// pt.dual_session_logging: a session was taken back. The member is told, and the coach who logged it,
+/// unless he undid it himself.
+/// </summary>
 internal sealed class SessionReversedIntegrationEventHandler : INotificationHandler<SessionReversedIntegrationEvent>
 {
     private readonly IFeatureFlagService _featureFlags;
@@ -32,13 +36,26 @@ internal sealed class SessionReversedIntegrationEventHandler : INotificationHand
         };
         await _notifier.SendAsync(
             new PtNotification(e.GymId, new[] { e.MemberId }, NotificationType.SessionDisputed,
-                PtNotificationTexts.SessionReversedForMember(), MemberScreens.Opening(MemberScreens.Sessions, data)),
+                await TextForMemberAsync(e, cancellationToken), MemberScreens.Opening(MemberScreens.Sessions, data)),
             cancellationToken);
+
+        if (e.TakenBack is { ByCoach: true })
+            return;
 
         var memberName = await _notifier.DisplayNameAsync(e.MemberId, cancellationToken);
         await _notifier.SendAsync(
             new PtNotification(e.GymId, new[] { e.TrainerId }, NotificationType.SessionDisputed,
-                PtNotificationTexts.SessionReversedForCoach(memberName), data),
+                TextForCoach(e, memberName), data),
             cancellationToken);
     }
+
+    private async Task<NotificationText> TextForMemberAsync(SessionReversedIntegrationEvent e, CancellationToken cancellationToken) =>
+        e.TakenBack is { } back
+            ? SessionNoticeTexts.SessionTakenBackForMember(await _notifier.DisplayNameAsync(e.TrainerId, cancellationToken), back)
+            : SessionObjectionTexts.SessionReversedForMember();
+
+    private static NotificationText TextForCoach(SessionReversedIntegrationEvent e, string memberName) =>
+        e.TakenBack is { } back
+            ? SessionNoticeTexts.SessionTakenBackForCoach(memberName, back)
+            : SessionObjectionTexts.SessionReversedForCoach(memberName);
 }

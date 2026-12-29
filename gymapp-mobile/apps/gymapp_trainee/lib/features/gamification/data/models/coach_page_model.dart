@@ -1,5 +1,5 @@
-/// A coach's page as the server gives it (TrainerPublicProfileResponse). It has no name, photo
-/// or number of clients: the name comes from the member's own membership.
+/// What clients say about a coach, as the server gives it (TrainerPublicProfileResponse). Who the
+/// coach is comes from `CoachPage`.
 class CoachPageModel {
   /// Average stars; null until somebody rated the coach (the server sends 0 for that).
   final double? rating;

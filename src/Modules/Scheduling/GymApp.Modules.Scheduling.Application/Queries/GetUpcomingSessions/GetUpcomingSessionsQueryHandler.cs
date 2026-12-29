@@ -38,20 +38,7 @@ internal sealed class GetUpcomingSessionsQueryHandler
             .Where(s => s.GymId == request.GymId)
             .OrderBy(s => s.ScheduledDate)
             .ThenBy(s => s.ScheduledTime)
-            .Select(s => new SessionDto(
-                s.Id,
-                s.GymId,
-                s.TrainerId,
-                s.MemberId,
-                GymLocalTime.ToUtc(s.ScheduledDate, s.ScheduledTime),
-                s.DurationMinutes,
-                s.SessionType.ToString(),
-                s.Focus,
-                s.Status.ToString(),
-                s.IsRecurring,
-                s.CreatedAt,
-                s.MemberConfirmation.ToString(),
-                s.IsQuickLog))
+            .Select(SessionDto.Of)
             .ToList();
 
         return Result.Success(dtos);

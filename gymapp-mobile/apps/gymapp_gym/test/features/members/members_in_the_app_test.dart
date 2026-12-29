@@ -22,13 +22,32 @@ extension on DeskApp {
     }
   }
 
-  Future<void> pickCoach(WidgetTester tester, {String sessions = '٨'}) async {
+  /// The coach, and sessions for 960 that are not one of the gym's packages.
+  Future<void> pickCoach(WidgetTester tester, {String sessions = '٨', String price = '960'}) async {
     await tap(find.byKey(const ValueKey('assign-trainer')));
     await tapText('عمر سعيد');
+    await tap(find.byKey(const ValueKey('assign-template')));
+    await tapText('عدد وسعر تاني');
     await tester.enterText(find.byKey(const ValueKey('assign-sessions')), sessions);
+    await tester.enterText(find.byKey(const ValueKey('assign-price')), price);
   }
 
   Future<void> addMember() => tap(find.widgetWithText(AppButton, 'إضافة العضو'));
+
+  /// On the page that sells: the coach, and another number and price.
+  Future<void> pickSale(WidgetTester tester, {required Key what, required String sessions, String? price}) async {
+    await tap(find.byKey(const ValueKey('trainer-dropdown')));
+    await tapText('عمر سعيد');
+    await tap(find.byKey(what));
+    await tester.enterText(find.byKey(const ValueKey('assign-sessions')), sessions);
+    if (price != null) await tester.enterText(find.byKey(const ValueKey('assign-price')), price);
+    await tester.pump();
+  }
+
+  Future<void> sell() async {
+    await tap(find.byKey(const ValueKey('assign-package')));
+    await tapText('تأكيد');
+  }
 
   /// What the last read of the members list asked for.
   Map<String, String> get asked {
@@ -72,6 +91,8 @@ void _addTests() {
       'memberId': 'new-1',
       'sessionCount': 8,
       'assignedBy': kDeskId,
+      'totalPrice': 960,
+      'paymentMethod': 'Cash',
     });
     expect(find.byKey(const ValueKey('first-login-whatsapp')), findsOneWidget);
     await app.tapText('تم');
@@ -103,8 +124,9 @@ void _addTests() {
     await app.typeMember(tester);
     await app.pickCoach(tester);
     await app.addMember();
-    expect(find.text(_forbidden), findsOneWidget);
-    expect(find.byKey(const ValueKey('assign-confirm')), findsOneWidget);
+    // The reason is in the window, beside what was picked: an empty window opened with none.
+    expect(find.descendant(of: find.byType(AlertDialog), matching: find.text(_forbidden)), findsOneWidget);
+    expect(tester.widget<TextFormField>(find.descendant(of: find.byType(AlertDialog), matching: find.byKey(const ValueKey('assign-sessions')))).controller!.text, '٨');
 
     await app.tapText('إلغاء');
     await app.tapText('تم');
@@ -133,13 +155,16 @@ void _existingTests() {
     return app;
   }
 
-  testWidgets('a phone of a member who is already in this gym: said by name, nothing is sold', (tester) async {
+  testWidgets('a phone of a member who is already in this gym: said by name, nothing is sold, and their page is offered', (tester) async {
     final app = await takenPhone(tester, alreadyHere: true);
 
-    expect(find.text('منى علي عضو بالفعل في هذا الجيم'), findsOneWidget);
+    expect(find.textContaining('متسجل باسم منى علي'), findsOneWidget);
+    await app.tap(find.byKey(const ValueKey('open-member')));
+    expect(app.address, _profile);
     expect(app.server.writes, ['POST $_create']);
     await app.close();
   });
+  _newMemberSaleTests();
 
   testWidgets('a phone of a member of another gym: added only after a yes, with the sessions picked', (tester) async {
     final app = await takenPhone(tester, alreadyHere: false);
@@ -151,6 +176,73 @@ void _existingTests() {
     expect(app.sent('POST', ApiEndpoints.identityStaffLinkExisting), [{'phone': '01012345678'}]);
     expect(app.sent('POST', _sell).single!['memberId'], kMemberId);
     expect(find.text('77'), findsOneWidget);
+    await app.close();
+  });
+}
+
+void _newMemberSaleTests() {
+  // The server made the member and the answer was lost: pressing again said "already a member" for
+  // ever, and the coach, the sessions and the 960 in the form were never saved.
+  testWidgets('the member was made but the answer was lost: pressing again goes on with the sale', (tester) async {
+    final app = DeskApp(tester)..server.accepts(_sell);
+    app.server.api.adapter.instead(_create).postWith((_) => app.server.api.adapter.error(503));
+    app.server
+      ..answersGet(ApiEndpoints.identityStaffLookupUser, {'userId': kMemberId, 'firstName': 'نور', 'lastName': 'حسن', 'isAlreadyMemberOfThisGym': true})
+      ..answersGet(ApiEndpoints.sessionPackages, <Object>[]);
+    await app.open(RoutePaths.addMember);
+    await app.typeMember(tester);
+    await app.pickCoach(tester);
+    await app.addMember();
+
+    app.server.api.adapter.instead(_create).postWith((_) => app.server.api.adapter.error(409, code: 'User.Phone.AlreadyExists'));
+    await app.messageGone();
+    await app.addMember();
+
+    expect(app.sent('POST', _sell).single, containsPair('totalPrice', 960));
+    expect(app.address, _profile, reason: 'nobody saw their password: a new one is given from their page');
+    await app.close();
+  });
+
+  testWidgets("a new member is sold one of the gym's own packages, with a part of its price", (tester) async {
+    final app = DeskApp(tester)..server.accepts(ApiEndpoints.assignPackage);
+    app.server.api.adapter.instead(_create).post({'userId': 'new-1', 'memberNumber': '1043'});
+    app.server.answersGet(ApiEndpoints.sessionPackages, <Object>[]);
+    await app.open(RoutePaths.addMember);
+    await app.typeMember(tester);
+    await app.tap(find.byKey(const ValueKey('assign-trainer')));
+    await app.tapText('عمر سعيد');
+    await app.tap(find.byKey(const ValueKey('assign-template')));
+    await app.tapText('باقة الصيف · 1,800 ج.م');
+    await app.tap(find.byKey(const ValueKey('paid-part')));
+    await tester.enterText(find.byKey(const ValueKey('received-amount')), '٨٠٠');
+    await app.addMember();
+
+    expect(app.sent('POST', ApiEndpoints.assignPackage).single, {
+      'gymId': kGymId,
+      'memberId': 'new-1',
+      'trainerId': kCoachId,
+      'templateId': 'tpl-1',
+      'paymentMethod': 'Cash',
+      'paidAmount': 800,
+    });
+    await app.close();
+  });
+
+  // A forgotten price gave the sessions away, and the money page never showed it.
+  testWidgets('an empty price asks once whether the sessions are a gift', (tester) async {
+    final app = DeskApp(tester)..server.accepts(_sell);
+    app.server.api.adapter.instead(_create).post({'userId': 'new-1', 'memberNumber': '1043'});
+    app.server.answersGet(ApiEndpoints.sessionPackages, <Object>[]);
+    await app.open(RoutePaths.addMember);
+    await app.typeMember(tester);
+    await app.pickCoach(tester, price: '');
+    await app.addMember();
+    await app.tapText('أكتب السعر');
+    expect(app.server.writes, isEmpty, reason: 'they forgot the price: nobody was added yet');
+
+    await app.addMember();
+    await app.tap(find.byKey(const ValueKey('confirm-gift')));
+    expect(app.sent('POST', _sell).single!.keys, isNot(contains('totalPrice')));
     await app.close();
   });
 }
@@ -179,47 +271,37 @@ void _coachTests() {
     await app.close();
   });
 
-  // "No approved coaches yet. Add a coach first." was the answer with the network down.
-  testWidgets('"assign a coach" with a coach list that did not load says so, and not that the gym has none', (tester) async {
-    final app = DeskApp(tester);
-    app.server
-      ..answersGet(ApiEndpoints.sessionPackages, <Object>[])
-      ..refusesGet(ApiEndpoints.gymTrainers(kGym), 500, 'DOWN');
-    await app.open(_profile);
-    await app.tapText('تعيين مدرب');
-    expect(find.text('حصلت مشكلة في السيرفر. جرّب تاني بعد شوية.'), findsOneWidget);
-    expect(find.byKey(const ValueKey('assign-confirm')), findsNothing);
-    await app.messageGone();
-
-    app.server.api.adapter.instead(ApiEndpoints.gymTrainers(kGym)).get([{...coachJson(app.words), 'status': 'Rejected'}]);
-    await app.go(RoutePaths.members);
-    await app.go(_profile);
-    await app.tapText('تعيين مدرب');
-    expect(find.text('لا يوجد مدربون معتمدون. أضف مدربًا أولاً.'), findsOneWidget);
-    await app.close();
-  });
-
   testWidgets('sessions with a price are sold with it and how it was paid; a free trial has neither', (tester) async {
     for (final trial in [false, true]) {
       final app = DeskApp(tester)
         ..server.answersGet(ApiEndpoints.sessionPackages, <Object>[])
         ..server.accepts(_sell);
       await app.open(_profile);
-      await app.tapText('تعيين مدرب');
-      await app.pickCoach(tester, sessions: '3');
-      await tester.enterText(find.byKey(const ValueKey('assign-price')), '٤٥٠');
-      await tester.pump();
-      await app.tap(find.byKey(const ValueKey('paid-by')));
-      await app.tapText('محفظة الكترونية / انستاباي');
-      if (trial) await app.tap(find.byType(Switch));
-      await app.tap(find.byKey(const ValueKey('assign-confirm')));
+      await app.tapText('بيع باقة');
+      if (trial) {
+        await app.pickSale(tester, what: const ValueKey('sell-trial'), sessions: '3');
+      } else {
+        await app.pickSale(tester, what: const ValueKey('sell-another-size'), sessions: '3', price: '٤٥٠');
+        await app.tap(find.byKey(const ValueKey('paid-by')));
+        await app.tapText('محفظة الكترونية / انستاباي');
+      }
+      await app.sell();
 
       final sold = app.sent('POST', _sell).single!;
       expect({for (final key in ['sessionCount', 'isTrial', 'totalPrice', 'paymentMethod']) if (sold.containsKey(key)) key: sold[key]},
           trial ? {'sessionCount': 3, 'isTrial': true} : {'sessionCount': 3, 'totalPrice': 450.0, 'paymentMethod': 'Online'});
-      expect(find.text(trial ? 'تم تعيين الحصص التجريبية' : 'تم التعيين'), findsOneWidget);
+      expect(app.address, _profile);
       await app.close();
     }
+  });
+
+  testWidgets('selling to somebody who still owes says how much', (tester) async {
+    final app = DeskApp(tester);
+    app.server.answersGet(ApiEndpoints.sessionPackages, [{...packageJson(app.words), 'paidAmount': 500, 'moneyState': 'PartPaid'}]);
+    await app.open(_profile);
+    await app.tapText('بيع باقة');
+    expect(find.textContaining('فاضل 1,300 ج.م ما اتدفعوش'), findsOneWidget);
+    await app.close();
   });
 }
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/desk_ui.dart';
 import '../providers/billing_provider.dart';
 
 /// Localizes the BE PaymentPurpose enum (Membership/SessionPackage/Product).
@@ -59,7 +60,7 @@ class RevenueDashboardScreen extends ConsumerWidget {
                       child: StatCard(
                         label: isArabic ? 'إجمالي المدفوعات' : 'Total Revenue',
                         value: total.when(
-                          data: (v) => v == null ? '—' : NumberFormatter.formatCurrency(Egp(v)),
+                          data: (v) => v == null ? '—' : moneyText(v, isArabic: isArabic),
                           loading: () => '...',
                           error: (_, __) => '—',
                         ),
@@ -105,14 +106,14 @@ class RevenueDashboardScreen extends ConsumerWidget {
                         title: Text(
                           (p.memberName != null && p.memberName!.isNotEmpty)
                               ? p.memberName!
-                              : NumberFormatter.formatCurrency(Egp(p.amount)),
+                              : givenBackText(p.amount, isArabic: isArabic),
                           style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         subtitle: Text(
                           [
-                            NumberFormatter.formatCurrency(Egp(p.amount)),
+                            givenBackText(p.amount, isArabic: isArabic),
                             if (p.purpose.isNotEmpty)
                               _purposeLabel(p.purpose, isArabic),
                             if (p.day != null)

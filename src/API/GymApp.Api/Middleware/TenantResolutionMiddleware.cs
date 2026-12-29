@@ -3,6 +3,7 @@ using System.Text.Json;
 using GymApp.Common.Application.Tenancy;
 using GymApp.Common.Infrastructure.Tenancy;
 using GymApp.Common.Presentation;
+using GymApp.Modules.Identity.Shared;
 using Microsoft.Extensions.Options;
 
 namespace GymApp.Api.Middleware;
@@ -37,26 +38,14 @@ public sealed class TenantResolutionMiddleware
 
         var request = new TenantRequest(context, accessor, TryGetRouteGymId(context));
 
-        if (context.User.Identity?.IsAuthenticated == true
-            && await ResolveAuthenticatedTenantAsync(request) == ResolutionOutcome.Rejected)
-        {
-            accessor.Reset();
-            return;
-        }
-
-        // Gym-scoped guard: if the route carries a gymId and tenant resolution failed,
-        // short-circuit with 404 rather than letting EF run a query against the default
-        // "gyms" schema (which has no tables in Hard mode and produces a 500).
-        if (request.RouteGymId.HasValue && !accessor.IsResolved)
-        {
-            await WriteErrorAsync(context, GymNotFound(request.RouteGymId.Value));
-            accessor.Reset();
-            return;
-        }
-
         try
         {
-            await _next(context);
+            if (await ResolveAsync(request) == ResolutionOutcome.Continue)
+                await _next(context);
+        }
+        catch (Exception ex) when (AskedForAGymWithoutOne(request, ex))
+        {
+            await WriteErrorAsync(context, NoGym);
         }
         finally
         {
@@ -64,12 +53,47 @@ public sealed class TenantResolutionMiddleware
         }
     }
 
+    private static async Task<ResolutionOutcome> ResolveAsync(TenantRequest request)
+    {
+        if (request.User.Identity is { IsAuthenticated: true } && await ResolveAuthenticatedTenantAsync(request) == ResolutionOutcome.Rejected)
+            return ResolutionOutcome.Rejected;
+
+        // Gym-scoped guard: if the route carries a gymId and tenant resolution failed,
+        // short-circuit with 404 rather than letting EF run a query against the default
+        // "gyms" schema (which has no tables in Hard mode and produces a 500).
+        if (request.RouteGymId is not { } gymId || request.Accessor.IsResolved)
+            return ResolutionOutcome.Continue;
+
+        await WriteErrorAsync(request.Context, GymNotFound(gymId));
+        return ResolutionOutcome.Rejected;
+    }
+
+    private static bool AskedForAGymWithoutOne(TenantRequest request, Exception ex) =>
+        !request.Accessor.IsResolved && !request.Context.Response.HasStarted && MissingGymTables.IsBehind(ex);
+
+    private static bool IsReadByFormerMember(TenantRequest request) =>
+        request.User.IsInRole("trainee") && !request.RouteGymId.HasValue && HttpMethods.IsGet(request.Context.Request.Method);
+
     /// <summary>Per-request state shared by the resolution steps.</summary>
     private sealed record TenantRequest(HttpContext Context, ITenantContextAccessor Accessor, Guid? RouteGymId)
     {
         public ClaimsPrincipal User => Context.User;
 
         public bool UsesSharedCatalog => Context.GetEndpoint()?.Metadata.GetMetadata<SharedCatalogMetadata>() is not null;
+
+        /// <summary>The gym an app or site names beside the address, when the address itself names none.</summary>
+        public Guid? NamedGymId => RouteGymId
+            ?? GymIn(Context.Request.Headers["X-Gym-Id"].FirstOrDefault())
+            ?? GymIn(Context.Request.Query["gymId"].FirstOrDefault());
+
+        /// <summary>Most pages answer the platform's people about a gym only when the address itself names it.</summary>
+        public Guid? GymAskedByPlatform =>
+            Context.GetEndpoint()?.Metadata.GetMetadata<NamedGymMetadata>() is null ? RouteGymId : NamedGymId;
+
+        private static Guid? GymIn(string? text) => Guid.TryParse(text, out var gymId) ? gymId : null;
+
+        public Guid? UserId =>
+            Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub"), out var id) ? id : null;
 
         public CancellationToken Aborted => Context.RequestAborted;
 
@@ -90,11 +114,27 @@ public sealed class TenantResolutionMiddleware
             return await ResolveFromGymClaimAsync(request, new GymClaim(gymId, scope));
 
         if (scope.IsOwnerScope)
-            await ResolveOwnerFromRouteAsync(request);
+            await ResolveOwnerAsync(request);
         else if (scope.IsPlatformAdmin)
             await ResolvePlatformAdminAsync(request);
+        else if (IsReadByFormerMember(request))
+            await ResolveFormerMemberAsync(request);
 
         return ResolutionOutcome.Continue;
+    }
+
+    /// <summary>
+    /// A member the gym took off its list: their sign-in names no gym, and what is theirs (packages, notices,
+    /// progress) is still in that gym's tables. They may read it; the gym's own pages stay closed.
+    /// </summary>
+    private static async Task ResolveFormerMemberAsync(TenantRequest request)
+    {
+        if (request.Registry is not { } registry || request.UserId is not { } member)
+            return;
+
+        var formerGym = await request.Context.RequestServices.GetRequiredService<IFormerGymLookup>().OfMemberAsync(member, request.Aborted);
+        if (formerGym is { } gymId && await registry.FindAsync(gymId, request.Aborted) is { } registration)
+            request.Accessor.Set(registration.GymId, registration.SchemaPrefix, isOwnerScope: false);
     }
 
     private readonly record struct PrincipalScope(bool IsOwnerScope, bool IsPlatformAdmin)
@@ -135,13 +175,13 @@ public sealed class TenantResolutionMiddleware
     }
 
     /// <summary>
-    /// Owner without a selected-gym JWT. If the route is gym-scoped (gymId in path),
+    /// Owner without a selected-gym JWT. If the request names a gym (gymId in path, or X-Gym-Id),
     /// resolve the schema from the registry after verifying ownership. Lets owner UIs
     /// address gyms by URL without forcing a select-gym round-trip per gym switch.
     /// </summary>
-    private static async Task ResolveOwnerFromRouteAsync(TenantRequest request)
+    private static async Task ResolveOwnerAsync(TenantRequest request)
     {
-        var ownedGym = await FindOwnedRouteGymAsync(request);
+        var ownedGym = await FindOwnedGymAsync(request);
 
         // Owner does not own this gym, gym not in registry, or a non-gym-scoped owner
         // request (e.g., chooser flow): leave unresolved so the gym-scoped guard returns
@@ -152,17 +192,17 @@ public sealed class TenantResolutionMiddleware
             request.Accessor.Set(ownedGym.GymId, ownedGym.SchemaPrefix, isOwnerScope: true);
     }
 
-    private static async Task<GymRegistration?> FindOwnedRouteGymAsync(TenantRequest request)
+    private static async Task<GymRegistration?> FindOwnedGymAsync(TenantRequest request)
     {
         var owner = OwnerIdentity.From(request.User);
-        if (!request.RouteGymId.HasValue || !owner.IsKnown)
+        if (!request.NamedGymId.HasValue || !owner.IsKnown)
             return null;
 
         var registry = request.Registry;
         if (registry is null)
             return null;
 
-        var reg = await registry.FindAsync(request.RouteGymId.Value, request.Aborted);
+        var reg = await registry.FindAsync(request.NamedGymId.Value, request.Aborted);
         return reg is not null && owner.Owns(reg) ? reg : null;
     }
 
@@ -190,7 +230,8 @@ public sealed class TenantResolutionMiddleware
 
     /// <summary>
     /// Platform admin has no gym claim. If the route is gym-scoped, prefer that gym so
-    /// queries hit the right schema. Endpoints on what all gyms share (SharedCatalogMetadata)
+    /// queries hit the right schema; so does an endpoint made for the gym's page of the admin site
+    /// (NamedGymMetadata) with the gym it names. Endpoints on what all gyms share (SharedCatalogMetadata)
     /// stay without a gym. Otherwise default to the first active gym so admin endpoints can
     /// still resolve a schema in Hard mode.
     /// </summary>
@@ -203,8 +244,8 @@ public sealed class TenantResolutionMiddleware
         if (registry is null)
             return;
 
-        if (request.RouteGymId.HasValue)
-            SetAdminGym(request, await registry.FindAsync(request.RouteGymId.Value, request.Aborted));
+        if (request.GymAskedByPlatform is { } asked)
+            SetAdminGym(request, await registry.FindAsync(asked, request.Aborted));
 
         if (!request.Accessor.IsResolved)
             SetAdminGym(request, await FindFirstActiveGymAsync(registry, request.Aborted));
@@ -233,6 +274,11 @@ public sealed class TenantResolutionMiddleware
     }
 
     private sealed record ErrorResponse(int StatusCode, string Code, string Message);
+
+    private static readonly ErrorResponse NoGym = new(
+        StatusCodes.Status403Forbidden,
+        "GYM_CONTEXT_REQUIRED",
+        "You are not signed in to a gym.");
 
     private static ErrorResponse CrossGymForbidden(Guid jwtGymId, Guid routeGymId) => new(
         StatusCodes.Status403Forbidden,

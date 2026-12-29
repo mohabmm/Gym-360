@@ -25,7 +25,7 @@ class DietShareScreen extends ConsumerStatefulWidget {
   ConsumerState<DietShareScreen> createState() => _DietShareScreenState();
 }
 
-class _DietShareScreenState extends ConsumerState<DietShareScreen> {
+class _DietShareScreenState extends ConsumerState<DietShareScreen> with SavesOnce {
   /// With more clients than fit a screen, a name is quicker to type than to scroll to.
   static const _searchFrom = 8;
 
@@ -35,7 +35,6 @@ class _DietShareScreenState extends ConsumerState<DietShareScreen> {
   /// Who gets it, and the calories it is sized to for them (null = as written).
   late final Map<String, int?> _chosen = {if (widget.onlyClient case final id?) id: null};
   String _query = '';
-  bool _busy = false;
 
   DietTemplateStrings get _s => DietTemplateStrings(Localizations.localeOf(context).languageCode == 'ar');
 
@@ -81,20 +80,21 @@ class _DietShareScreenState extends ConsumerState<DietShareScreen> {
     final s = _s;
     final replaced = [for (final c in clients) if (c.client.hasPlan && _chosen.containsKey(c.id)) c.name];
     if (replaced.isNotEmpty && !await confirmDietReplace(context, replaced, s)) return;
-    if (!mounted) return;
+    if (mounted) await saveOnce(_share);
+  }
+
+  Future<void> _share() async {
+    final s = _s;
     final sent = {..._chosen};
-    setState(() => _busy = true);
     try {
       await ref.read(dietTemplatesApiProvider).share(widget.template.id, sent);
       if (!mounted) return;
       _snack(s.shared(sent.length));
-      Navigator.of(context).pop(true);
+      closeSelf(true);
     } on ApiException catch (e) {
       if (!mounted) return;
       _snack(e.errorCode == _notYourClient ? s.someoneLeft : failureOf(context, e, ar: s.failed, en: s.failed));
       ref.invalidate(dietClientsProvider);
-    } finally {
-      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -110,12 +110,12 @@ class _DietShareScreenState extends ConsumerState<DietShareScreen> {
     if (clients.valueOrNull case final listed?) _chosen.removeWhere((id, _) => !listed.any((c) => c.id == id));
     // Once it is on its way the choice is made: leaving now would hide whether it arrived.
     return PopScope(
-      canPop: !_busy,
+      canPop: !isSaving,
       child: RtlScaffold(
         isArabic: s.isArabic,
         appBar: AppBar(title: TwoLineTitle(s.shareTitle, widget.template.displayName(s.isArabic))),
         body: IgnorePointer(
-          ignoring: _busy,
+          ignoring: isSaving,
           child: clients.whenLastData(
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (_, __) => Center(child: DietLoadFailed(s: s, onRetry: _reload)),
@@ -183,8 +183,8 @@ class _DietShareScreenState extends ConsumerState<DietShareScreen> {
                 minimumSize: const Size.fromHeight(50),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
-              onPressed: _busy || _chosen.isEmpty || clients.isEmpty ? null : () => _send(clients),
-              child: _busy
+              onPressed: isSaving || _chosen.isEmpty || clients.isEmpty ? null : () => _send(clients),
+              child: isSaving
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                   : Text(s.sendToMany(_chosen.length)),
             ),

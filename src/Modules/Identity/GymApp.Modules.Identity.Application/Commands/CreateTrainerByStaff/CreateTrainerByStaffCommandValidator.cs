@@ -13,8 +13,8 @@ internal sealed class CreateTrainerByStaffCommandValidator : AbstractValidator<C
             .NotEmpty().WithMessage("First name is required.")
             .MaximumLength(100).WithMessage("First name cannot exceed 100 characters.");
 
+        // One name is enough: asked for a second, the desk wrote the first one twice.
         RuleFor(x => x.LastName)
-            .NotEmpty().WithMessage("Last name is required.")
             .MaximumLength(100).WithMessage("Last name cannot exceed 100 characters.");
 
         RuleFor(x => x.Phone)

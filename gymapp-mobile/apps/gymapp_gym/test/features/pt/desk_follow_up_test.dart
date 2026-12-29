@@ -89,6 +89,7 @@ void _homeTests() {
   testWidgets('a gym without these lists sees no empty "to follow up" heading and asks for nothing', (tester) async {
     final desk = server();
     await desk.open(tester, const PtDeskHome(), flags: const {
+      FeatureFlagKeys.ptPackages: false,
       FeatureFlagKeys.ptPackageInterest: false,
       FeatureFlagKeys.ptTrialEndAlerts: false,
       FeatureFlagKeys.ptDualSessionLogging: false,
@@ -113,6 +114,8 @@ void _interestTests() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('إغلاق الطلب'));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('confirm-close-lead')));
+    await tester.pumpAndSettle();
 
     expect(server.writes, ['POST $_dismiss']);
     expect(find.text('لا طلبات جديدة'), findsOneWidget);
@@ -128,6 +131,8 @@ void _interestTests() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('إغلاق الطلب'));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('confirm-close-lead')));
+    await tester.pumpAndSettle();
 
     expect(find.text('تعذّر الإغلاق، حاول مرة أخرى'), findsOneWidget);
     expect(find.text('منى علي'), findsOneWidget);
@@ -137,9 +142,9 @@ void _interestTests() {
     final server = DeskServer()..answersGet(ApiEndpoints.packageInterest, [_leadJson(name: '', phone: null)]);
     await server.open(tester, const PackageInterestsScreen());
 
-    expect(find.text('متدرب'), findsOneWidget);
+    expect(find.text('عضو'), findsOneWidget);
     expect(find.text('اتصال'), findsNothing);
-    await tester.tap(find.text('متدرب'));
+    await tester.tap(find.text('عضو'));
     await tester.pumpAndSettle();
     expect(find.text('opened /members/m-1'), findsOneWidget);
   });

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { apiPost, apiPut, GYMS as GYMS_ENDPOINTS, useInvalidateQueries } from '@gym360/ui';
 import { useChangePlan, useSuspendGym, useDeleteGym } from '@/lib/hooks';
 import { errorMessage } from '@/lib/gym-detail';
+import { useGymText } from '@/lib/gyms-text';
 
 export interface EditGymForm {
   name: string;
@@ -37,6 +38,7 @@ function useBusyAction() {
 }
 
 export function useGymDetailActions(gymId: string) {
+  const t = useGymText();
   const router = useRouter();
   const { invalidate } = useInvalidateQueries();
   const suspendGym = useSuspendGym();
@@ -52,33 +54,33 @@ export function useGymDetailActions(gymId: string) {
       await apiPut(GYMS_ENDPOINTS.UPDATE(gymId), form);
       invalidateGym();
       onDone();
-    }, 'Failed to save gym details');
+    }, t.failed.edit);
 
   const reactivate = (onDone: () => void) =>
     busy.runGuarded(async () => {
       await apiPost(GYMS_ENDPOINTS.REACTIVATE(gymId), {});
       invalidateGym();
       onDone();
-    }, 'Failed to reactivate gym');
+    }, t.failed.reactivate);
 
   const changePlan = ({ planId, reason }: ChangePlanInput, onDone: () => void) =>
     busy.runGuarded(async () => {
       await movePlan.mutateAsync({ gymId, planId, reason });
       onDone();
-    }, 'Failed to change plan');
+    }, t.failed.plan);
 
   const remove = (onDone: () => void) =>
     busy.runGuarded(async () => {
       await deleteGym.mutateAsync({ gymId });
       onDone();
       router.push('/gyms');
-    }, 'Failed to delete gym');
+    }, t.failed.remove);
 
   const suspend = (reason: string, onDone: () => void) =>
     busy.runGuarded(async () => {
       await suspendGym.mutateAsync({ gymId, reason });
       onDone();
-    }, 'Failed to suspend gym');
+    }, t.failed.suspend);
 
   return {
     busyAction: busy.busyAction,

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+export 'coach_title.dart';
+export 'money_text.dart';
+
 /// Small pieces the desk screens share: wording for counts and prices, and the pill and
 /// icon tile that give the lists one look.
 
@@ -89,21 +92,24 @@ class DeskPill extends StatelessWidget {
   const DeskPill(this.text, {super.key, required this.color, this.icon});
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (icon != null) ...[Icon(icon, size: 14, color: color), const SizedBox(width: 4)],
-          Flexible(
-            child: Text(
-              text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(color: color, fontWeight: FontWeight.w700),
-            ),
+  Widget build(BuildContext context) {
+    final words = context.wordsIn(color);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        if (icon != null) ...[Icon(icon, size: 14, color: words), const SizedBox(width: 4)],
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(color: words, fontWeight: FontWeight.w700),
           ),
-        ]),
-      );
+        ),
+      ]),
+    );
+  }
 }
 
 /// The rounded, tinted square an icon sits in at the start of a row.
@@ -124,7 +130,7 @@ class DeskIconTile extends StatelessWidget {
           color: onDark ? Colors.white.withValues(alpha: 0.12) : color.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(14),
         ),
-        child: Icon(icon, color: onDark ? Colors.white : color, size: 22),
+        child: Icon(icon, color: onDark ? Colors.white : context.wordsIn(color), size: 22),
       );
 }
 
@@ -139,7 +145,7 @@ class DeskSectionLabel extends StatelessWidget {
         padding: const EdgeInsetsDirectional.only(top: 20, bottom: 10, start: 4),
         child: Text(
           text,
-          style: Theme.of(context).textTheme.labelLarge?.copyWith(color: AppColors.grey500, fontWeight: FontWeight.w700),
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(color: context.mutedText, fontWeight: FontWeight.w700),
         ),
       );
 }
@@ -155,9 +161,41 @@ class DeskLoadFailed extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    return Row(children: [
-      Expanded(child: Text(text, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+    // With large text on a small phone the button goes under the sentence.
+    return Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, children: [
+      Text(text, style: TextStyle(color: Theme.of(context).colorScheme.error)),
       TextButton(onPressed: onRetry, child: Text(isArabic ? 'إعادة المحاولة' : 'Retry')),
     ]);
   }
+}
+
+/// Why a window could not be saved, said inside the window: a message at the bottom of the page
+/// behind it is dark and half covered.
+class FormProblem extends StatefulWidget {
+  final String text;
+
+  const FormProblem(this.text, {super.key});
+
+  @override
+  State<FormProblem> createState() => _FormProblemState();
+}
+
+class _FormProblemState extends State<FormProblem> {
+  final _line = GlobalKey();
+
+  /// It is often the last line of a window taller than the phone.
+  @override
+  void initState() {
+    super.initState();
+    showProblem(_line);
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(widget.text, key: _line, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+        ),
+      );
 }

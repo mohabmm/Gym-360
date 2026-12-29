@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/desk_ui.dart';
 import '../../../../core/providers.dart';
+import '../../data/stories.dart';
+import '../widgets/story_answer_question.dart';
 
-final storyApiProvider = Provider<SuccessStoryApi>((ref) => SuccessStoryApi(ref.watch(apiClientProvider)));
+export '../../data/stories.dart';
 
-/// Stories waiting for review at this gym.
-final pendingStoriesProvider = FutureProvider.autoDispose<List<SuccessStoryModel>>(
-    (ref) => ref.watch(storyApiProvider).pending());
-
-/// pt.success_stories: staff approve a member's before/after before other members see it.
+/// pt.success_stories: the owner or a manager approve a member's before/after before other members
+/// see it, and take down one that is shown.
 class ModerateStoriesScreen extends ConsumerStatefulWidget {
   const ModerateStoriesScreen({super.key});
 
@@ -23,23 +23,42 @@ class _ModerateStoriesScreenState extends ConsumerState<ModerateStoriesScreen> {
 
   SuccessStoryStrings get _s => SuccessStoryStrings(Localizations.localeOf(context).languageCode == 'ar');
 
-  Future<void> _moderate(SuccessStoryModel story, {required bool approve}) async {
+  Future<void> _approve(SuccessStoryModel story) => _answer(StoryDecision(story, StoryAnswer.approved), _s.approved);
+
+  Future<void> _reject(SuccessStoryModel story) => _hide(story, StoryAnswer.rejected);
+
+  Future<void> _takeDown(SuccessStoryModel story) => _hide(story, StoryAnswer.takenDown);
+
+  /// Asks first, with a line for the member.
+  Future<void> _hide(SuccessStoryModel story, StoryAnswer answer) async {
+    final isShown = answer == StoryAnswer.takenDown;
+    final said = isShown ? _s.takenDown : _s.rejected;
+    final reason = await askWhyNotShown(context, isShown: isShown);
+    if (reason == null || !mounted) return;
+    await _answer(StoryDecision(story, answer, reason: reason), said);
+  }
+
+  Future<void> _answer(StoryDecision decision, String said) async {
     final messenger = ScaffoldMessenger.of(context);
-    final s = _s;
-    setState(() => _busy.add(story.id));
+    final failed = _s.failed;
+    setState(() => _busy.add(decision.storyId));
     try {
-      await ref.read(storyApiProvider).moderate(story.id, approve: approve);
-      messenger.showSnackBar(SnackBar(content: Text(approve ? s.approved : s.rejected)));
+      await ref.read(storyApiProvider).decide(decision);
+      messenger.showSnackBar(SnackBar(content: Text(said)));
     } on ApiException {
-      messenger.showSnackBar(SnackBar(content: Text(s.failed)));
+      messenger.showSnackBar(SnackBar(content: Text(failed)));
     } finally {
       if (mounted) {
         // Also when it was refused: the member may have taken the story back while it was on the screen.
-        ref.invalidate(pendingStoriesProvider);
-        setState(() => _busy.remove(story.id));
+        _readAgain();
+        setState(() => _busy.remove(decision.storyId));
       }
     }
   }
+
+  void _readAgain() => ref
+    ..invalidate(pendingStoriesProvider)
+    ..invalidate(shownStoriesProvider);
 
   @override
   Widget build(BuildContext context) {
@@ -47,44 +66,65 @@ class _ModerateStoriesScreenState extends ConsumerState<ModerateStoriesScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(s.reviewTitle)),
       body: TabletBody(child: ref.watch(pendingStoriesProvider).when(
+            skipLoadingOnReload: true,
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (_, __) => AppErrorWidget(
               message: "Couldn't load the stories",
               messageAr: 'تعذر تحميل القصص',
-              onRetry: () => ref.invalidate(pendingStoriesProvider),
+              onRetry: _readAgain,
             ),
-            data: (stories) => stories.isEmpty
-                ? EmptyState(icon: Icons.auto_awesome_outlined, title: s.reviewEmpty)
-                : RefreshIndicator(
-                    onRefresh: () => ref.refresh(pendingStoriesProvider.future),
-                    child: ListView(padding: const EdgeInsets.all(16), children: [
-                      Text(s.reviewHint, style: Theme.of(context).textTheme.bodySmall),
-                      const SizedBox(height: 8),
-                      for (final story in stories)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: BeforeAfterTile(
-                            key: Key('story_${story.id}'),
-                            story: story,
-                            client: ref.read(apiClientProvider),
-                            strings: s,
-                            footer: _actions(story),
-                          ),
-                        ),
-                    ]),
-                  ),
+            data: (waiting) => _page(waiting, ref.watch(shownStoriesProvider)),
           )),
     );
   }
 
-  Widget _actions(SuccessStoryModel story) {
+  Widget _page(List<SuccessStoryModel> waiting, AsyncValue<List<SuccessStoryModel>> shown) {
+    final s = _s;
+    final live = shown.valueOrNull ?? const <SuccessStoryModel>[];
+    if (waiting.isEmpty && live.isEmpty && !shown.hasError) {
+      return EmptyState(icon: Icons.auto_awesome_outlined, title: s.reviewEmpty);
+    }
+    return RefreshIndicator(
+      onRefresh: () async => _readAgain(),
+      child: ListView(padding: const EdgeInsets.all(16), children: [
+        Text(waiting.isEmpty ? s.reviewEmpty : s.reviewHint, style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: 8),
+        for (final story in waiting) _tile(story, _answers(story)),
+        if (live.isNotEmpty) DeskSectionLabel(s.shownNow),
+        for (final story in live) _tile(story, _takeDownButton(story)),
+        if (shown.hasError) DeskLoadFailed(s.shownNotLoaded, onRetry: _readAgain),
+      ]),
+    );
+  }
+
+  Widget _tile(SuccessStoryModel story, Widget footer) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: BeforeAfterTile(
+          key: Key('story_${story.id}'),
+          story: story,
+          client: ref.read(apiClientProvider),
+          strings: _s,
+          footer: footer,
+        ),
+      );
+
+  Widget _takeDownButton(SuccessStoryModel story) => SizedBox(
+        width: double.infinity,
+        child: OutlinedButton(
+          key: Key('take_down_${story.id}'),
+          onPressed: _busy.contains(story.id) ? null : () => _takeDown(story),
+          child: Text(_s.takeDown),
+        ),
+      );
+
+  Widget _answers(SuccessStoryModel story) {
     final s = _s;
     final busy = _busy.contains(story.id);
     return Row(children: [
       Expanded(
         child: OutlinedButton(
           key: Key('reject_${story.id}'),
-          onPressed: busy ? null : () => _moderate(story, approve: false),
+          onPressed: busy ? null : () => _reject(story),
           child: Text(s.reject),
         ),
       ),
@@ -92,7 +132,7 @@ class _ModerateStoriesScreenState extends ConsumerState<ModerateStoriesScreen> {
       Expanded(
         child: FilledButton(
           key: Key('approve_${story.id}'),
-          onPressed: busy ? null : () => _moderate(story, approve: true),
+          onPressed: busy ? null : () => _approve(story),
           child: Text(s.approve),
         ),
       ),

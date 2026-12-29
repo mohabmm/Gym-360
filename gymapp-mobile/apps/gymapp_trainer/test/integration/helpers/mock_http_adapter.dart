@@ -30,6 +30,9 @@ class MockHttpAdapter implements HttpClientAdapter {
   final List<RecordedRequest> recorded = [];
   final List<_Route> _routes = [];
 
+  /// A slow connection: what the app sends (not what it reads) is answered once this completes.
+  Completer<void>? slowSaves;
+
   void _register(_Route route) => _routes.add(route);
 
   void onGet(String path, {required _Responder respond}) =>
@@ -116,6 +119,8 @@ class MockHttpAdapter implements HttpClientAdapter {
       body: requestBody,
     );
     recorded.add(recordedRequest);
+
+    if (recordedRequest.method != 'GET') await slowSaves?.future;
 
     final route = _routes.firstWhere(
       (r) => r.method == recordedRequest.method && r.path == recordedRequest.path,

@@ -1,10 +1,5 @@
 using GymApp.Common.Application.Tenancy;
 using GymApp.Common.Infrastructure.Tenancy.Provisioning;
-using GymApp.Modules.Billing.Infrastructure.Data;
-using GymApp.Modules.Gyms.Infrastructure.Data;
-using GymApp.Modules.Progress.Infrastructure.Persistence;
-using GymApp.Modules.Scheduling.Infrastructure.Persistence;
-using GymApp.Modules.Training.Infrastructure.Data;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -31,32 +26,60 @@ public sealed class OldGymsCatchUpTests : HardTenancyTest
         await RemakeWithOldTablesAsync(old);
         (await TablesOfAsync(old)).Should().NotContain("billing.session_packages.IsTrial bit NULL=NO", "the test starts from the old tables");
 
-        await using (var deployed = Factory.WithWebHostBuilder(_ => { }))
-            await HardTenancyWebAppFactory.PauseSchedulerAsync(deployed.Services);
+        await DeployAsync();
 
         var (caughtUp, today) = (await TablesOfAsync(old), await TablesOfAsync(await OpenGymAsync("Opened today")));
         string.Join('\n', today.Except(caughtUp)).Should().BeEmpty("a gym already open needs a schema patch for every change");
         string.Join('\n', caughtUp.Except(today)).Should().BeEmpty("a patch must not add what a new gym does not get");
     }
 
+    // The words of an exercise are data, not a column: a gym's own library is filled once, when it opens.
+    [Fact]
+    public async Task A_gym_already_open_reads_dead_bug_by_its_gym_name_too_unless_it_was_renamed_there()
+    {
+        const string ours = "تمرين الحشرة الميتة", theirs = "اسم الجيم";
+        var (untouched, renamed) = (await OpenGymAsync(), await OpenGymAsync());
+        static string Row(GymRegistration gym) => $"{gym.SchemaPrefix}_training.exercises";
+        async Task<object?> NameAsync(GymRegistration gym) => await SqlAsync($"SELECT NameAr FROM {Row(gym)} WHERE Name = 'Dead Bug'");
+        await SqlAsync($"UPDATE {Row(untouched)} SET NameAr = N'{ours}' WHERE Name = 'Dead Bug'");
+        await SqlAsync($"UPDATE {Row(renamed)} SET NameAr = N'{theirs}' WHERE Name = 'Dead Bug'");
+
+        await DeployAsync();
+
+        (await NameAsync(untouched)).Should().Be("ديد باج");
+        (await NameAsync(renamed)).Should().Be(theirs);
+    }
+
+    private async Task DeployAsync()
+    {
+        await using var deployed = Factory.WithWebHostBuilder(_ => { });
+        await HardTenancyWebAppFactory.PauseSchedulerAsync(deployed.Services);
+    }
+
     private async Task RemakeWithOldTablesAsync(GymRegistration gym)
     {
         using var scope = Factory.ScopeFor(gym);
-        DbContext[] modulesChangedSince =
-        [
-            scope.ServiceProvider.GetRequiredService<GymsDbContext>(),
-            scope.ServiceProvider.GetRequiredService<TrainingDbContext>(),
-            scope.ServiceProvider.GetRequiredService<ProgressDbContext>(),
-            scope.ServiceProvider.GetRequiredService<SchedulingDbContext>(),
-            scope.ServiceProvider.GetRequiredService<BillingDbContext>(),
-        ];
-        foreach (var module in modulesChangedSince)
+        var modules = ModulesOf(scope.ServiceProvider, gym);
+        modules.Should().HaveCount(SchemaCreator.PerGymModuleSchemas.Count - 1, "every module but the outbox, which has no migrations");
+        foreach (var module in modules)
         {
             await SqlAsync(DropTables(module.Model.GetDefaultSchema()!));
             foreach (var step in OldTables(module).Select(sql => InGym(sql, gym)))
                 await SqlAsync(step);
         }
     }
+
+    /// <summary>
+    /// All the modules that keep tables in the gym's own place, found by looking: a list written here by
+    /// hand left the diets out, and every gym already open lost its diet pages with one new column.
+    /// </summary>
+    private static List<DbContext> ModulesOf(IServiceProvider services, GymRegistration gym) => AppDomain.CurrentDomain.GetAssemblies()
+        .Where(assembly => assembly.GetName().Name is { } name && name.StartsWith("GymApp.Modules.", StringComparison.Ordinal))
+        .SelectMany(assembly => assembly.GetTypes())
+        .Where(type => !type.IsAbstract && typeof(DbContext).IsAssignableFrom(type))
+        .Select(type => (DbContext)services.GetRequiredService(type))
+        .Where(module => module.Model.GetDefaultSchema()?.StartsWith($"{gym.SchemaPrefix}_", StringComparison.Ordinal) == true)
+        .ToList();
 
     private static string DropTables(string schema) => $@"
         DECLARE @sql nvarchar(max) = N'';

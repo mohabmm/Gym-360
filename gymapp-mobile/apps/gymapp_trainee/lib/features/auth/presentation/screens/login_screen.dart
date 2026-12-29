@@ -29,7 +29,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _handleLogin() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validateInView()) return;
 
     ref.read(loginFormProvider.notifier).state =
         const LoginFormState(isLoading: true);
@@ -260,6 +260,7 @@ String localizeLoginError(ApiException e, bool isArabic) {
         ? 'البريد الإلكتروني أو كلمة المرور غير صحيحة.'
         : 'Incorrect email or password.';
   }
+  if (SignInRefusal.of(e, isArabic: isArabic) case final reason?) return reason;
   if (isArabic && e.errorCode == 'WRONG_APP_FOR_ROLE') {
     return 'الأبلكيشن ده للأعضاء بس. ادخل من الأبلكيشن الخاص بحسابك.';
   }

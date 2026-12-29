@@ -114,6 +114,11 @@ SetTrainerRateCommand
   TrainerId: needed, a real one
   RatePerSession: a number, from 0, up to 10000
   SetByUserId: needed, a real one
+StaffLeavesCommand
+  GymId: needed, a real one
+  UserId: needed, a real one
+  By: optional
+  By.UserId: optional
 StartDataImportCommand
   GymId: needed, a real one
   UploadedByUserId: needed, a real one
@@ -123,6 +128,15 @@ StartDataImportCommand
 SuspendGymCommand
   GymId: needed, a real one
   Reason: needed, not blank, up to 1000 letters
+TrainerLeavesCommand
+  GymId: needed, a real one
+  TrainerId: needed, a real one
+  Clients: needed
+  Clients.Everybody: optional
+  Clients.Named: optional, at most 1
+  Clients.Named.0: optional
+  Clients.Named.0.MemberId: optional
+  Clients.Named.0.ToTrainerId: optional
 UnfreezeMemberCommand
   GymId: needed, a real one
   MemberId: needed, a real one
@@ -150,7 +164,7 @@ UpdateClassCommand
   Capacity: a number, from 1, up to 500
 UpdateGymCommand
   GymId: needed, a real one
-  Name: optional, up to 200 letters
+  Name: optional, not blank, up to 200 letters
   Description: optional, up to 1000 letters
   Address: optional
   Address.Street: needed, not blank, up to 200 letters
@@ -162,7 +176,7 @@ UpdateGymCommand
   Address.Longitude: optional
   Contact: optional
   Contact.Email: needed, not blank, at least 6 letters, only in its own form, up to 256 letters
-  Contact.Phone: needed, not blank, up to 20 letters
+  Contact.Phone: needed, not blank, at least 6 letters, only in its own form, up to 16 letters
   Contact.Website: optional, up to 500 letters
   Amenities: optional
   Amenities.0: optional, any length
@@ -172,6 +186,8 @@ UpdateMemberCommand
   Name: optional, up to 100 letters
   Phone: optional, any length
   Section: optional, up to 60 letters
+  FirstName: optional, up to 100 letters
+  LastName: optional, up to 100 letters
 UpdateOperatingHoursCommand
   GymId: needed, a real one
   Hours: needed

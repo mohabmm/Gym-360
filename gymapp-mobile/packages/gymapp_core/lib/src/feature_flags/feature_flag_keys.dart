@@ -35,6 +35,9 @@ abstract final class FeatureFlagKeys {
   static const ptAutoExpiry = 'pt.auto_expiry';
   static const ptLateCancelPaysCoach = 'pt.late_cancel_pays_coach';
 
+  /// Reception cancels a wrong package, puts its price right and takes a session back; the manager and the owner always may.
+  static const ptDeskCorrections = 'pt.desk_corrections';
+
   // Every other module — OFF in pt_module.
   static const gymMemberships = 'gym.memberships';
   static const gymAttendance = 'gym.attendance';
@@ -77,5 +80,6 @@ abstract final class FeatureFlagKeys {
     ptExerciseProgress,
     ptTrainingPlan,
     ptPlanAssignment,
+    ptDeskCorrections,
   };
 }
