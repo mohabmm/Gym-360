@@ -231,13 +231,13 @@ public class GiveFirstPasswordCommandHandlerTests
         await RefusedAsync(person, UserErrors.AccountSuspended);
     }
 
-    // They deleted their account: the desk must not open it again.
+    // They deleted their account: the desk must not open it again, and is told that this is why.
     [Fact]
     public async Task A_deleted_account_stays_closed()
     {
         var person = Person();
         person.MarkDeleted();
-        await RefusedAsync(person, UserErrors.NotFound(person.Id));
+        await RefusedAsync(person, UserErrors.AccountDeleted);
     }
 
     // Brought in from an old list with no email: a password alone would not let them in.

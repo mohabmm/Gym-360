@@ -14,6 +14,7 @@ import '../../../../core/router.dart';
 import '../providers/members_provider.dart';
 import 'member_list_screen.dart' show memberStatusLabel;
 import '../widgets/current_coach.dart';
+import '../widgets/deleted_account.dart';
 import '../widgets/member_packages_card.dart';
 import '../widgets/monthly_programs_card.dart';
 import '../widgets/remove_member_question.dart';
@@ -59,12 +60,14 @@ class MemberDetailScreen extends ConsumerWidget {
         ? ref.watch(memberCurrentCoachProvider(memberId))
         : const AsyncValue<SessionPackageModel?>.data(null);
     final coachPackage = currentCoach.valueOrNull;
+    // Nothing is sold, given or changed on an account that was deleted.
+    final isDeleted = member.valueOrNull?.hasDeletedAccount ?? false;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(isArabic ? 'ملف العضو' : 'Member Profile'),
         actions: [
-          if (canEdit)
+          if (canEdit && !isDeleted)
             IconButton(
               key: const Key('member_edit'),
               icon: const Icon(Icons.edit_outlined),
@@ -125,9 +128,11 @@ class MemberDetailScreen extends ConsumerWidget {
                                 '#${m.memberNumber}',
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
-                            if (m.phone != null) PhoneText(m.phone!),
-                            ContactButtons(m.phone),
-                            if (m.email.isNotEmpty) PhoneText(m.email),
+                            if (!isDeleted) ...[
+                              if (m.phone != null) PhoneText(m.phone!),
+                              ContactButtons(m.phone),
+                              if (m.email.isNotEmpty) PhoneText(m.email),
+                            ],
                             if (m.nationalId != null &&
                                 m.nationalId!.isNotEmpty)
                               Text(
@@ -141,6 +146,11 @@ class MemberDetailScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
+                if (isDeleted)
+                  DeletedAccountCard(
+                    member: m,
+                    canAdd: authState?.hasPermission(StaffPermission.addMember) ?? false,
+                  ),
 
                 // Membership Details
                 if (membership != null)
@@ -186,7 +196,7 @@ class MemberDetailScreen extends ConsumerWidget {
                   MonthlyProgramsCard(memberId: memberId, isArabic: isArabic),
                   const SizedBox(height: 8),
                 ],
-                if (canAssignTrainer && flags.isEnabled(FeatureFlagKeys.ptPackages)) ...[
+                if (canAssignTrainer && !isDeleted && flags.isEnabled(FeatureFlagKeys.ptPackages)) ...[
                   SizedBox(
                     width: double.infinity,
                     child: AppButton(
@@ -198,8 +208,8 @@ class MemberDetailScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 8),
                 ],
-                _newPassword(m),
-                if (canFreeze)
+                if (!isDeleted) _newPassword(m),
+                if (canFreeze && !isDeleted)
                   SizedBox(
                     width: double.infinity,
                     child: m.status?.toLowerCase() == AppConstants.memberFrozen

@@ -17,6 +17,7 @@ import '../../../billing/presentation/package_numbers.dart';
 import '../../../billing/presentation/providers/billing_provider.dart';
 import '../../../billing/presentation/widgets/sale_fields.dart';
 import '../widgets/assign_trainer_form.dart';
+import '../widgets/deleted_account.dart';
 
 /// What the desk reads when the member was added after the page was closed, so there is no
 /// page left to show the login details or the assign dialog on.
@@ -37,7 +38,10 @@ typedef _AddedMember = ({String id, FirstLogin login});
 /// The desk adds a member and, in the same step, assigns their coach and number of
 /// sessions. A member has no sessions in the member app until this assignment exists.
 class AddMemberScreen extends ConsumerStatefulWidget {
-  const AddMemberScreen({super.key});
+  /// What is known already: a member who deleted their account and is back.
+  final NewMemberStart? start;
+
+  const AddMemberScreen({super.key, this.start});
 
   @override
   ConsumerState<AddMemberScreen> createState() => _AddMemberScreenState();
@@ -45,10 +49,10 @@ class AddMemberScreen extends ConsumerStatefulWidget {
 
 class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _firstNameController = TextEditingController();
-  final _lastNameController = TextEditingController();
-  final _phoneController = TextEditingController();
-  final _emailController = TextEditingController();
+  late final _firstNameController = TextEditingController(text: widget.start?.firstName);
+  late final _lastNameController = TextEditingController(text: widget.start?.lastName);
+  late final _phoneController = TextEditingController(text: widget.start?.phone);
+  late final _emailController = TextEditingController(text: widget.start?.email);
   final _nationalIdController = TextEditingController();
   final _assignment = AssignTrainerDraft();
   bool _loading = false;

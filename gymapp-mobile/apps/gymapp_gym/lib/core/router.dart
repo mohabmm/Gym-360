@@ -30,6 +30,7 @@ import '../features/members/presentation/screens/add_member_screen.dart';
 import '../features/members/presentation/screens/edit_member_screen.dart';
 import '../features/members/presentation/screens/member_detail_screen.dart';
 import '../features/members/presentation/screens/member_list_screen.dart';
+import '../features/members/presentation/widgets/deleted_account.dart';
 import '../features/settings/presentation/screens/edit_gym_screen.dart';
 import '../features/settings/presentation/screens/amenities_screen.dart';
 import '../features/settings/presentation/screens/branding_screen.dart';
@@ -198,7 +199,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: RoutePaths.addMember,
-            builder: (context, state) => const AddMemberScreen(),
+            builder: (context, state) => AddMemberScreen(
+              start: state.extra is NewMemberStart ? state.extra! as NewMemberStart : null,
+            ),
           ),
           GoRoute(
             path: RoutePaths.memberDetail,

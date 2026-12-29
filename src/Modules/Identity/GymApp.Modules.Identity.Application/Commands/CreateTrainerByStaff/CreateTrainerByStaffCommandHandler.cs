@@ -24,17 +24,20 @@ internal sealed class CreateTrainerByStaffCommandHandler : ICommandHandler<Creat
     private readonly IIdentityUnitOfWork _unitOfWork;
     private readonly FirstPasswordIssuer _firstPasswords;
     private readonly TrainerEnrolment _enrolment;
+    private readonly LivingAccount _living;
 
     public CreateTrainerByStaffCommandHandler(
         IUserRepository userRepository,
         IIdentityUnitOfWork unitOfWork,
         FirstPasswordIssuer firstPasswords,
-        TrainerEnrolment enrolment)
+        TrainerEnrolment enrolment,
+        LivingAccount living)
     {
         _userRepository = userRepository;
         _unitOfWork = unitOfWork;
         _firstPasswords = firstPasswords;
         _enrolment = enrolment;
+        _living = living;
     }
 
     public async Task<Result<CreateTrainerByStaffResult>> Handle(CreateTrainerByStaffCommand request, CancellationToken cancellationToken)
@@ -46,7 +49,8 @@ internal sealed class CreateTrainerByStaffCommandHandler : ICommandHandler<Creat
         // Reuse only if existing user is already a Trainer (cross-gym scenario).
         // Reusing an Owner / Admin / Staff / Trainee account would silently
         // hand the caller someone else's identity to enroll as trainer.
-        var existingByPhone = await _userRepository.GetByPhoneAsync(phoneResult.Value, cancellationToken);
+        var existingByPhone = await _living.OrFreeAsync(
+            await _userRepository.GetByPhoneAsync(phoneResult.Value, cancellationToken), cancellationToken);
         if (existingByPhone is not null)
             return await ReuseExistingAsync(existingByPhone, UserErrors.PhoneReservedForOtherRole, request.GymId, cancellationToken);
 
@@ -55,7 +59,8 @@ internal sealed class CreateTrainerByStaffCommandHandler : ICommandHandler<Creat
         if (emailResult.IsFailure)
             return Result.Failure<CreateTrainerByStaffResult>(emailResult.Error);
 
-        var existingByEmail = await _userRepository.GetByEmailAsync(emailResult.Value, cancellationToken);
+        var existingByEmail = await _living.OrFreeAsync(
+            await _userRepository.GetByEmailAsync(emailResult.Value, cancellationToken), cancellationToken);
         if (existingByEmail is not null)
             return await ReuseExistingAsync(existingByEmail, UserErrors.EmailReservedForOtherRole, request.GymId, cancellationToken);
 

@@ -12,6 +12,7 @@ import '../../../billing/presentation/package_money.dart';
 import '../../../billing/presentation/providers/billing_provider.dart';
 import '../providers/members_provider.dart';
 import '../widgets/current_coach.dart';
+import '../widgets/deleted_account.dart';
 import '../widgets/members_by_package.dart';
 
 class MemberListScreen extends ConsumerStatefulWidget {
@@ -339,6 +340,7 @@ final owedByMemberProvider = Provider.autoDispose<Map<String, double>>((ref) {
       AppConstants.memberActive => (isArabic ? 'نشط' : 'Active', AppColors.success),
       AppConstants.memberFrozen => (isArabic ? 'مجمد' : 'Frozen', AppColors.info),
       AppConstants.memberExpired => (isArabic ? 'منتهي' : 'Expired', AppColors.error),
+      deletedAccountStatus => (isArabic ? 'الحساب اتمسح' : 'Account deleted', AppColors.grey500),
       _ => (isArabic ? 'معلق' : 'Pending', AppColors.grey500),
     };
 

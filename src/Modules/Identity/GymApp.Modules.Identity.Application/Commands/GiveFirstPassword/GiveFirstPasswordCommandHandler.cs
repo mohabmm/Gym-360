@@ -30,6 +30,9 @@ internal sealed class GiveFirstPasswordCommandHandler : ICommandHandler<GiveFirs
     public async Task<Result<GivenFirstPassword>> Handle(GiveFirstPasswordCommand request, CancellationToken cancellationToken)
     {
         var user = await _userRepository.GetByIdWithRefreshTokensAsync(request.UserId, cancellationToken);
+        if (user is { Status: UserStatus.Deleted } && user.GymMemberships.Any(m => m.GymId == request.By.GymId))
+            return Result.Failure<GivenFirstPassword>(UserErrors.AccountDeleted);
+
         if (user is null || !await _reach.CoversAsync(request.By, user, cancellationToken))
             return Result.Failure<GivenFirstPassword>(UserErrors.NotFound(request.UserId));
 

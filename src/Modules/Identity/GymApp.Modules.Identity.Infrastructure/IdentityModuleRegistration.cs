@@ -70,6 +70,7 @@ public static class IdentityModuleRegistration
         services.AddScoped<Application.Services.FirstPasswordIssuer>();
         services.AddScoped<Application.Services.FirstPasswordHandOver>();
         services.AddScoped<Application.Services.TrainerEnrolment>();
+        services.AddScoped<Application.Services.LivingAccount>();
         services.AddScoped<Application.Services.PasswordReach>();
         services.AddScoped<Application.Services.SessionUserResponses>();
         services.AddScoped<Application.Contracts.ICoachGymStanding, CoachGymStanding>();

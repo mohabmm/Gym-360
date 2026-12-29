@@ -25,7 +25,7 @@ public class CreateMemberByStaffCommandHandlerTests
     }
 
     private CreateMemberByStaffCommandHandler Desk(FirstPasswordPolicy switches) =>
-        new(_userRepository, _unitOfWork, new FirstPasswordIssuer(switches, _passwordHasher));
+        new(_userRepository, _unitOfWork, new FirstPasswordIssuer(switches, _passwordHasher), new LivingAccount(_unitOfWork));
 
     private static CreateMemberByStaffCommand Command(string? email = "new@example.com") =>
         new("Mohab", "Test", "01000000123", email);

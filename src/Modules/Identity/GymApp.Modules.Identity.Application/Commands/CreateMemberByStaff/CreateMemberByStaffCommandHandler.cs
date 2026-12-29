@@ -16,15 +16,18 @@ internal sealed class CreateMemberByStaffCommandHandler : ICommandHandler<Create
     private readonly IUserRepository _userRepository;
     private readonly IIdentityUnitOfWork _unitOfWork;
     private readonly FirstPasswordIssuer _firstPasswords;
+    private readonly LivingAccount _living;
 
     public CreateMemberByStaffCommandHandler(
         IUserRepository userRepository,
         IIdentityUnitOfWork unitOfWork,
-        FirstPasswordIssuer firstPasswords)
+        FirstPasswordIssuer firstPasswords,
+        LivingAccount living)
     {
         _userRepository = userRepository;
         _unitOfWork = unitOfWork;
         _firstPasswords = firstPasswords;
+        _living = living;
     }
 
     public async Task<Result<CreateMemberByStaffResult>> Handle(CreateMemberByStaffCommand request, CancellationToken cancellationToken)
@@ -39,7 +42,8 @@ internal sealed class CreateMemberByStaffCommandHandler : ICommandHandler<Create
         // (the reported bug). For an existing trainee we reject with 409 + a hint to use
         // "Add existing member" (staff-link-existing). For a non-trainee we reject too,
         // to avoid clobbering an owner/admin/trainer login.
-        var existingByPhone = await _userRepository.GetByPhoneAsync(phoneResult.Value, cancellationToken);
+        var existingByPhone = await _living.OrFreeAsync(
+            await _userRepository.GetByPhoneAsync(phoneResult.Value, cancellationToken), cancellationToken);
         if (existingByPhone is not null)
         {
             return Result.Failure<CreateMemberByStaffResult>(existingByPhone.Role == UserRole.Trainee
@@ -52,7 +56,8 @@ internal sealed class CreateMemberByStaffCommandHandler : ICommandHandler<Create
         if (emailResult.IsFailure)
             return Result.Failure<CreateMemberByStaffResult>(emailResult.Error);
 
-        var existingByEmail = await _userRepository.GetByEmailAsync(emailResult.Value, cancellationToken);
+        var existingByEmail = await _living.OrFreeAsync(
+            await _userRepository.GetByEmailAsync(emailResult.Value, cancellationToken), cancellationToken);
         if (existingByEmail is not null)
         {
             return Result.Failure<CreateMemberByStaffResult>(existingByEmail.Role == UserRole.Trainee

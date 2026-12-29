@@ -127,6 +127,10 @@ const Map<String, _Wording> _byCode = {
     ar: 'الباقة دي اتباعت لأعضاء قبل كده. تقدر تخفيها بدل ما تمسحها.',
     en: 'Members already bought this package. You can hide it instead of deleting it.',
   ),
+  'Billing.MemberDeletedAccount.Conflict': (
+    ar: 'الحساب ده اتمسح، فمفيش حاجة تتباع عليه. اعمل حساب جديد بنفس الموبايل الأول.',
+    en: 'This account was deleted, so nothing can be sold on it. Make a new account with the same phone first.',
+  ),
   'Billing.CoachNotInGym': (
     ar: 'المدرب ده مابقاش في الجيم. اختر مدرب تاني.',
     en: 'This coach left the gym. Pick another coach.',

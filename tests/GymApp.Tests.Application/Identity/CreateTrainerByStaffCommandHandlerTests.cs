@@ -30,7 +30,7 @@ public class CreateTrainerByStaffCommandHandlerTests
 
     private CreateTrainerByStaffCommandHandler Desk(FirstPasswordPolicy switches) =>
         new(_userRepository, _unitOfWork, new FirstPasswordIssuer(switches, _passwordHasher),
-            new TrainerEnrolment(_userRepository, _unitOfWork, Substitute.For<IGymSeats>()));
+            new TrainerEnrolment(_userRepository, _unitOfWork, Substitute.For<IGymSeats>()), new LivingAccount(_unitOfWork));
 
     private static CreateTrainerByStaffCommand Command() =>
         new(GymId, "Omar", "Coach", "01000000123", "omar@example.com");

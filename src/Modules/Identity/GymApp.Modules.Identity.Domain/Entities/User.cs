@@ -141,6 +141,21 @@ public sealed class User : Entity
         UpdatedAt = DateTime.UtcNow;
     }
 
+    /// <summary>
+    /// A deleted account lets go of its phone and email, so the same person can be given a new one.
+    /// Nobody can sign in with what is put in their place.
+    /// </summary>
+    public void GiveUpContacts()
+    {
+        if (Status != UserStatus.Deleted)
+            throw new InvalidOperationException("Only a deleted account gives up its phone and email.");
+
+        var number = BitConverter.ToUInt64(Id.ToByteArray()) % 10_000_000_000;
+        Email = Email.Create($"deleted-{Id:N}@gymapp.local").Value;
+        PhoneNumber = PhoneNumber.Create($"+998{number:D10}").Value;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
     public void UpdatePasswordHash(string passwordHash)
     {
         PasswordHash = passwordHash;

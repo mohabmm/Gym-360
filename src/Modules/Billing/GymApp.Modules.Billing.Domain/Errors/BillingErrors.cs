@@ -37,6 +37,9 @@ public static class BillingErrors
         "This member already has a coach with sessions left. Assign a new coach after those sessions are used.");
 
     /// <summary>The code the staff apps already explain in the desk's language when a check-in is refused for it.</summary>
+    public static readonly Error MemberDeletedAccount = new(
+        "Billing.MemberDeletedAccount.Conflict",
+        "This member deleted their account, so they cannot open what is sold to them. Add them again as a new member first.");
     public static readonly Error MemberNotInGym = new(
         "Gyms.MemberNotOnRoster",
         "This person is not a member of this gym any more. Add them again from Members first.");

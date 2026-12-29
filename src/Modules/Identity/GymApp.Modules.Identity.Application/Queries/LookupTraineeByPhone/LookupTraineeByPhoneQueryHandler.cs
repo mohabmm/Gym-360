@@ -32,7 +32,8 @@ internal sealed class LookupTraineeByPhoneQueryHandler
             return Result.Failure<TraineeLookupResponse>(NotFound);
 
         var user = await _userRepository.GetByPhoneAsync(phoneResult.Value, cancellationToken);
-        if (user is null || user.Role != UserRole.Trainee)
+        // A deleted account is not opened again: they are added as somebody new.
+        if (user is null || user.Role != UserRole.Trainee || user.Status == UserStatus.Deleted)
             return Result.Failure<TraineeLookupResponse>(NotFound);
 
         // One-Gym rule: a trainee holds at most one active membership. Surface its gym
