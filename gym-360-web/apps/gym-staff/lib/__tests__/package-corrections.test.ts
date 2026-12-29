@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { PackageMoneyModal } from '../../components/billing/PackageMoneyModal';
 import { MemberTabContent } from '../../components/members/MemberDetailTabs';
 import { drawPage, wordsOn } from '../../../../test-support/page';
 import apiClient from '../api-client';
@@ -45,6 +46,25 @@ test('afterwards the package says who, how many, what went back and why, and owe
   expect([leftToPay(cancelled), leftToGiveBack(cancelled), cancelledMoney(cancelled, EN)]).toEqual([0, 0, EN.settled]);
   expect(leftToGiveBack({ ...cancelled, paidAmount: 1000 })).toBe(400);
   expect(correctionLines(sold, EN)).toEqual([]);
+});
+
+test('what the gym gave back of its own will is said, and is nobody\'s debt', () => {
+  const newServer = { ...sold, forgivenAmount: 0 };
+  expect(plain(afterGivingBack(newServer, 1500, EN))).toMatch(/^The gym let .*100 of the sessions taken go · The account is settled$/);
+  expect(plain(afterGivingBack({ ...newServer, paidAmount: 400 }, 100, EN))).toMatch(/100 of the sessions taken go · .*200 still owed to the gym$/);
+  expect(plain(afterGivingBack(newServer, 1000, EN))).toContain('400 still owed to the member');
+  const kind = { ...cancelled, givenBackAmount: 1500, paidAmount: 500, amountDue: 500, forgivenAmount: 100 };
+  expect(correctionLines(kind, EN).map(plain)[2]).toMatch(/^The gym let .*100 of the sessions taken go$/);
+  expect([leftToPay(kind), leftToGiveBack(kind)]).toEqual([0, 0]);
+});
+
+test('the money window of a cancelled package shows what the sessions are worth, what was paid and what the gym let go', async () => {
+  fakeNetwork(apiClient);
+  const pkg = { ...cancelled, paidAmount: 500, amountDue: 500, forgivenAmount: 100 };
+  const words = wordsOn(await drawPage(PackageMoneyModal, { pkg, onClose: () => {} })).map(plain);
+  const sum = (label: string) => words[words.indexOf(label) + 1];
+  expect(sum(AR.takenWorth)).toContain('600');
+  expect(sum(AR.letGo)).toContain('100');
 });
 
 test('a corrected price keeps the first one beside it', () => {
@@ -111,5 +131,6 @@ test('what the desk can do something about is said in its language', () => {
   const refused = (code: string) => refusalWords({ code: `Billing.${code}`, message: 'server words', status: 409 }, 'ar');
   expect(refused('SessionUnderReview.Conflict')).toContain('عليها اعتراض');
   expect(refused('PackageSessions.Conflict')).toContain('راجع الأرقام');
+  expect(refused('MoneyGivenBack.Conflict')).toContain('صلّح اللي رجع الأول');
   expect(refused('PriceBelowPaid')).toContain('صلّح الدفعة الأول');
 });

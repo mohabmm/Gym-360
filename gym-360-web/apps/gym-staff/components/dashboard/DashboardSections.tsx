@@ -88,9 +88,9 @@ export function NeedsAttention({ items, ready }: { items: AttentionItem[]; ready
     <div className="rounded-xl border bg-card p-6 shadow-sm">
       <h3 className="text-sm font-semibold mb-4">{t.attention}</h3>
       {items.length === 0 && ready && <p className="text-xs text-muted-foreground py-2">{t.allDone}</p>}
-      <div className="divide-y">
+      <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2 xl:grid-cols-3">
         {items.map(({ what, count, href, color }) => (
-          <Link key={what} href={href} className="flex items-center gap-3 py-3 hover:underline">
+          <Link key={what} href={href} className="flex items-center gap-3 border-b py-3 hover:underline">
             <span className={`h-2 w-2 shrink-0 rounded-full ${color}`} />
             <span className="flex-1">
               <span className="block text-sm font-medium">{t[what].title}</span>

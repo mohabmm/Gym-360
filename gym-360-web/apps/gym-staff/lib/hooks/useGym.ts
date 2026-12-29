@@ -23,17 +23,22 @@ export interface GymProfile {
   secondaryColor?: string;
 }
 
+/** A gym made for a new owner starts with a made-up phone and address: blanks to fill in, not details to show. */
+const MADE_UP_PHONE = '+200000000000';
+const MADE_UP_STREET = 'TBD';
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // Contact fields may sit under `contact` or flat on the gym.
 function normaliseContact(g: any) {
   return {
-    phone: g.contact?.phone ?? g.phone ?? '',
+    phone: (g.contact?.phone ?? g.phone ?? '').replace(MADE_UP_PHONE, ''),
     email: g.contact?.email ?? g.email ?? '',
     website: g.contact?.website ?? g.website ?? '',
   };
 }
 
 function normaliseAddress(address: any = {}) {
+  if (address.street === MADE_UP_STREET) return { street: '', city: '', area: '' };
   return {
     street: address.street ?? '',
     city: address.city ?? '',

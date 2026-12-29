@@ -15,10 +15,11 @@ export function StaffLeaves({ userId, name }: { userId: string; name: string }) 
   const confirm = async () => {
     try {
       await leaves.mutateAsync(userId);
-      toast.success(t.gone(name));
+      // One message, also after a double press.
+      toast.success(t.gone(name), { id: userId });
       setAsking(false);
     } catch (e) {
-      toast.error(apiErrorMessage(e, t.failed));
+      toast.error(apiErrorMessage(e, t.failed), { id: userId });
     }
   };
 

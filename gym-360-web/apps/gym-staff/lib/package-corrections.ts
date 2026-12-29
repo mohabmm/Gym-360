@@ -11,6 +11,8 @@ export interface PackageCorrections {
   givenBackAmount?: number | null;
   /** The value of the sessions taken so far. */
   takenValue?: number | null;
+  /** The part of it that the gym gave back of its own will, once cancelled; `amountDue` is already without it. An older server does not say. */
+  forgivenAmount?: number | null;
   priceBefore?: number | null;
   priceCorrectedByName?: string | null;
   priceCorrectionReason?: string | null;
@@ -34,16 +36,21 @@ export const correctionsOf = (p: PackageCorrections): PackageCorrections => ({
   cancelReason: p.cancelReason,
   givenBackAmount: p.givenBackAmount,
   takenValue: p.takenValue,
+  forgivenAmount: p.forgivenAmount,
   priceBefore: p.priceBefore,
   priceCorrectedByName: p.priceCorrectedByName,
   priceCorrectionReason: p.priceCorrectionReason,
   priceCorrectedAt: p.priceCorrectedAt,
 });
 
+const line = (...parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(' · ');
+
 export const isCancelled = (p: { status: string }) => p.status === 'Cancelled';
 
+const isRunning = (p: CorrectablePackage) => p.status === 'Active' && p.remainingSessions > 0;
+
 /** Running, on a server that can put it right (an older one does not say what is due). */
-export const canBeCorrected = (p: CorrectablePackage) => p.amountDue != null && p.status === 'Active' && p.remainingSessions > 0;
+export const canBeCorrected = (p: CorrectablePackage) => p.amountDue != null && isRunning(p);
 
 export const sessionsTaken = (p: CorrectablePackage) => p.totalSessions - p.remainingSessions - (p.cancelledSessions ?? 0);
 
@@ -51,8 +58,13 @@ export const sessionsTaken = (p: CorrectablePackage) => p.totalSessions - p.rema
 export const suggestedGiveBack = (p: CorrectablePackage) => Math.max(0, (p.paidAmount ?? 0) - (p.takenValue ?? 0));
 
 /** How the account stands once this much is handed over. */
-export const afterGivingBack = (p: CorrectablePackage, givenBack: number, t: CorrectionText) =>
-  balanceText((p.takenValue ?? 0) - (p.paidAmount ?? 0) + givenBack, t);
+export function afterGivingBack(p: CorrectablePackage, givenBack: number, t: CorrectionText): string {
+  const owed = (p.takenValue ?? 0) - (p.paidAmount ?? 0);
+  // More than was due back is the gym's own will and no debt of the member's; an older server still counts it as one.
+  const goodWill = p.forgivenAmount == null ? 0 : Math.max(0, givenBack - Math.max(0, -owed));
+  const stands = balanceText(owed + givenBack - goodWill, t);
+  return goodWill > 0 ? line(t.forgiven(priceText(goodWill)), stands) : stands;
+}
 
 /** Who still has money with whom: above zero is for the gym, below zero for the member. */
 export function balanceText(owed: number, t: CorrectionText): string {
@@ -67,26 +79,32 @@ export const leftToGiveBack = (p: PackagePrice & { status?: string }) =>
 /** The money line of a cancelled package; null where no money was in it. */
 export function cancelledMoney(p: PackagePrice, t: CorrectionText): string | null {
   const [due, paid] = [p.amountDue ?? 0, p.paidAmount ?? 0];
-  return p.totalPrice > 0 && (due > 0 || paid > 0) ? balanceText(due - paid, t) : null;
+  const hadMoney = p.totalPrice > 0 && Math.max(due, paid) > 0;
+  return hadMoney ? balanceText(due - paid, t) : null;
 }
 
-const line = (...parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(' · ');
+const sumOf = (say: (money: string) => string, sum: number | null | undefined) => (sum ? say(priceText(sum)) : null);
+
+function cancelLines(p: CorrectablePackage, t: CorrectionText) {
+  const taken = sessionsTaken(p);
+  return [
+    line(t.restCancelled(p.cancelledSessions ?? 0, taken <= 0), p.cancelledAt && formatDate(p.cancelledAt), p.cancelledByName),
+    sumOf(t.givenBack, p.givenBackAmount),
+    sumOf(t.forgiven, p.forgivenAmount),
+    taken > 0 && t.counted(taken),
+    p.cancelReason && t.because(p.cancelReason),
+  ];
+}
+
+function priceLine(p: CorrectablePackage, before: number, t: CorrectionText) {
+  const when = p.priceCorrectedAt && formatDate(p.priceCorrectedAt);
+  return line(t.priceWas(priceText(before), priceText(p.totalPrice)), p.priceCorrectedByName, when, p.priceCorrectionReason && t.because(p.priceCorrectionReason));
+}
 
 /** What was done, who did it, when and why: the lines under a package that was put right. */
 export function correctionLines(p: CorrectablePackage, t: CorrectionText): string[] {
-  const lines: string[] = [];
-  const taken = sessionsTaken(p);
-  if (isCancelled(p)) {
-    lines.push(line(t.restCancelled(p.cancelledSessions ?? 0, taken <= 0), p.cancelledAt && formatDate(p.cancelledAt), p.cancelledByName));
-    if (p.givenBackAmount) lines.push(t.givenBack(priceText(p.givenBackAmount)));
-    if (taken > 0) lines.push(t.counted(taken));
-    if (p.cancelReason) lines.push(t.because(p.cancelReason));
-  }
-  if (p.priceBefore != null) {
-    lines.push(line(t.priceWas(priceText(p.priceBefore), priceText(p.totalPrice)), p.priceCorrectedByName,
-      p.priceCorrectedAt && formatDate(p.priceCorrectedAt), p.priceCorrectionReason && t.because(p.priceCorrectionReason)));
-  }
-  return lines;
+  const lines = [...(isCancelled(p) ? cancelLines(p, t) : []), p.priceBefore != null && priceLine(p, p.priceBefore, t)];
+  return lines.filter((text): text is string => !!text);
 }
 
 /** Set on a session once it stopped counting. */

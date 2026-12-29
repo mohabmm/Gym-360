@@ -20,6 +20,7 @@ export const settingsWords = words(
     save: 'Save Changes',
     needsName: 'The gym needs a name.',
     badPhone: 'The phone number is not valid. Write it like 01012345678.',
+    needsAddress: 'Write the street and the city together, or leave both empty.',
     needsEmail: 'With a phone or a website the gym needs its email too.',
     // Hours
     hours: 'Operating Hours',
@@ -66,6 +67,7 @@ export const settingsWords = words(
     save: 'حفظ التعديلات',
     needsName: 'اكتب اسم الجيم.',
     badPhone: 'رقم التليفون مش صحيح. اكتبه زي 01012345678.',
+    needsAddress: 'اكتب الشارع والمدينة مع بعض، أو سيبهم فاضيين.',
     needsEmail: 'مع التليفون أو الموقع لازم البريد الإلكتروني كمان.',
     hours: 'مواعيد الجيم',
     hoursSaved: 'المواعيد اتحفظت.',

@@ -22,6 +22,7 @@ const BY_CODE: Record<string, string> = {
   'Billing.PackageMoney.Conflict': 'اتسجلت فلوس على الباقة دي من شوية. راجع المكتوب تحت قبل ما تسجّل تاني.',
   'Billing.PackageSessions.Conflict': 'عدد الحصص الباقية اتغيّر من شوية. راجع الأرقام، وبعدين دوس تاني.',
   'Billing.PackageCancelled.Conflict': 'الباقي من الباقة دي اتلغى خلاص. هتلاقي مين وليه مكتوبين على الباقة.',
+  'Billing.MoneyGivenBack.Conflict': 'جزء من الفلوس دي رجع للعضو. صلّح اللي رجع الأول.',
   'Billing.SessionUnderReview.Conflict': 'فيه حصة من الباقة دي عليها اعتراض مستني رد. رد عليه الأول.',
   'Billing.NothingLeftToCancel': 'حصص الباقة دي اتاخدت كلها، فمفيش حاجة تتلغي.',
   'Billing.PackageNotCancelled': 'الفلوس بترجع لباقة اتلغى الباقي منها. الغي الباقي الأول.',

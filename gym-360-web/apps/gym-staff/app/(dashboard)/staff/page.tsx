@@ -6,6 +6,7 @@ import { Plus } from 'lucide-react';
 import { useStaff } from '@/lib/hooks/useStaff';
 import { StaffTable, WhoOpensWhat } from '@/components/staff/StaffSections';
 import { AddStaffModal } from '@/components/staff/AddStaffModal';
+import { PtState } from '@/components/pt/PtTable';
 import { useStaffText } from '@/lib/staff-text';
 import { useGymName } from '@/lib/hooks/query-helpers';
 import { useSession } from 'next-auth/react';
@@ -29,13 +30,7 @@ export default function StaffPage() {
         }
       />
 
-      <div className="rounded-xl border bg-card shadow-sm overflow-x-auto">
-        {isLoading ? (
-          <div className="p-8 text-center text-sm text-muted-foreground">{t.loading}</div>
-        ) : (
-          <StaffTable staff={gymStaff} me={{ userId: session?.user?.id, staffSubRole: session?.user?.staffSubRole }} />
-        )}
-      </div>
+      {isLoading ? <PtState text={t.loading} /> : <StaffTable staff={gymStaff} me={{ userId: session?.user?.id, staffSubRole: session?.user?.staffSubRole }} />}
 
       <WhoOpensWhat />
 

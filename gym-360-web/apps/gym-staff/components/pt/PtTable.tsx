@@ -1,7 +1,9 @@
-import { Children, cloneElement, createContext, useContext, type ReactElement, type ReactNode } from 'react';
+import { Children, createContext, useContext, type ReactNode } from 'react';
 import { cn } from '@gym360/ui';
 
 const Heads = createContext<string[]>([]);
+/** The heading of the column a cell stands in, given by its row. */
+const Head = createContext<string | undefined>(undefined);
 
 /** A list in the dashboard card style. On a phone every row is a card with its buttons in it: nothing hides beside the screen. */
 export function PtTable({ head, children }: { head: string[]; children: ReactNode }) {
@@ -26,11 +28,11 @@ export function PtTable({ head, children }: { head: string[]; children: ReactNod
 /** One row; on a phone its first cell is the card's title and the others say their heading. */
 export function PtRow({ children }: { children: ReactNode }) {
   const [, ...heads] = useContext(Heads);
-  const [title, ...cells] = Children.toArray(children) as ReactElement<PtCellProps>[];
+  const [title, ...cells] = Children.toArray(children);
   return (
     <tr role="row" className="block space-y-2 p-4 hover:bg-muted/50 md:table-row">
       {title}
-      {cells.map((cell, i) => cloneElement(cell, { label: heads[i] }))}
+      {cells.map((cell, i) => <Head.Provider key={i} value={heads[i] || undefined}>{cell}</Head.Provider>)}
     </tr>
   );
 }
@@ -38,15 +40,14 @@ export function PtRow({ children }: { children: ReactNode }) {
 interface PtCellProps {
   children: ReactNode;
   className?: string;
-  /** The heading of its column, given by the row. */
-  label?: string;
 }
 
 const LABEL = 'before:w-28 before:shrink-0 before:text-xs before:text-muted-foreground before:content-[attr(data-label)] md:before:hidden';
 
-export function PtCell({ children, className, label }: PtCellProps) {
+export function PtCell({ children, className }: PtCellProps) {
+  const label = useContext(Head);
   return (
-    <td role="cell" data-label={label || undefined} className={cn('flex flex-wrap items-baseline gap-x-2 md:table-cell md:px-4 md:py-3', label && LABEL, className)}>
+    <td role="cell" data-label={label} className={cn('flex flex-wrap items-baseline gap-x-2 md:table-cell md:px-4 md:py-3', label && LABEL, className)}>
       {children}
     </td>
   );

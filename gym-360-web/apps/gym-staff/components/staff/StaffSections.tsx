@@ -1,57 +1,48 @@
 import { StatusBadge } from '@gym360/ui';
+import { getInitials } from '@gym360/ui/lib/utils';
 import { Shield } from 'lucide-react';
 import type { StaffMember } from '@gym360/ui';
 import { StaffLeaves } from '@/components/leaving/StaffLeaves';
 import { GiveFirstPassword } from '@/components/login/GiveFirstPassword';
+import { PtActions, PtCell, PtRow, PtState, PtTable } from '@/components/pt/PtTable';
 import { mayLetGo } from '@/lib/leaving';
 import { useStaffText } from '@/lib/staff-text';
 import { mayGivePassword, type Giver } from '@/lib/staff-passwords';
 
 const accountOf = (s: StaffMember) => ({ id: s.userId, name: `${s.firstName} ${s.lastName}`.trim(), email: s.email, phone: s.phone });
 
-export function StaffTable({ staff: gymStaff, me }: { staff: StaffMember[]; me: Giver }) {
-  const t = useStaffText();
+function StaffRow({ colleague, me }: { colleague: StaffMember; me: Giver }) {
+  const account = accountOf(colleague);
   return (
-    <table className="w-full text-sm">
-      <thead>
-        <tr className="border-b bg-muted/50">
-          <th className="text-start py-2.5 px-4 font-semibold text-muted-foreground">{t.name}</th>
-          <th className="text-start py-2.5 px-4 font-semibold text-muted-foreground">{t.role}</th>
-          <th className="text-start py-2.5 px-4 font-semibold text-muted-foreground">{t.email}</th>
-          <th className="text-start py-2.5 px-4 font-semibold text-muted-foreground">{t.phone}</th>
-          <th className="text-start py-2.5 px-4 font-semibold text-muted-foreground">{t.status}</th>
-          <th className="py-2.5 px-4"><span className="sr-only">{t.password}</span></th>
-        </tr>
-      </thead>
-      <tbody>
-        {gymStaff.length === 0 && <tr><td colSpan={6} className="py-8 text-center text-muted-foreground">{t.empty}</td></tr>}
-        {gymStaff.map((staff) => (
-          <tr key={staff.id} className="border-b last:border-0 hover:bg-muted/50">
-            <td className="py-3 px-4">
-              <div className="flex items-center gap-3">
-                <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">
-                  {staff.firstName?.[0]}{staff.lastName?.[0]}
-                </div>
-                <div>
-                  <p className="font-medium">{staff.firstName} {staff.lastName}</p>
-                  <p className="text-xs text-muted-foreground">{staff.firstNameAr} {staff.lastNameAr}</p>
-                </div>
-              </div>
-            </td>
-            <td className="py-3 px-4"><StatusBadge variant={staff.staffSubRole} /></td>
-            <td className="py-3 px-4"><bdi>{staff.email}</bdi></td>
-            <td className="py-3 px-4 whitespace-nowrap"><bdi dir="ltr">{staff.phone}</bdi></td>
-            <td className="py-3 px-4"><StatusBadge variant={staff.status} dot /></td>
-            <td className="py-3 px-4 text-end">
-              <div className="flex flex-wrap justify-end gap-2">
-                {mayGivePassword(me, staff) && <GiveFirstPassword person={accountOf(staff)} app="staff" />}
-                {mayLetGo(me, staff) && <StaffLeaves userId={staff.userId} name={accountOf(staff).name} />}
-              </div>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <PtRow>
+      <PtCell className="font-medium">
+        <div className="flex items-center gap-3">
+          <div className="h-9 w-9 shrink-0 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">{getInitials(account.name)}</div>
+          <div>
+            <p dir="auto">{account.name}</p>
+            <p className="text-xs font-normal text-muted-foreground">{colleague.firstNameAr} {colleague.lastNameAr}</p>
+          </div>
+        </div>
+      </PtCell>
+      <PtCell><StatusBadge variant={colleague.staffSubRole} /></PtCell>
+      <PtCell className="break-all"><bdi>{colleague.email}</bdi></PtCell>
+      <PtCell className="whitespace-nowrap"><bdi dir="ltr">{colleague.phone}</bdi></PtCell>
+      <PtCell><StatusBadge variant={colleague.status} dot /></PtCell>
+      <PtActions>
+        {mayGivePassword(me, colleague) && <GiveFirstPassword person={account} app="staff" />}
+        {mayLetGo(me, colleague) && <StaffLeaves userId={colleague.userId} name={account.name} />}
+      </PtActions>
+    </PtRow>
+  );
+}
+
+export function StaffTable({ staff, me }: { staff: StaffMember[]; me: Giver }) {
+  const t = useStaffText();
+  if (staff.length === 0) return <PtState text={t.empty} />;
+  return (
+    <PtTable head={[t.name, t.role, t.email, t.phone, t.status, '']}>
+      {staff.map((colleague) => <StaffRow key={colleague.id} colleague={colleague} me={me} />)}
+    </PtTable>
   );
 }
 

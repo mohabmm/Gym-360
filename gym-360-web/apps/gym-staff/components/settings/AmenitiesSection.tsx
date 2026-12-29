@@ -38,7 +38,7 @@ export function AmenitiesSection({ saved }: { saved: string[] | undefined }) {
     <SettingsCard title={t.amenities}>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {amenityChoices(own).map(({ icon, label }) => (
-          <label key={label} className="flex items-center gap-3 p-3 rounded-xl border border-border hover:bg-muted/50 transition-colors cursor-pointer">
+          <label key={label} className="flex min-w-0 items-center gap-3 p-3 rounded-xl border border-border hover:bg-muted/50 transition-colors cursor-pointer">
             <input type="checkbox" checked={hasAmenity(chosen, label)} onChange={() => setChosen((now) => toggleAmenity(now, label))} className="rounded" />
             <span className="text-lg">{icon}</span>
             <span className="text-sm font-medium">{t.amenityNames[label] ?? label}</span>
@@ -50,7 +50,7 @@ export function AmenitiesSection({ saved }: { saved: string[] | undefined }) {
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
           placeholder={t.ownAmenity}
-          className="flex-1 h-9 px-3 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+          className="min-w-0 flex-1 h-9 px-3 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
         />
         <button onClick={add} disabled={!typed.trim()} className="h-9 px-4 rounded-lg border text-sm font-medium hover:bg-muted transition-colors disabled:opacity-50">
           {t.add}

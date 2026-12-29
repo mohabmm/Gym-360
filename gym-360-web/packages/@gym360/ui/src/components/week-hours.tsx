@@ -8,7 +8,7 @@ interface WeekHoursProps {
   onChange: (week: DaySchedule[]) => void;
 }
 
-const TIME_CLASS = 'col-span-6 sm:col-span-3 rounded-md border bg-background px-2 py-1 text-xs disabled:bg-muted';
+const TIME_CLASS = 'col-span-6 sm:col-span-3 w-full min-w-0 rounded-md border bg-background px-2 py-1 text-xs disabled:bg-muted';
 
 /** A gym's week, one row a day: open all day, closed, or from one time to another. */
 export function WeekHours({ week, onChange }: WeekHoursProps) {
@@ -19,7 +19,7 @@ export function WeekHours({ week, onChange }: WeekHoursProps) {
   return (
     <div className="space-y-2">
       {week.map((row) => (
-        <div key={row.day} role="group" aria-label={t.days[row.day]} className="grid grid-cols-12 items-center gap-3 rounded-lg border px-3 py-2 text-sm">
+        <div key={row.day} role="group" aria-label={t.days[row.day]} className="grid grid-cols-12 items-center gap-x-2 gap-y-3 rounded-lg border px-3 py-2 text-sm">
           <div className="col-span-4 sm:col-span-2 font-medium">{t.days[row.day]}</div>
           <label className="col-span-4 sm:col-span-2 flex items-center gap-2 text-xs">
             <input type="checkbox" checked={row.is24Hour} onChange={(e) => change(row.day, { is24Hour: e.target.checked, isClosed: false })} />

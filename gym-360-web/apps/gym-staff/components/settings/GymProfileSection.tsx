@@ -23,8 +23,6 @@ export const EMPTY_PROFILE: GymProfileForm = {
   area: '',
 };
 
-const HALF_INPUT_CLASS = INPUT_CLASS.replace('w-full', 'flex-1');
-
 interface Props {
   profile: GymProfileForm;
   onChange: (field: keyof GymProfileForm, value: string) => void;
@@ -35,13 +33,13 @@ interface Props {
 
 export function GymProfileSection({ profile, onChange, onSave, saveDisabled }: Props) {
   const t = useSettingsText();
-  const input = (field: keyof GymProfileForm, extra: { placeholder?: string; className?: string; dir?: 'ltr' } = {}) => (
+  const input = (field: keyof GymProfileForm, extra: { placeholder?: string; dir?: 'ltr' } = {}) => (
     <input
       value={profile[field]}
       onChange={(e) => onChange(field, e.target.value)}
       placeholder={extra.placeholder}
       dir={extra.dir ?? 'auto'}
-      className={extra.className ?? INPUT_CLASS}
+      className={INPUT_CLASS}
     />
   );
 
@@ -54,9 +52,9 @@ export function GymProfileSection({ profile, onChange, onSave, saveDisabled }: P
         <Field label={t.website}>{input('website', { dir: 'ltr', placeholder: 'https://firstgym.eg' })}</Field>
         <Field label={t.address}>{input('street')}</Field>
         <Field label={t.cityArea}>
-          <div className="flex gap-2">
-            {input('city', { className: HALF_INPUT_CLASS })}
-            {input('area', { className: HALF_INPUT_CLASS })}
+          <div className="grid grid-cols-2 gap-2">
+            {input('city')}
+            {input('area')}
           </div>
         </Field>
         <Field label={t.about} className="md:col-span-2">

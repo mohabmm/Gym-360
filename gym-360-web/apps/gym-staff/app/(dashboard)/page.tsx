@@ -18,7 +18,7 @@ import { useAttention } from '@/lib/hooks/useAttention';
 import { useHomeText } from '@/lib/home-text';
 import { RevenueTrendChart } from '@/components/RevenueTrendChart';
 import { mayOpen } from '@/components/StaffNav';
-import { PtDeskSection } from '@/components/dashboard/PtDeskSection';
+import { PtMonthCard } from '@/components/dashboard/PtMonthCard';
 import {
   TodaySchedule,
   QuickActions,
@@ -37,7 +37,6 @@ function Row({ cells, cols }: { cells: (ReactNode | false)[]; cols: Record<numbe
 
 const KPI_COLS: Record<number, string> = { 2: 'md:grid-cols-2', 3: 'md:grid-cols-3', 4: 'md:grid-cols-2 lg:grid-cols-4' };
 const PAIR_COLS: Record<number, string> = { 2: 'lg:grid-cols-2' };
-const TRIO_COLS: Record<number, string> = { 2: 'lg:grid-cols-2', 3: 'lg:grid-cols-3' };
 
 /** Who is signed in, from the session (with friendly fallbacks). */
 function useStaffIdentity() {
@@ -120,7 +119,9 @@ export default function DashboardPage() {
 
       <KeyFigures data={data} income={income} now={now} />
 
-      <PtDeskSection isEnabled={isEnabled} canSeeOwnerDashboard={canSeeOwnerDashboard} />
+      <NeedsAttention {...attention} />
+
+      {canSeeOwnerDashboard && isEnabled(K.PT_OWNER_DASHBOARD) && <PtMonthCard />}
 
       <Row
         cols={PAIR_COLS}
@@ -133,10 +134,9 @@ export default function DashboardPage() {
       <QuickActions isAllowed={(href) => mayOpen(subRole, href) && isPathEnabled(href, STAFF_ROUTE_FLAGS, isEnabled)} />
 
       <Row
-        cols={TRIO_COLS}
+        cols={PAIR_COLS}
         cells={[
           on.classes && <TopClasses key="top" classes={classes} />,
-          <NeedsAttention key="att" {...attention} />,
           on.coachBoard && <CoachOfMonth key="coach" top={data.trainerRankings[0]} />,
         ]}
       />
