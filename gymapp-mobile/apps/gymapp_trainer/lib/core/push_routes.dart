@@ -37,7 +37,7 @@ String? trainerPushRoute(Map<String, dynamic>? data) {
 /// The client's page; for what they wrote after a session, at that session.
 String _clientPage(String memberId, Map<String, dynamic>? data) {
   final sessionId = data?['type'] == 'session_note' ? _idIn(data, 'sessionId') : null;
-  return sessionId == null ? '/clients/$memberId' : AppRoutes.clientSession(memberId, sessionId);
+  return ['/clients/$memberId', if (sessionId != null) 'session=$sessionId'].join('?');
 }
 
 /// Opens the screen of a system notification the coach tapped (app in the background or closed).

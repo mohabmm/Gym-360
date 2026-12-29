@@ -25,6 +25,8 @@ import '../widgets/client_workouts_tab.dart';
 import '../../../plans/presentation/client_plan_tab.dart';
 import '../../../nutrition/diet/client_diet_tab.dart';
 
+typedef _ClientTab = (String, String, Widget Function(ClientDetailData));
+
 /// Client detail screen: Overview, then a tab per feature that is on (plan, diet, progress, …).
 class ClientDetailScreen extends ConsumerStatefulWidget {
   final String clientId;
@@ -55,80 +57,7 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
     final flags = ref.watch(featureFlagsProvider);
     bool on(String key) => flags.isEnabled(key);
 
-    // Tabs, actions and menu items exist only for features that are on (no gaps).
-    final tabs = <(String, String, Widget Function(ClientDetailData))>[
-      (
-        'نظرة عامة',
-        'Overview',
-        (d) => _OverviewTab(data: d, isArabic: isArabic)
-      ),
-      // Second, so it shows without pulling the tabs: what the member said after a session is there.
-      if (on(FeatureFlagKeys.ptDualSessionLogging))
-        (
-          'الحصص',
-          'Sessions',
-          (d) => d.sessionsFailed
-              ? _PartFailed(clientId: widget.clientId)
-              : ClientSessionsTab(data: d, isArabic: isArabic, toOpen: _sessionToOpen)
-        ),
-      // pt.plan_assignment off: plans are the coach's library only, members get none.
-      if (on(FeatureFlagKeys.ptTrainingPlan) && on(FeatureFlagKeys.ptPlanAssignment))
-        (
-          'الخطة',
-          'Plan',
-          (_) => ClientPlanTab(clientId: widget.clientId, isArabic: isArabic)
-        ),
-      if (on(FeatureFlagKeys.nutrition))
-        (
-          'التغذية',
-          'Diet',
-          (_) => ClientDietTab(clientId: widget.clientId, isArabic: isArabic)
-        ),
-      if (on(FeatureFlagKeys.ptProgressMeasurements))
-        (
-          'التقدم',
-          'Progress',
-          (_) => _ProgressTab(clientId: widget.clientId, isArabic: isArabic)
-        ),
-      if (on(FeatureFlagKeys.ptExerciseProgress))
-        (
-          'تقدم التمارين',
-          'Exercises',
-          (d) => ClientExerciseProgressTab(clientId: widget.clientId, sessions: d.sessions, isArabic: isArabic)
-        ),
-      if (on(FeatureFlagKeys.trainingWorkouts))
-        (
-          'التمارين',
-          'Workouts',
-          (d) => d.workoutsFailed
-              ? _PartFailed(clientId: widget.clientId)
-              : ClientWorkoutsTab(assignments: d.workoutAssignments, isArabic: isArabic)
-        ),
-      if (on(FeatureFlagKeys.gymMemberRecords))
-        (
-          'ملاحظات',
-          'Notes',
-          (d) => d.notesFailed
-              ? _PartFailed(clientId: widget.clientId)
-              : _NotesTab(data: d, clientId: widget.clientId, isArabic: isArabic)
-        ),
-    ];
-    final menu = <(String, IconData, String, String)>[
-      if (on(FeatureFlagKeys.gymMemberRecords))
-        (
-          'onboarding',
-          Icons.assignment_outlined,
-          'نموذج الاستقبال',
-          'Intake Form'
-        ),
-      if (on(FeatureFlagKeys.trainingWorkouts))
-        (
-          'assign_workout',
-          Icons.fitness_center,
-          'تعيين تمرين',
-          'Assign Workout'
-        ),
-    ];
+    final (tabs, menu) = (_tabs(isArabic), _menu());
 
     return DefaultTabController(
       key: ValueKey(tabs.length),
@@ -197,6 +126,89 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
         )),
       ),
     );
+  }
+
+  /// Tabs, actions and menu items exist only for features that are on (no gaps).
+  List<_ClientTab> _tabs(bool isArabic) {
+    final flags = ref.watch(featureFlagsProvider);
+    bool on(String key) => flags.isEnabled(key);
+    return [
+      (
+        'نظرة عامة',
+        'Overview',
+        (d) => _OverviewTab(data: d, isArabic: isArabic)
+      ),
+      // Second, so it shows without pulling the tabs: what the member said after a session is there.
+      if (on(FeatureFlagKeys.ptDualSessionLogging))
+        (
+          'الحصص',
+          'Sessions',
+          (d) => d.sessionsFailed
+              ? _PartFailed(clientId: widget.clientId)
+              : ClientSessionsTab(data: d, isArabic: isArabic, toOpen: _sessionToOpen)
+        ),
+      // pt.plan_assignment off: plans are the coach's library only, members get none.
+      if (on(FeatureFlagKeys.ptTrainingPlan) && on(FeatureFlagKeys.ptPlanAssignment))
+        (
+          'الخطة',
+          'Plan',
+          (_) => ClientPlanTab(clientId: widget.clientId, isArabic: isArabic)
+        ),
+      if (on(FeatureFlagKeys.nutrition))
+        (
+          'التغذية',
+          'Diet',
+          (_) => ClientDietTab(clientId: widget.clientId, isArabic: isArabic)
+        ),
+      if (on(FeatureFlagKeys.ptProgressMeasurements))
+        (
+          'التقدم',
+          'Progress',
+          (_) => _ProgressTab(clientId: widget.clientId, isArabic: isArabic)
+        ),
+      if (on(FeatureFlagKeys.ptExerciseProgress))
+        (
+          'تقدم التمارين',
+          'Exercises',
+          (d) => ClientExerciseProgressTab(clientId: widget.clientId, sessions: d.sessions, isArabic: isArabic)
+        ),
+      if (on(FeatureFlagKeys.trainingWorkouts))
+        (
+          'التمارين',
+          'Workouts',
+          (d) => d.workoutsFailed
+              ? _PartFailed(clientId: widget.clientId)
+              : ClientWorkoutsTab(assignments: d.workoutAssignments, isArabic: isArabic)
+        ),
+      if (on(FeatureFlagKeys.gymMemberRecords))
+        (
+          'ملاحظات',
+          'Notes',
+          (d) => d.notesFailed
+              ? _PartFailed(clientId: widget.clientId)
+              : _NotesTab(data: d, clientId: widget.clientId, isArabic: isArabic)
+        ),
+    ];
+  }
+
+  List<(String, IconData, String, String)> _menu() {
+    final flags = ref.watch(featureFlagsProvider);
+    return [
+      if (flags.isEnabled(FeatureFlagKeys.gymMemberRecords))
+        (
+          'onboarding',
+          Icons.assignment_outlined,
+          'نموذج الاستقبال',
+          'Intake Form'
+        ),
+      if (flags.isEnabled(FeatureFlagKeys.trainingWorkouts))
+        (
+          'assign_workout',
+          Icons.fitness_center,
+          'تعيين تمرين',
+          'Assign Workout'
+        ),
+    ];
   }
 
   Future<void> _startChat(BuildContext context, WidgetRef ref) async {

@@ -56,7 +56,6 @@ class AppRoutes {
   static const String home = '/home';
   static const String clients = '/clients';
   static const String clientDetail = '/clients/:clientId';
-  static String clientSession(String clientId, String sessionId) => '/clients/$clientId?session=$sessionId';
   static const String clientOnboarding = '/clients/:clientId/onboarding';
   static const String clientNotes = '/clients/:clientId/notes';
   static const String clientMeasurements = '/clients/:clientId/measurements';

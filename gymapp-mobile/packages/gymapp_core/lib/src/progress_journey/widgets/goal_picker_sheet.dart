@@ -136,12 +136,12 @@ class _GoalPickerState extends State<_GoalPicker> {
       showProblem(target.isValid ? _roadmapProblem : _targetBox);
       return;
     }
-    if (_isAgainstTheGoal(target.kg)) return;
+    if (_isAgainstTheGoal(target)) return;
     Navigator.of(context).pop(GoalSelection(_goal!, target.kg, roadmap: roadmap));
   }
 
   /// "Lose fat, 95 kg" for someone who weighs 88 is a slip more often than a wish: asked once.
-  bool _isAgainstTheGoal(double? target) {
+  bool _isAgainstTheGoal(TargetWeightInput target) {
     final doubt = _doubtAbout(target);
     if (doubt == null || _askedAbout == doubt) return false;
     setState(() {
@@ -154,10 +154,10 @@ class _GoalPickerState extends State<_GoalPicker> {
   }
 
   /// The goal and the target when they pull in different ways.
-  (ProgressGoalType, double)? _doubtAbout(double? target) {
-    final weight = widget.currentWeight;
-    if (weight == null || target == null) return null;
-    return _goal!.leads(from: weight, to: target) ? null : (_goal!, target);
+  (ProgressGoalType, double)? _doubtAbout(TargetWeightInput target) {
+    final (weight, wanted) = (widget.currentWeight, target.kg);
+    if (weight == null || wanted == null) return null;
+    return _goal!.leads(from: weight, to: wanted) ? null : (_goal!, wanted);
   }
 
   String _roadmapMessage() {

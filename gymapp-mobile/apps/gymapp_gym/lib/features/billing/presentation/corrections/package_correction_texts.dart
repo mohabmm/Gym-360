@@ -7,6 +7,9 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../../core/desk_ui.dart';
 import '../../../../core/providers.dart';
 import '../../../members/presentation/widgets/current_coach.dart' show isRunningPackage;
+import 'balance_text.dart';
+
+export 'balance_text.dart';
 
 /// Whether this person may cancel a wrong sale or take a session back: the manager and the owner
 /// always, the reception while the gym's switch is on (it is, unless the gym turns it off).
@@ -62,7 +65,7 @@ extension PackageCorrectionTexts on SessionPackageModel {
   String afterGivingBack(double givenBack, {required bool isArabic}) {
     final gift = forgivenAmount == null ? 0.0 : max(0.0, givenBack - suggestedGiveBack);
     final stands = balanceText(_taken - _paid + givenBack - gift, isArabic: isArabic);
-    return gift > 0 ? '${_giftText(gift, isArabic: isArabic)}. $stands' : stands;
+    return gift > 0 ? '${giftText(gift, isArabic: isArabic)}. $stands' : stands;
   }
 
   /// «اترجّع 1,400 ج.م · نهى سمير» and «السبب: …», under the line everybody sees.
@@ -72,7 +75,7 @@ extension PackageCorrectionTexts on SessionPackageModel {
             isArabic ? 'اترجّع ${moneyText(givenBackAmount!, isArabic: true)}' : '${moneyText(givenBackAmount!, isArabic: false)} given back',
           if (_name(cancelledByName) case final name?) name,
         ].join(' · '),
-        if ((forgivenAmount ?? 0) > 0) _giftText(forgivenAmount!, isArabic: isArabic),
+        if ((forgivenAmount ?? 0) > 0) giftText(forgivenAmount!, isArabic: isArabic),
         if (takenSessions > 0)
           isArabic ? 'اللي اتاخد ومحسوب: ${sessionsAr(takenSessions)}' : 'Taken and counted: $takenSessions',
         if ((cancelReason ?? '').trim().isNotEmpty) isArabic ? 'السبب: ${cancelReason!.trim()}' : 'Reason: ${cancelReason!.trim()}',
@@ -95,20 +98,7 @@ extension PackageCorrectionTexts on SessionPackageModel {
   }
 }
 
-String _giftText(double gift, {required bool isArabic}) {
-  final money = moneyText(gift, isArabic: isArabic);
-  return isArabic ? 'الجيم اتنازل عن $money من ثمن الحصص اللي اتاخدت' : 'The gym let $money of the sessions taken go';
-}
-
 String? _name(String? name) => (name ?? '').trim().isEmpty ? null : asName(name!.trim());
-
-/// Who still has money with whom: [owed] above zero is for the gym, below zero for the member.
-String balanceText(double owed, {required bool isArabic}) {
-  if (owed.abs() < 0.01) return isArabic ? 'الحساب خالص' : 'The account is settled';
-  final money = moneyText(owed.abs(), isArabic: isArabic);
-  if (owed > 0) return isArabic ? 'فاضل للجيم $money' : '$money still owed to the gym';
-  return isArabic ? 'فاضل للعضو $money' : '$money still owed to the member';
-}
 
 /// What was put right on a package, always on its card: the cancelled rest or the corrected price.
 class PackageCorrectionLines extends StatelessWidget {

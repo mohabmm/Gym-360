@@ -113,25 +113,25 @@ void _mistakeTests() {
 
 /// Two people at the desk take money for the same package at the same moment: only one is written down.
 void _tooLateTests() {
-  Future<DeskApp> refused(WidgetTester tester, {required String code, required int paidByOther}) async {
+  Future<DeskApp> refused(WidgetTester tester, ({String code, int paid}) other) async {
     final app = _desk(tester);
     await app.openAccount();
     app.server.api.adapter.instead(_payments)
-      ..postWith((_) => app.server.api.adapter.error(409, code: code, message: 'x'))
-      ..get([packagePaymentJson(app.words), {...packagePaymentJson(app.words), 'id': 'pay-2', 'amount': paidByOther}]);
+      ..postWith((_) => app.server.api.adapter.error(409, code: other.code, message: 'x'))
+      ..get([packagePaymentJson(app.words), {...packagePaymentJson(app.words), 'id': 'pay-2', 'amount': other.paid}]);
     await app.receive();
     return app;
   }
 
   testWidgets('money a colleague took meanwhile: he is told his was not saved, with the fresh numbers', (tester) async {
-    final app = await refused(tester, code: 'Billing.PackageMoney.Conflict', paidByOther: 1000);
+    final app = await refused(tester, (code: 'Billing.PackageMoney.Conflict', paid: 1000));
     expect(find.text('حد تاني سجّل فلوس على الباقة دي دلوقتي، فالمبلغ اللي كتبته ما اتسجّلش. الباقي دلوقتي 300 ج.م.'), findsOneWidget);
     expect(tester.widget<TextFormField>(find.byKey(const ValueKey('received-amount'))).controller!.text, '300');
     await app.close();
   });
 
   testWidgets('a colleague took all the rest: paid in full now, and his own money is still said not to be saved', (tester) async {
-    final app = await refused(tester, code: 'Billing.PaidMoreThanOwed', paidByOther: 1300);
+    final app = await refused(tester, (code: 'Billing.PaidMoreThanOwed', paid: 1300));
     expect(find.text('مدفوعة بالكامل'), findsOneWidget);
     expect(find.text('حد تاني سجّل فلوس على الباقة دي دلوقتي، فالمبلغ اللي كتبته ما اتسجّلش. مفيش باقي على الباقة.'), findsOneWidget);
     expect(find.byKey(const ValueKey('receive-money')), findsNothing);
@@ -141,12 +141,12 @@ void _tooLateTests() {
 
 /// After a press he sees what was written down, and the same button does not wait there for a second one.
 void _savedTests() {
-  Json row(DeskApp app, Object? id, num amount) => {...packagePaymentJson(app.words), 'id': id, 'amount': amount};
+  Json also(DeskApp app, Json payment) => {...packagePaymentJson(app.words), ...payment};
 
   testWidgets('a part is said to be saved with what is left, and the button is gone until he asks for more', (tester) async {
     final app = _desk(tester);
     await app.openAccount();
-    app.server.api.adapter.instead(_payments).get([packagePaymentJson(app.words), row(app, 'pay-2', 500)]);
+    app.server.api.adapter.instead(_payments).get([packagePaymentJson(app.words), also(app, {'id': 'pay-2', 'amount': 500})]);
     await tester.enterText(find.byKey(const ValueKey('received-amount')), '500');
     await app.receive();
 
@@ -161,7 +161,7 @@ void _savedTests() {
   testWidgets('all the rest is said to be saved too', (tester) async {
     final app = _desk(tester);
     await app.openAccount();
-    app.server.api.adapter.instead(_payments).get([packagePaymentJson(app.words), row(app, 'pay-2', 1300)]);
+    app.server.api.adapter.instead(_payments).get([packagePaymentJson(app.words), also(app, {'id': 'pay-2', 'amount': 1300})]);
     await app.receive();
     expect(find.text('اتسجّل 1,300 ج.م'), findsOneWidget);
     expect(find.text('مدفوعة بالكامل'), findsOneWidget);
@@ -173,7 +173,7 @@ void _savedTests() {
     await app.openAccount();
     app.server.api.adapter.instead(_payments).getWith((_) => app.server.api.adapter.ok([
           packagePaymentJson(app.words),
-          for (final sent in app.sent('POST', _payments)) row(app, sent!['paymentId'], sent['amount'] as num),
+          for (final sent in app.sent('POST', _payments)) also(app, {'id': sent!['paymentId'], 'amount': sent['amount']}),
         ]));
     await tester.enterText(find.byKey(const ValueKey('received-amount')), '500');
     await app.receive();
