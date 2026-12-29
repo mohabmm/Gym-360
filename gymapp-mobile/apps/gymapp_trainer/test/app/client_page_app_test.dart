@@ -331,13 +331,13 @@ void _progressTests() {
       return t.adapter.ok(null);
     });
 
-    final app = await setGoal(tester, '٧٢٫٥');
+    final app = await setGoal(tester, '٨٢٫٥');
 
     expect(app.sent('PUT', goalPath), [
-      {'goal': 'BuildMuscle', 'targetWeight': 72.5},
+      {'goal': 'BuildMuscle', 'targetWeight': 82.5},
     ]);
     expect(t.sent('PUT', goalPath).single.q('gymId'), kGymId);
-    expect(find.textContaining('72.5'), findsOneWidget);
+    expect(find.textContaining('82.5'), findsOneWidget);
   });
 
   testWidgets('a goal that was not saved says so', (tester) async {

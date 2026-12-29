@@ -38,91 +38,71 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = widget.isArabic;
-    final searchQuery = ref.watch(foodSearchQueryProvider);
-    final searchResults = ref.watch(foodSearchResultsProvider);
-
     // Scrollable so the Add button stays reachable above the keyboard on
     // small phones once a food is picked.
     return SingleChildScrollView(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
-        left: 16,
-        right: 16,
-        top: 16,
-      ),
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom, left: 16, right: 16, top: 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            isArabic ? 'إضافة طعام' : 'Add Food',
-            style: Theme.of(context)
-                .textTheme
-                .titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700),
+            widget.isArabic ? 'إضافة طعام' : 'Add Food',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 12),
-
-          // Meal type
           _mealTypeField(),
           const SizedBox(height: 12),
-
-          // Food search
-          TextField(
-            decoration: InputDecoration(
-              hintText: isArabic ? 'ابحث عن الطعام...' : 'Search food...',
-              prefixIcon: const Icon(Icons.search),
-              border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12)),
-            ),
-            onChanged: _search,
-          ),
-
-          if (searchQuery.trim().isNotEmpty)
-            SizedBox(
-              height: 160,
-              child: searchResults.when(
-                data: _foundFoods,
-                loading: () =>
-                    const Center(child: CircularProgressIndicator()),
-                error: (_, __) => _searchNote(isArabic ? 'البحث ماتمّش، جرّب تاني' : 'The search failed. Try again.'),
-              ),
-            ),
-
-          if (_selectedFood != null) ...[
-            const SizedBox(height: 8),
-            AppTextField(
-              label: isArabic ? 'الكمية (جرام)' : 'Quantity (g)',
-              hint: isArabic ? 'الكمية (جرام)' : 'Quantity (g)',
-              controller: _quantityController,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: [decimalInput],
-            ),
-            const SizedBox(height: 8),
-            if (_problem case final problem?) ...[
-              Text(problem, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-              const SizedBox(height: 8),
-            ],
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: _isAdding ? null : _addFood,
-                child: _isAdding
-                    ? const SizedBox(
-                        height: 18,
-                        width: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2))
-                    : Text(isArabic ? 'إضافة' : 'Add'),
-              ),
-            ),
-          ],
-
+          _searchField(),
+          if (ref.watch(foodSearchQueryProvider).trim().isNotEmpty) SizedBox(height: 160, child: _searchResults()),
+          if (_selectedFood != null) ..._amountAndAdd(),
           const SizedBox(height: 16),
         ],
       ),
     );
+  }
+
+  Widget _searchField() => TextField(
+        decoration: InputDecoration(
+          hintText: widget.isArabic ? 'ابحث عن الطعام...' : 'Search food...',
+          prefixIcon: const Icon(Icons.search),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+        onChanged: _search,
+      );
+
+  Widget _searchResults() => ref.watch(foodSearchResultsProvider).when(
+        data: _foundFoods,
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (_, __) => _searchNote(widget.isArabic ? 'البحث ماتمّش، جرّب تاني' : 'The search failed. Try again.'),
+      );
+
+  List<Widget> _amountAndAdd() {
+    final grams = widget.isArabic ? 'الكمية (جرام)' : 'Quantity (g)';
+    return [
+      const SizedBox(height: 8),
+      AppTextField(
+        label: grams,
+        hint: grams,
+        controller: _quantityController,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        inputFormatters: [decimalInput],
+      ),
+      const SizedBox(height: 8),
+      if (_problem case final problem?) ...[
+        Text(problem, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+        const SizedBox(height: 8),
+      ],
+      SizedBox(
+        width: double.infinity,
+        child: FilledButton(
+          onPressed: _isAdding ? null : _addFood,
+          child: _isAdding
+              ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              : Text(widget.isArabic ? 'إضافة' : 'Add'),
+        ),
+      ),
+    ];
   }
 
   /// The food picked from the last search goes with it: it is on the list no more, and Add would
