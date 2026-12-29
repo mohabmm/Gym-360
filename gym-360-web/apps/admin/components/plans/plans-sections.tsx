@@ -156,7 +156,7 @@ function FeatureRow({ feature, onEdit }: { feature: Feature; onEdit: (feature: F
       <td className="py-2 px-4"><code className="text-xs bg-muted px-1.5 py-0.5 rounded">{feature.code}</code></td>
       <td className="py-2 px-4 text-muted-foreground">{feature.category}</td>
       <td className="py-2 px-4 text-center"><StatusBadge variant={feature.isActive ? 'active' : 'inactive'} /></td>
-      <td className="py-2 px-4 text-end">
+      <td className="sticky end-0 bg-card py-2 px-4 text-end">
         <button
           onClick={() => onEdit(feature)}
           aria-label={`Edit ${feature.name}`}

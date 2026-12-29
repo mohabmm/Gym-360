@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import type { Room } from '../support/room';
 import { button, dialog, field, row } from '../support/page';
 import { expect, test } from '../support/staff';
+import { page as listPage } from '../support/pages';
 import { ALI, GYM, MONA } from '../support/staff-data';
 
 const CREATE = 'POST /identity/users/staff-create';
@@ -167,8 +168,38 @@ test('someone already in this gym cannot be added again', async ({ page, room, e
   await enter('receptionist', '/members');
   await fillNewMember(page, SARA);
   await add(page);
-  await expect(dialog(page, 'Add Member')).toContainText('This person is already a member of your gym.');
-  await expect(button(page, 'Add existing member')).toBeDisabled();
+  const window = dialog(page, 'Add Member');
+  await expect(window).toContainText('This person is already a member of your gym.');
+  await expect(button(page, 'Add existing member')).toHaveCount(0);
+  await expect(window.getByRole('link', { name: 'Open their page' })).toHaveAttribute('href', '/members/u7');
+});
+
+test('added, but the answer was lost: the second press finds the member and gives them a password', async ({ page, room, enter }) => {
+  await alreadyKnown(room, true);
+  await room.answers({ 'POST /identity/users/u7/first-password': { userId: 'u7', email: 'sara@x.com', initialPassword: 'only-hers' } });
+  await enter('receptionist', '/members');
+  await fillNewMember(page, SARA);
+  await add(page);
+  await button(dialog(page, 'Add Member'), 'New password').click();
+  await button(dialog(page, 'New password for Sara M.'), 'Make a password').click();
+  for (const text of ['sara@x.com', 'only-hers']) await expect(dialog(page, 'New password')).toContainText(text);
+});
+
+test('who deleted their account stays while sessions are left: marked, nothing to sell, and the rest can be settled', async ({ page, room, enter }) => {
+  const gone = { ...ALI, status: 'Deleted' };
+  await room.answers({
+    [`GET ${GYM}/members`]: listPage([gone, MONA]), [`GET ${GYM}/members/m1`]: gone, 'GET /billing/members/m1/payments': [],
+    'GET /training/plan-unlocks': { traineeId: 'm1', coaches: [] }, 'GET /scheduling/sessions': { items: [] },
+  });
+  await enter('manager', '/members');
+  await expect(row(page, 'Ali Hassan')).toContainText('Account deleted');
+  await row(page, 'Ali Hassan').click();
+  await expect(page.getByRole('status').filter({ hasText: 'Account deleted' })).toBeVisible();
+  await expect(button(page, /Sell sessions/)).toHaveCount(0);
+  await button(page, 'Sessions').click();
+  await button(page, 'Wrong sale? Cancel or correct').click();
+  await button(dialog(page, 'What was wrong with this sale?'), /The package itself/).click();
+  await expect(dialog(page, 'Cancel the rest of the package?')).toContainText('5 sessions will be cancelled');
 });
 
 test("the server's reason for refusing a member is shown in the form", async ({ page, room, enter }) => {

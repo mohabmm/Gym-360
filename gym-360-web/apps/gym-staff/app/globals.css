@@ -65,6 +65,11 @@
   }
 }
 
+/* The red of a button is too dark for words on a dark page: links and initials are lighter there. */
+.dark .text-primary {
+  color: hsl(349 85% 72%);
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;

@@ -100,15 +100,41 @@ function KeyFigures({ data, income, now }: { data: DashboardData; income: boolea
   );
 }
 
+/** The income of six months beside today's classes. */
+function TodayAndIncome({ data: { on, classes, monthlyRevenue }, income, now }: { data: DashboardData; income: boolean; now: Date }) {
+  const t = useHomeText();
+  return (
+    <Row
+      cols={PAIR_COLS}
+      cells={[
+        income && <RevenueTrendChart key="rev" data={monthlyRevenue} subtitle={t.lastSixMonths} gradientId="colorRev" />,
+        on.classes && <TodaySchedule key="sch" classes={classesToday(classes, now)} />,
+      ]}
+    />
+  );
+}
+
+function BestOf({ data: { on, classes, trainerRankings } }: { data: DashboardData }) {
+  return (
+    <Row
+      cols={PAIR_COLS}
+      cells={[
+        on.classes && <TopClasses key="top" classes={classes} />,
+        on.coachBoard && <CoachOfMonth key="coach" top={trainerRankings[0]} />,
+      ]}
+    />
+  );
+}
+
 export default function DashboardPage() {
   const t = useHomeText();
   const { userName, gymName, subRole, canSeeOwnerDashboard } = useStaffIdentity();
   const { isEnabled } = useStaffFlags();
   const data = useDashboardData(isEnabled);
-  const { on, classes } = data;
-  const income = on.finance && canSeeOwnerDashboard;
-  const now = new Date();
   const attention = useAttention(isEnabled, data);
+  const income = data.on.finance && canSeeOwnerDashboard;
+  const training = canSeeOwnerDashboard && isEnabled(K.PT_OWNER_DASHBOARD);
+  const now = new Date();
 
   return (
     <div className="space-y-6">
@@ -118,30 +144,12 @@ export default function DashboardPage() {
       </div>
 
       <KeyFigures data={data} income={income} now={now} />
-
       <NeedsAttention {...attention} />
-
-      {canSeeOwnerDashboard && isEnabled(K.PT_OWNER_DASHBOARD) && <PtMonthCard />}
-
-      <Row
-        cols={PAIR_COLS}
-        cells={[
-          income && <RevenueTrendChart key="rev" data={data.monthlyRevenue} subtitle={t.lastSixMonths} gradientId="colorRev" />,
-          on.classes && <TodaySchedule key="sch" classes={classesToday(classes, now)} />,
-        ]}
-      />
-
+      {training && <PtMonthCard />}
+      <TodayAndIncome data={data} income={income} now={now} />
       <QuickActions isAllowed={(href) => mayOpen(subRole, href) && isPathEnabled(href, STAFF_ROUTE_FLAGS, isEnabled)} />
-
-      <Row
-        cols={PAIR_COLS}
-        cells={[
-          on.classes && <TopClasses key="top" classes={classes} />,
-          on.coachBoard && <CoachOfMonth key="coach" top={data.trainerRankings[0]} />,
-        ]}
-      />
-
-      {on.finance && <RecentActivity payments={data.recentPayments} />}
+      <BestOf data={data} />
+      {data.on.finance && <RecentActivity payments={data.recentPayments} />}
     </div>
   );
 }

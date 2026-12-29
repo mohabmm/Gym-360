@@ -1,4 +1,4 @@
-import { ChartContainer } from '@gym360/ui';
+import { ChartContainer, pageLocale } from '@gym360/ui';
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import { useAdminText } from '@/lib/admin-text';
 
@@ -6,6 +6,13 @@ import { useAdminText } from '@/lib/admin-text';
 // its child by cloning it), so these are whole cards rather than bare charts.
 
 const AXIS = { tick: { fontSize: 12 }, stroke: '#94A3B8' };
+/** «2026-08-01», the month of a point, as people say it. Anything else is left as it came. */
+export function monthOf(date: string): string {
+  if (!/^\d{4}-\d{2}(-\d{2})?$/.test(date)) return date;
+  const [year, month] = date.split('-').map(Number);
+  return new Date(year, month - 1, 1).toLocaleDateString(pageLocale() === 'ar' ? 'ar-EG-u-nu-latn' : 'en-EG', { month: 'short', year: 'numeric' });
+}
+
 const GRID_STROKE = '#E2E8F0';
 
 /** Formats an axis value in thousands, e.g. 12000 → "12K". */
@@ -51,10 +58,10 @@ export function AreaTrendCard<T>({ title, subtitle, data, gradientId, yTickForma
           </linearGradient>
         </defs>
         <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} />
-        <XAxis dataKey="date" {...AXIS} />
+        <XAxis dataKey="date" {...AXIS} tickFormatter={monthOf} />
         <YAxis {...AXIS} tickFormatter={yTickFormatter} />
         {/* Recharts passes (value, name, …) — hand the formatter only the value. */}
-        <Tooltip formatter={valueFormatter && ((value: number) => valueFormatter(value))} />
+        <Tooltip labelFormatter={monthOf} formatter={valueFormatter && ((value: number) => valueFormatter(value))} />
         <Area type="monotone" dataKey="value" stroke="#10B981" strokeWidth={2} fill={`url(#${gradientId})`} />
       </AreaChart>
     </ChartContainer>
@@ -68,9 +75,9 @@ export function BarTrendCard<T>({ title, subtitle, data, color }: CardProps<T> &
     <ChartContainer title={title} subtitle={subtitle}>
       <BarChart data={data}>
         <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} />
-        <XAxis dataKey="date" {...AXIS} />
+        <XAxis dataKey="date" {...AXIS} tickFormatter={monthOf} />
         <YAxis {...AXIS} />
-        <Tooltip />
+        <Tooltip labelFormatter={monthOf} />
         <Bar dataKey="value" fill={color} radius={[4, 4, 0, 0]} />
       </BarChart>
     </ChartContainer>

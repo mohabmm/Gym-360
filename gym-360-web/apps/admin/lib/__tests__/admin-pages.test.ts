@@ -6,6 +6,9 @@ import { GOLD, OWNER, goldHousePage, quietPlatform } from '../../../../flows/sup
 import { drawPage, wordsOn, type OnScreen } from '../../../../test-support/page';
 import { ApiFailure, fakeNetwork, runMutation } from './support';
 import { useCreateGymOwner } from '../hooks/use-owners';
+import { monthOf } from '../../components/charts';
+import { slicesOf } from '../../components/plan-distribution-chart';
+import { adminWords } from '../admin-text';
 import { summarizeGymPlan } from '../gym-detail';
 
 // Read while the tests are collected: Playwright understands TypeScript only then.
@@ -17,6 +20,8 @@ const Settings = part('app/(dashboard)/settings/page.tsx');
 const Login = part('app/login/page.tsx');
 const Revenue = part('components/gym-revenue-panel.tsx', 'GymRevenuePanel');
 const Subscription = part('components/gym-detail/gym-subscription-tab.tsx', 'GymSubscriptionTab');
+const Subscriptions = part('app/(dashboard)/subscriptions/page.tsx');
+const Audit = part('components/feature-flags/audit-table.tsx', 'AuditTable');
 const Security = part('components/settings/settings-tabs.tsx', 'SecurityTab');
 
 const as = (adminRole: string) => ({ user: { id: 'me', name: 'Head', role: 'platform_admin', adminRole } });
@@ -38,6 +43,30 @@ const subscriptionTab = () => {
   return { gymId: 'g1', gym, summary: summarizeGymPlan(gym as never, 'Pro', [PRO_PLAN] as never), onChangePlan: () => {} };
 };
 const limits = (memberLimit: number) => ({ 'GET /billing/plan-features': { memberLimit, trainerLimit: 5, staffLimit: 3, features: [] } });
+
+test('a plan without a limit reads "Unlimited" on the subscriptions page too, not -1', async () => {
+  platform({ 'GET /admin/plans': [{ ...PRO_PLAN, trainerLimit: -1 }] });
+  const words = await seen(Subscriptions, {});
+  expect(words).toMatch(/Max Trainers\nUnlimited/);
+  expect(words).toMatch(/Max Members\n500/);
+});
+
+test('charts say the month, not the date of its first day', () => {
+  expect([monthOf('2026-08-01'), monthOf('2026-12'), monthOf('Week 3')]).toEqual(['Aug 2026', 'Dec 2026', 'Week 3']);
+});
+
+test('the plan chart counts only plans that a gym has', () => {
+  const plans = [{ plan: 'Pro', count: 3, color: '#111111' }, { plan: 'Old test', count: 0 }, { plan: 'Free', count: 1 }] as never;
+  expect(slicesOf(plans, adminWords.en).map(({ name, count, percent }) => [name, count, percent])).toEqual([['Pro', 3, 75], ['Free', 1, 25]]);
+});
+
+test('the date of a change in the feature log is not turned around in Arabic', async () => {
+  const change = { id: 'a1', occurredAtUtc: '2026-12-29T04:35:00Z', actorEmail: 'head@x.com', actorUserId: 'me', gymName: 'Gold House', gymId: 'g1', changeType: 'override_set', featureKey: null, presetCode: null, oldValue: 'off', newValue: 'on' };
+  platform({ 'GET /admin/feature-flags/audit': { items: [change], page: 1, pageSize: 50, totalCount: 1 } });
+  const html = await drawPage(Audit, {}, { lang: 'ar', ...as('super_admin') });
+  expect(html).toContain('ديسمبر 2026');
+  expect(html).not.toMatch(/dir="ltr"[^>]*>[^<]*ديسمبر/);
+});
 
 test('the limits of a gym are the ones the server holds it to, not the ones on its plan', async () => {
   platform(limits(-1));

@@ -155,9 +155,9 @@ function SearchResults({ query, t, isArabic, onFreeText, onPick }: {
       )}
       {results.map((r) => (
         <li key={r.id}>
-          <button type="button" className={OPTION} onMouseDown={() => onPick(r)}>
-            {label(isArabic, r)}
-            {isArabic && r.nameAr && <span className="ms-2 text-xs text-muted-foreground" dir="ltr">{r.name}</span>}
+          <button type="button" className={`${OPTION} flex flex-wrap items-baseline justify-between gap-x-4`} onMouseDown={() => onPick(r)}>
+            <bdi>{label(isArabic, r)}</bdi>{' '}
+            {isArabic && r.nameAr && <bdi className="text-xs text-muted-foreground" dir="ltr">{r.name}</bdi>}
           </button>
         </li>
       ))}

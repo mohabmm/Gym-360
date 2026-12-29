@@ -87,16 +87,25 @@ test('everything that waits for somebody is under "Needs Attention", each line l
 test('the desk lists who to call: interested members, finished trials, disputed sessions', async ({ page, room, enter }) => {
   await room.answers({ 'GET /billing/package-interest': [{ id: 'l1', memberName: 'Ali Hassan' }, { id: 'l2', memberName: 'Mona Adel' }] });
   await enter('receptionist', '/');
-  const desk = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Today at the desk' }) });
-  await expect(desk.locator('a[href="/pt/interests"]')).toContainText('2');
-  await expect(desk.locator('a[href="/pt/trials"]')).toContainText('0');
-  await expect(desk.locator('a[href="/pt/finished"]')).toContainText('0');
-  await expect(desk.locator('a[href="/pt/dashboard"]')).toHaveCount(0);
+  const main = page.locator('main');
+  // Said once on the page, and only what does wait.
+  await expect(main.locator('a[href="/pt/interests"]')).toHaveCount(1);
+  await expect(box(page, 'Needs Attention').locator('a[href="/pt/interests"]')).toContainText('2 members waiting for a call');
+  for (const nobody of ['/pt/trials', '/pt/finished', '/pt/review']) await expect(main.locator(`a[href="${nobody}"]`)).toHaveCount(0);
+  await expect(main.locator('a[href="/pt/dashboard"]')).toHaveCount(0);
+});
+
+test('the owner reads the private training of the month in one line, which opens all of it', async ({ page, enter }) => {
+  await enter('owner', '/');
+  const month = page.locator('main a[href="/pt/dashboard"]');
+  await expect(month).toContainText('75%');
+  await month.click();
+  await expect(card(page, 'Package money kept (received EGP 3,400, given back EGP 500)')).toContainText('2,900');
 });
 
 test('the dashboard is Arabic for whoever works in Arabic', async ({ page, enter }) => {
   await enter('manager', '/', { lang: 'ar' });
-  await expect(page.getByRole('heading', { name: 'شغل النهارده' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'محتاج متابعة' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
 });
 

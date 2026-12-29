@@ -26,7 +26,11 @@ const EMPTY_PAYMENT: PaymentForm = { memberId: '', amount: '', type: 'Membership
 interface Member {
   id: string;
   name: string;
+  phone?: string;
 }
+
+/** Two people may have one name: the phone says which of them it is. */
+const nameAndPhone = ({ name, phone }: Member) => [name, phone].filter(Boolean).join(' — ');
 
 interface Props {
   open: boolean;
@@ -70,7 +74,7 @@ function PaymentFields({ form, members, change }: { form: PaymentForm; members: 
       <Labelled label={t.member}>
         <select value={form.memberId} onChange={(e) => change({ memberId: e.target.value, forPackage: undefined })} className={INPUT}>
           <option value="">{t.pickMember}</option>
-          {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+          {members.map((m) => <option key={m.id} value={m.id}>{nameAndPhone(m)}</option>)}
         </select>
       </Labelled>
       <Labelled label={t.amountEgp}>

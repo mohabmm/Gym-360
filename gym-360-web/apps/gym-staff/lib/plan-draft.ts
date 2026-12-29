@@ -149,7 +149,7 @@ export type DraftProblem =
   | { what: 'days'; week: number }
   | { what: 'dayTitle'; week: number; day: number }
   | { what: 'exercises'; week: number; day: number }
-  | { what: 'exercise'; week: number; day: number; exercise: number; name: string; box: ExerciseBox };
+  | { what: 'exercise'; week: number; day: number; exercise: number; name: string; nameAr: string; box: ExerciseBox };
 
 function dayProblem(d: PlanDay, at: { week: number; day: number }): DraftProblem | null {
   if (dayTitle(d) === '') return { what: 'dayTitle', ...at };
@@ -157,7 +157,7 @@ function dayProblem(d: PlanDay, at: { week: number; day: number }): DraftProblem
   const index = d.exercises.findIndex((e) => !isExerciseValid(e));
   if (index < 0) return null;
   const wrong = d.exercises[index];
-  return { what: 'exercise', ...at, exercise: index + 1, name: wrong.name.trim(), box: wrongBoxes(wrong)[0] };
+  return { what: 'exercise', ...at, exercise: index + 1, name: wrong.name.trim(), nameAr: (wrong.nameAr ?? '').trim(), box: wrongBoxes(wrong)[0] };
 }
 
 function weekProblem(days: PlanDay[], week: number): DraftProblem | null {

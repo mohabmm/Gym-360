@@ -168,8 +168,12 @@ async function saleOn(page: Page) {
   return dialog(page, 'Sell a package');
 }
 
+/** The member is found by typing; the coach and the package are picked from their lists. */
 async function pickSale(window: ReturnType<typeof dialog>) {
-  for (const [label, value] of [['Member', 'm1'], ['Coach', 't1'], ['Package', 'tpl1']]) await field(window, label).selectOption(value);
+  await field(window, 'Member').fill('0100');
+  await expect(window.getByRole('option', { name: /Mona Adel/ })).toHaveCount(0);
+  await window.getByRole('option', { name: /Ali Hassan.*01001234567/ }).click();
+  for (const [label, value] of [['Coach', 't1'], ['Package', 'tpl1']]) await field(window, label).selectOption(value);
 }
 
 test('a package is sold with the member, the coach and the package', async ({ page, room, enter }) => {
@@ -208,6 +212,7 @@ test('a refused sale says why and keeps what was picked', async ({ page, room, e
   await button(window, 'Sell a package').click();
   await expect(window.getByRole('alert')).toContainText('This member already has an open package with this coach.');
   await expect(field(window, 'Package')).toHaveValue('tpl1');
+  await expect(window).toContainText('01001234567');
   await expect(page.getByText('Package sold.')).toHaveCount(0);
 });
 
@@ -223,6 +228,53 @@ test('the desk receives the rest of a package, and sees what was written down', 
   await button(window, 'Write it down').click();
   await expect(page.getByText('Written down.')).toBeVisible();
   expect(await room.bodySent(RECEIVE)).toEqual({ paymentId: expect.any(String), amount: 1000, paymentMethod: 'Cash', paidBefore: 2000 });
+});
+
+test('the other desk took the money first: the window shows the numbers of now, and says why nothing was written', async ({ page, room, enter }) => {
+  const PAID = [{ id: 'pay1', amount: 2000, currency: 'EGP', paymentMethod: 'Cash', status: 'Completed', paidAt: '2026-12-20T10:00:00Z', recordedByName: 'Nour Samir', voidReason: null, voidedAt: null, voidedByName: null }];
+  await room.answers({ 'GET /billing/packages/pk1/payments': PAID });
+  await room.refuses(RECEIVE, 'Somebody else recorded a payment meanwhile.', 409);
+  await enter('receptionist', '/packages');
+  await button(row(page, 'Ali Hassan'), 'Received the money').click();
+  const window = dialog(page, /Ali Hassan/);
+  await expect(field(window, 'Amount')).toHaveValue('1000');
+  await room.answers({
+    'GET /billing/packages': [{ ...PACKAGE, paidAmount: 2600 }],
+    'GET /billing/packages/pk1/payments': [...PAID, { ...PAID[0], id: 'pay2', amount: 600 }],
+  });
+  await button(window, 'Write it down').click();
+  await expect(field(window, 'Amount')).toHaveValue('400');
+  await expect(window.getByRole('alert')).toBeVisible();
+  await expect(window).toContainText('2,600');
+});
+
+test('a sale that a request filled in is not open again after a reload', async ({ page, room, enter }) => {
+  await room.answers({ [SELL]: 'pk9' });
+  await enter('receptionist', '/packages?memberId=m1&trainerId=t1&templateId=tpl1');
+  const window = dialog(page, 'Sell a package');
+  await expect(window).toContainText('01001234567');
+  await button(window, 'Sell a package').click();
+  await expect(page.getByText('Package sold.')).toBeVisible();
+  await expect(page).toHaveURL(/\/packages$/);
+  await page.reload();
+  await expect(row(page, 'Ali Hassan')).toBeVisible();
+  await expect(window).toHaveCount(0);
+  expect(await room.calls(SELL)).toHaveLength(1);
+});
+
+test('one of many packages is found by the name or the phone of its member, and a wrong sale by its words', async ({ page, room, enter }) => {
+  const many = Array.from({ length: 45 }, (_, i) => ({ ...PACKAGE, id: `p${i}`, memberId: `n${i}`, memberName: `Member${i + 1}` }));
+  await room.answers({ 'GET /billing/packages': [...many, PACKAGE] });
+  await enter('manager', '/packages');
+  await expect(page.getByRole('heading', { name: 'Active packages (46)' })).toBeVisible();
+  await expect(row(page, 'Ali Hassan')).toHaveCount(0);
+  await button(page, 'Next page').click();
+  await expect(row(page, /Member30/)).toBeVisible();
+  await page.getByRole('searchbox').fill('01001234567');
+  await expect(row(page, 'Ali Hassan')).toContainText('12 sessions');
+  await expect(row(page, /Member30/)).toHaveCount(0);
+  await button(row(page, 'Ali Hassan'), 'Wrong sale? Cancel or correct').click();
+  await expect(dialog(page, 'What was wrong with this sale?')).toBeVisible();
 });
 
 test('in Arabic the desk reads how many sessions are left, not a bare 5/12', async ({ page, enter }) => {

@@ -163,7 +163,8 @@ export function problemText(problem: DraftProblem, weeksDiffer: boolean, t: Plan
   const day = t.dayAt(week, problem.day);
   if (problem.what === 'dayTitle') return t.dayNameNeeded(day);
   if (problem.what === 'exercises') return t.exercisesNeeded(day);
-  return `${t.exerciseAt(day, problem.name || t.exerciseNumber(problem.exercise))}: ${t.boxProblems[problem.box]}`;
+  const name = (t === planText('ar') && problem.nameAr) || problem.name;
+  return `${t.exerciseAt(day, name || t.exerciseNumber(problem.exercise))}: ${t.boxProblems[problem.box]}`;
 }
 
 export function usePlanText(): PlanText {

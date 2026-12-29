@@ -6,6 +6,7 @@ import { ALI, GYM, OMAR, PAYMENT, TEMPLATE } from '../support/staff-data';
 const SELL = 'POST /billing/packages/assign';
 const ASSIGN = 'POST /billing/packages/quick-assign';
 const UNLOCKS = '/training/plan-unlocks';
+const SESSION = { id: 's9', trainerId: 't1', scheduledAt: '2026-12-20T18:00:00Z', memberConfirmation: 'Confirmed', packageId: 'pk1' };
 
 test.beforeEach(async ({ room }) => {
   await room.answers({
@@ -32,17 +33,20 @@ test("the payments tab holds this member's own payments, not the gym's", async (
   await expect(box(page, 'Payment History')).not.toContainText('3,000');
 });
 
-test('the sessions tab shows what is used and what is left, with the coach', async ({ page, room, enter }) => {
+test('the sessions tab shows what is used and what is left, with the coach, and the last sessions', async ({ page, room, enter }) => {
+  await room.answers({ 'GET /scheduling/sessions': { items: [SESSION] } });
   await enter('receptionist', '/members/m1');
   await button(page, 'Sessions').click();
   await expect(box(page, 'Training Packages')).toContainText('7/12 used · 5 left');
   await expect(box(page, 'Training Packages')).toContainText('Omar Fathy');
   expect((await room.sent('GET /billing/packages')).query.memberId).toBe('m1');
+  await expect(box(page, 'Latest sessions').getByRole('listitem')).toHaveText(/Dec 20, 2026[\s\S]*Omar Fathy/);
+  expect((await room.sent('GET /scheduling/sessions')).query.memberId).toBe('m1');
 });
 
 test('a session recorded by mistake goes back to the package once the desk wrote why', async ({ page, room, enter }) => {
   await room.answers({
-    'GET /scheduling/sessions': { items: [{ id: 's9', trainerId: 't1', scheduledAt: '2026-12-20T18:00:00Z', memberConfirmation: 'Confirmed' }] },
+    'GET /scheduling/sessions': { items: [SESSION] },
     'POST /scheduling/sessions/s9/reverse': {},
   });
   await enter('receptionist', '/members/m1');

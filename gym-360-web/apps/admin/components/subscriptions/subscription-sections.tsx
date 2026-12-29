@@ -3,6 +3,7 @@ import { StatusBadge, CardSkeleton, formatCurrency, type GymListItem, type Subsc
 import { PlanBadge } from '@/components/plan-badge';
 import { SwitchedOff } from '@/components/plans/plans-sections';
 import { Edit } from 'lucide-react';
+import { NO_LIMIT } from '@/lib/gym-detail';
 import { tierOf } from '@/lib/plans';
 
 /** Without the gyms their number and what they pay are not known, which is not zero. */
@@ -29,6 +30,8 @@ function StatRow({ label, value }: { label: string; value: ReactNode }) {
     </div>
   );
 }
+
+const limitText = (limit: number) => (limit === NO_LIMIT ? 'Unlimited' : limit);
 
 function PlanPrice({ monthlyPriceEgp }: { monthlyPriceEgp: number }) {
   return (
@@ -58,9 +61,9 @@ function SubscriptionPlanCard({ plan, onEdit }: { plan: PlanWithGymStats; onEdit
       <div className="mt-4 space-y-2 text-sm">
         <StatRow label="Gyms" value={plan.gymCount ?? '—'} />
         <StatRow label="Plan Prices per Month" value={plan.monthlyTotal === undefined ? '—' : formatCurrency(plan.monthlyTotal)} />
-        <StatRow label="Max Members" value={plan.memberLimit} />
-        <StatRow label="Max Trainers" value={plan.trainerLimit} />
-        <StatRow label="Max Staff" value={plan.staffLimit} />
+        <StatRow label="Max Members" value={limitText(plan.memberLimit)} />
+        <StatRow label="Max Trainers" value={limitText(plan.trainerLimit)} />
+        <StatRow label="Max Staff" value={limitText(plan.staffLimit)} />
       </div>
     </div>
   );

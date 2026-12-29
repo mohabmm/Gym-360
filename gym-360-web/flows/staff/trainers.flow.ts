@@ -173,14 +173,15 @@ test.describe('the page of one coach', () => {
   test('his clients and his sessions', async ({ page, room, enter }) => {
     await room.answers({
       [`GET ${T1}/clients`]: [{ memberId: 'm1', firstName: 'Ali', lastName: 'Hassan', memberNumber: '101', phoneNumber: '010', joinedAt: '2026-12-01T10:00:00Z' }],
-      'GET /scheduling/sessions': listPage([{ id: 's1', memberId: 'm1', scheduledAt: '2026-12-20T16:00:00Z', status: 'Completed', sessionType: 'Personal' }]),
+      'GET /scheduling/sessions': listPage([{ id: 's1', memberId: 'm1', scheduledAt: '2026-12-20T16:00:00Z', status: 'Completed', sessionType: 'PersonalTraining' }]),
     });
     await enter('manager', '/trainers/t1');
     await button(page, 'Members').click();
     await expect(page.locator('main a[href="/members/m1"]')).toContainText('#101 · 010');
     await button(page, 'Sessions').click();
-    await expect(page.getByText('Completed', { exact: true })).toBeVisible();
-    await expect(page.getByText('Ali Hassan · Personal')).toBeVisible();
+    // The badge writes the state small and draws its first letter as a capital: what is read is "Completed".
+    await expect(page.getByText('completed', { exact: true })).toHaveText('Completed', { useInnerText: true });
+    await expect(page.getByText('Ali Hassan · Private session')).toBeVisible();
     expect((await room.sent('GET /scheduling/sessions')).query).toMatchObject({ gymId: 'gym-1', trainerId: 't1' });
   });
 });

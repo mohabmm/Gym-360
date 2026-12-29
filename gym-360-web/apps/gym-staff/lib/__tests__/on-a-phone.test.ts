@@ -4,6 +4,7 @@ import apiClient from '../api-client';
 import { GYM, quietGym } from '../../../../flows/support/staff-data';
 import { drawPage, wordsOn, type OnScreen } from '../../../../test-support/page';
 import { useGym } from '../hooks/useGym';
+import { billingWords } from '../billing-text';
 import { homeWords } from '../home-text';
 import { leavingWords } from '../leaving-text';
 import { ptText } from '../pt-text';
@@ -12,9 +13,10 @@ import { DESK, fakeNetwork, runQuery } from './support';
 // Read while the tests are collected: Playwright understands TypeScript only then.
 /* eslint-disable @typescript-eslint/no-require-imports */
 const pageOf = (name: string): ComponentType<object> => require(`../../app/(dashboard)/${name}page`).default;
-const [Home, Staff, Settings, Trials, Interests] = ['', 'staff/', 'settings/', 'pt/trials/', 'pt/interests/'].map(pageOf);
+const [Home, Staff, Settings, Trials, Interests, Billing] = ['', 'staff/', 'settings/', 'pt/trials/', 'pt/interests/', 'billing/'].map(pageOf);
 
 const PT = ptText('ar');
+const billing = billingWords.ar;
 const OWNER: OnScreen = { user: { ...DESK, id: 'me', staffSubRole: 'owner' } };
 const WHO = { memberId: 'm1', memberName: 'علي حسن', memberPhone: '01001234567', trainerId: 't1', trainerName: 'عمر' };
 const TRIAL = { ...WHO, packageId: 'p1', finishedAt: '2026-12-20T10:00:00Z', daysSinceFinished: 6, conversionWindowClosed: false };
@@ -33,6 +35,12 @@ test('on a phone a row of a list is a card: its cells stand under each other and
   const cells = cellsOf(await draw(Trials, { 'GET /billing/trials/not-converted': [TRIAL] }));
   expect(cells.map((c) => c.label)).toEqual([undefined, PT.coach, PT.finishedOn, undefined, undefined]);
   for (const { classes } of cells) expect(classes).toEqual(expect.arrayContaining(['flex', 'flex-wrap', 'md:table-cell']));
+});
+
+test('so is the list of payments, with "void" in the card', async () => {
+  const html = await draw(Billing);
+  expect(cellsOf(html).map((c) => c.label)).toEqual([undefined, ...[billing.type, billing.method, billing.amount, billing.status, billing.date], undefined]);
+  expect(html.slice(html.lastIndexOf('<td'))).toContain(billing.void);
 });
 
 test('the staff page is such a list too, with "new password" and "left the gym" inside the card', async () => {

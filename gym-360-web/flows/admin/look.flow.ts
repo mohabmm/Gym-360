@@ -1,5 +1,6 @@
 import { expect, test } from '../support/admin';
 import { goldHousePage } from '../support/admin-data';
+import { fitsAcross, isWithinReach } from '../support/fits';
 import { button } from '../support/page';
 
 const DARK = /(^| )dark( |$)/;
@@ -40,6 +41,18 @@ test('on a phone the lists become cards that say what each value is', async ({ p
   await expect(card.locator('dt')).toContainText(['Role']);
   await page.getByPlaceholder('Search users by name or email...').fill('nobody like that');
   await expect(page.getByText('No data found.').last()).toBeVisible();
+});
+
+test('on a laptop and on a phone the buttons of a person are on the screen, in both languages', async ({ page, enter }) => {
+  const buttons = { en: ['New password for Samy Adel', 'Suspend Samy Adel'], ar: ['كلمة مرور جديدة لـ Samy Adel', 'إيقاف حساب Samy Adel'] };
+  for (const width of [1366, 1024, 390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const lang of ['en', 'ar'] as const) {
+      await enter('/users', 'super_admin', lang);
+      for (const name of buttons[lang]) await isWithinReach(page.getByRole('button', { name, exact: true }));
+      await fitsAcross(page);
+    }
+  }
 });
 
 test('signing out goes to the sign-in page', async ({ page, enter }) => {

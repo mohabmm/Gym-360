@@ -1,6 +1,10 @@
+import type { Page } from '@playwright/test';
 import { box, button, card, dialog, field, row } from '../support/page';
 import { expect, test } from '../support/staff';
 import { GYM } from '../support/staff-data';
+
+/** The words of a member stand in a quotation: the page draws its marks around them. */
+const reviewOn = (page: Page) => page.locator('q').getByText('Great coach', { exact: true });
 
 const CREATE_STAFF = `POST ${GYM}/staff/create`;
 const PROFILE = {
@@ -216,7 +220,7 @@ test('a review is approved, or rejected after a question', async ({ page, room, 
   });
   await enter('manager', '/gamification');
   await button(page, 'Testimonials').click();
-  await expect(page.getByText('"Great coach"')).toBeVisible();
+  await expect(reviewOn(page)).toBeVisible();
   await button(page, 'Approve').click();
   expect(await room.bodySent('PUT /gamification/testimonials/r1/moderate')).toEqual({ status: 'approved' });
   await button(page, 'Reject').click();
@@ -234,5 +238,5 @@ test('a review that could not be approved says so and stays in the list', async 
   await button(page, 'Testimonials').click();
   await button(page, 'Approve').click();
   await expect(page.getByText('Already decided')).toBeVisible();
-  await expect(page.getByText('"Great coach"')).toBeVisible();
+  await expect(reviewOn(page)).toBeVisible();
 });

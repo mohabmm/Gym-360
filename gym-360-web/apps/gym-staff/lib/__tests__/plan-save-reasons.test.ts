@@ -35,6 +35,13 @@ test('what stands in the way of saving is said with the day, the exercise and th
   expect(say(draft({ sameEveryWeek: false, weeks: [[day()], [day({ exercises: [] })]] }))).toContain('Week 2');
 });
 
+test('an Arabic page names the exercise in Arabic when it has an Arabic name', () => {
+  const wrong = draft({ weeks: [[day({ exercises: [bench({ nameAr: 'بنش بالبار', sets: 0 })] })]] });
+  expect(say(wrong, 'ar')).toContain('بنش بالبار');
+  expect(say(wrong, 'ar')).not.toContain('Bench');
+  expect(say(wrong, 'en')).toContain('Bench');
+});
+
 test('only the wrong boxes are marked', () => {
   expect(wrongBoxes(bench())).toEqual([]);
   expect(wrongBoxes(bench({ name: ' ', reps: '', restSeconds: 901 }))).toEqual(['name', 'reps', 'restSeconds']);

@@ -6,7 +6,8 @@ import { Banknote, Gift, CheckCircle2, Percent, Tag } from 'lucide-react';
 import { emptyRow, usePtDashboard, type PtCoachRow, type PtTotals } from '@/lib/hooks/usePt';
 import { priceText } from '@/lib/package-money';
 import { usePtText, type PtText } from '@/lib/pt-text';
-import { PtCell, PtRow, PtState, PtTable } from '@/components/pt/PtTable';
+import { PtList } from '@/components/pt/PtList';
+import { PtCell, PtRow } from '@/components/pt/PtTable';
 import { PlanSummarySection } from '@/components/pt/plans/PlanSummarySection';
 import { useStaffFlags } from '@/lib/feature-flags';
 
@@ -53,37 +54,37 @@ function Totals({ totals, t }: { totals: PtTotals; t: PtText }) {
   );
 }
 
+function CoachRow({ coach }: { coach: PtCoachRow }) {
+  return (
+    <PtRow>
+      <PtCell className="font-medium">{coach.trainerName}</PtCell>
+      <PtCell className="font-semibold">{sold(coach)}</PtCell>
+      <PtCell>{coach.newPaidPackages}</PtCell>
+      <PtCell>{coach.renewals}</PtCell>
+      <PtCell>{coach.trialsFinished}</PtCell>
+      <PtCell>{coach.trialsConverted}</PtCell>
+      <PtCell>{percent(coach.conversionRate)}</PtCell>
+      <PtCell>{coach.sessionsLogged}</PtCell>
+    </PtRow>
+  );
+}
+
 /** pt.owner_dashboard — packages sold per coach (best seller first), trial-to-paid conversion, renewals, sessions logged. */
 export default function PtDashboardPage() {
   const t = usePtText();
   const [days, setDays] = useState<number>(30);
-  const { data, isLoading, isLoadingError: isError } = usePtDashboard(days);
-  const totals = data?.totals ?? emptyRow();
-  const coaches = data?.coaches ?? [];
+  const read = usePtDashboard(days);
   const { isEnabled } = useStaffFlags();
+  const head = [t.coach, t.packagesSold, t.newPackages, t.renewals, t.trialsFinished, t.trialsConverted, t.conversion, t.sessionsLogged];
 
   return (
     <div className="space-y-6">
       <PageHeader title={t.dashTitle} description={t.dashDescription} actions={<PeriodPicker days={days} onChange={setDays} t={t} />} />
-      {isError ? <PtState text={t.loadError} /> : <Totals totals={totals} t={t} />}
+      {!read.isLoadingError && <Totals totals={read.data?.totals ?? emptyRow()} t={t} />}
       <h2 className="text-lg font-semibold">{t.perCoach}</h2>
-      {!isLoading && !isError && coaches.length === 0 && <PtState text={t.noCoaches} />}
-      {coaches.length > 0 && (
-        <PtTable head={[t.coach, t.packagesSold, t.newPackages, t.renewals, t.trialsFinished, t.trialsConverted, t.conversion, t.sessionsLogged]}>
-          {coaches.map((c) => (
-            <PtRow key={c.trainerId}>
-              <PtCell className="font-medium">{c.trainerName}</PtCell>
-              <PtCell className="font-semibold">{sold(c)}</PtCell>
-              <PtCell>{c.newPaidPackages}</PtCell>
-              <PtCell>{c.renewals}</PtCell>
-              <PtCell>{c.trialsFinished}</PtCell>
-              <PtCell>{c.trialsConverted}</PtCell>
-              <PtCell>{percent(c.conversionRate)}</PtCell>
-              <PtCell>{c.sessionsLogged}</PtCell>
-            </PtRow>
-          ))}
-        </PtTable>
-      )}
+      <PtList read={read} items={read.data?.coaches ?? []} words={{ failed: t.loadError, empty: t.noCoaches }} head={head}>
+        {(coach) => <CoachRow key={coach.trainerId} coach={coach} />}
+      </PtList>
       <p className="text-xs text-muted-foreground">{t.soldNote}</p>
       <p className="text-xs text-muted-foreground">{t.conversionNote}</p>
       <PlanSummarySection enabled={isEnabled(K.PT_TRAINING_PLAN)} />
