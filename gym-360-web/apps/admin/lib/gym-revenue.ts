@@ -167,6 +167,16 @@ export function summarizeRevenue(payments: PaymentRow[], range: RevenueRange): R
   };
 }
 
+/** All the pages of a list, one after the other: a sum over the first page alone would be too small without saying so. */
+export async function everyPage<T>(read: (page: number) => Promise<T[]>, size: number): Promise<T[]> {
+  const all: T[] = [];
+  for (let page = 1; ; page += 1) {
+    const items = await read(page);
+    all.push(...items);
+    if (items.length < size) return all;
+  }
+}
+
 export function latestPayments(payments: PaymentRow[], count: number) {
   return [...payments]
     .sort((a, b) => new Date(paymentDate(b)).getTime() - new Date(paymentDate(a)).getTime())

@@ -52,7 +52,7 @@ test('the staff page is such a list too, with "new password" and "left the gym" 
 
 test('no box of the settings page insists on being wider than its place', async () => {
   const html = await draw(Settings);
-  const boxes = [...html.matchAll(/<input[^>]*class="([^"]*)"/g)].map((m) => m[1].split(' ')).filter((c) => c.includes('border') && (c.includes('flex-1') || c.includes('w-full')));
+  const boxes = [...html.matchAll(/<input[^>]*class="([^"]*)"/g)].map((m) => m[1].split(' ')).filter((c) => c.includes('border') && ['flex-1', 'w-full'].some((wide) => c.includes(wide)));
   expect(boxes.length).toBeGreaterThan(6);
   for (const classes of boxes) expect(classes).toContain('min-w-0');
 });

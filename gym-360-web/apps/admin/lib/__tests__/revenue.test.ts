@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { atTime } from '../../../../test-support/hooks';
-import { humanize, latestPayments, paymentDate, rangeBounds, summarizeRevenue, unwrapPayments, type PaymentRow, type RevenueRange } from '../gym-revenue';
+import { everyPage, humanize, latestPayments, paymentDate, rangeBounds, summarizeRevenue, unwrapPayments, type PaymentRow, type RevenueRange } from '../gym-revenue';
 
 const NOW = new Date(2027, 1, 10, 9);
 
@@ -50,6 +50,15 @@ test('the chart has one bar per month of the period', async () => {
 test('ways to pay and what was sold are added up, biggest first', async () => {
   const { byMethod } = await summary([paid(100, NOW), paid(300, NOW, { paymentMethod: 'Card' }), paid(150, NOW), paid(20, NOW, { paymentMethod: 'Online' })]);
   expect(byMethod).toEqual([{ name: 'Card', value: 300 }, { name: 'Cash', value: 250 }, { name: 'Online', value: 20 }]);
+});
+
+test('a gym with more payments than one page holds has all of them in its sums', async () => {
+  const rows = Array.from({ length: 5 }, (_, i) => i);
+  const asked: number[] = [];
+  const read = (list: number[]) => async (page: number) => { asked.push(page); return list.slice((page - 1) * 2, page * 2); };
+  expect(await everyPage(read(rows), 2)).toEqual(rows);
+  expect(await everyPage(read(rows.slice(0, 4)), 2)).toEqual([0, 1, 2, 3]);
+  expect(asked).toEqual([1, 2, 3, 1, 2, 3]);
 });
 
 test('the latest payments come first, by the day they were paid', () => {

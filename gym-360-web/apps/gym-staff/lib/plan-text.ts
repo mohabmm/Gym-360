@@ -154,6 +154,12 @@ export type PlanText = (typeof TEXT)['en'];
 
 export const planText = (locale: Locale): PlanText => TEXT[locale] as PlanText;
 
+/** As the page shows it: the Arabic name on an Arabic page, its number while it has none. */
+function exerciseName({ name, nameAr, exercise }: Extract<DraftProblem, { what: 'exercise' }>, t: PlanText): string {
+  const shown = t === planText('ar') ? nameAr || name : name;
+  return shown || t.exerciseNumber(exercise);
+}
+
 /** What stands in the way of saving, said with the place it is in. The week is named only when the weeks differ. */
 export function problemText(problem: DraftProblem, weeksDiffer: boolean, t: PlanText): string {
   if (problem.what === 'name') return t.nameNeeded;
@@ -163,8 +169,7 @@ export function problemText(problem: DraftProblem, weeksDiffer: boolean, t: Plan
   const day = t.dayAt(week, problem.day);
   if (problem.what === 'dayTitle') return t.dayNameNeeded(day);
   if (problem.what === 'exercises') return t.exercisesNeeded(day);
-  const name = (t === planText('ar') && problem.nameAr) || problem.name;
-  return `${t.exerciseAt(day, name || t.exerciseNumber(problem.exercise))}: ${t.boxProblems[problem.box]}`;
+  return `${t.exerciseAt(day, exerciseName(problem, t))}: ${t.boxProblems[problem.box]}`;
 }
 
 export function usePlanText(): PlanText {

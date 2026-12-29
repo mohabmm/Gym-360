@@ -6,6 +6,9 @@ import { GYM, OMAR } from '../support/staff-data';
 const CREATE = 'POST /identity/users/staff-create-trainer';
 const T1 = `${GYM}/trainers/t1`;
 
+/** A badge writes the state small and draws its first letter as a capital: read what is drawn. */
+const AS_DRAWN = { useInnerText: true };
+
 test('coaches of the gym are shown; new ones wait for a decision', async ({ page, enter }) => {
   await enter('manager', '/trainers');
   await expect(page.getByText('2 trainers at Gold House')).toBeVisible();
@@ -179,8 +182,7 @@ test.describe('the page of one coach', () => {
     await button(page, 'Members').click();
     await expect(page.locator('main a[href="/members/m1"]')).toContainText('#101 · 010');
     await button(page, 'Sessions').click();
-    // The badge writes the state small and draws its first letter as a capital: what is read is "Completed".
-    await expect(page.getByText('completed', { exact: true })).toHaveText('Completed', { useInnerText: true });
+    await expect(page.getByText('completed', { exact: true })).toHaveText('Completed', AS_DRAWN);
     await expect(page.getByText('Ali Hassan · Private session')).toBeVisible();
     expect((await room.sent('GET /scheduling/sessions')).query).toMatchObject({ gymId: 'gym-1', trainerId: 't1' });
   });

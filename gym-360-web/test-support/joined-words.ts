@@ -31,26 +31,32 @@ const LAYS_OUT = /^(flex|grid|inline-flex|inline-grid)$/;
 /** A card on a phone that is a cell of a table on a computer. */
 const NOT_ON_A_COMPUTER = /^(md|lg):(block|table-cell)$/;
 
+const hasClass = ({ classes }: Element, kind: RegExp) => classes.some((c) => kind.test(c));
+
 /** Text, or an element that stands in the line of text like a word. */
-const isInLine = (node: Element | string) => typeof node === 'string' || (INLINE_TAG.test(node.tag) && !node.classes.some((c) => OWN_BOX.test(c)));
+function isInLine(node: Element | string): boolean {
+  if (typeof node === 'string') return true;
+  return INLINE_TAG.test(node.tag) && !hasClass(node, OWN_BOX);
+}
 
 /** Letters that join with the one after them. */
 const JOINS_NEXT = /[بتثجحخسشصضطظعغفقكلمنهيئ]$/;
 const ARABIC_START = /^[\u0620-\u064A]/;
 
 const touch = (one: Element | string, next: Element | string) =>
-  isInLine(one) && isInLine(next) && JOINS_NEXT.test(textOf(one)) && ARABIC_START.test(textOf(next));
+  [isInLine(one), isInLine(next), JOINS_NEXT.test(textOf(one)), ARABIC_START.test(textOf(next))].every(Boolean);
+
+/** «بيع|اتصال» for every two neighbours that would be drawn as one word. */
+const joinedIn = ({ children }: Element) =>
+  children.slice(1).flatMap((next, i) => (touch(children[i], next) ? [`${textOf(children[i])}|${textOf(next)}`] : []));
 
 /** «بيع|اتصال» for every two words that would be drawn as one. */
 export function joinedWords(html: string): string[] {
   const found: string[] = [];
   const visit = (element: Element) => {
-    const isLaidOut = element.classes.some((c) => LAYS_OUT.test(c)) && !element.classes.some((c) => NOT_ON_A_COMPUTER.test(c));
-    element.children.forEach((child, i) => {
-      const next = element.children[i + 1];
-      if (next && !isLaidOut && touch(child, next)) found.push(`${textOf(child)}|${textOf(next)}`);
-      if (typeof child !== 'string') visit(child);
-    });
+    const isLaidOut = hasClass(element, LAYS_OUT) && !hasClass(element, NOT_ON_A_COMPUTER);
+    if (!isLaidOut) found.push(...joinedIn(element));
+    for (const child of element.children) if (typeof child !== 'string') visit(child);
   };
   visit(treeOf(html.replace(/<!--[\s\S]*?-->/g, '')));
   return found;

@@ -11,11 +11,8 @@ function refusedToTheSuperAdmin() {
   return lines.filter((line) => /(401|403)\*?$/.test(line.trim())).map((line) => line.replace('/api/v1', '').replace(/: 401.*$/, '').replace(/\{[^}]*\}/g, '*'));
 }
 
-// Decide first: a gym's payments carry its clients' names, and the server keeps them from the platform's own people.
-const WAITING_FOR_A_DECISION = ['GET /billing/payments'];
-
 test('the super admin site calls nothing the server refuses to the super admin', () => {
   const refused = refusedToTheSuperAdmin();
   expect(refused.length).toBeGreaterThan(20);
-  expect(calledFrom('apps/admin').filter((call) => refused.some((route) => fits(route, call)))).toEqual(WAITING_FOR_A_DECISION);
+  expect(calledFrom('apps/admin').filter((call) => refused.some((route) => fits(route, call)))).toEqual([]);
 });

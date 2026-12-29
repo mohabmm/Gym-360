@@ -1,4 +1,5 @@
 import { ChartContainer, pageLocale } from '@gym360/ui';
+import type { Count, Pounds, When } from '@gym360/ui/lib/said';
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import { useAdminText } from '@/lib/admin-text';
 
@@ -7,7 +8,7 @@ import { useAdminText } from '@/lib/admin-text';
 
 const AXIS = { tick: { fontSize: 12 }, stroke: '#94A3B8' };
 /** «2026-08-01», the month of a point, as people say it. Anything else is left as it came. */
-export function monthOf(date: string): string {
+export function monthOf(date: When): string {
   if (!/^\d{4}-\d{2}(-\d{2})?$/.test(date)) return date;
   const [year, month] = date.split('-').map(Number);
   return new Date(year, month - 1, 1).toLocaleDateString(pageLocale() === 'ar' ? 'ar-EG-u-nu-latn' : 'en-EG', { month: 'short', year: 'numeric' });
@@ -16,10 +17,10 @@ export function monthOf(date: string): string {
 const GRID_STROKE = '#E2E8F0';
 
 /** Formats an axis value in thousands, e.g. 12000 → "12K". */
-export const thousands = (v: number) => `${(v / 1000).toFixed(0)}K`;
+export const thousands = (v: Pounds) => `${(v / 1000).toFixed(0)}K`;
 
 /** The server sends a change of exactly 0 for "not measured yet": the card then shows no arrow instead of a proud +0%. */
-export const measured = (change: number) => change || undefined;
+export const measured = (change: Count) => change || undefined;
 
 /** What a chart says while there is nothing to draw: an empty frame looks broken. */
 function NothingYet({ title }: { title: string }) {

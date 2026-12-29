@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { apiGet, BILLING, CardSkeleton, featureDisabledKey, formatDate } from '@gym360/ui';
 import { AlertTriangle, Wallet } from 'lucide-react';
 import {
+  everyPage,
   latestPayments,
   rangeBounds,
   summarizeRevenue,
@@ -62,19 +63,13 @@ function NoRevenue({ error }: { error: unknown }) {
   return <Note icon={<AlertTriangle className="mx-auto h-8 w-8 text-destructive" />} title={t.revenueFailed} />;
 }
 
-function useGymPayments(gymId: string, from: string, to: string) {
+/** The most the server gives at once. */
+const MOST_ON_A_PAGE = 500;
+
+function useGymPayments(gymId: string, { from, to }: ReturnType<typeof rangeBounds>) {
   return useQuery({
     queryKey: ['gym-payments', gymId, from, to],
-    queryFn: async () => {
-      const res = await apiGet<PagedPayments | PaymentRow[]>(BILLING.PAYMENTS, {
-        gymId,
-        from,
-        to,
-        page: 1,
-        pageSize: 500,
-      });
-      return unwrapPayments(res.data as unknown);
-    },
+    queryFn: () => everyPage(async (page) => unwrapPayments((await apiGet<PagedPayments | PaymentRow[]>(BILLING.PAYMENTS, { gymId, from, to, page, pageSize: MOST_ON_A_PAGE })).data as unknown), MOST_ON_A_PAGE),
     enabled: !!gymId,
   });
 }
@@ -100,8 +95,8 @@ function RevenueReport({ payments, range }: { payments: PaymentRow[]; range: Rev
 export function GymRevenuePanel({ gymId }: Props) {
   const t = useGymText();
   const [range, setRange] = useState<RevenueRange>('6m');
-  const { from, to } = useMemo(() => rangeBounds(range), [range]);
-  const { data: payments, isError, error } = useGymPayments(gymId, from, to);
+  const bounds = useMemo(() => rangeBounds(range), [range]);
+  const { data: payments, isError, error } = useGymPayments(gymId, bounds);
 
   if (isError) return <NoRevenue error={error} />;
 
@@ -111,7 +106,7 @@ export function GymRevenuePanel({ gymId }: Props) {
         <div>
           <h3 className="text-base font-semibold">{t.revenue}</h3>
           <p className="text-xs text-muted-foreground">
-            {payments ? t.revenueLine(payments.length, formatDate(from), formatDate(to)) : t.revenueLoading}
+            {payments ? t.revenueLine(payments.length, formatDate(bounds.from), formatDate(bounds.to)) : t.revenueLoading}
           </p>
         </div>
         <RangeToggle range={range} onChange={setRange} />
