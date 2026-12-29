@@ -471,7 +471,7 @@ class ApiEndpoints {
   static String gymTrainers(GymId gymId) => '$basePrefix/gyms/$gymId/trainers';
 
   /// Adds a coach who signed up in the coach app, by the phone or email they signed up with.
-  static String get identityStaffAddRegisteredTrainer => '$basePrefix/identity/users/staff-add-registered-trainer';
+  static const String identityStaffAddRegisteredTrainer = '$basePrefix/identity/users/staff-add-registered-trainer';
 
   /// A coach's clients, their sessions left, and the sessions given this month.
   static String gymTrainerWork(GymId gymId, TrainerId trainerId) => '${gymTrainers(gymId)}/$trainerId/work';

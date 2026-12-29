@@ -171,7 +171,7 @@ void main() {
 
   testWidgets('a coach who signed up is added with his phone alone (D-35)', (tester) async {
     final gym = _Gym(tester);
-    final add = ApiEndpoints.identityStaffAddRegisteredTrainer;
+    const add = ApiEndpoints.identityStaffAddRegisteredTrainer;
     final api = gym.desk.server.api;
     var isKnown = false;
     api.adapter.onPost(add, respond: (_) => isKnown

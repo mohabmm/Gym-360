@@ -169,8 +169,9 @@ class DeskLoadFailed extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    return Row(children: [
-      Expanded(child: Text(text, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+    // With large text on a small phone the button goes under the sentence.
+    return Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, children: [
+      Text(text, style: TextStyle(color: Theme.of(context).colorScheme.error)),
       TextButton(onPressed: onRetry, child: Text(isArabic ? 'إعادة المحاولة' : 'Retry')),
     ]);
   }

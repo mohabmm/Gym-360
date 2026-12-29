@@ -6,8 +6,10 @@ import 'package:gymapp_gym/features/members/presentation/screens/edit_member_scr
 import 'package:gymapp_gym/core/first_login.dart';
 import 'package:gymapp_gym/core/give_first_password.dart';
 import 'package:gymapp_gym/features/staff/presentation/screens/add_staff_screen.dart';
+import 'package:gymapp_gym/features/trainers/data/coach_work.dart';
 import 'package:gymapp_gym/features/trainers/presentation/providers/trainers_provider.dart';
 import 'package:gymapp_gym/features/trainers/presentation/screens/add_trainer_screen.dart';
+import 'package:gymapp_gym/features/trainers/presentation/screens/coach_leaves_screen.dart';
 import 'package:gymapp_gym/features/trainers/presentation/screens/pending_trainer_approval_screen.dart';
 import 'package:gymapp_gym/features/trainers/presentation/screens/trainer_detail_screen.dart';
 import 'package:gymapp_gym/features/trainers/presentation/screens/trainer_list_screen.dart';
@@ -21,6 +23,11 @@ final _overrides = <Override>[
   trainersProvider.overrideWith((ref) async => const [longCoach, longCoach, longCoach, longCoach, longCoach, longCoach]),
   pendingTrainersProvider.overrideWith((ref) async => const [longCoach]),
   trainerDetailProvider.overrideWith((ref, id) async => longCoach),
+  coachWorkProvider.overrideWith((ref, id) async => const CoachWork(
+        sessionsThisMonth: 118,
+        sessionsLeft: 240,
+        clients: [CoachClient(memberId: 'm-1', name: longArabicName, sessionsLeft: 11)],
+      )),
 ];
 
 class _OpensAddedDialog extends StatelessWidget {
@@ -43,6 +50,7 @@ final _screens = <String, Widget Function()>{
   'login': () => const LoginScreen(),
   'coaches list': () => const TrainerListScreen(),
   'coach page': () => const TrainerDetailScreen(trainerId: 'coach-long'),
+  'a coach leaves': () => const CoachLeavesScreen(coach: longCoach),
   'pending coaches': () => const PendingTrainerApprovalScreen(),
   'add coach': () => const AddTrainerScreen(),
   'add staff': () => const AddStaffScreen(),
