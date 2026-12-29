@@ -6,6 +6,8 @@ export const FEATURE_FLAG_KEYS = {
   PT_TRIAL_END_ALERTS: 'pt.trial_end_alerts',
   PT_PACKAGES: 'pt.packages',
   PT_DUAL_SESSION_LOGGING: 'pt.dual_session_logging',
+  /** The reception may cancel a wrong sale and take a session back; off leaves it to the manager and the owner. */
+  PT_DESK_CORRECTIONS: 'pt.desk_corrections',
   PT_RENEWAL_REMINDERS: 'pt.renewal_reminders',
   PT_OWNER_DASHBOARD: 'pt.owner_dashboard',
   PT_TRIAL_RECAP: 'pt.trial_recap',
@@ -72,6 +74,7 @@ export const PT_MODULE_DEFAULTS: readonly string[] = [
   K.PT_TRIAL_END_ALERTS,
   K.PT_PACKAGES,
   K.PT_DUAL_SESSION_LOGGING,
+  K.PT_DESK_CORRECTIONS,
   K.PT_RENEWAL_REMINDERS,
   K.PT_OWNER_DASHBOARD,
   K.PT_TRIAL_RECAP,

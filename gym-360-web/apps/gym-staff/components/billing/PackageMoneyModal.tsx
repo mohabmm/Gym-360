@@ -7,12 +7,15 @@ import { apiErrorMessage, apiErrorStatus } from '@/lib/api-error';
 import { type PackagePayment, usePackagePayments, useReceivePackageMoney } from '@/lib/hooks/usePackageMoney';
 import { payChoices, usePackageText } from '@/lib/package-text';
 import { leftToPay, priceText, type PackagePrice } from '@/lib/package-money';
+import { leftToGiveBack, useCorrectionText } from '@/lib/package-corrections';
+import { GiveBackForm } from './GiveBackForm';
 import { CorrectPayment } from './CorrectPayment';
 import { Amount, Pick, PLAIN, PRIMARY, Problem } from './Fields';
 
 export interface PackageWithMoney extends PackagePrice {
   id: string;
   memberName: string;
+  status?: string;
 }
 
 /** What the page showed was no longer so: somebody else at the desk wrote money down meanwhile. */
@@ -59,13 +62,14 @@ function ReceiveForm({ pkg }: { pkg: PackageWithMoney }) {
 
 function PaymentLine({ payment, onCorrect }: { payment: PackagePayment; onCorrect: () => void }) {
   const t = usePackageText();
+  const c = useCorrectionText();
   const cancelled = payment.status === 'Voided';
   const method = payChoices(t).find((m) => m.id === payment.paymentMethod)?.name ?? payment.paymentMethod;
   const details = [payment.paidAt && formatDate(payment.paidAt), method, payment.recordedByName && t.by(payment.recordedByName)];
   return (
     <li className="flex items-start justify-between gap-3 border-b py-2 last:border-0">
       <div>
-        <p className={`text-sm font-medium ${cancelled ? 'line-through text-muted-foreground' : ''}`}>{priceText(payment.amount)}</p>
+        <p className={`text-sm font-medium ${cancelled ? 'line-through text-muted-foreground' : ''}`}>{payment.amount < 0 ? c.givenBack(priceText(-payment.amount)) : priceText(payment.amount)}</p>
         <p className="text-xs text-muted-foreground">{details.filter(Boolean).join(' · ')}</p>
         {cancelled && <p className="text-xs text-muted-foreground">{t.cancelled}: {payment.voidReason}</p>}
       </div>
@@ -94,7 +98,9 @@ function History({ packageId }: { packageId: string }) {
 export function PackageMoneyModal({ pkg, onClose }: { pkg: PackageWithMoney; onClose: () => void }) {
   const t = usePackageText();
   const left = leftToPay(pkg);
-  const sums = { [t.price]: pkg.totalPrice, [t.paidSoFar]: pkg.paidAmount ?? 0, [t.left]: left };
+  const c = useCorrectionText();
+  const goesBack = leftToGiveBack(pkg);
+  const sums = { [pkg.status === 'Cancelled' ? c.takenWorth : t.price]: pkg.amountDue ?? pkg.totalPrice, [t.paidSoFar]: pkg.paidAmount ?? 0, [t.left]: left };
   return (
     <Modal open onClose={onClose} title={t.moneyTitle(pkg.memberName)} size="md" footer={<button onClick={onClose} className={PLAIN}>{t.close}</button>}>
       <div className="space-y-5">
@@ -107,6 +113,7 @@ export function PackageMoneyModal({ pkg, onClose }: { pkg: PackageWithMoney; onC
           ))}
         </dl>
         {left > 0 && <ReceiveForm key={pkg.paidAmount ?? 0} pkg={pkg} />}
+        {goesBack > 0 && <GiveBackForm key={`back-${pkg.paidAmount}`} packageId={pkg.id} left={goesBack} />}
         <History packageId={pkg.id} />
       </div>
     </Modal>

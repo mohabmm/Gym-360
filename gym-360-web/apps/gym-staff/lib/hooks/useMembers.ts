@@ -3,6 +3,7 @@ import apiClient from '@/lib/api-client';
 import type { MemberListItem } from '@gym360/ui';
 import { listData, useGymId, useGymScope, type GymScope } from './query-helpers';
 import type { PackagePrice } from '@/lib/package-money';
+import { correctionsOf, type PackageCorrections } from '@/lib/package-corrections';
 import type { LinkedPerson } from '@/lib/login-details';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -234,7 +235,7 @@ export function useUpdateMember() {
   });
 }
 
-export interface MemberPackage extends PackagePrice {
+export interface MemberPackage extends PackagePrice, PackageCorrections {
   id: string;
   trainerId: string;
   name: string;
@@ -277,6 +278,8 @@ export function useMemberPackages(memberId: string) {
         createdAt: p.createdAt ?? '',
         paidAmount: p.paidAmount,
         moneyState: p.moneyState,
+        amountDue: p.amountDue,
+        ...correctionsOf(p),
         coachLeft: p.coachLeft ?? false,
       }));
     },

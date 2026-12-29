@@ -17,7 +17,7 @@ interface Props {
 export function CorrectPayment({ packageId, payment, onDone }: Props) {
   const t = usePackageText();
   const correct = useCorrectPackagePayment(packageId);
-  const [amount, setAmount] = useState(String(payment.amount));
+  const [amount, setAmount] = useState(String(Math.abs(payment.amount)));
   const [paymentMethod, setMethod] = useState(payment.paymentMethod);
   const [reason, setReason] = useState('');
   const [problem, setProblem] = useState<string | null>(null);

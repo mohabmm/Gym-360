@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import apiClient from '@/lib/api-client';
+import type { TakenBack } from '@/lib/package-corrections';
 import { listData, useGymScope } from './query-helpers';
 
 /** How far back the desk sees a member's sessions: a mistake is found within weeks, not years. */
@@ -11,6 +12,9 @@ export interface MemberSession {
   trainerId: string;
   scheduledAt: string;
   memberConfirmation: string;
+  /** The package that counted it. */
+  packageId?: string | null;
+  takenBack?: TakenBack | null;
 }
 
 const KEY = 'member-sessions';

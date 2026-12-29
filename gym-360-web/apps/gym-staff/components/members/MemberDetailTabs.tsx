@@ -2,6 +2,8 @@ import { StatusBadge, formatCurrency, formatDate, FEATURE_FLAG_KEYS as K } from 
 import type { MemberListItem, PaymentListItem } from '@gym360/ui';
 import type { MemberPackage } from '@/lib/hooks/useMembers';
 import { PackageMoneyButton } from '@/components/billing/PackageMoneyButton';
+import { CorrectionLines, WrongSaleButton } from '@/components/billing/WrongSale';
+import { sessionsTaken } from '@/lib/package-corrections';
 import { priceText } from '@/lib/package-money';
 import { MemberSessions } from '@/components/members/MemberSessions';
 import { UnderlineTabs } from '@/components/UnderlineTabs';
@@ -78,7 +80,8 @@ function usedPercent(used: number, total: number) {
 }
 
 function PackageCard({ pkg: p, trainerName, memberName }: { pkg: MemberPackage; trainerName: string; memberName: string }) {
-  const used = Math.max(0, p.totalSessions - p.remainingSessions);
+  const pkg = { ...p, memberName };
+  const used = Math.max(0, sessionsTaken(pkg));
   return (
     <div className="rounded-lg border p-4">
       <div className="flex items-start justify-between gap-4">
@@ -98,7 +101,8 @@ function PackageCard({ pkg: p, trainerName, memberName }: { pkg: MemberPackage; 
         <div className="text-right">
           <StatusBadge variant={p.status.toLowerCase()} />
           <p className="text-sm font-medium mt-1">{priceText(p.totalPrice)}</p>
-          <PackageMoneyButton pkg={{ ...p, memberName }} />
+          <PackageMoneyButton pkg={pkg} />
+          <WrongSaleButton pkg={pkg} />
         </div>
       </div>
       <div className="mt-3 flex items-center gap-3">
@@ -112,6 +116,7 @@ function PackageCard({ pkg: p, trainerName, memberName }: { pkg: MemberPackage; 
           {used}/{p.totalSessions} used · {p.remainingSessions} left
         </p>
       </div>
+      <CorrectionLines pkg={pkg} />
     </div>
   );
 }

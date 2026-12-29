@@ -4,11 +4,17 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { FEATURE_FLAG_KEYS as K, formatDate } from '@gym360/ui';
 import { useStaffFlags } from '@/lib/feature-flags';
-import { type ActivePackage, useActivePackages, useOwedPackages } from '@/lib/hooks/useBilling';
+import { type ActivePackage, useActivePackages, useCancelledPackages, useOwedPackages } from '@/lib/hooks/useBilling';
 import { usePackageText } from '@/lib/package-text';
+import { useCorrectionText, type CorrectablePackage } from '@/lib/package-corrections';
 import { usePtText } from '@/lib/pt-text';
 import { PtCell, PtState, PtTable } from '@/components/pt/PtTable';
 import { PackageMoneyButton } from './PackageMoneyButton';
+import { CorrectionLines, WrongSaleButton } from './WrongSale';
+
+type Shown = 'active' | 'owed' | 'cancelled';
+
+const correctable = ({ remaining, total, ...pkg }: ActivePackage): CorrectablePackage => ({ ...pkg, remainingSessions: remaining, totalSessions: total });
 
 function SessionsLeft({ pkg }: { pkg: ActivePackage }) {
   const pt = usePtText();
@@ -34,40 +40,51 @@ function Row({ pkg, withEnd }: { pkg: ActivePackage; withEnd: boolean }) {
     <tr className="hover:bg-muted/50">
       <PtCell className="font-medium"><MemberName pkg={pkg} /></PtCell>
       <PtCell>{pkg.templateName}</PtCell>
-      <PtCell><SessionsLeft pkg={pkg} /></PtCell>
-      <PtCell><PackageMoneyButton pkg={pkg} /></PtCell>
+      <PtCell>{pkg.status === 'Cancelled' ? <CorrectionLines pkg={correctable(pkg)} /> : <SessionsLeft pkg={pkg} />}</PtCell>
+      <PtCell><PackageMoneyButton pkg={pkg} /><WrongSaleButton pkg={correctable(pkg)} /></PtCell>
       {withEnd && <PtCell>{pkg.expiresAt ? formatDate(pkg.expiresAt) : '—'}</PtCell>}
     </tr>
   );
 }
 
-/** The gym's running packages, or everybody with money still to pay (also after the last session). */
-function useShownPackages(onlyOwed: boolean) {
+/** The gym's running packages, everybody with money still to pay (also after the last session), or the cancelled ones. */
+function useShownPackages(shown: Shown) {
   const active = useActivePackages();
-  const owed = useOwedPackages(onlyOwed);
-  return onlyOwed ? owed : active;
+  const owed = useOwedPackages(shown === 'owed');
+  const cancelled = useCancelledPackages(shown === 'cancelled');
+  return { active, owed, cancelled }[shown];
+}
+
+function OnlyThese({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <label className="flex items-center gap-2 text-sm font-medium">
+      <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} />
+      {label}
+    </label>
+  );
 }
 
 export function PackagesTable() {
   const pt = usePtText();
   const t = usePackageText();
   const withEnd = useStaffFlags().isEnabled(K.PT_AUTO_EXPIRY);
-  const [onlyOwed, setOnlyOwed] = useState(false);
-  const { data: packages = [], isLoading, isError } = useShownPackages(onlyOwed);
+  const c = useCorrectionText();
+  const [shown, setShown] = useState<Shown>('active');
+  const { data: packages = [], isLoading, isError } = useShownPackages(shown);
   const head = [t.member, t.package, pt.sessions, t.paid, ...(withEnd ? [t.expires] : [])];
 
   return (
     <section>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <h3 className="text-sm font-semibold">{onlyOwed ? t.owed : t.active} ({packages.length})</h3>
-        <label className="flex items-center gap-2 text-sm font-medium">
-          <input type="checkbox" checked={onlyOwed} onChange={(e) => setOnlyOwed(e.target.checked)} />
-          {t.onlyOwed}
-        </label>
+        <h3 className="text-sm font-semibold">{{ active: t.active, owed: t.owed, cancelled: c.onlyCancelled }[shown]} ({packages.length})</h3>
+        <div className="flex flex-wrap gap-4">
+          <OnlyThese label={t.onlyOwed} on={shown === 'owed'} onChange={(on) => setShown(on ? 'owed' : 'active')} />
+          <OnlyThese label={c.onlyCancelled} on={shown === 'cancelled'} onChange={(on) => setShown(on ? 'cancelled' : 'active')} />
+        </div>
       </div>
       {isLoading && <PtState text="…" />}
       {isError && <PtState text={t.loadError} />}
-      {onlyOwed && !isLoading && !isError && packages.length === 0 && <PtState text={t.nobodyOwes} />}
+      {shown !== 'active' && !isLoading && !isError && packages.length === 0 && <PtState text={shown === 'owed' ? t.nobodyOwes : c.nobodyCancelled} />}
       {packages.length > 0 && <PtTable head={head}>{packages.map((p) => <Row key={p.id} pkg={p} withEnd={withEnd} />)}</PtTable>}
     </section>
   );

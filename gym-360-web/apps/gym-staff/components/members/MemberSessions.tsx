@@ -3,6 +3,9 @@ import { toast } from 'sonner';
 import { FEATURE_FLAG_KEYS as K, Modal, formatDateTime } from '@gym360/ui';
 import { apiErrorMessage } from '@/lib/api-error';
 import { useMemberSessions, useTakeSessionBack, type MemberSession } from '@/lib/hooks/useMemberSessions';
+import { useMayCorrect } from '@/lib/hooks/usePackageCorrections';
+import { useMemberPackages } from '@/lib/hooks/useMembers';
+import { isCancelled, takenBackLines, useCorrectionText } from '@/lib/package-corrections';
 import { usePtText } from '@/lib/pt-text';
 import { useStaffFlags } from '@/lib/feature-flags';
 
@@ -33,23 +36,26 @@ export function MemberSessions({ memberId, trainerNameById }: { memberId: string
           {t.showAll} ({sessions.length})
         </button>
       )}
-      {target && <TakeBackModal session={target} onClose={() => setTarget(null)} />}
+      {target && <TakeBackModal session={target} memberId={memberId} onClose={() => setTarget(null)} />}
     </div>
   );
 }
 
 function SessionLine({ session, coach, onTakeBack }: { session: MemberSession; coach?: string; onTakeBack: () => void }) {
   const t = usePtText();
+  const c = useCorrectionText();
+  const may = useMayCorrect();
   const takenBack = session.memberConfirmation === 'Reversed';
   return (
     <li className="flex items-center justify-between gap-4 py-2">
       <div>
         <p className={`text-sm font-medium ${takenBack ? 'line-through' : ''}`}>{formatDateTime(session.scheduledAt)}</p>
         <p className="text-xs text-muted-foreground">
-          {[coach, takenBack && t.takenBack].filter(Boolean).join(' · ')}
+          {coach}
         </p>
+        {takenBack && takenBackLines(session.takenBack ?? {}, c).map((text) => <p key={text} className="text-xs font-medium text-muted-foreground">{text}</p>)}
       </div>
-      {!takenBack && (
+      {!takenBack && may && (
         <button onClick={onTakeBack} className="rounded-lg border px-3 py-1.5 text-xs font-medium hover:bg-muted">
           {t.takeBack}
         </button>
@@ -58,8 +64,19 @@ function SessionLine({ session, coach, onTakeBack }: { session: MemberSession; c
   );
 }
 
-function TakeBackModal({ session, onClose }: { session: MemberSession; onClose: () => void }) {
+/** Where the session goes, with the package's numbers when the server says which package counted it. */
+function useWhatWillHappen(session: MemberSession, memberId: string): string {
   const t = usePtText();
+  const c = useCorrectionText();
+  const { data: packages = [] } = useMemberPackages(memberId);
+  const pkg = packages.find((p) => p.id === session.packageId);
+  if (!pkg) return t.takeBackBody;
+  return `${isCancelled(pkg) ? c.backToNothing : c.backToPackage(pkg.name, pkg.remainingSessions, pkg.totalSessions)} ${c.told}`;
+}
+
+function TakeBackModal({ session, memberId, onClose }: { session: MemberSession; memberId: string; onClose: () => void }) {
+  const t = usePtText();
+  const whatWillHappen = useWhatWillHappen(session, memberId);
   const takeBack = useTakeSessionBack();
   const [reason, setReason] = useState('');
   const pending = takeBack.isPending;
@@ -95,7 +112,7 @@ function TakeBackModal({ session, onClose }: { session: MemberSession; onClose: 
       }
     >
       <p className="text-sm font-medium">{formatDateTime(session.scheduledAt)}</p>
-      <p className="mt-1 text-sm text-muted-foreground">{t.takeBackBody}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{whatWillHappen}</p>
       <label className="mt-4 block text-sm">
         {t.reason}
         <textarea

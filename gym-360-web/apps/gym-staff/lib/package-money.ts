@@ -13,6 +13,8 @@ export interface PackagePrice {
   totalPrice: number;
   paidAmount?: number | null;
   moneyState?: MoneyState | null;
+  /** What is paid for it in the end: the price or, once the rest is cancelled, the value of the sessions taken. */
+  amountDue?: number | null;
 }
 
 /** What was paid of a package's price, in words; null when the server does not say. */
@@ -30,7 +32,7 @@ export function moneyText(p: PackagePrice, t: PackageText = packageText('en')): 
 
 export const isOwed = (p: PackagePrice) => p.moneyState === 'PartPaid' || p.moneyState === 'NotPaid';
 
-export const leftToPay = (p: PackagePrice) => Math.max(0, p.totalPrice - (p.paidAmount ?? 0));
+export const leftToPay = (p: PackagePrice) => Math.max(0, (p.amountDue ?? p.totalPrice) - (p.paidAmount ?? 0));
 
 /** What to ask once before taking more money for a package than is left to pay; null when there is nothing to ask. */
 export function paymentWarning(p: PackagePrice | undefined, amount: number): string | null {

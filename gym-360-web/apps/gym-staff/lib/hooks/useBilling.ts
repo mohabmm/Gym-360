@@ -7,6 +7,7 @@ import { listData, postData, putData, useGymId, useGymMutation } from './query-h
 import { assignPackageBody, type PackageSale } from '@/lib/assign-package';
 import { paymentNumbers } from '@/lib/send-once';
 import type { PackagePrice } from '@/lib/package-money';
+import { correctionsOf, type PackageCorrections } from '@/lib/package-corrections';
 
 export interface MembershipPlan {
   id: string; name: string; durationDays: number;
@@ -18,11 +19,11 @@ export interface SessionPackageTemplate {
   totalPrice: number; validityDays: number | null; isActive: boolean;
 }
 
-export interface ActivePackage extends PackagePrice {
+export interface ActivePackage extends PackagePrice, PackageCorrections {
   id: string; memberId: string; memberName: string; templateName: string;
   /** They were removed from the gym; what they owe is still to come. */
   memberLeft: boolean;
-  remaining: number; total: number; expiresAt: string;
+  remaining: number; total: number; expiresAt: string; status: string;
 }
 
 /** A list of the picked gym; the key holds the gym, so another gym never shows it. */
@@ -38,9 +39,9 @@ export const useMembershipPlans = () => useGymList<MembershipPlan>('billing-plan
 export const useSessionPackageTemplates = () =>
   useGymList<SessionPackageTemplate>('package-templates', '/billing/package-templates', { ...FIRST_50, includeInactive: true });
 
-interface RawPackage extends PackagePrice {
+interface RawPackage extends PackagePrice, PackageCorrections {
   id: string; memberId?: string; memberName?: string | null; memberLeft?: boolean; name: string;
-  remainingSessions: number; totalSessions: number; expiresAt: string | null;
+  remainingSessions: number; totalSessions: number; expiresAt: string | null; status?: string;
 }
 
 const toActivePackage = (p: RawPackage): ActivePackage => ({
@@ -55,6 +56,9 @@ const toActivePackage = (p: RawPackage): ActivePackage => ({
   totalPrice: p.totalPrice,
   paidAmount: p.paidAmount,
   moneyState: p.moneyState,
+  amountDue: p.amountDue,
+  status: p.status ?? 'Active',
+  ...correctionsOf(p),
 });
 
 function useGymPackages(which: string, params: object, enabled = true) {
@@ -71,6 +75,9 @@ export const useActivePackages = () => useGymPackages('active', { status: 'Activ
 
 /** Packages with money still to come, also when the sessions are all used or the member was removed. */
 export const useOwedPackages = (enabled: boolean) => useGymPackages('owed', { owes: true, withLeft: true }, enabled);
+
+/** Packages whose rest the desk cancelled: what was put right can be found again. */
+export const useCancelledPackages = (enabled: boolean) => useGymPackages('cancelled', { status: 'Cancelled' }, enabled);
 
 // BE returns enum names in PascalCase (e.g. "Completed", "SessionPackage", "BankTransfer")
 // and uses purpose/paymentMethod field names. The UI compares lowercase tokens and renders
