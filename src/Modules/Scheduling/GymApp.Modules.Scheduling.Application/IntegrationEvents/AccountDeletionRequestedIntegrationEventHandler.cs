@@ -1,3 +1,4 @@
+using GymApp.Common.Application.Messaging;
 using GymApp.Modules.Identity.IntegrationEvents;
 using GymApp.Modules.Scheduling.Application.Abstractions;
 using GymApp.Modules.Scheduling.Domain.Enums;
@@ -31,33 +32,25 @@ internal sealed class AccountDeletionRequestedIntegrationEventHandler
             "Processing account deletion for user {UserId} in Scheduling module",
             notification.UserId);
 
-        // Cancel all upcoming sessions where user is a member
-        var upcomingSessions = await _sessionRepository.GetUpcomingByMemberAsync(
-            notification.UserId, cancellationToken);
-
-        var cancelledCount = 0;
-        foreach (var session in upcomingSessions)
-        {
-            if (session.Status is SessionStatus.Pending or SessionStatus.Confirmed)
-            {
-                var result = session.Cancel(new SessionCancellation(
-                    Reason: "Account deletion requested",
-                    CancelledBy: notification.UserId,
-                    IsLateCancellation: false));
-
-                if (result.IsSuccess)
-                {
-                    _sessionRepository.Update(session);
-                    cancelledCount++;
-                }
-            }
-        }
-
-        if (cancelledCount > 0)
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
+        var cancelledCount = await SameMoment.RunAsync(() => CancelComingSessionsAsync(notification.UserId, cancellationToken));
 
         _logger.LogInformation(
             "Cancelled {Count} upcoming sessions for user {UserId}",
             cancelledCount, notification.UserId);
+    }
+
+    private async Task<int> CancelComingSessionsAsync(Guid memberId, CancellationToken cancellationToken)
+    {
+        var cancellation = new SessionCancellation(
+            Reason: "Account deletion requested", CancelledBy: memberId, IsLateCancellation: false);
+        var cancelled = (await _sessionRepository.GetUpcomingByMemberAsync(memberId, cancellationToken))
+            .Where(s => s.Status is SessionStatus.Pending or SessionStatus.Confirmed)
+            .Where(s => s.Cancel(cancellation).IsSuccess)
+            .ToList();
+
+        cancelled.ForEach(_sessionRepository.Update);
+        if (cancelled.Count > 0)
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+        return cancelled.Count;
     }
 }

@@ -221,12 +221,12 @@ internal sealed class SessionRepository : ISessionRepository
             .Include(s => s.TrainerLog)
             .Include(s => s.MemberLog);
 
+    /// <summary>Tracked: who deletes the account has these cancelled, and a cancel is saved against the state it was read in.</summary>
     private IQueryable<Session> UpcomingActiveSessions()
     {
         var today = GymLocalTime.Today();
 
         return _dbContext.Sessions
-            .AsNoTracking()
             .Where(s => s.ScheduledDate >= today)
             .Where(s => s.Status != SessionStatus.CancelledByTrainer
                 && s.Status != SessionStatus.CancelledByMember

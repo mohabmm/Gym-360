@@ -5,7 +5,12 @@ using GymApp.Modules.Gyms.Domain.Entities;
 using GymApp.Modules.Gyms.Domain.Enums;
 using GymApp.Modules.Gyms.Infrastructure.Data;
 using GymApp.Modules.Identity.Domain.Enums;
+using GymApp.Modules.Scheduling.Domain.Entities;
+using GymApp.Modules.Scheduling.Domain.Enums;
+using GymApp.Modules.Scheduling.Domain.ValueObjects;
+using GymApp.Modules.Scheduling.Infrastructure.Persistence;
 using GymApp.Tests.Integration.Abstractions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace GymApp.Tests.Integration.Pt;
@@ -34,6 +39,23 @@ public sealed class DeletedAccountTests : BaseIntegrationTest
         recorded.IsSuccessStatusCode.Should().BeFalse("the account is gone");
         (await PtTestGym.DataAsync(coach, "api/v1/billing/packages/my-clients")).GetArrayLength().Should().Be(0);
         (await DeskHearsAsync(gymId)).Should().Contain("3 حصص");
+    }
+
+    // Marking the sessions as "changed by somebody else meanwhile" broke this: the account was gone and the booking stayed.
+    [Fact]
+    public async Task A_booked_session_is_cancelled_with_the_account_and_the_hour_is_free()
+    {
+        var gymId = await PtTestGym.RegisterAsync(Factory.Services, Guid.NewGuid());
+        await JoinAsync(gymId);
+        var booked = Session.Create(new SessionParticipants(gymId, _coachId, _memberId),
+            new SessionSchedule(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(3), new TimeOnly(10, 0), 60), SessionType.PersonalTraining);
+        GetService<SchedulingDbContext>().Add(booked);
+        await GetService<SchedulingDbContext>().SaveChangesAsync();
+
+        await CreateTraineeClient(_memberId, gymId).DeleteAsync("api/v1/identity/account").ShouldBeAsync(HttpStatusCode.NoContent);
+
+        var now = await GetService<SchedulingDbContext>().Sessions.AsNoTracking().SingleAsync(s => s.Id == booked.Id);
+        now.Status.Should().BeOneOf(SessionStatus.CancelledByMember, SessionStatus.CancelledByTrainer);
     }
 
     private async Task OpenThreeSessionsAsync(Guid gymId)
