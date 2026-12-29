@@ -105,7 +105,7 @@ void _coachRequestTests() {
 
       expect(desk.writes, ['POST $_trainers/t-1/$answer']);
       expect(find.text('عمر سعيد'), findsNothing);
-      expect(find.text('لا توجد طلبات'), findsOneWidget);
+      expect(find.byKey(const ValueKey('registered-coach-contact')), findsOneWidget);
     });
   }
 

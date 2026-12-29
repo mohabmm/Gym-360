@@ -1,6 +1,5 @@
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
-using GymApp.Modules.Gyms.Shared;
 using GymApp.Modules.Identity.Application.Abstractions;
 using GymApp.Modules.Identity.Application.Common;
 using GymApp.Modules.Identity.Application.Services;
@@ -24,18 +23,18 @@ internal sealed class CreateTrainerByStaffCommandHandler : ICommandHandler<Creat
     private readonly IUserRepository _userRepository;
     private readonly IIdentityUnitOfWork _unitOfWork;
     private readonly FirstPasswordIssuer _firstPasswords;
-    private readonly IGymSeats _seats;
+    private readonly TrainerEnrolment _enrolment;
 
     public CreateTrainerByStaffCommandHandler(
         IUserRepository userRepository,
         IIdentityUnitOfWork unitOfWork,
         FirstPasswordIssuer firstPasswords,
-        IGymSeats seats)
+        TrainerEnrolment enrolment)
     {
         _userRepository = userRepository;
         _unitOfWork = unitOfWork;
         _firstPasswords = firstPasswords;
-        _seats = seats;
+        _enrolment = enrolment;
     }
 
     public async Task<Result<CreateTrainerByStaffResult>> Handle(CreateTrainerByStaffCommand request, CancellationToken cancellationToken)
@@ -60,7 +59,7 @@ internal sealed class CreateTrainerByStaffCommandHandler : ICommandHandler<Creat
         if (existingByEmail is not null)
             return await ReuseExistingAsync(existingByEmail, UserErrors.EmailReservedForOtherRole, request.GymId, cancellationToken);
 
-        var seat = await _seats.EnsureFreeAsync(request.GymId, GymSeat.Trainer, cancellationToken);
+        var seat = await _enrolment.EnsureSeatAsync(request.GymId, cancellationToken);
         if (seat.IsFailure)
             return Result.Failure<CreateTrainerByStaffResult>(seat.Error);
 
@@ -92,34 +91,33 @@ internal sealed class CreateTrainerByStaffCommandHandler : ICommandHandler<Creat
     }
 
     private async Task<Result<CreateTrainerByStaffResult>> ReuseExistingAsync(
-        DomainEntities.User existing, Error reservedForOtherRole, Guid gymId, CancellationToken ct) =>
-        existing.Role == UserRole.Trainer
-            ? await EnsureLinkedAsync(existing, gymId, ct)
-            : Result.Failure<CreateTrainerByStaffResult>(reservedForOtherRole);
-
-    /// Links an existing trainer to this gym. Their password is left as it is, so the
-    /// result carries no initial password: they keep logging in as before.
-    private async Task<Result<CreateTrainerByStaffResult>> EnsureLinkedAsync(
-        DomainEntities.User user, Guid gymId, CancellationToken ct)
+        DomainEntities.User existing, Error reservedForOtherRole, Guid gymId, CancellationToken ct)
     {
-        var existing = new CreateTrainerByStaffResult(user.Id, InitialPassword: null);
-        if (IsActiveTrainerAt(user, gymId))
-            return Result.Success(existing);
+        if (existing.Role != UserRole.Trainer)
+            return Result.Failure<CreateTrainerByStaffResult>(reservedForOtherRole);
 
-        var seat = await _seats.EnsureFreeAsync(gymId, GymSeat.Trainer, ct);
-        if (seat.IsFailure)
-            return Result.Failure<CreateTrainerByStaffResult>(seat.Error);
+        if (TrainerEnrolment.WorksAt(existing, gymId))
+            return Result.Success(new CreateTrainerByStaffResult(existing.Id, await SayAgainAsync(existing, ct)));
 
-        var link = user.LinkToGym(new() { GymId = gymId, Role = UserRole.Trainer });
-        if (link.IsFailure)
-            return Result.Failure<CreateTrainerByStaffResult>(link.Error);
-
-        _userRepository.Update(user);
-        await _unitOfWork.SaveChangesAsync(ct);
-        return Result.Success(existing);
+        var linked = await _enrolment.LinkAsync(existing, gymId, ct);
+        return linked.IsFailure
+            ? Result.Failure<CreateTrainerByStaffResult>(linked.Error)
+            : Result.Success(new CreateTrainerByStaffResult(existing.Id, InitialPassword: null));
     }
 
-    private static bool IsActiveTrainerAt(DomainEntities.User user, Guid gymId) =>
-        user.GymMemberships.Any(m => m.IsActive && m.Role == UserRole.Trainer && m.GymId == gymId);
+    /// <summary>
+    /// The desk presses again because the first answer was lost: the account was made and nobody ever
+    /// saw its password. Null for a coach who has been in, or was added long ago: theirs is their own.
+    /// </summary>
+    private async Task<string?> SayAgainAsync(DomainEntities.User coach, CancellationToken ct)
+    {
+        var account = await _userRepository.GetByIdWithRefreshTokensAsync(coach.Id, ct);
+        if (account is null || !account.IsNewAndNeverUsed(DateTime.UtcNow))
+            return null;
 
+        var password = await _firstPasswords.ForNewAccountAsync(ct);
+        account.UpdatePasswordHash(password.Hash);
+        await _unitOfWork.SaveChangesAsync(ct);
+        return password.Text;
+    }
 }

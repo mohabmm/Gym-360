@@ -8,6 +8,7 @@ import '../../../../core/permissions.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../providers/trainers_provider.dart';
+import 'coach_leaves_screen.dart';
 
 class TrainerListScreen extends ConsumerWidget {
   const TrainerListScreen({super.key});
@@ -29,7 +30,7 @@ class TrainerListScreen extends ConsumerWidget {
           if (canApprove)
             TextButton(
               onPressed: () => context.push(RoutePaths.pendingTrainers),
-              child: Text(isArabic ? 'طلبات الانضمام' : 'Pending'),
+              child: Text(isArabic ? 'مدرب سجّل بنفسه' : 'Signed up'),
             ),
         ],
       ),
@@ -42,7 +43,8 @@ class TrainerListScreen extends ConsumerWidget {
           : null,
       body: TabletBody(child: trainers.when(
         data: (items) {
-          if (items.isEmpty) {
+          final nobodyLeft = !canApprove || (ref.watch(coachesWhoLeftProvider).valueOrNull ?? const []).isEmpty;
+          if (items.isEmpty && nobodyLeft) {
             return EmptyState(
               icon: Icons.fitness_center_outlined,
               title: isArabic ? 'لا يوجد مدربون' : 'No trainers',
@@ -51,53 +53,16 @@ class TrainerListScreen extends ConsumerWidget {
               onAction: canAdd ? () => context.push(RoutePaths.addTrainer) : null,
             );
           }
+          final left = canApprove ? ref.watch(coachesWhoLeftProvider).valueOrNull ?? const <UserModel>[] : const <UserModel>[];
           return RefreshIndicator(
             onRefresh: () => ref.refresh(trainersProvider.future),
-            child: ListView.builder(
+            child: ListView(
               // Room under the last coach so the add button never covers it.
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-              itemCount: items.length,
-              itemBuilder: (context, index) {
-                final t = items[index];
-                return AppCard(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  onTap: () => context.push('/trainers/${t.id}'),
-                  child: Row(
-                    children: [
-                      AvatarWidget(
-                        imageUrl: t.photoUrl,
-                        name: '${t.firstName} ${t.lastName}',
-                        size: 48,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${t.firstName} ${t.lastName}',
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                            ),
-                            if (t.phone != null)
-                              PhoneText(t.phone!,
-                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.grey500)),
-                            // The server lists who asked to join along with the gym's own coaches.
-                            if (t.status?.toLowerCase() == 'pending') ...[
-                              const SizedBox(height: 6),
-                              DeskPill(isArabic ? 'لسه ما اتقبلش' : 'Not accepted yet', color: AppColors.warning),
-                            ],
-                          ],
-                        ),
-                      ),
-                      const Icon(Icons.chevron_right, color: AppColors.grey400),
-                    ],
-                  ),
-                );
-              },
+              children: [
+                for (final coach in left) _ClientsWaiting(coach: coach, isArabic: isArabic),
+                for (final coach in items) _CoachRow(coach: coach, isArabic: isArabic),
+              ],
             ),
           );
         },
@@ -107,6 +72,66 @@ class TrainerListScreen extends ConsumerWidget {
           onRetry: () => ref.invalidate(trainersProvider),
         ),
       )),
+    );
+  }
+}
+
+/// Clients of a coach who left, with nobody to go on with yet.
+class _ClientsWaiting extends StatelessWidget {
+  final UserModel coach;
+  final bool isArabic;
+
+  const _ClientsWaiting({required this.coach, required this.isArabic});
+
+  @override
+  Widget build(BuildContext context) {
+    final name = coachTitle('${coach.firstName} ${coach.lastName}', isArabic: isArabic);
+    return AppCard(
+      margin: const EdgeInsets.only(bottom: 10),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute<bool>(builder: (_) => CoachLeavesScreen(coach: coach, hasLeft: true))),
+      child: Row(children: [
+        const DeskIconTile(Icons.group_outlined, color: AppColors.warning),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(isArabic
+              ? '$name ساب الجيم ولسه له عملاء بحصص باقية. اختار مين يكمل معاهم.'
+              : '$name left and still has clients with sessions. Pick who goes on with them.'),
+        ),
+        const Icon(Icons.chevron_right, color: AppColors.grey400),
+      ]),
+    );
+  }
+}
+
+class _CoachRow extends StatelessWidget {
+  final UserModel coach;
+  final bool isArabic;
+
+  const _CoachRow({required this.coach, required this.isArabic});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final name = '${coach.firstName} ${coach.lastName}';
+    return AppCard(
+      margin: const EdgeInsets.only(bottom: 10),
+      onTap: () => context.push('/trainers/${coach.id}'),
+      child: Row(children: [
+        AvatarWidget(imageUrl: coach.photoUrl, name: name, size: 48),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+            if (coach.phone != null) PhoneText(coach.phone!, style: text.bodySmall?.copyWith(color: AppColors.grey500)),
+            // The server lists who asked to join along with the gym's own coaches.
+            if (coach.status?.toLowerCase() == 'pending') ...[
+              const SizedBox(height: 6),
+              DeskPill(isArabic ? 'لسه ما اتقبلش' : 'Not accepted yet', color: AppColors.warning),
+            ],
+          ]),
+        ),
+        const Icon(Icons.chevron_right, color: AppColors.grey400),
+      ]),
     );
   }
 }

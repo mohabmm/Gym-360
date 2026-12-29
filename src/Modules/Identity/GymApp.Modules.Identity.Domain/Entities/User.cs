@@ -147,6 +147,13 @@ public sealed class User : Entity
         UpdatedAt = DateTime.UtcNow;
     }
 
+    /// <summary>
+    /// Made for them today by the desk, and never signed in to. Needs the refresh tokens loaded: every
+    /// sign-in leaves one.
+    /// </summary>
+    public bool IsNewAndNeverUsed(DateTime utcNow) =>
+        OnFirstPassword && _refreshTokens.Count == 0 && CreatedAt > utcNow.AddDays(-1);
+
     /// <summary>They chose it themselves: at the first sign-in, in settings, or with an emailed code.</summary>
     public void ChooseOwnPassword(string passwordHash)
     {

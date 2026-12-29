@@ -468,6 +468,18 @@ class ApiEndpoints {
 
   // Trainers (gym staff perspective) — BE requires gymId in the URL path.
   static String gymTrainers(GymId gymId) => '$basePrefix/gyms/$gymId/trainers';
+
+  /// Adds a coach who signed up in the coach app, by the phone or email they signed up with.
+  static String get identityStaffAddRegisteredTrainer => '$basePrefix/identity/users/staff-add-registered-trainer';
+
+  /// A coach's clients, their sessions left, and the sessions given this month.
+  static String gymTrainerWork(GymId gymId, TrainerId trainerId) => '${gymTrainers(gymId)}/$trainerId/work';
+
+  /// The coach no longer works at the gym, and who goes on with the clients.
+  static String gymTrainerLeaves(GymId gymId, TrainerId trainerId) => '${gymTrainers(gymId)}/$trainerId/leave';
+
+  /// A receptionist or manager no longer works at the gym.
+  static String gymStaffLeaves(GymId gymId, UserId userId) => '${gymStaff(gymId)}/$userId/leave';
   static String gymTrainerRate(GymId gymId, TrainerId trainerId) =>
       '$basePrefix/gyms/$gymId/trainers/$trainerId/rate';
 

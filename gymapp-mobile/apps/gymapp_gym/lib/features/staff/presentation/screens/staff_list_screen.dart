@@ -10,6 +10,7 @@ import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../../../../core/staff_passwords.dart';
 import '../providers/staff_provider.dart';
+import '../widgets/staff_leaves.dart';
 
 class StaffListScreen extends ConsumerWidget {
   const StaffListScreen({super.key});
@@ -25,11 +26,13 @@ class StaffListScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(isArabic ? 'الموظفون' : 'Staff'),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.security),
-            tooltip: isArabic ? 'صلاحيات' : 'Permissions',
-            onPressed: () => context.push(RoutePaths.permissionMatrix),
-          ),
+          // Its page exists only with staff.custom_permissions: the button threw everybody home.
+          if (ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.staffCustomPermissions)))
+            IconButton(
+              icon: const Icon(Icons.security),
+              tooltip: isArabic ? 'صلاحيات' : 'Permissions',
+              onPressed: () => context.push(RoutePaths.permissionMatrix),
+            ),
         ],
       ),
       floatingActionButton: canAdd
@@ -68,7 +71,7 @@ class StaffListScreen extends ConsumerWidget {
   }
 }
 
-/// One of the staff: name and job, and for who may, the key to give them a new password.
+/// One of the staff: name and job, and for who may, a new password and «ساب الجيم».
 class _StaffLine extends ConsumerWidget {
   final StaffModel colleague;
 
@@ -101,25 +104,10 @@ class _StaffLine extends ConsumerWidget {
               ),
               refresh: (desk) => desk.invalidate(staffListProvider),
             ),
-          if (colleague.isActive) _ActivePill(isArabic: isArabic),
+          // Whom they may give a new password to is whom they may let go.
+          if (mayHelp && colleague.staffRole.toLowerCase() != AppConstants.roleOwner) StaffLeavesButton(colleague: colleague),
         ]),
       ),
     );
   }
-}
-
-class _ActivePill extends StatelessWidget {
-  final bool isArabic;
-
-  const _ActivePill({required this.isArabic});
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(color: AppColors.success.withOpacity(0.1), borderRadius: BorderRadius.circular(4)),
-        child: Text(
-          isArabic ? 'نشط' : 'Active',
-          style: const TextStyle(color: AppColors.success, fontSize: 11, fontWeight: FontWeight.w600),
-        ),
-      );
 }

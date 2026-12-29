@@ -154,8 +154,8 @@ const Map<String, _Wording> _byCode = {
     en: 'This phone number is used by another account (a coach, staff or an owner). Use a different number.',
   ),
   'User.AlreadyActiveInAnotherGym': (
-    ar: 'الشخص ده مشترك في جيم تاني دلوقتي. لازم يتشال من الجيم التاني الأول.',
-    en: 'This person is active at another gym. They have to be removed from that gym first.',
+    ar: 'الشخص ده في جيم تاني دلوقتي. لازم الجيم التاني يعلّم إنه ساب الأول.',
+    en: 'This person is in another gym now. That gym has to mark that they left first.',
   ),
   'User.AlreadyInGymInAnotherRole.Conflict': (
     ar: 'الشخص ده موجود في الجيم بدور تاني (مدرب أو موظف). استخدم رقم وإيميل مختلفين.',
@@ -191,6 +191,38 @@ const Map<String, _Wording> _byCode = {
   'Gyms.TrainerAlreadyAdded': (ar: 'المدرب مضاف للجيم بالفعل.', en: 'The coach is already added to this gym.'),
   'Gyms.TrainerAlreadyApproved': (ar: 'المدرب اتوافق عليه قبل كده.', en: 'This coach was already approved.'),
   'Gyms.TrainerAlreadyRejected': (ar: 'طلب المدرب ده اترفض قبل كده.', en: 'This coach request was already rejected.'),
+  'Gyms.ClientsNeedACoach.Conflict': (
+    ar: 'المدرب معاه عملاء لسه باقي لهم حصص. اختار مين هيكمل معاهم.',
+    en: 'This coach has clients with sessions left. Pick who goes on with them.',
+  ),
+  'Gyms.NextCoachNotInGym': (
+    ar: 'المدرب اللي اخترته مابقاش في الجيم. اختار مدرب تاني.',
+    en: 'The coach you picked is no longer in the gym. Pick another one.',
+  ),
+  'Gyms.CannotLetGo.Forbidden': (
+    ar: 'المالك بس اللي يقدر يعمل كده للمدير.',
+    en: 'Only the owner can do this for a manager.',
+  ),
+  'Gyms.CannotLetGoOfYourself.Forbidden': (
+    ar: 'مينفعش تعملها لنفسك. اطلبها من المالك.',
+    en: 'You cannot do this for yourself. Ask the owner.',
+  ),
+  'User.RemovedFromGym.Forbidden': (
+    ar: 'حسابك مابقاش ضمن الجيم ده. لو لسه شغال فيه، اطلب من المالك يضيفك تاني.',
+    en: 'Your account is no longer part of this gym. If you still work there, ask the owner to add you again.',
+  ),
+  'User.StaffHere.AlreadyExists': (
+    ar: 'الإيميل ده لموظف عندك بالفعل، هتلاقيه في صفحة الموظفون. لو محتاج كلمة مرور، دوس على المفتاح اللي جنب اسمه.',
+    en: 'This email belongs to somebody already on your staff: see the Staff page. If they need a password, press the key next to their name.',
+  ),
+  'User.RegisteredCoachNotFound': (
+    ar: 'مفيش مدرب سجّل بالرقم أو الإيميل ده. راجعه معاه، أو ضيفه من «إضافة مدرب».',
+    en: 'No coach signed up with this phone or email. Check it with them, or use “Add Trainer”.',
+  ),
+  'User.AlreadyHasActiveMembership': (
+    ar: 'الإيميل ده لموظف في جيم تاني دلوقتي. لو سابه، لازم الجيم التاني يعلّم إنه ساب الأول.',
+    en: 'This email belongs to somebody working at another gym now. If they left it, that gym has to mark it first.',
+  ),
   'Billing.Trial.AlreadyExists': (
     ar: 'العضو ده أخد حصص تجريبية مجانية قبل كده. التجربة مرة واحدة بس.',
     en: 'This member already had a free trial. A trial is given once.',
