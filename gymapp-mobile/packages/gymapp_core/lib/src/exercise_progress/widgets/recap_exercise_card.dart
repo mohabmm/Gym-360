@@ -95,9 +95,9 @@ class _RecapExerciseCardState extends State<RecapExerciseCard> {
     final weighted = e.setEntries.where((s) => s.weight != null).toList();
     if (weighted.isNotEmpty) {
       final top = weighted.reduce((a, b) => b.weight! > a.weight! ? b : a);
-      return strings.topSetValue(top.weight!, top.reps);
+      return strings.topSetWithUnit(top.weight!, top.reps);
     }
-    if (e.weight != null) return strings.topSetValue(e.weight!, int.tryParse(e.reps.split(',').first.trim()));
+    if (e.weight != null) return strings.topSetWithUnit(e.weight!, int.tryParse(e.reps.split(',').first.trim()));
     return strings.entryLine(e);
   }
 }

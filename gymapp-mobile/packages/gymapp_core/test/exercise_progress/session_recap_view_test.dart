@@ -94,7 +94,7 @@ void _exerciseCardTests() {
   testWidgets('sets fold behind a toggle; top set, delta chip and bars show up front', (tester) async {
     await pump(tester, _recap());
 
-    expect(find.text('10×62.5'), findsWidgets);
+    expect(find.text('10×62.5 kg'), findsWidgets);
     expect(find.text('+2.5 kg'), findsOneWidget);
     expect(find.text('Last time'), findsOneWidget);
     expect(find.text('SET'), findsNothing);

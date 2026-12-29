@@ -67,6 +67,7 @@ class ConfirmSessionsCard extends ConsumerWidget {
 /// The sessions and what is left of the packages, on every screen that shows them.
 void readSessionsAgain(ProviderContainer app) => app
   ..invalidate(mySessionsAllProvider)
+  ..invalidate(sessionDetailProvider)
   ..invalidate(activePackagesProvider)
   ..invalidate(allPackagesProvider);
 

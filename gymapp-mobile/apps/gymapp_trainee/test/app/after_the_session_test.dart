@@ -51,6 +51,21 @@ void _confirmTests() {
     expectOneLanguage(tester, app);
   });
 
+  memberTest('looked at before it was objected to: its page says it is under review, not what it was', (tester, app) async {
+    final page = ApiEndpoints.sessionById(const SessionId('x5'));
+    app.server.answers[page] = {...sessionDetailJson('x5'), 'memberConfirmation': 'Pending'};
+    await app.open(tester);
+    await app.go(tester, '/schedule/sessions/x5');
+    await app.go(tester, AppRoutes.home);
+    app.server.answers[page] = {...sessionDetailJson('x5'), 'memberConfirmation': 'Disputed'};
+
+    await app.tap(tester, find.text('ماحضرتش'));
+    await app.tap(tester, find.text('إرسال'));
+    await app.go(tester, '/schedule/sessions/x5');
+
+    expect(find.text('قيد المراجعة'), findsOneWidget);
+  });
+
   memberTest('confirmed goes off the list, and the sessions left are read again', (tester, app) async {
     await app.open(tester);
     // Read twice: what is running, for the sessions, and all of them, for the packages page.
