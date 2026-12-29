@@ -201,7 +201,7 @@ void _weekTests() {
     final attended = [day, day.add(const Duration(hours: 2)), day.add(const Duration(hours: 8))];
     final j = JourneySnapshot.of(
         recorded: CoachRecord(board: trialBoard(), attendedOn: attended), packages: [runningPackage], now: _now);
-    expect((j.sessionsThisWeek, j.weekDays.where((d) => d)), (3, hasLength(1)));
+    expect((j.sessionsThisWeek, j.weekDays.where((d) => d).length), (3, 1));
   });
 
   test('starts on Monday when asked', () {
