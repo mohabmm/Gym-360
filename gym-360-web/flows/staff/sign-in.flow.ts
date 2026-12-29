@@ -93,7 +93,7 @@ test('while the server is down, or for a closed account, the page says that and 
 test('a member of the gym cannot get into the staff site, and is told the site is not theirs', async ({ page, room }) => {
   await account(room, { role: 'trainee' });
   await signIn(page, room);
-  await expect(page.getByText('Invalid email or password. Please try again.')).toBeVisible();
+  await expect(page.getByText('This account does not work here')).toBeVisible();
 });
 
 test('without signing in, every page leads to the sign-in page', async ({ page }) => {
