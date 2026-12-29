@@ -46,7 +46,7 @@ internal sealed class StaffLeavesCommandHandler : ICommandHandler<StaffLeavesCom
         _staff.Remove(role);
         _events.Enqueue(new StaffLeftGymIntegrationEvent(request.GymId, request.UserId, leftAt));
         await _unitOfWork.SaveChangesAsync(cancellationToken);
-        await _jobs.EndAsync(new EndedJob(request.GymId, request.UserId, leftAt), cancellationToken);
+        await _jobs.EndAsync(new EndedJob(new WorkerAtGym(request.GymId, request.UserId), leftAt), cancellationToken);
         return Result.Success();
     }
 
@@ -55,7 +55,7 @@ internal sealed class StaffLeavesCommandHandler : ICommandHandler<StaffLeavesCom
 
     // Pressed again, or the first answer was lost on the way.
     private async Task<Result> SayTheyLeftBeforeAsync(StaffLeavesCommand request, CancellationToken cancellationToken) =>
-        await _jobs.HasWorkedAtAsync(request.GymId, request.UserId, cancellationToken)
+        await _jobs.HasWorkedAtAsync(new WorkerAtGym(request.GymId, request.UserId), GymJob.Any, cancellationToken)
             ? Result.Success()
             : Result.Failure(GymErrors.StaffNotFound);
 }

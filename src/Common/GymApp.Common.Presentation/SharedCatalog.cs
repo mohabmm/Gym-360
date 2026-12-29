@@ -9,8 +9,17 @@ namespace GymApp.Common.Presentation;
 /// </summary>
 public sealed class SharedCatalogMetadata;
 
+/// <summary>
+/// Marks an endpoint that names its gym in X-Gym-Id or ?gymId= and is read from that gym's page of the admin
+/// site too: the platform's people then read the gym they opened, and not the first gym there is.
+/// </summary>
+public sealed class NamedGymMetadata;
+
 public static class SharedCatalogExtensions
 {
+    public static RouteHandlerBuilder ReadsTheNamedGym(this RouteHandlerBuilder endpoint) =>
+        endpoint.WithMetadata(new NamedGymMetadata());
+
     public static RouteHandlerBuilder UsesSharedCatalog(this RouteHandlerBuilder endpoint) =>
         endpoint.WithMetadata(new SharedCatalogMetadata());
 }

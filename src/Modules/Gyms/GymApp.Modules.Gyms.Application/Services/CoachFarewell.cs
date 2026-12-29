@@ -37,6 +37,12 @@ internal sealed class CoachFarewell
     {
         var coach = departure.Coach;
         await _clients.HandOverAsync(coach, departure.Clients, cancellationToken);
-        await _jobs.EndAsync(new EndedJob(coach.GymId, coach.TrainerId, departure.LeftAtUtc, GymJob.Coach), cancellationToken);
+        await _jobs.EndAsync(new EndedJob(Worker(coach), departure.LeftAtUtc, GymJob.Coach), cancellationToken);
     }
+
+    /// <summary>Did they ever sign in here as a coach? One whose adding stopped halfway is on no list of the gym's.</summary>
+    public Task<bool> WasCoachHereAsync(CoachAtGym coach, CancellationToken cancellationToken) =>
+        _jobs.HasWorkedAtAsync(Worker(coach), GymJob.Coach, cancellationToken);
+
+    private static WorkerAtGym Worker(CoachAtGym coach) => new(coach.GymId, coach.TrainerId);
 }

@@ -83,6 +83,7 @@ public static class IdentityModuleRegistration
         services.AddScoped<IGymOwnerLookup, GymOwnerLookup>();
         services.AddScoped<Application.Abstractions.IUserDataPurger, UserDataPurger>();
         services.AddScoped<IUserDataEraser, ProfilePhotoEraser>();
+        services.AddScoped<IFormerGymLookup, FormerGymLookup>();
         services.AddScoped<Application.Queries.GetProfile.AssignedTrainerResolver>();
         services.AddScoped<Application.Commands.Login.LoginUserResponseBuilder>();
         services.AddScoped<Application.Commands.Login.LoginAuthenticator>();

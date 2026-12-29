@@ -32,7 +32,8 @@ internal sealed class TrainerExit
     /// <summary>Is this one of the gym's coaches, or one who left it?</summary>
     public async Task<bool> KnowsAsync(Gym gym, Guid trainerId, CancellationToken cancellationToken) =>
         gym.TrainerIds.Contains(new TrainerId(trainerId))
-        || await _requests.GetAsync(gym.Id, trainerId, cancellationToken) is not null;
+        || await _requests.GetAsync(gym.Id, trainerId, cancellationToken) is not null
+        || await _farewell.WasCoachHereAsync(new CoachAtGym(gym.Id, trainerId), cancellationToken);
 
     public async Task LeaveAsync(Gym gym, Guid trainerId, IReadOnlyList<ClientMove> clients, CancellationToken cancellationToken)
     {

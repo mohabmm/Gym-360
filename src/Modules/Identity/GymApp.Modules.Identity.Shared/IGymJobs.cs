@@ -9,8 +9,10 @@ public enum GymJob
     Coach
 }
 
+public sealed record WorkerAtGym(Guid GymId, Guid UserId);
+
 /// <summary>Somebody's work at a gym that is over.</summary>
-public sealed record EndedJob(Guid GymId, Guid UserId, DateTime LeftAtUtc, GymJob Job = GymJob.Any);
+public sealed record EndedJob(WorkerAtGym Worker, DateTime LeftAtUtc, GymJob Job = GymJob.Any);
 
 /// <summary>
 /// The sign-in of somebody who works at a gym (reception, managers, coaches) when that ends.
@@ -25,6 +27,6 @@ public interface IGymJobs
     /// </summary>
     Task EndAsync(EndedJob job, CancellationToken cancellationToken = default);
 
-    /// <summary>Did they ever work at this gym? Also true after they left.</summary>
-    Task<bool> HasWorkedAtAsync(Guid gymId, Guid userId, CancellationToken cancellationToken = default);
+    /// <summary>Did they ever do this job at this gym? Also true after they left.</summary>
+    Task<bool> HasWorkedAtAsync(WorkerAtGym worker, GymJob job, CancellationToken cancellationToken = default);
 }

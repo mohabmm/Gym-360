@@ -17,6 +17,9 @@ public static class AuthorizationExtensions
             .AddPolicy("super_admin", p => p.RequireAuthenticatedUser().RequireClaim("adminRole", "super_admin"))
             .AddPolicy("gym_owner", p => p.RequireAuthenticatedUser().RequireClaim("staffRole", "owner"))
             .AddPolicy("gym_staff", p => p.RequireAuthenticatedUser().RequireClaim("staffRole"))
+            // Read by the gym's own staff and, in the gym's page of the admin site, by the platform's people.
+            .AddPolicy("gym_staff_or_platform", p => p.RequireAuthenticatedUser().RequireAssertion(ctx =>
+                ctx.User.HasClaim(c => c.Type is "staffRole" or "adminRole")))
             // "admin" in the names below is one who may change things: support and analysts only look.
             .AddPolicy("gym_owner_or_admin", p => p.RequireAuthenticatedUser().RequireAssertion(ctx =>
                 ctx.User.IsAdminOrAbove() || IsOwner(ctx.User)))
