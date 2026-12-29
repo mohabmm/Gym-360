@@ -195,6 +195,15 @@ void _weekTests() {
     expect((j.streak.current, j.streak.best, j.sessionsThisWeek), (3, 3, 1));
   });
 
+  // Three sessions in one day said "1 session" beside "3 coached sessions".
+  test('counts sessions and not days, and a session with its exercises once', () {
+    final day = DateTime(2026, 11, 8, 10);
+    final attended = [day, day.add(const Duration(hours: 2)), day.add(const Duration(hours: 8))];
+    final j = JourneySnapshot.of(
+        recorded: CoachRecord(board: trialBoard(), attendedOn: attended), packages: [runningPackage], now: _now);
+    expect((j.sessionsThisWeek, j.weekDays.where((d) => d)), (3, hasLength(1)));
+  });
+
   test('starts on Monday when asked', () {
     final j = JourneySnapshot.of(
         recorded: CoachRecord(board: trialBoard()), packages: [runningPackage], now: _now, firstWeekday: DateTime.monday);
@@ -207,18 +216,18 @@ void _weekTests() {
   // only bite when the tests run on Egypt's clock: TZ=Africa/Cairo flutter test.
   test('the week the clocks go back ticks the day of the session, not the day before', () {
     // Clocks go back on the night of Thu 29 Oct 2026. The session was on Sunday 25.
-    final week = TrainingWeek.of([DateTime(2026, 10, 25, 18)], DateTime(2026, 10, 30, 12), DateTime.saturday);
-    expect(week.days, [false, true, false, false, false, false, false]);
+    final week = TrainingWeek(DateTime(2026, 10, 30, 12), DateTime.saturday);
+    expect(week.sessionsOf(CoachRecord(attendedOn: [DateTime(2026, 10, 25, 18)])), [0, 1, 0, 0, 0, 0, 0]);
   });
 
   test('the week the clocks go forward counts every day since the last session', () {
     // Clocks go forward on Fri 24 Apr 2026.
-    final week = TrainingWeek.of(const [], DateTime(2026, 4, 26, 9), DateTime.saturday);
+    final week = TrainingWeek(DateTime(2026, 4, 26, 9), DateTime.saturday);
     expect(week.daysSince(DateTime(2026, 4, 22, 20)), 4);
   });
 
   test('a session dated after today never gives negative days', () {
-    final week = TrainingWeek.of(const [], _now, DateTime.saturday);
+    final week = TrainingWeek(_now, DateTime.saturday);
     expect(week.daysSince(DateTime(2026, 11, 9)), 0);
     expect(week.daysSince(null), isNull);
   });

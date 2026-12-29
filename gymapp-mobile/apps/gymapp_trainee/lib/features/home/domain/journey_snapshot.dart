@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:gymapp_core/gymapp_core.dart';
 
 /// Where the member stands with their coach, for the home screen's journey card.
@@ -77,8 +79,8 @@ class JourneySnapshot {
   final double tonnes;
   final WeeklyStreak streak;
 
-  /// This week, starting on [firstWeekday]: which days had a coached session.
-  final List<bool> weekDays;
+  /// This week, starting on [firstWeekday]: how many coached sessions each day had.
+  final List<int> weekSessions;
   final int todayIndex;
 
   final SessionSummaryModel? latestSession;
@@ -101,7 +103,7 @@ class JourneySnapshot {
     this.totalSessions = 0,
     this.tonnes = 0,
     this.streak = const WeeklyStreak(),
-    this.weekDays = const [false, false, false, false, false, false, false],
+    this.weekSessions = const [0, 0, 0, 0, 0, 0, 0],
     this.todayIndex = 0,
     this.latestSession,
     this.latestHighlights,
@@ -120,7 +122,7 @@ class JourneySnapshot {
   }) {
     final balance = PackageBalance.of(packages);
     final trainedOn = recorded.trainedOn;
-    final week = TrainingWeek.of(trainedOn, now, firstWeekday);
+    final week = TrainingWeek(now, firstWeekday);
     return JourneySnapshot(
       stage: _stage(balance, hasHistory: recorded.sessions.isNotEmpty || balance.all.isNotEmpty),
       sessionsLeft: balance.left,
@@ -134,7 +136,7 @@ class JourneySnapshot {
       totalSessions: recorded.sessions.length,
       tonnes: recorded.tonnes,
       streak: WeeklyStreak.ofDays(trainedOn, now),
-      weekDays: week.days,
+      weekSessions: week.sessionsOf(recorded),
       todayIndex: week.todayIndex,
       latestSession: recorded.latest,
       latestHighlights: recorded.latestHighlights,
@@ -161,7 +163,7 @@ class JourneySnapshot {
       totalSessions: attended,
       tonnes: tonnes,
       streak: streak,
-      weekDays: weekDays,
+      weekSessions: weekSessions,
       todayIndex: todayIndex,
       latestSession: latestSession,
       latestHighlights: latestHighlights,
@@ -175,7 +177,10 @@ class JourneySnapshot {
     return hasHistory ? JourneyStage.finished : JourneyStage.fresh;
   }
 
-  int get sessionsThisWeek => weekDays.where((d) => d).length;
+  /// Sessions, not days: two in one day are two.
+  int get sessionsThisWeek => weekSessions.fold(0, (sum, day) => sum + day);
+
+  List<bool> get weekDays => [for (final day in weekSessions) day > 0];
 
   /// Share of the bought sessions still left (0–1), for the ring.
   double get leftFraction => sessionsTotal <= 0 ? 0 : (sessionsLeft / sessionsTotal).clamp(0, 1).toDouble();
@@ -281,20 +286,29 @@ class PackageBalance {
       p.assignedAt ?? p.createdAt ?? p.startDate ?? DateTime.fromMillisecondsSinceEpoch(0);
 }
 
-/// This week as seven days from the week's first day, with the days a session was logged.
+/// This week as seven days from the week's first day, with the sessions logged on each.
 class TrainingWeek {
   final DateTime today;
-  final List<bool> days;
   final int todayIndex;
 
-  const TrainingWeek._(this.today, this.days, this.todayIndex);
+  TrainingWeek(DateTime now, int firstWeekday)
+      : today = now.startOfDay,
+        todayIndex = (now.weekday - firstWeekday) % 7;
 
-  factory TrainingWeek.of(Iterable<DateTime> trainedOn, DateTime now, int firstWeekday) {
-    final today = now.startOfDay;
-    final todayIndex = (today.weekday - firstWeekday) % 7;
+  /// The board leaves out sessions without exercises and [CoachRecord.attendedOn] may still be on its
+  /// way, so each day takes the larger of the two counts.
+  List<int> sessionsOf(CoachRecord recorded) {
+    final (board, attended) = (_perDay(recorded.sessions.map((s) => s.date)), _perDay(recorded.attendedOn));
+    return [for (var i = 0; i < 7; i++) max(board[i], attended[i])];
+  }
+
+  List<int> _perDay(Iterable<DateTime> sessions) {
     final start = today.daysBefore(todayIndex);
-    final offsets = trainedOn.map((date) => date.calendarDaysSince(start)).toSet();
-    return TrainingWeek._(today, [for (var i = 0; i < 7; i++) offsets.contains(i)], todayIndex);
+    final days = List.filled(7, 0);
+    for (final offset in sessions.map((date) => date.calendarDaysSince(start))) {
+      if (offset >= 0 && offset < 7) days[offset]++;
+    }
+    return days;
   }
 
   /// Whole days from [date] to today, never negative; null without a date.
