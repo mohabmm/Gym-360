@@ -248,10 +248,10 @@ public sealed class User : Entity
     /// They stop working at the gym: the job there ends and every phone is signed out. False when there
     /// was nothing to end: they left before, or came back after <paramref name="leftAtUtc"/>.
     /// </summary>
-    public bool EndJobAt(Guid gymId, DateTime leftAtUtc)
+    public bool EndJobAt(Guid gymId, DateTime leftAtUtc, IReadOnlyCollection<UserRole> roles)
     {
         var jobs = _gymMemberships
-            .Where(m => m.IsActiveAt(gymId) && (m.Role is UserRole.GymStaff or UserRole.Trainer) && m.JoinedAt <= leftAtUtc)
+            .Where(m => m.IsActiveAt(gymId) && roles.Contains(m.Role) && m.JoinedAt <= leftAtUtc)
             .ToList();
         if (jobs.Count == 0)
             return false;

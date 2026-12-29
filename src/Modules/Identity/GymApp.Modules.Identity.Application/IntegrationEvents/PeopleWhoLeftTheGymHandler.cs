@@ -16,8 +16,8 @@ internal sealed class PeopleWhoLeftTheGymHandler
     public PeopleWhoLeftTheGymHandler(IGymJobs jobs) => _jobs = jobs;
 
     public Task Handle(StaffLeftGymIntegrationEvent e, CancellationToken cancellationToken) =>
-        _jobs.EndAsync(e.GymId, e.UserId, e.LeftAtUtc, cancellationToken);
+        _jobs.EndAsync(new EndedJob(e.GymId, e.UserId, e.LeftAtUtc), cancellationToken);
 
     public Task Handle(TrainerLeftGymIntegrationEvent e, CancellationToken cancellationToken) =>
-        _jobs.EndAsync(e.GymId, e.TrainerId, e.LeftAtUtc, cancellationToken);
+        _jobs.EndAsync(new EndedJob(e.GymId, e.TrainerId, e.LeftAtUtc, GymJob.Coach), cancellationToken);
 }

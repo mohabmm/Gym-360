@@ -46,7 +46,7 @@ internal sealed class StaffLeavesCommandHandler : ICommandHandler<StaffLeavesCom
         _staff.Remove(role);
         _events.Enqueue(new StaffLeftGymIntegrationEvent(request.GymId, request.UserId, leftAt));
         await _unitOfWork.SaveChangesAsync(cancellationToken);
-        await _jobs.EndAsync(request.GymId, request.UserId, leftAt, cancellationToken);
+        await _jobs.EndAsync(new EndedJob(request.GymId, request.UserId, leftAt), cancellationToken);
         return Result.Success();
     }
 

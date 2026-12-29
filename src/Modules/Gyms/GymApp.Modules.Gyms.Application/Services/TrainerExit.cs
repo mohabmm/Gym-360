@@ -1,41 +1,32 @@
-using GymApp.Common.Application.Messaging;
 using GymApp.Modules.Billing.Shared;
 using GymApp.Modules.Gyms.Application.Abstractions;
 using GymApp.Modules.Gyms.Domain.Entities;
 using GymApp.Modules.Gyms.Domain.Repositories;
 using GymApp.Modules.Gyms.Domain.ValueObjects;
-using GymApp.Modules.Gyms.IntegrationEvents;
-using GymApp.Modules.Identity.Shared;
 
 namespace GymApp.Modules.Gyms.Application.Services;
 
 /// <summary>
-/// Takes a coach off the gym. The list and the event are saved together; the clients' sessions and
-/// the coach's sign-in then follow straight away. Were one of those to fail, the event does it.
+/// Takes a coach off the gym's list. That and the news of it are saved together; the rest follows
+/// straight away (<see cref="CoachFarewell"/>).
 /// </summary>
 internal sealed class TrainerExit
 {
     private readonly IGymRepository _gyms;
     private readonly IGymTrainerRequestRepository _requests;
     private readonly IGymsUnitOfWork _unitOfWork;
-    private readonly IIntegrationEventPublisher _events;
-    private readonly ICoachClients _clients;
-    private readonly IGymJobs _jobs;
+    private readonly CoachFarewell _farewell;
 
     public TrainerExit(
         IGymRepository gyms,
         IGymTrainerRequestRepository requests,
         IGymsUnitOfWork unitOfWork,
-        IIntegrationEventPublisher events,
-        ICoachClients clients,
-        IGymJobs jobs)
+        CoachFarewell farewell)
     {
         _gyms = gyms;
         _requests = requests;
         _unitOfWork = unitOfWork;
-        _events = events;
-        _clients = clients;
-        _jobs = jobs;
+        _farewell = farewell;
     }
 
     /// <summary>Is this one of the gym's coaches, or one who left it?</summary>
@@ -45,22 +36,17 @@ internal sealed class TrainerExit
 
     public async Task LeaveAsync(Gym gym, Guid trainerId, IReadOnlyList<ClientMove> clients, CancellationToken cancellationToken)
     {
-        var leftAt = DateTime.UtcNow;
+        var departure = new CoachDeparture(new CoachAtGym(gym.Id, trainerId), DateTime.UtcNow, clients);
         var isNews = gym.TrainerIds.Contains(new TrainerId(trainerId)) || clients.Count > 0;
 
         gym.RemoveTrainer(new TrainerId(trainerId));
         await RememberTheyLeftAsync(gym.Id, trainerId, cancellationToken);
         _gyms.Update(gym);
         if (isNews)
-        {
-            _events.Enqueue(new TrainerLeftGymIntegrationEvent(
-                gym.Id, trainerId, leftAt, clients.Select(c => new ClientHandedOver(c.MemberId, c.ToTrainerId)).ToList()));
-        }
+            _farewell.Announce(departure);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-        await _clients.HandOverAsync(new CoachAtGym(gym.Id, trainerId), clients, cancellationToken);
-        await _jobs.EndAsync(gym.Id, trainerId, leftAt, cancellationToken);
+        await _farewell.CompleteAsync(departure, cancellationToken);
     }
 
     private async Task RememberTheyLeftAsync(Guid gymId, Guid trainerId, CancellationToken cancellationToken)

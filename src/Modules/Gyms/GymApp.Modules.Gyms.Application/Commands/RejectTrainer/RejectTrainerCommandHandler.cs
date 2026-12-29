@@ -27,6 +27,9 @@ internal sealed class RejectTrainerCommandHandler : ICommandHandler<RejectTraine
         if (gym is null)
             return Result.Failure(GymErrors.NotFound);
 
+        if (!await _exit.KnowsAsync(gym, request.TrainerId, cancellationToken))
+            return Result.Failure(GymErrors.TrainerNotFound);
+
         await _exit.LeaveAsync(gym, request.TrainerId, [], cancellationToken);
         return Result.Success();
     }

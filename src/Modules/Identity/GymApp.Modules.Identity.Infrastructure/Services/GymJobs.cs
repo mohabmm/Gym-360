@@ -18,15 +18,18 @@ internal sealed class GymJobs : IGymJobs
         _access = access;
     }
 
-    public async Task EndAsync(Guid gymId, Guid userId, DateTime leftAtUtc, CancellationToken cancellationToken = default)
+    public async Task EndAsync(EndedJob job, CancellationToken cancellationToken = default)
     {
-        var person = await _users.GetByIdWithRefreshTokensAsync(userId, cancellationToken);
-        if (person is null || !person.EndJobAt(gymId, leftAtUtc))
+        var person = await _users.GetByIdWithRefreshTokensAsync(job.UserId, cancellationToken);
+        if (person is null || !person.EndJobAt(job.GymId, job.LeftAtUtc, RolesOf(job.Job)))
             return;
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
-        await _access.ForgetGymAsync(userId, gymId, cancellationToken);
+        await _access.ForgetGymAsync(job.UserId, job.GymId, cancellationToken);
     }
+
+    private static UserRole[] RolesOf(GymJob job) =>
+        job == GymJob.Coach ? [UserRole.Trainer] : [UserRole.Trainer, UserRole.GymStaff];
 
     public async Task<bool> HasWorkedAtAsync(Guid gymId, Guid userId, CancellationToken cancellationToken = default)
     {

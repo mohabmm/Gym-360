@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using GymApp.Modules.Gyms.Domain.Enums;
 using GymApp.Modules.Identity.Domain.Entities;
 using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Modules.Scheduling.IntegrationEvents;
@@ -19,60 +20,81 @@ public sealed class SomeoneLeavesTheGymTests : BaseIntegrationTest
 {
     private const string RemovedCode = "User.RemovedFromGym.Forbidden";
 
-    private readonly Guid _managerId = Guid.NewGuid();
     private readonly Guid _member = Guid.NewGuid();
-    private Guid _gymId;
+    private Place _here = default!;
     private HttpClient _owner = default!;
+    private User _managerPerson = default!;
     private HttpClient _manager = default!;
 
     public SomeoneLeavesTheGymTests(IntegrationTestWebAppFactory factory) : base(factory) { }
 
-    public override async Task InitializeAsync()
+    /// <summary>A gym, and its owner at the screen.</summary>
+    private sealed record Place(Guid Id, HttpClient Owner)
     {
-        _gymId = await PtTestGym.RegisterAsync(Factory.Services, _member);
-        _owner = CreateGymOwnerClient(gymId: _gymId);
-        _manager = CreateAuthenticatedClient(new TestPrincipal("gym_staff")
-        {
-            UserId = _managerId, GymId = _gymId, StaffRole = "staff", StaffSubRole = "Manager"
-        });
-        await AddStaffAsync(_managerId, "Manager");
+        public string Url(string rest) => $"api/v1/gyms/{Id}/{rest}";
     }
 
-    private string Gym(string rest) => $"api/v1/gyms/{_gymId}/{rest}";
+    public override async Task InitializeAsync()
+    {
+        _here = await NewGymAsync();
+        _owner = _here.Owner;
+        (_managerPerson, _manager) = await NewManagerAsync();
+    }
 
-    private Task AddStaffAsync(Guid userId, string role) =>
-        _owner.PostAsync(Gym("staff"), new { userId, role }).ShouldBeAsync(HttpStatusCode.OK);
+    private async Task<Place> NewGymAsync()
+    {
+        var gymId = await PtTestGym.RegisterAsync(Factory.Services, _member);
+        return new Place(gymId, CreateGymOwnerClient(gymId: gymId));
+    }
+
+    private string Gym(string rest) => _here.Url(rest);
+
+    private Task AddStaffAsync(User person, StaffRoleType role) =>
+        _owner.PostAsync(Gym("staff"), new { userId = person.Id, role = role.ToString() }).ShouldBeAsync(HttpStatusCode.OK);
 
     /// <summary>What the staff form sends.</summary>
-    private static Task<HttpResponseMessage> AddByEmailAsync(HttpClient owner, Guid gymId, User person) =>
-        owner.PostAsync($"api/v1/gyms/{gymId}/staff/create",
+    private static Task<HttpResponseMessage> AddByEmailAsync(Place gym, User person) =>
+        gym.Owner.PostAsync(gym.Url("staff/create"),
             new { firstName = "Rana", lastName = "Ali", email = person.Email.Value, staffSubRole = "Receptionist" });
 
-    private async Task<User> NewReceptionistAsync()
+    private async Task<User> NewAtTheDeskAsync(StaffRoleType role)
     {
         var person = await AccountSeed.CreateAsync(Factory.Services, UserRole.GymStaff,
-            u => u.LinkToGym(new() { GymId = _gymId, Role = UserRole.GymStaff }));
-        await AddStaffAsync(person.Id, "Receptionist");
+            u => u.LinkToGym(new() { GymId = _here.Id, Role = UserRole.GymStaff }));
+        await AddStaffAsync(person, role);
         return person;
     }
 
-    private async Task<User> NewCoachAsync(Guid? gymId = null)
+    private Task<User> NewReceptionistAsync() => NewAtTheDeskAsync(StaffRoleType.Receptionist);
+
+    private async Task<(User Person, HttpClient Phone)> NewManagerAsync()
     {
-        var at = gymId ?? _gymId;
+        var person = await NewAtTheDeskAsync(StaffRoleType.Manager);
+        return (person, CreateAuthenticatedClient(new TestPrincipal("gym_staff")
+        {
+            UserId = person.Id, GymId = _here.Id, StaffRole = "staff", StaffSubRole = "Manager"
+        }));
+    }
+
+    private async Task<User> NewCoachAsync()
+    {
         var coach = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainer,
-            u => u.LinkToGym(new() { GymId = at, Role = UserRole.Trainer }));
-        await CreateGymOwnerClient(gymId: at).PostAsync($"api/v1/gyms/{at}/trainers", new { trainerId = coach.Id }).ShouldBeAsync(HttpStatusCode.OK);
+            u => u.LinkToGym(new() { GymId = _here.Id, Role = UserRole.Trainer }));
+        await AddCoachAsync(_here, coach);
         return coach;
     }
 
-    private Task SellAsync(Guid coachId, Guid memberId) => CoachClientSeed.AssignPackageAsync(
-        Scope.ServiceProvider, new CoachClientSeed.CoachClient(_gymId, coachId, memberId));
+    private static Task AddCoachAsync(Place gym, User person) =>
+        gym.Owner.PostAsync(gym.Url("trainers"), new { trainerId = person.Id }).ShouldBeAsync(HttpStatusCode.OK);
 
-    private async Task<Guid> NewMemberAsync()
+    private Task SellAsync(User coach, User member) => CoachClientSeed.AssignPackageAsync(
+        Scope.ServiceProvider, new CoachClientSeed.CoachClient(_here.Id, coach.Id, member.Id));
+
+    private async Task<User> NewMemberAsync()
     {
         var member = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainee);
-        await PtTestGym.AddMemberAsync(Factory.Services, _gymId, member.Id);
-        return member.Id;
+        await PtTestGym.AddMemberAsync(Factory.Services, _here.Id, member.Id);
+        return member;
     }
 
     private Task<HttpResponseMessage> LoginAsync(User person) =>
@@ -87,17 +109,55 @@ public sealed class SomeoneLeavesTheGymTests : BaseIntegrationTest
         return (phone, session.GetProperty("refreshToken").GetString()!);
     }
 
-    private Task<HttpResponseMessage> StaffLeavesAsync(HttpClient by, Guid userId) => by.PostAsync(Gym($"staff/{userId}/leave"), new { });
+    private Task<HttpResponseMessage> StaffLeavesAsync(HttpClient by, User person) => by.PostAsync(Gym($"staff/{person.Id}/leave"), new { });
 
-    private Task<HttpResponseMessage> CoachLeavesAsync(HttpClient by, Guid coachId, object body) =>
-        by.PostAsync(Gym($"trainers/{coachId}/leave"), body);
+    private Task<HttpResponseMessage> CoachLeavesAsync(HttpClient by, User coach, object body) =>
+        by.PostAsync(Gym($"trainers/{coach.Id}/leave"), body);
 
-    private async Task<Dictionary<Guid, int>> ClientsAsync(Guid coachId) =>
-        (await _owner.GetDataAsync(Gym($"trainers/{coachId}/work"))).GetProperty("clients").EnumerateArray()
+    private Task<HttpResponseMessage> TurnDownCoachAsync(HttpClient by, User person) =>
+        by.PostAsync(Gym($"trainers/{person.Id}/reject"), new { });
+
+    private async Task<Dictionary<Guid, int>> ClientsAsync(User coach) =>
+        (await _owner.GetDataAsync(Gym($"trainers/{coach.Id}/work"))).GetProperty("clients").EnumerateArray()
             .ToDictionary(c => c.GetProperty("memberId").GetGuid(), c => c.GetProperty("sessionsLeft").GetInt32());
 
     private static async Task ShouldBeOutAsync(Task<HttpResponseMessage> call) =>
         (await call.ErrorCodeAsync()).Should().Be(RemovedCode);
+
+    // The address for turning down a coach took any number: a manager ended the other manager's job with it.
+    [Fact]
+    public async Task Turning_down_a_coach_ends_nobody_elses_job()
+    {
+        var (other, _) = await NewManagerAsync();
+        var rana = await NewReceptionistAsync();
+        var stranger = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainer);
+        var (managerPhone, _) = await SignInAsync(other);
+
+        foreach (var notACoachHere in new[] { other, rana, stranger })
+            await TurnDownCoachAsync(_manager, notACoachHere).ShouldBeAsync(HttpStatusCode.NotFound);
+
+        await managerPhone.GetAsync(Gym("staff")).ShouldBeAsync(HttpStatusCode.OK);
+        await SignInAsync(other);
+        await SignInAsync(rana);
+        (await _owner.GetDataAsync(Gym("trainers?status=left"))).GetArrayLength().Should().Be(0);
+    }
+
+    // A manager who also trains: they stop training, and stay the manager.
+    [Theory]
+    [InlineData("leave")]
+    [InlineData("reject")]
+    public async Task A_manager_who_stops_training_keeps_the_job_at_the_desk(string door)
+    {
+        var (other, _) = await NewManagerAsync();
+        await AddCoachAsync(_here, other);
+        var (phone, _) = await SignInAsync(other);
+
+        await _manager.PostAsync(Gym($"trainers/{other.Id}/{door}"), new { }).ShouldBeAsync(HttpStatusCode.OK);
+
+        await phone.GetAsync(Gym("staff")).ShouldBeAsync(HttpStatusCode.OK);
+        await SignInAsync(other);
+        (await _owner.GetDataAsync(Gym("staff"))).EnumerateArray().Select(s => s.GetProperty("userId").GetGuid()).Should().Contain(other.Id);
+    }
 
     [Fact]
     public async Task A_receptionist_who_left_is_stopped_at_once_on_a_phone_still_signed_in()
@@ -106,12 +166,12 @@ public sealed class SomeoneLeavesTheGymTests : BaseIntegrationTest
         var (phone, refreshToken) = await SignInAsync(rana);
         await phone.GetAsync(Gym("staff")).ShouldBeAsync(HttpStatusCode.OK);
 
-        await StaffLeavesAsync(_owner, rana.Id).ShouldBeAsync(HttpStatusCode.OK);
+        await StaffLeavesAsync(_owner, rana).ShouldBeAsync(HttpStatusCode.OK);
 
         await phone.GetAsync(Gym("staff")).ShouldBeAsync(HttpStatusCode.Unauthorized);
         await ShouldBeOutAsync(LoginAsync(rana));
         await ShouldBeOutAsync(HttpClient.PostAsync("api/v1/identity/refresh-token", new { token = refreshToken }));
-        (await _owner.GetDataAsync(Gym("staff"))).EnumerateArray().Select(s => s.GetProperty("userId").GetGuid()).Should().Equal(_managerId);
+        (await _owner.GetDataAsync(Gym("staff"))).EnumerateArray().Select(s => s.GetProperty("userId").GetGuid()).Should().Equal(_managerPerson.Id);
     }
 
     [Fact]
@@ -119,10 +179,10 @@ public sealed class SomeoneLeavesTheGymTests : BaseIntegrationTest
     {
         var rana = await NewReceptionistAsync();
         var (phone, _) = await SignInAsync(rana);
-        await StaffLeavesAsync(_owner, rana.Id).ShouldBeAsync(HttpStatusCode.OK);
-        await StaffLeavesAsync(_owner, rana.Id).ShouldBeAsync(HttpStatusCode.OK);
+        await StaffLeavesAsync(_owner, rana).ShouldBeAsync(HttpStatusCode.OK);
+        await StaffLeavesAsync(_owner, rana).ShouldBeAsync(HttpStatusCode.OK);
 
-        await AddByEmailAsync(_owner, _gymId, rana).ShouldBeAsync(HttpStatusCode.Created);
+        await AddByEmailAsync(_here, rana).ShouldBeAsync(HttpStatusCode.Created);
 
         var (again, _) = await SignInAsync(rana);
         await again.GetAsync(Gym("staff")).ShouldBeAsync(HttpStatusCode.OK);
@@ -132,11 +192,11 @@ public sealed class SomeoneLeavesTheGymTests : BaseIntegrationTest
     public async Task Another_gym_can_add_the_receptionist_who_left()
     {
         var rana = await NewReceptionistAsync();
-        var other = await PtTestGym.RegisterAsync(Factory.Services, Guid.NewGuid());
-        Task<HttpResponseMessage> Add() => AddByEmailAsync(CreateGymOwnerClient(gymId: other), other, rana);
+        var other = await NewGymAsync();
+        Task<HttpResponseMessage> Add() => AddByEmailAsync(other, rana);
         (await Add()).IsSuccessStatusCode.Should().BeFalse("she still works here");
 
-        await StaffLeavesAsync(_owner, rana.Id).ShouldBeAsync(HttpStatusCode.OK);
+        await StaffLeavesAsync(_owner, rana).ShouldBeAsync(HttpStatusCode.OK);
 
         (await (await Add()).DataAsync(HttpStatusCode.Created)).GetProperty("userId").GetGuid().Should().Be(rana.Id);
     }
@@ -144,20 +204,19 @@ public sealed class SomeoneLeavesTheGymTests : BaseIntegrationTest
     [Fact]
     public async Task A_manager_lets_go_of_reception_and_coaches_only()
     {
-        var otherManager = Guid.NewGuid();
-        await AddStaffAsync(otherManager, "Manager");
+        var (otherManager, _) = await NewManagerAsync();
         var rana = await NewReceptionistAsync();
         var coach = await NewCoachAsync();
-        var reception = CreateStaffClient(gymId: _gymId);
+        var reception = CreateStaffClient(gymId: _here.Id);
 
         await StaffLeavesAsync(_manager, otherManager).ShouldBeAsync(HttpStatusCode.Forbidden);
-        await StaffLeavesAsync(_manager, _managerId).ShouldBeAsync(HttpStatusCode.Forbidden);
-        await StaffLeavesAsync(reception, rana.Id).ShouldBeAsync(HttpStatusCode.Forbidden);
-        await CoachLeavesAsync(reception, coach.Id, new { }).ShouldBeAsync(HttpStatusCode.Forbidden);
-        await StaffLeavesAsync(_manager, Guid.NewGuid()).ShouldBeAsync(HttpStatusCode.NotFound);
+        await StaffLeavesAsync(_manager, _managerPerson).ShouldBeAsync(HttpStatusCode.Forbidden);
+        await StaffLeavesAsync(reception, rana).ShouldBeAsync(HttpStatusCode.Forbidden);
+        await CoachLeavesAsync(reception, coach, new { }).ShouldBeAsync(HttpStatusCode.Forbidden);
+        await StaffLeavesAsync(_manager, await AccountSeed.CreateAsync(Factory.Services, UserRole.GymStaff)).ShouldBeAsync(HttpStatusCode.NotFound);
 
-        await StaffLeavesAsync(_manager, rana.Id).ShouldBeAsync(HttpStatusCode.OK);
-        await CoachLeavesAsync(_manager, coach.Id, new { }).ShouldBeAsync(HttpStatusCode.OK);
+        await StaffLeavesAsync(_manager, rana).ShouldBeAsync(HttpStatusCode.OK);
+        await CoachLeavesAsync(_manager, coach, new { }).ShouldBeAsync(HttpStatusCode.OK);
         await StaffLeavesAsync(_owner, otherManager).ShouldBeAsync(HttpStatusCode.OK);
     }
 
@@ -166,28 +225,28 @@ public sealed class SomeoneLeavesTheGymTests : BaseIntegrationTest
     {
         var (leaving, karim, bassem) = (await NewCoachAsync(), await NewCoachAsync(), await NewCoachAsync());
         var (first, second) = (await NewMemberAsync(), await NewMemberAsync());
-        await SellAsync(leaving.Id, first);
-        await SellAsync(leaving.Id, second);
-        (await ClientsAsync(leaving.Id)).Should().BeEquivalentTo(new Dictionary<Guid, int> { [first] = 10, [second] = 10 });
+        await SellAsync(leaving, first);
+        await SellAsync(leaving, second);
+        (await ClientsAsync(leaving)).Should().BeEquivalentTo(new Dictionary<Guid, int> { [first.Id] = 10, [second.Id] = 10 });
         var (phone, _) = await SignInAsync(leaving);
 
-        await CoachLeavesAsync(_owner, leaving.Id, new { }).ShouldBeAsync(HttpStatusCode.Conflict);
-        await CoachLeavesAsync(_owner, leaving.Id, new { toTrainerId = leaving.Id }).ShouldBeAsync(HttpStatusCode.BadRequest);
-        await CoachLeavesAsync(_owner, leaving.Id, new { toTrainerId = Guid.NewGuid() }).ShouldBeAsync(HttpStatusCode.BadRequest);
+        await CoachLeavesAsync(_owner, leaving, new { }).ShouldBeAsync(HttpStatusCode.Conflict);
+        await CoachLeavesAsync(_owner, leaving, new { toTrainerId = leaving.Id }).ShouldBeAsync(HttpStatusCode.BadRequest);
+        await CoachLeavesAsync(_owner, leaving, new { toTrainerId = Guid.NewGuid() }).ShouldBeAsync(HttpStatusCode.BadRequest);
         await phone.GetAsync("api/v1/identity/me").ShouldBeAsync(HttpStatusCode.OK);
 
-        var plan = new { toTrainerId = karim.Id, clients = new[] { new { memberId = second, trainerId = bassem.Id } } };
-        await CoachLeavesAsync(_owner, leaving.Id, plan).ShouldBeAsync(HttpStatusCode.OK);
-        await CoachLeavesAsync(_owner, leaving.Id, plan).ShouldBeAsync(HttpStatusCode.OK);
+        var plan = new { toTrainerId = karim.Id, clients = new[] { new { memberId = second.Id, trainerId = bassem.Id } } };
+        await CoachLeavesAsync(_owner, leaving, plan).ShouldBeAsync(HttpStatusCode.OK);
+        await CoachLeavesAsync(_owner, leaving, plan).ShouldBeAsync(HttpStatusCode.OK);
 
         await phone.GetAsync("api/v1/identity/me").ShouldBeAsync(HttpStatusCode.Unauthorized);
         await ShouldBeOutAsync(LoginAsync(leaving));
-        (await ClientsAsync(karim.Id)).Should().BeEquivalentTo(new Dictionary<Guid, int> { [first] = 10 });
-        (await ClientsAsync(bassem.Id)).Should().BeEquivalentTo(new Dictionary<Guid, int> { [second] = 10 });
-        await ShouldReadOnceAsync(CreateTraineeClient(first, _gymId), "coach_changed");
-        await ShouldReadOnceAsync(CreateTraineeClient(second, _gymId), "coach_changed");
-        await ShouldReadOnceAsync(CreateTrainerClient(karim.Id, _gymId), "clients_received");
-        await ShouldReadOnceAsync(CreateTrainerClient(bassem.Id, _gymId), "clients_received");
+        (await ClientsAsync(karim)).Should().BeEquivalentTo(new Dictionary<Guid, int> { [first.Id] = 10 });
+        (await ClientsAsync(bassem)).Should().BeEquivalentTo(new Dictionary<Guid, int> { [second.Id] = 10 });
+        await ShouldReadOnceAsync(CreateTraineeClient(first.Id, _here.Id), "coach_changed");
+        await ShouldReadOnceAsync(CreateTraineeClient(second.Id, _here.Id), "coach_changed");
+        await ShouldReadOnceAsync(CreateTrainerClient(karim.Id, _here.Id), "clients_received");
+        await ShouldReadOnceAsync(CreateTrainerClient(bassem.Id, _here.Id), "clients_received");
     }
 
     // The coach saves the last session and leaves: it is counted a moment later, when the package is
@@ -197,18 +256,18 @@ public sealed class SomeoneLeavesTheGymTests : BaseIntegrationTest
     {
         var (leaving, next) = (await NewCoachAsync(), await NewCoachAsync());
         var client = await NewMemberAsync();
-        await SellAsync(leaving.Id, client);
-        await CoachLeavesAsync(_owner, leaving.Id, new { toTrainerId = next.Id }).ShouldBeAsync(HttpStatusCode.OK);
+        await SellAsync(leaving, client);
+        await CoachLeavesAsync(_owner, leaving, new { toTrainerId = next.Id }).ShouldBeAsync(HttpStatusCode.OK);
 
         using var later = Factory.Services.CreateScope();
         await later.ServiceProvider.GetRequiredService<IPublisher>().Publish(
-            new SessionCompletedIntegrationEvent(Guid.NewGuid(), leaving.Id, client, _gymId));
+            new SessionCompletedIntegrationEvent(Guid.NewGuid(), leaving.Id, client.Id, _here.Id));
 
-        (await ClientsAsync(next.Id))[client].Should().Be(9);
-        async Task<int> ThisMonthAsync(Guid coach) =>
-            (await _owner.GetDataAsync(Gym($"trainers/{coach}/work"))).GetProperty("sessionsThisMonth").GetInt32();
-        (await ThisMonthAsync(leaving.Id)).Should().Be(1);
-        (await ThisMonthAsync(next.Id)).Should().Be(0);
+        (await ClientsAsync(next))[client.Id].Should().Be(9);
+        async Task<int> ThisMonthAsync(User coach) =>
+            (await _owner.GetDataAsync(Gym($"trainers/{coach.Id}/work"))).GetProperty("sessionsThisMonth").GetInt32();
+        (await ThisMonthAsync(leaving)).Should().Be(1);
+        (await ThisMonthAsync(next)).Should().Be(0);
     }
 
     private static async Task ShouldReadOnceAsync(HttpClient person, string type)
@@ -225,17 +284,17 @@ public sealed class SomeoneLeavesTheGymTests : BaseIntegrationTest
     {
         var only = await NewCoachAsync();
         var client = await NewMemberAsync();
-        await SellAsync(only.Id, client);
+        await SellAsync(only, client);
 
-        await CoachLeavesAsync(_owner, only.Id, new { withoutCoach = true }).ShouldBeAsync(HttpStatusCode.OK);
+        await CoachLeavesAsync(_owner, only, new { withoutCoach = true }).ShouldBeAsync(HttpStatusCode.OK);
         var left = await _owner.GetDataAsync(Gym("trainers?status=left"));
         left.EnumerateArray().Select(c => c.GetProperty("trainerId").GetGuid()).Should().Equal(only.Id);
-        (await ClientsAsync(only.Id)).Keys.Should().Equal(client);
+        (await ClientsAsync(only)).Keys.Should().Equal(client.Id);
 
         var next = await NewCoachAsync();
-        await CoachLeavesAsync(_owner, only.Id, new { toTrainerId = next.Id }).ShouldBeAsync(HttpStatusCode.OK);
+        await CoachLeavesAsync(_owner, only, new { toTrainerId = next.Id }).ShouldBeAsync(HttpStatusCode.OK);
 
-        (await ClientsAsync(next.Id)).Keys.Should().Equal(client);
+        (await ClientsAsync(next)).Keys.Should().Equal(client.Id);
         (await _owner.GetDataAsync(Gym("trainers?status=left"))).GetArrayLength().Should().Be(0);
     }
 
@@ -246,22 +305,26 @@ public sealed class SomeoneLeavesTheGymTests : BaseIntegrationTest
     public async Task Another_gym_can_add_the_coach_who_left_and_so_can_this_one(string door)
     {
         var coach = await NewCoachAsync();
-        var other = await PtTestGym.RegisterAsync(Factory.Services, Guid.NewGuid());
-        Task<HttpResponseMessage> AddAt(Guid gymId) => CreateGymOwnerClient(gymId: gymId).PostAsync("api/v1/identity/users/staff-create-trainer",
+        var other = await NewGymAsync();
+        Task<HttpResponseMessage> AddAt(Place gym) => gym.Owner.PostAsync("api/v1/identity/users/staff-create-trainer",
             new { firstName = "Tarek", lastName = "Ali", phone = coach.PhoneNumber.Value, email = coach.Email.Value });
+        Task<HttpResponseMessage> LeaveAsync(Place gym) => gym.Owner.PostAsync(gym.Url($"trainers/{coach.Id}/{door}"), new { });
+        async Task WorksAtAsync(Place gym)
+        {
+            var (phone, _) = await SignInAsync(coach);
+            (await phone.GetDataAsync("api/v1/identity/me")).GetProperty("gymId").GetGuid().Should().Be(gym.Id);
+        }
         await AddAt(other).ShouldBeAsync(HttpStatusCode.Conflict);
 
-        await _owner.PostAsync(Gym($"trainers/{coach.Id}/{door}"), new { }).ShouldBeAsync(HttpStatusCode.OK);
+        await LeaveAsync(_here).ShouldBeAsync(HttpStatusCode.OK);
 
         await AddAt(other).ShouldBeAsync(HttpStatusCode.Created);
-        await CreateGymOwnerClient(gymId: other).PostAsync($"api/v1/gyms/{other}/trainers", new { trainerId = coach.Id }).ShouldBeAsync(HttpStatusCode.OK);
-        var (phone, _) = await SignInAsync(coach);
-        (await phone.GetDataAsync("api/v1/identity/me")).GetProperty("gymId").GetGuid().Should().Be(other);
+        await AddCoachAsync(other, coach);
+        await WorksAtAsync(other);
 
-        await CreateGymOwnerClient(gymId: other).PostAsync($"api/v1/gyms/{other}/trainers/{coach.Id}/{door}", new { }).ShouldBeAsync(HttpStatusCode.OK);
-        await AddAt(_gymId).ShouldBeAsync(HttpStatusCode.Created);
-        await _owner.PostAsync(Gym("trainers"), new { trainerId = coach.Id }).ShouldBeAsync(HttpStatusCode.OK);
-        var (back, _) = await SignInAsync(coach);
-        (await back.GetDataAsync("api/v1/identity/me")).GetProperty("gymId").GetGuid().Should().Be(_gymId);
+        await LeaveAsync(other).ShouldBeAsync(HttpStatusCode.OK);
+        await AddAt(_here).ShouldBeAsync(HttpStatusCode.Created);
+        await AddCoachAsync(_here, coach);
+        await WorksAtAsync(_here);
     }
 }

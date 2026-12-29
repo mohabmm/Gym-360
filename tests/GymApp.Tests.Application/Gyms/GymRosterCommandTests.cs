@@ -190,7 +190,7 @@ public class GymRosterCommandTests
 
     private Task<Result> RejectAsync() =>
         new RejectTrainerCommandHandler(_gyms, new TrainerExit(
-            _gyms, _requests, _unitOfWork, _events, Substitute.For<ICoachClients>(), Substitute.For<IGymJobs>())).Handle(new(_gym.Id, _person), default);
+            _gyms, _requests, _unitOfWork, new CoachFarewell(_events, Substitute.For<ICoachClients>(), Substitute.For<IGymJobs>()))).Handle(new(_gym.Id, _person), default);
 
     [Fact]
     public async Task Approving_a_coach_puts_them_on_the_roster_and_removing_them_takes_them_off()
@@ -242,6 +242,13 @@ public class GymRosterCommandTests
         await _requests.Received(1).AddAsync(
             Arg.Is<GymTrainerRequest>(r => r.TrainerId == _person && r.Status == TrainerRequestStatus.Rejected),
             Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Somebody_who_is_no_coach_here_cannot_be_removed_as_one()
+    {
+        (await RejectAsync()).Outcome().Should().Be("Gyms.TrainerNotFound");
+        await ShouldBeSavedAsync(times: 0);
     }
 
     private Task SetRateAsync(decimal rate) =>
