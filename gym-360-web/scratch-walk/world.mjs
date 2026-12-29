@@ -20,7 +20,7 @@ export async function world() {
   const sell = (k, c, n, b) => O.ok('POST', 'billing/packages/quick-assign', { gymId: g, trainerId: P[c].id, memberId: P[k].id, sessionCount: n, ...b }); W.sell = sell;
   const l = async (c, k, d, h) => { const r = await log(P[c], P[k].id, d, h); if (r.s >= 300) say('   session', c, k, d, r.s, r.e); return r.d?.sessionId; }; W.log = l;
   await sell('mona', 'karim', 2, { isTrial: true }); await l('karim', 'mona', 3, '18:00:00'); await l('karim', 'mona', 1, '18:00:00');
-  await sell('laila', 'dina', 1, { isTrial: true }); await l('dina', 'laila', 20, '18:00:00');
+  await sell('laila', 'dina', 1, { isTrial: true }); await l('dina', 'laila', 7, '18:00:00');
   await sell('sara', 'dina', 12, { totalPrice: 4500.5, paymentMethod: 'Cash' }); W.s1 = await l('dina', 'sara', 3, '10:00:00'); W.s2 = await l('dina', 'sara', 2, '10:00:00'); await l('dina', 'sara', 1, '19:30:00');
   await sell('ahmed', 'karim', 8, { totalPrice: 3200, paymentMethod: 'Cash', paidAmount: 1000 }); await l('karim', 'ahmed', 1, '12:00:00');
   await sell('khaled', 'karim', 4, { totalPrice: 1600, paymentMethod: 'Card' }); for (const d of [6, 5, 4, 2]) await l('karim', 'khaled', d, '09:00:00');
@@ -30,8 +30,8 @@ export async function world() {
   await sell('yasser', 'wael', 8, { totalPrice: 3200, paymentMethod: 'Cash' }); await l('wael', 'yasser', 4, '16:00:00');
   say('disputes', (await P.sara.go('POST', `scheduling/sessions/${W.s1}/member-dispute`, { reason: 'كنت مسافرة اليوم ده وما جيتش الجيم خالص' })).s, (await P.sara.go('POST', `scheduling/sessions/${W.s2}/member-dispute`, { reason: '' })).s);
   for (const [k, hidden] of [['sara', false], ['noor', true], ['abdo', false]]) { const a = await photo(P[k], cairo(45)), b = await photo(P[k], cairo(0)); const r = await P[k].go('POST', 'progress/stories', { beforePhotoId: a, afterPhotoId: b, anonymous: hidden, consentText: 'موافق' }); say('story', k, r.s, r.e ?? ''); }
-  W.wants = async (k, t) => { const pk = items((await P[k].go('GET', 'billing/me/packages')).d)[0]; return (await P[k].go('POST', 'billing/package-interest', { sourcePackageId: pk.id, templateId: W.tpl[t] })).s; };
-  say('interest laila', await W.wants('laila', 0));
+  W.wants = async (k, t) => { const pk = (await W.packs(k))[0]; return (await P[k].go('POST', 'billing/package-interest', { sourcePackageId: pk.id, templateId: W.tpl[t] })).s; };
   W.packs = async (k) => items((await O.go('GET', `billing/packages?memberId=${P[k].id}`)).d);
+  say('interest laila', await W.wants('laila', 0));
   await wait(3000); return W;
 }

@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [desk, looks, adm]
+        part: [again]
     env:
       API: http://localhost:8200
       NEXT_TELEMETRY_DISABLED: "1"
