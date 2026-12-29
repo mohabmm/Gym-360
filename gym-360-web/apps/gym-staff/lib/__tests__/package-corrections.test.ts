@@ -10,6 +10,7 @@ import {
   sessionsTaken, suggestedGiveBack, takenBackLines, type CorrectablePackage,
 } from '../package-corrections';
 import { leftToPay } from '../package-money';
+import type { MemberListItem, PaymentListItem } from '@gym360/ui';
 import { refusalWords } from '@gym360/ui/lib/server-refusal';
 import { correctionWords } from '../corrections-text';
 import { ApiFailure, GYM, fakeNetwork, renderHook, runMutation, runQuery } from './support';
@@ -90,8 +91,11 @@ test('the lists carry what was put right, and the cancelled ones have their own 
 });
 
 test("money given back reads as given back among the member's payments, not as a payment below zero", async () => {
-  const payments = [{ id: 'p1', amount: -1400, method: 'Cash', type: 'session_package', status: 'completed', createdAt: '2026-12-29T12:00:00Z' }];
-  const html = await drawPage(MemberTabContent, { tab: 'Payments', member: { id: 'm1', name: 'علي' }, payments, packages: [], loading: false, trainerNameById: new Map() });
+  const payments: PaymentListItem[] = [
+    { id: 'p1', memberName: 'علي', amount: -1400, method: 'cash', type: 'session_package', status: 'completed', createdAt: '2026-12-29T12:00:00Z' },
+  ];
+  const member: MemberListItem = { id: 'm1', name: 'علي', nameAr: 'علي', email: '', phone: '', status: 'active', section: 'mixed', joinDate: '2026-12-01', expiryDate: '' };
+  const html = await drawPage(MemberTabContent, { tab: 'Payments', member, payments, packages: [], loading: false, trainerNameById: new Map() });
   const words = wordsOn(html).join(' ');
   expect(words).toContain('رجع للعضو');
   expect(words).not.toContain('-');
