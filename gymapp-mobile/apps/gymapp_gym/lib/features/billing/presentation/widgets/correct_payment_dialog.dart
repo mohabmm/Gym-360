@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/desk_refresh.dart';
 import '../../../../core/desk_ui.dart';
@@ -9,18 +8,17 @@ import '../../../../core/providers.dart';
 import '../../data/package_payments.dart';
 import '../package_numbers.dart';
 import 'money_fields.dart';
+import 'package_account.dart';
 
-/// Puts right a payment written down wrongly: another amount or method, or no money at all. [most]
-/// is the largest sum it could have been.
-Future<void> showCorrectPayment(BuildContext context, SessionPackageModel package, PackagePayment payment, {required double most}) =>
-    showDialog<void>(context: context, builder: (_) => _CorrectPaymentDialog(package: package, payment: payment, most: most));
+/// Puts right a payment written down wrongly: another amount or method, or no money at all.
+Future<void> showCorrectPayment(BuildContext context, PackageAccount account, PackagePayment payment) =>
+    showDialog<void>(context: context, builder: (_) => _CorrectPaymentDialog(account: account, payment: payment));
 
 class _CorrectPaymentDialog extends ConsumerStatefulWidget {
-  final SessionPackageModel package;
+  final PackageAccount account;
   final PackagePayment payment;
-  final double most;
 
-  const _CorrectPaymentDialog({required this.package, required this.payment, required this.most});
+  const _CorrectPaymentDialog({required this.account, required this.payment});
 
   @override
   ConsumerState<_CorrectPaymentDialog> createState() => _CorrectPaymentDialogState();
@@ -60,13 +58,13 @@ class _CorrectPaymentDialogState extends ConsumerState<_CorrectPaymentDialog> {
       _error = null;
     });
     try {
-      await correctPackagePayment(ref.read(apiClientProvider), (widget.package.id, widget.payment.id),
+      await correctPackagePayment(ref.read(apiClientProvider), (widget.account.package.id, widget.payment.id),
           reason: _reason.text.trim(), instead: _instead());
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       if (mounted) setState(() => _error = staffErrorText(e, isArabic: isArabic));
     } finally {
-      refreshPackageMoney(desk, widget.package);
+      refreshPackageMoney(desk, widget.account.package);
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -115,7 +113,7 @@ class _CorrectPaymentDialogState extends ConsumerState<_CorrectPaymentDialog> {
         if (!_neverPaid) ...[
           AmountField(
               controller: _amount,
-              most: widget.most,
+              most: widget.account.mostOf(widget.payment),
               isArabic: _isArabic,
               label: _wentBack ? (_isArabic ? 'المبلغ اللي رجع للعضو (ج.م)' : 'Amount given back (EGP)') : null),
           const SizedBox(height: 12),
