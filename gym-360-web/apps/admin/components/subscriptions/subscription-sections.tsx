@@ -94,11 +94,11 @@ export function ActiveSubscriptionsTable({ gyms }: { gyms: GymListItem[] }) {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b bg-muted/50">
-              <th className={`text-left ${TH}`}>Gym</th>
-              <th className={`text-left ${TH}`}>Plan</th>
-              <th className={`text-left ${TH}`}>Status</th>
-              <th className={`text-right ${TH}`}>Monthly</th>
-              <th className={`text-left ${TH}`}>Payment</th>
+              <th className={`text-start ${TH}`}>Gym</th>
+              <th className={`text-start ${TH}`}>Plan</th>
+              <th className={`text-start ${TH}`}>Status</th>
+              <th className={`text-end ${TH}`}>Monthly</th>
+              <th className={`text-start ${TH}`}>Payment</th>
             </tr>
           </thead>
           <tbody>
@@ -110,7 +110,7 @@ export function ActiveSubscriptionsTable({ gyms }: { gyms: GymListItem[] }) {
                 </td>
                 <td className="py-2.5 px-4"><PlanBadge name={gym.planName} /></td>
                 <td className="py-2.5 px-4"><StatusBadge variant={gym.status} dot /></td>
-                <td className="py-2.5 px-4 text-right font-medium">{formatCurrency(gym.monthlyRevenue)}</td>
+                <td className="py-2.5 px-4 text-end font-medium">{formatCurrency(gym.monthlyRevenue)}</td>
                 <td className="py-2.5 px-4"><StatusBadge variant={gym.paymentStatus} /></td>
               </tr>
             ))}

@@ -1,6 +1,8 @@
 import axios, { type AxiosInstance, type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import type { ApiResponse, ApiError } from '../types/api-response';
 import { handleFeatureDisabledError } from './feature-flags/errors';
+import { pageLocale } from './locale';
+import { failureWords, refusalWords } from './server-refusal';
 
 /** A promise when the session has to be asked first: a token kept by the page is dead an hour after it was given. */
 type AccessTokenGetter = () => string | null | Promise<string | null>;
@@ -43,15 +45,10 @@ apiClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) =>
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    // Surface the backend's real error message (errors[0].message) on error.message
-    // so toasts show the API error instead of axios's generic
+    // error.message says what the server said, in the page's language, not axios's
     // "Request failed with status code 400".
     if (axios.isAxiosError(error)) {
-      const body = (error as AxiosError<ApiResponse<unknown>>).response?.data;
-      const apiMsg = body?.errors?.[0]?.message;
-      if (typeof apiMsg === 'string' && apiMsg) {
-        error.message = apiMsg;
-      }
+      error.message = failureWords(error, pageLocale()) ?? error.message;
       if (error.response?.status === 401) {
         onUnauthorized?.();
       }
@@ -88,6 +85,10 @@ function hasApiErrors(body: ApiResponse<unknown> | undefined): body is ApiRespon
   return Array.isArray(body?.errors) && body.errors.length > 0;
 }
 
+/** The server's reasons in the language of the page. */
+const inPageWords = (errors: ApiError[], status?: number) =>
+  errors.map((e) => ({ ...e, message: refusalWords({ ...e, status }, pageLocale()) ?? e.message }));
+
 /**
  * Extracts the typed ApiError[] from a failed axios request. Any axios/network failure is
  * collapsed into a single synthetic error so callers can always rely on the same shape.
@@ -95,7 +96,7 @@ function hasApiErrors(body: ApiResponse<unknown> | undefined): body is ApiRespon
 export function extractApiErrors(error: unknown): ApiError[] {
   if (axios.isAxiosError(error)) {
     const body = (error as AxiosError<ApiResponse<unknown>>).response?.data;
-    if (hasApiErrors(body)) return body.errors as ApiError[];
+    if (hasApiErrors(body)) return inPageWords(body.errors as ApiError[], error.response?.status);
     return [{ code: 'NETWORK_ERROR', message: error.message || 'Network request failed.' }];
   }
   return [{ code: 'UNKNOWN', message: 'An unexpected error occurred.' }];

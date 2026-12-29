@@ -3,7 +3,8 @@
 import { useState, useEffect, useRef, type MutableRefObject, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { SessionProvider, useSession, signOut } from 'next-auth/react';
-import { configureApiClient } from '@gym360/ui';
+import { configureApiClient, ServerLocale, type Locale } from '@gym360/ui';
+import { FRESH_QUERIES } from '@gym360/ui/lib/fresh-queries';
 import { currentAccessToken, keepSession } from '@gym360/ui/lib/session-now';
 
 type SessionStatus = ReturnType<typeof useSession>['status'];
@@ -79,26 +80,17 @@ function ApiClientConfigurator({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-export function Providers({ children }: { children: ReactNode }) {
-  const [queryClient] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            staleTime: 60 * 1000,
-            retry: 1,
-            refetchOnWindowFocus: false,
-          },
-        },
-      })
-  );
+export function Providers({ children, locale }: { children: ReactNode; locale: Locale }) {
+  const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: FRESH_QUERIES } }));
 
   return (
     // next-auth takes a site that is away for a moment as "signed out" and never asks a second time, so coming back
     // to the tab does not ask for the session again. Every call asks by itself (session-now.ts).
     <SessionProvider refetchOnWindowFocus={false}>
       <QueryClientProvider client={queryClient}>
-        <ApiClientConfigurator>{children}</ApiClientConfigurator>
+        <ServerLocale.Provider value={locale}>
+          <ApiClientConfigurator>{children}</ApiClientConfigurator>
+        </ServerLocale.Provider>
       </QueryClientProvider>
     </SessionProvider>
   );

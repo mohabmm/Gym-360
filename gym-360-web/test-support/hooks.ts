@@ -3,7 +3,7 @@
  * server (react-dom/server), and its query or mutation is then executed against a recorded
  * fake network. Used by the unit tests only.
  */
-import { createElement, Fragment, type ComponentType } from 'react';
+import { createElement, Fragment, type ComponentType, type ReactElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
@@ -55,6 +55,12 @@ export function useSessionFrom(provider: unknown) {
 export const GYM = 'gym-1';
 export const DESK = { id: 'desk-1', gymId: GYM, role: 'gym_staff', staffSubRole: 'receptionist' };
 
+/** `child` as somebody signed in sees it. */
+export function signedInAs(user: object | null, child: ReactElement) {
+  const session = { user: user ?? {}, accessToken: 'token', expires: '2999-01-01' };
+  return createElement(Session, (Session === (Fragment as never) ? null : { session }) as never, child);
+}
+
 /** The value a hook returns, for a signed-in user (null = a session without a gym). */
 export function renderHook<T>(useHook: () => T, options: { user?: object | null; client?: QueryClient } = {}) {
   const client = options.client ?? new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -64,9 +70,7 @@ export function renderHook<T>(useHook: () => T, options: { user?: object | null;
     result = useHook();
     return null;
   };
-  const session = { user: user ?? {}, accessToken: 'token', expires: '2999-01-01' };
-  const signedIn = createElement(Session, (Session === (Fragment as never) ? null : { session }) as never, createElement(Probe));
-  renderToString(createElement(QueryClientProvider, { client }, signedIn));
+  renderToString(createElement(QueryClientProvider, { client }, signedInAs(user, createElement(Probe))));
   return { result, client };
 }
 

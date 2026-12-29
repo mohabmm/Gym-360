@@ -7,14 +7,14 @@ type Props = {
   totalCount: number;
 };
 
-const HEADERS: { label: string; align: 'text-left' | 'text-right' }[] = [
-  { label: 'Receipt', align: 'text-left' },
-  { label: 'Member', align: 'text-left' },
-  { label: 'Purpose', align: 'text-left' },
-  { label: 'Method', align: 'text-left' },
-  { label: 'Amount', align: 'text-right' },
-  { label: 'Status', align: 'text-left' },
-  { label: 'Date', align: 'text-left' },
+const HEADERS: { label: string; align: 'text-start' | 'text-end' }[] = [
+  { label: 'Receipt', align: 'text-start' },
+  { label: 'Member', align: 'text-start' },
+  { label: 'Purpose', align: 'text-start' },
+  { label: 'Method', align: 'text-start' },
+  { label: 'Amount', align: 'text-end' },
+  { label: 'Status', align: 'text-start' },
+  { label: 'Date', align: 'text-start' },
 ];
 
 function PaymentRowView({ p }: { p: PaymentRow }) {
@@ -24,7 +24,7 @@ function PaymentRowView({ p }: { p: PaymentRow }) {
       <td className="py-2.5 px-4 font-medium">{p.memberName ?? '—'}</td>
       <td className="py-2.5 px-4 capitalize">{humanize(p.purpose)}</td>
       <td className="py-2.5 px-4 capitalize">{humanize(p.paymentMethod)}</td>
-      <td className="py-2.5 px-4 text-right font-medium">{formatCurrency(p.amount)}</td>
+      <td className="py-2.5 px-4 text-end font-medium">{formatCurrency(p.amount)}</td>
       <td className="py-2.5 px-4">
         <StatusBadge variant={p.status.toLowerCase() as 'completed' | 'voided'} label={p.status} />
       </td>

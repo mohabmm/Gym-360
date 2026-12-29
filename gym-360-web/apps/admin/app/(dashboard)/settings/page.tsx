@@ -19,7 +19,7 @@ import { AdminTeamTab } from '@/components/settings/admin-team-tab';
 function Toast({ toast }: Pick<ReturnType<typeof useSettingsToasts>, 'toast'>) {
   if (!toast) return null;
   return (
-    <div role={toast.refused ? 'alert' : 'status'} className={`fixed top-4 right-4 z-[60] rounded-lg ${toast.refused ? 'bg-red-600' : 'bg-emerald-600'} px-4 py-2 text-sm font-medium text-white shadow-lg`}>
+    <div role={toast.refused ? 'alert' : 'status'} className={`fixed top-4 end-4 z-[60] rounded-lg ${toast.refused ? 'bg-red-600' : 'bg-emerald-600'} px-4 py-2 text-sm font-medium text-white shadow-lg`}>
       {toast.text}
     </div>
   );

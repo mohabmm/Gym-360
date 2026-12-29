@@ -2,6 +2,7 @@
 
 import { type ReactNode } from 'react';
 import { usePlanFeatures } from '../hooks/use-plan-features';
+import { uiText } from '../lib/ui-text';
 import { Lock, ArrowUpCircle } from 'lucide-react';
 
 interface FeatureGateProps {
@@ -32,6 +33,7 @@ interface UpgradePromptProps {
 }
 
 export function UpgradePrompt({ featureName, requiredPlan, className }: UpgradePromptProps) {
+  const t = uiText.use();
   const formattedName = featureName.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
   return (
@@ -43,12 +45,12 @@ export function UpgradePrompt({ featureName, requiredPlan, className }: UpgradeP
       </div>
       <h3 className="text-lg font-semibold mb-1">{formattedName}</h3>
       <p className="text-sm text-muted-foreground max-w-sm mb-4">
-        Not available on your current tier.
-        {requiredPlan && ` Available on the ${requiredPlan} tier.`}
+        {t.notOnPlan}
+        {requiredPlan && t.onPlan(requiredPlan)}
       </p>
       <button className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors">
         <ArrowUpCircle className="h-4 w-4" />
-        Upgrade Plan
+        {t.upgrade}
       </button>
     </div>
   );
