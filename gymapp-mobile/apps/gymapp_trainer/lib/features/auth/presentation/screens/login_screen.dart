@@ -89,6 +89,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ? 'البريد الإلكتروني أو كلمة المرور غير صحيحة.'
           : 'Incorrect email or password.';
     }
+    if (SignInRefusal.of(e, isArabic: isArabic) case final reason?) return reason;
     switch (e.errorCode) {
       case 'ROLE_TRAINEE_NOT_ALLOWED':
         return isArabic

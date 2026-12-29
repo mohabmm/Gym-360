@@ -16,6 +16,7 @@ String staffErrorText(Object error, {bool? isArabic}) {
   final arabic = isArabic ?? _savedLocaleIsArabic();
   if (error is! ApiException) return _ownErrorText(error, arabic);
   return ConnectionErrorText.of(error, isArabic: arabic) ??
+      SignInRefusal.of(error, isArabic: arabic) ??
       _known(error)?.pick(arabic) ??
       _serverSentence(error, arabic) ??
       (_byStatus[_statusGroup(error.statusCode)] ?? _generic).pick(arabic);
@@ -206,10 +207,6 @@ const Map<String, _Wording> _byCode = {
   'Gyms.CannotLetGoOfYourself.Forbidden': (
     ar: 'مينفعش تعملها لنفسك. اطلبها من المالك.',
     en: 'You cannot do this for yourself. Ask the owner.',
-  ),
-  'User.RemovedFromGym.Forbidden': (
-    ar: 'حسابك مابقاش ضمن الجيم ده. لو لسه شغال فيه، اطلب من المالك يضيفك تاني.',
-    en: 'Your account is no longer part of this gym. If you still work there, ask the owner to add you again.',
   ),
   'User.StaffHere.AlreadyExists': (
     ar: 'الإيميل ده لموظف عندك بالفعل، هتلاقيه في صفحة الموظفون. لو محتاج كلمة مرور، دوس على المفتاح اللي جنب اسمه.',

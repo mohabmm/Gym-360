@@ -16,17 +16,20 @@ internal sealed class ResetPasswordCommandHandler : ICommandHandler<ResetPasswor
     private readonly IOtpCodeRepository _otpCodeRepository;
     private readonly IIdentityUnitOfWork _unitOfWork;
     private readonly IPasswordHasher _passwordHasher;
+    private readonly ISignInTries _tries;
 
     public ResetPasswordCommandHandler(
         IUserRepository userRepository,
         IOtpCodeRepository otpCodeRepository,
         IIdentityUnitOfWork unitOfWork,
-        IPasswordHasher passwordHasher)
+        IPasswordHasher passwordHasher,
+        ISignInTries tries)
     {
         _userRepository = userRepository;
         _otpCodeRepository = otpCodeRepository;
         _unitOfWork = unitOfWork;
         _passwordHasher = passwordHasher;
+        _tries = tries;
     }
 
     public async Task<Result> Handle(ResetPasswordCommand request, CancellationToken cancellationToken)
@@ -58,6 +61,8 @@ internal sealed class ResetPasswordCommandHandler : ICommandHandler<ResetPasswor
         user.ChooseOwnPassword(passwordHash);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        await _tries.ForgetAsync(user.Email.Value, cancellationToken);
 
         return Result.Success();
     }

@@ -4,6 +4,7 @@ using GymApp.Modules.Identity.Application.Abstractions;
 using GymApp.Modules.Identity.Application.Common;
 using GymApp.Modules.Identity.Domain.Entities;
 using GymApp.Modules.Identity.Domain.Enums;
+using GymApp.Modules.Identity.Domain.Repositories;
 
 namespace GymApp.Modules.Identity.Application.Services;
 
@@ -13,11 +14,13 @@ namespace GymApp.Modules.Identity.Application.Services;
 /// </summary>
 internal sealed class TrainerEnrolment
 {
+    private readonly IUserRepository _users;
     private readonly IIdentityUnitOfWork _unitOfWork;
     private readonly IGymSeats _seats;
 
-    public TrainerEnrolment(IIdentityUnitOfWork unitOfWork, IGymSeats seats)
+    public TrainerEnrolment(IUserRepository users, IIdentityUnitOfWork unitOfWork, IGymSeats seats)
     {
+        _users = users;
         _unitOfWork = unitOfWork;
         _seats = seats;
     }
@@ -39,6 +42,7 @@ internal sealed class TrainerEnrolment
         if (link.IsFailure)
             return link;
 
+        _users.Update(coach);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }

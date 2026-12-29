@@ -45,6 +45,9 @@ public static class IdentityModuleRegistration
         // Register services
         services.AddScoped<IPasswordHasher, PasswordHasher>();
         services.AddScoped<Application.Contracts.IJwtTokenService, IdentityJwtTokenService>();
+        services.AddSingleton<SignInTries.RedisTryStore>();
+        services.AddSingleton<SignInTries.MemoryTryStore>();
+        services.AddSingleton<ISignInTries, SignInTries.WrongPasswordTries>();
         services.AddScoped<IOtpSender, OtpSender>();
         services.AddScoped<IDataExportService, DataExportService>();
         services.AddScoped<IUserDataProvider, GymApp.Modules.Identity.Application.Services.UserDataProvider>();

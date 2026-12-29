@@ -72,7 +72,7 @@ public class GiveFirstPasswordCommandHandlerTests
     {
         var events = Substitute.For<IIntegrationEventPublisher>();
         events.Enqueue(Arg.Do<IIntegrationEvent>(_told.Add));
-        var handOver = new FirstPasswordHandOver(new FirstPasswordIssuer(_switches, _hasher), _unitOfWork, events);
+        var handOver = new FirstPasswordHandOver(new FirstPasswordIssuer(_switches, _hasher), _unitOfWork, events, Substitute.For<ISignInTries>());
         return new GiveFirstPasswordCommandHandler(_users, new PasswordReach(_jobs), handOver).Handle(command, CancellationToken.None);
     }
 

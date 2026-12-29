@@ -8,6 +8,17 @@ public static class UserErrors
 
     public static readonly Error EmailAlreadyExists = new("User.EmailAlreadyExists", "A user with this email already exists.");
     public static readonly Error InvalidCredentials = new("User.InvalidCredentials", "The provided credentials are invalid.");
+
+    /// <summary>Answered with 429. Apps say it in the person's language with the minutes from <c>meta</c>.</summary>
+    public static Error TooManyTries(TimeSpan wait)
+    {
+        var minutes = Math.Max(1, (int)Math.Ceiling(wait.TotalMinutes));
+        return new(
+            "User.TooManyTries",
+            $"Too many wrong tries. Wait {minutes} {(minutes == 1 ? "minute" : "minutes")} and try again.",
+            new { waitMinutes = minutes });
+    }
+
     public static readonly Error EmailNotVerified = new("User.EmailNotVerified", "Email address has not been verified.");
     public static readonly Error AccountSuspended = new("User.AccountSuspended", "This account has been suspended.");
     public static readonly Error AccountDeleted = new("User.AccountDeleted", "This account has been deleted.");
