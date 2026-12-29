@@ -13,6 +13,10 @@ jobs:
   walk:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [desk, looks, adm]
     env:
       API: http://localhost:8200
       NEXT_TELEMETRY_DISABLED: "1"
@@ -60,15 +64,16 @@ jobs:
           for u in http://localhost:8200/health/ready http://localhost:4611/login http://localhost:4612/login; do for i in $(seq 90); do curl -sf -o /dev/null $u && echo up && break; sleep 2; done; done
           curl -sf -o /dev/null http://localhost:8200/health/ready || { grep -vi password /tmp/api.log | tail -30; exit 1; }
       - name: Walk
-        run: cd gym-360-web/scratch-walk && API_LOG=/tmp/api.log OUT=/tmp/out timeout 60m node walk4.mjs
+        run: cd gym-360-web/scratch-walk && API_LOG=/tmp/api.log OUT=/tmp/out timeout 60m node ${{ matrix.part }}.mjs
       - name: Put the pictures and notes on the results branch
         if: always()
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         run: |
           [ -d /tmp/out ] || exit 0
           url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"; b=scratch/qa2-web-results
-          git clone -q --depth 1 --branch $b "$url" /tmp/res 2>/dev/null || { mkdir -p /tmp/res; git -C /tmp/res init -q -b $b; }
-          mkdir -p /tmp/res/run-$GITHUB_RUN_NUMBER; cp -r /tmp/out/. /tmp/res/run-$GITHUB_RUN_NUMBER/
-          cd /tmp/res; for v in "$DB_PW" "$SEED_PW" "$QA_PW" "$JWT_KEY" "$REDIS_PW" "$MQ_PW" "$SITE_SECRET"; do if grep -rqF -e "$v" --include='*.txt' .; then echo "a password in the notes: not pushed"; exit 1; fi; done
+          for v in "$DB_PW" "$SEED_PW" "$QA_PW" "$JWT_KEY" "$REDIS_PW" "$MQ_PW" "$SITE_SECRET"; do if grep -rqF -e "$v" --include='*.txt' /tmp/out; then echo "a password in the notes: not pushed"; exit 1; fi; done
+          while IFS= read -r v || [ -n "$v" ]; do [ -z "$v" ] || ! grep -rqF -e "$v" --include='*.txt' /tmp/out || { echo "a first password in the notes: not pushed"; exit 1; }; done < /tmp/walk-secrets
+          git clone -q --depth 1 --branch $b "$url" /tmp/res; mkdir -p /tmp/res/run-$GITHUB_RUN_NUMBER/${{ matrix.part }}; cp -r /tmp/out/. /tmp/res/run-$GITHUB_RUN_NUMBER/${{ matrix.part }}/; cd /tmp/res
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A; git commit -q -m "Walk of the sites, run $GITHUB_RUN_NUMBER"; git push -q "$url" $b
+          git add -A; git commit -q -m "Walk of the sites, run $GITHUB_RUN_NUMBER ${{ matrix.part }}"
+          for i in 1 2 3 4 5; do git push -q "$url" $b && break; git pull -q --rebase "$url" $b; sleep 3; done
