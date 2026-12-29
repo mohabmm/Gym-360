@@ -1,0 +1,45 @@
+import { arabicCount } from '@gym360/ui/lib/utils';
+import { words } from '@gym360/ui/lib/words';
+
+const enCount = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+const arClients = (n: number) => arabicCount(n, ['عميل واحد', 'عميلين', 'عملاء', 'عميل']);
+const arSessions = (n: number) => arabicCount(n, ['حصة واحدة', 'حصتين', 'حصص', 'حصة']);
+
+/** Somebody who no longer works at the gym: the same words as in the desk app. */
+export const leavingWords = words(
+  {
+    left: 'Left the gym',
+    leftQuestion: (name: string) => `Did ${name} leave the gym?`,
+    whatHappens: 'They cannot open this gym from now on, and an open app signs out. Their name stays on what they did, and another gym can add them. If they come back, add them again with the same phone and email.',
+    gone: (name: string) => `${name} is no longer in the gym.`,
+    failed: 'It was not saved. Try again.',
+    loading: 'Loading the clients…',
+    loadFailed: 'Could not load the clients. Try again in a moment.',
+    onHand: (clients: number, sessions: number) => `They have ${enCount(clients, 'client')} with ${enCount(sessions, 'session')} left.`,
+    notASale: 'This is not a new sale: money and sessions stay as they are, and each client is told who the new coach is.',
+    nobodyElse: 'The gym has no other coach now, so the sessions are kept until you add one and hand them over from the Trainers page in the app.',
+    whoGoesOn: 'Who goes on with them?',
+    pickCoach: 'Pick a coach',
+    sessionsLeft: (n: number) => `${enCount(n, 'session')} left`,
+    coachFor: (client: string) => `Coach for ${client}`,
+  },
+  {
+    left: 'ساب الجيم',
+    leftQuestion: (name: string) => `${name} ساب الجيم؟`,
+    whatHappens: 'مش هيقدر يدخل على الجيم ده من دلوقتي، ولو فاتح التطبيق هيخرج منه. اسمه هيفضل على كل حاجة عملها، ويقدر يشتغل مع جيم تاني. ولو رجع، ضيفه تاني بنفس الموبايل والإيميل.',
+    gone: (name: string) => `${name} مابقاش في الجيم.`,
+    failed: 'ما اتسجلتش. جرّب تاني.',
+    loading: 'بنحمّل العملاء…',
+    loadFailed: 'ماقدرناش نحمّل العملاء. جرّب تاني بعد شوية.',
+    onHand: (clients: number, sessions: number) => `معاه ${arClients(clients)}، وباقي لهم ${arSessions(sessions)}.`,
+    notASale: 'دي مش بيعة جديدة: الفلوس وعدد الحصص زي ما هي، وكل عميل هيوصله إشعار باسم المدرب الجديد.',
+    nobodyElse: 'مفيش مدرب تاني في الجيم دلوقتي، فالحصص هتفضل محفوظة لحد ما تضيف مدرب وتنقلهم له من صفحة المدربين في التطبيق.',
+    whoGoesOn: 'مين هيكمل معاهم؟',
+    pickCoach: 'اختار مدرب',
+    sessionsLeft: (n: number) => `باقي ${arSessions(n)}`,
+    coachFor: (client: string) => `المدرب اللي هيكمل مع ${client}`,
+  },
+);
+
+export type LeavingText = typeof leavingWords.en;
+export const useLeavingText = leavingWords.use;

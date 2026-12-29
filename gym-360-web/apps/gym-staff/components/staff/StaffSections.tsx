@@ -1,7 +1,9 @@
 import { StatusBadge } from '@gym360/ui';
 import { Shield } from 'lucide-react';
 import type { StaffMember } from '@gym360/ui';
+import { StaffLeaves } from '@/components/leaving/StaffLeaves';
 import { GiveFirstPassword } from '@/components/login/GiveFirstPassword';
+import { mayLetGo } from '@/lib/leaving';
 import { useStaffText } from '@/lib/staff-text';
 import { mayGivePassword, type Giver } from '@/lib/staff-passwords';
 
@@ -41,7 +43,10 @@ export function StaffTable({ staff: gymStaff, me }: { staff: StaffMember[]; me: 
             <td className="py-3 px-4 whitespace-nowrap"><bdi dir="ltr">{staff.phone}</bdi></td>
             <td className="py-3 px-4"><StatusBadge variant={staff.status} dot /></td>
             <td className="py-3 px-4 text-end">
-              {mayGivePassword(me, staff) && <GiveFirstPassword person={accountOf(staff)} app="staff" />}
+              <div className="flex flex-wrap justify-end gap-2">
+                {mayGivePassword(me, staff) && <GiveFirstPassword person={accountOf(staff)} app="staff" />}
+                {mayLetGo(me, staff) && <StaffLeaves userId={staff.userId} name={accountOf(staff).name} />}
+              </div>
             </td>
           </tr>
         ))}

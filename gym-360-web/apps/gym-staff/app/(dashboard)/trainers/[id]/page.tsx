@@ -16,6 +16,7 @@ import {
   useUpdateTrainerProfile,
 } from '@/lib/hooks/useTrainers';
 import { useMembers } from '@/lib/hooks/useMembers';
+import { useRunsTheGym } from '@/lib/hooks/query-helpers';
 import { useStaffFlags } from '@/lib/feature-flags';
 import { useTrainerRate, useTrainerEarnings, useSetTrainerRate } from '@/lib/hooks/useTrainerEarnings';
 import { EditProfileModalForm, EditRateModal } from '@/components/trainers/TrainerModals';
@@ -29,6 +30,7 @@ import {
   TrainerRatingsTab,
   type TrainerTab,
 } from '@/components/trainers/TrainerDetailTabs';
+import { CoachLeaves } from '@/components/leaving/CoachLeaves';
 import { GiveFirstPassword } from '@/components/login/GiveFirstPassword';
 import { TrainerEarningsTab } from '@/components/trainers/TrainerEarningsTab';
 import { apiErrorMessage } from '@/lib/api-error';
@@ -88,8 +90,10 @@ function useMemberNames() {
 
 function CoachHeaderActions({ trainer, onEdit }: { trainer: TrainerListItem; onEdit: () => void }) {
   const t = useTrainerText();
+  const runsTheGym = useRunsTheGym();
   return (
     <div className="flex flex-wrap items-center gap-2">
+      {runsTheGym && <CoachLeaves coach={trainer} />}
       <GiveFirstPassword person={trainer} app="coach" />
       <button
         onClick={onEdit}

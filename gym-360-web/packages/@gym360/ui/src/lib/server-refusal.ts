@@ -1,4 +1,5 @@
 import type { Locale } from './locale';
+import { arabicCount, type ArabicForms } from './utils';
 
 /**
  * The server says why it refused in English only. In Arabic the reason is looked up by the server's own
@@ -7,6 +8,7 @@ import type { Locale } from './locale';
  */
 const EMAIL_TAKEN = 'الإيميل ده متسجل قبل كده باسم حد تاني. استخدم إيميل مختلف.';
 const SESSION_OVER = 'انتهت الجلسة. سجّل الدخول تاني.';
+const MINUTES: ArabicForms = ['دقيقة', 'دقيقتين', 'دقايق', 'دقيقة'];
 const ALREADY_IN_GYM = 'العضو مضاف للجيم بالفعل.';
 const FEATURE_OFF = 'الخاصية دي مش مفعّلة للجيم.';
 const PACKAGE_GONE = 'الباقة دي مش موجودة أو اتشالت. اختار باقة تانية.';
@@ -22,6 +24,7 @@ const BY_CODE: Record<string, string> = {
   'Billing.CoachNotInGym': 'المدرب ده مابقاش في الجيم. اختار مدرب تاني.',
   'Billing.Trial.AlreadyExists': 'العضو ده أخد حصص تجريبية مجانية قبل كده. التجربة مرة واحدة بس.',
   'Billing.Coach.AlreadyExists': 'العضو ده لسه معاه حصص مع مدرب. تقدر تعيّن مدرب تاني بعد ما الحصص دي تخلص.',
+  'Billing.MemberDeletedAccount.Conflict': 'الحساب ده اتمسح، فمفيش حاجة تتباع عليه. اعمل حساب جديد بنفس الموبايل الأول.',
   'Billing.TemplateNotFound': PACKAGE_GONE,
   'Billing.PackageTemplateNotFound': PACKAGE_GONE,
   'Billing.PackageNotFound': 'الباقة دي مش موجودة.',
@@ -52,6 +55,8 @@ const BY_CODE: Record<string, string> = {
   'User.AccountSuspended': 'الحساب ده موقوف. كلّم مدير الجيم أو فريق جيم 360.',
   'User.AccountDeleted': 'الحساب ده اتمسح. كلّم مدير الجيم أو فريق جيم 360.',
   'User.AlreadyLinkedToGym': ALREADY_IN_GYM,
+  'User.StaffHere.AlreadyExists': 'الإيميل ده لموظف عندك بالفعل. لو محتاج كلمة مرور، اديله واحدة جديدة من صفحة الموظفين.',
+  'User.RegisteredCoachNotFound': 'مفيش مدرب سجّل بالرقم أو الإيميل ده. راجعه معاه.',
   'User.InvalidCredentials': 'الإيميل أو كلمة المرور مش صح.',
   'User.NotFound': 'الشخص ده مش موجود.',
   'User.WeakPassword': 'كلمة المرور ضعيفة. اختار واحدة أطول.',
@@ -68,6 +73,10 @@ const BY_CODE: Record<string, string> = {
   'Gyms.TrainerAlreadyAdded': 'المدرب مضاف للجيم بالفعل.',
   'Gyms.TrainerAlreadyApproved': 'المدرب اتوافق عليه قبل كده.',
   'Gyms.TrainerAlreadyRejected': 'طلب المدرب ده اترفض قبل كده.',
+  'Gyms.ClientsNeedACoach.Conflict': 'المدرب معاه عملاء لسه باقي لهم حصص. اختار مين هيكمل معاهم.',
+  'Gyms.NextCoachNotInGym': 'المدرب اللي اخترته مابقاش في الجيم. اختار مدرب تاني.',
+  'Gyms.CannotLetGo.Forbidden': 'المالك بس اللي يقدر يعمل كده للمدير.',
+  'Gyms.CannotLetGoOfYourself.Forbidden': 'مينفعش تعملها لنفسك. اطلبها من المالك.',
   'Gyms.TrainerNotFound': 'المدرب ده مش موجود في الجيم.',
   'Gyms.StaffAlreadyExists': 'الشخص ده موظف في الجيم بالفعل.',
   'Gyms.InvalidRate': 'سعر الحصة من 0 لـ 10,000 جنيه.',
@@ -146,6 +155,7 @@ const BY_SENTENCE: [RegExp, (...parts: string[]) => string][] = [
   [/account has been suspended/, () => BY_CODE['User.AccountSuspended']!],
   [/account has been deleted/, () => BY_CODE['User.AccountDeleted']!],
   [/no longer part of this gym/, () => 'حسابك مابقاش في الجيم ده. كلّم مدير الجيم عشان يضيفك تاني.'],
+  [/^Too many wrong tries\. Wait (\d+)/, (minutes) => `كلمة المرور اتكتبت غلط كذا مرة. استنى ${arabicCount(Number(minutes), MINUTES)} وجرّب تاني.`],
   [/^Gym not found|^The gym was not found/, () => GYM_GONE],
   [/^This member already has a coach with sessions left/, () => BY_CODE['Billing.Coach.AlreadyExists']!],
 ];
