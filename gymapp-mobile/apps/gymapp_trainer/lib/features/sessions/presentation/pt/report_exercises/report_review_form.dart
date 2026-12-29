@@ -88,9 +88,9 @@ class ReportReviewForm {
   /// The same exercise is also among the saved ones that will be kept, whichever way it was written
   /// there: «سحب عالي» typed by hand is the library's «السحب العالي».
   bool isRepeated(ReviewRow row) {
-    if (!keepSaved || row.isSaved || row.draft.name.trim().isEmpty) return false;
+    if (row.isSaved || row.draft.name.trim().isEmpty) return false;
     final exercise = _names.keyOf(row.draft.name);
-    return saved.any((s) => _names.keyOf(s.draft.name) == exercise);
+    return keepSaved && saved.any((s) => _names.keyOf(s.draft.name) == exercise);
   }
 
   void remove(ReviewRow row) {

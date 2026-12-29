@@ -4,6 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../data/plan_api.dart';
 import '../data/plan_draft.dart';
+import 'plan_question_strings.dart';
 import 'trainer_plan_strings.dart';
 
 /// One template: name, goal, days a week and weeks. The coach can delete their own.
@@ -61,7 +62,7 @@ class PlanTemplateTile extends ConsumerWidget {
   Future<bool?> _isSure(BuildContext context) => showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
-          title: Text(strings.deleteTemplateTitle(template.displayName(strings.isArabic))),
+          title: Text(strings.deleteTemplateTitle(template)),
           content: Text(strings.deleteTemplateBody),
           actions: [
             TextButton(

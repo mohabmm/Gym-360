@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../data/plan_draft_box.dart';
+import 'plan_question_strings.dart';
 import 'trainer_plan_strings.dart';
 
 /// Keeps what the coach writes in the plan builder on the phone while they write, and hands it
@@ -52,7 +53,6 @@ class UnfinishedPlanKeeper with WidgetsBindingObserver {
 /// answered: a tap beside it must not throw the work away.
 Future<bool> askUnfinishedPlan(BuildContext context, UnfinishedPlan plan, {required bool isArabic}) async {
   final s = TrainerPlanStrings(isArabic);
-  final exercises = plan.draft.weeks.fold(0, (n, week) => n + week.fold(0, (m, day) => m + day.exercises.length));
   final carryOn = await showDialog<bool>(
     context: context,
     barrierDismissible: false,
@@ -60,7 +60,7 @@ Future<bool> askUnfinishedPlan(BuildContext context, UnfinishedPlan plan, {requi
       canPop: false,
       child: AlertDialog(
         title: Text(s.unfinishedTitle),
-        content: Text(s.unfinished((isArabic ? plan.draft.nameAr : null) ?? plan.draft.name, exercises)),
+        content: Text(s.unfinished(plan.draft)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(s.startAgain)),
           FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(s.carryOn)),

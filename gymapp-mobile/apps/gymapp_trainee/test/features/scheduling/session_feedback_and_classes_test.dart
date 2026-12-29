@@ -44,10 +44,10 @@ Map<String, dynamic> _memberLog({int? rating, String? note}) => {
     };
 
 Future<MemberScreen> _openFeedback(WidgetTester tester,
-    {int? rating, String? note, bool refuses = false, bool ratings = true}) async {
+    {({int rating, String note})? sent, bool refuses = false, bool ratings = true}) async {
   final app = MemberScreen();
   app.server
-    ..onGet(_sessionPath, respond: (_) => app.server.ok(_doneSession(_memberLog(rating: rating, note: note))))
+    ..onGet(_sessionPath, respond: (_) => app.server.ok(_doneSession(_memberLog(rating: sent?.rating, note: sent?.note))))
     ..onPost(_ratingPath, respond: (_) => refuses ? app.server.error(500) : app.server.noContent());
   await app.open(
     tester,
@@ -96,7 +96,7 @@ void _feedbackTests() {
   });
 
   testWidgets('a session already rated and written about shows what was sent, not the form', (tester) async {
-    await _openFeedback(tester, rating: 4, note: 'حصة قوية');
+    await _openFeedback(tester, sent: (rating: 4, note: 'حصة قوية'));
 
     expect(send, findsNothing);
     expect(find.text('«حصة قوية»'), findsOneWidget);

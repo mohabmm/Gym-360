@@ -65,21 +65,9 @@ class TrainerPlanStrings extends PlanStrings {
   String get conflict => _t('الخطة اتعدلت من جهاز تاني. افتحها من جديد.', 'The plan was changed elsewhere. Open it again.');
   String get notYourClient => _t('هذا العميل ليس لديه باقة معك', 'This client has no package with you');
   String get unsaved => _t('اللي عملته في الخطة هيضيع.', 'What you changed in the plan will be lost.');
-  String get unfinishedTitle => _t('عندك خطة ما كملتهاش', 'You have an unfinished plan');
-  String unfinished(String name, int exercises) => [
-        if (name.trim().isNotEmpty) isArabic ? '«${name.trim()}»' : '"${name.trim()}"',
-        _t(exercisesAr(exercises), exercises == 1 ? '1 exercise' : '$exercises exercises'),
-      ].join(' · ');
-  String get carryOn => _t('كمّلها', 'Carry on with it');
-  String get startAgain => _t('ابدأ من جديد', 'Start again');
   String get saveFailed => _t('تعذّر الحفظ، حاول مرة أخرى', "Couldn't save. Try again.");
   String get incomplete => _t('أكمل اسم الخطة وكل يوم وتمارينه', 'Fill in the plan name and every day with its exercises');
   String workouts(int n) => _t(workoutsAr(n), n == 1 ? '1 workout' : '$n workouts');
-  String get deleteTemplate => _t('امسح', 'Delete');
-  String deleteTemplateTitle(String name) => _t('تمسح «$name»؟', 'Delete "$name"?');
-  String get deleteTemplateBody => _t('العملاء اللي أخدوه خطتهم هتفضل زي ما هي.', 'Clients you gave it to keep their plan.');
-  String get templateDeleted => _t('القالب اتمسح', 'Template deleted');
-  String get templateNotDeleted => _t('القالب ماتمسحش. جرّب تاني.', "Couldn't delete it. Try again.");
   String templateCopyName(String name) => _t('$name (نسختي)', '$name (my copy)');
 
   // pt.starter_plan

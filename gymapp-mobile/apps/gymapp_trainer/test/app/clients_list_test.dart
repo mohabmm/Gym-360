@@ -12,24 +12,27 @@ import '../integration/helpers/test_api_client.dart';
 /// clients": just when the coach has to talk about renewing.
 late TestApiClient t;
 
-Map<String, Object?> _package(String id, String memberId, String name, {int left = 0, bool isTrial = false}) => {
+/// A client's package; with no session left it is finished.
+Map<String, Object?> _package(String id, Map<String, Object> about) => {
       ...Samples.sessionPackage(),
       'id': id,
-      'memberId': memberId,
-      'memberName': name,
-      'isTrial': isTrial,
-      'remainingSessions': left,
-      'status': left == 0 ? 'Exhausted' : 'Active',
+      'isTrial': false,
+      'remainingSessions': 0,
+      'status': about.containsKey('remainingSessions') ? 'Active' : 'Exhausted',
+      ...about,
     };
+
+const _hisham = {'memberId': 'client-2', 'memberName': 'هشام سعيد'};
+const _sara = {'memberId': 'client-3', 'memberName': 'سارة فؤاد'};
 
 void main() {
   setUp(() async {
     t = buildTestApiClient();
     t.adapter.onGet(ApiEndpoints.myClientPackages, respond: (_) => t.adapter.ok([
-          _package('p1', kClientId, 'Mona Ali', left: 4),
-          _package('p2', 'client-2', 'هشام سعيد'),
-          _package('p3', 'client-2', 'هشام سعيد', isTrial: true),
-          _package('p4', 'client-3', 'سارة فؤاد', isTrial: true),
+          _package('p1', {'memberId': kClientId, 'memberName': 'Mona Ali', 'remainingSessions': 4}),
+          _package('p2', _hisham),
+          _package('p3', {..._hisham, 'isTrial': true}),
+          _package('p4', {..._sara, 'isTrial': true}),
         ]));
     await openPhoneStores();
   });

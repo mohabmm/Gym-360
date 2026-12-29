@@ -13,6 +13,8 @@ extension PackageMoney on SessionPackageModel {
   double get _price => amountDue ?? totalPrice?.amount ?? 0;
   double get _paid => paidAmount ?? 0;
 
+  bool get _hasMoney => _price > 0 || _paid > 0;
+
   bool get isOwed => moneyState == 'PartPaid' || moneyState == 'NotPaid';
 
   /// It has a price and the server says what became of it: there is an account to open.
@@ -32,7 +34,7 @@ extension PackageMoney on SessionPackageModel {
 
   /// A cancelled package has only the sessions taken to pay for. Nothing is said where there is no money in it.
   String? _cancelledMoneyText({required bool isArabic}) {
-    if (!hasAccount || (_price <= 0 && _paid <= 0)) return null;
+    if (!hasAccount || !_hasMoney) return null;
     if (moneyState == 'NotRecorded') return _runningMoneyText(isArabic: isArabic);
     return balanceText(_price - _paid, isArabic: isArabic);
   }

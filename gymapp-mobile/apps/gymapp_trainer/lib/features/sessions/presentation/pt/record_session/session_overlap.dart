@@ -28,7 +28,7 @@ Future<bool> askAboutOverlap(BuildContext context, ApiException refusal, {requir
 
 /// When the session already recorded began, as a clock reads it; null when the server did not say.
 String? _startOf(BuildContext context, ApiException refusal) {
-  final parts = '${refusal.details?['startTime'] ?? ''}'.split(':').map(int.tryParse).toList();
-  if (parts.length < 2 || parts[0] == null || parts[1] == null) return null;
-  return TimeOfDay(hour: parts[0]!, minute: parts[1]!).format(context);
+  final clock = '${refusal.details?['startTime'] ?? ''}'.split(':').map(int.tryParse).toList();
+  if (clock case [final hour?, final minute?, ...]) return TimeOfDay(hour: hour, minute: minute).format(context);
+  return null;
 }
