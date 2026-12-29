@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { FEATURE_FLAG_KEYS as K, formatDate } from '@gym360/ui';
 import { useStaffFlags } from '@/lib/feature-flags';
 import { type ActivePackage, useActivePackages, useOwedPackages } from '@/lib/hooks/useBilling';
+import { packageName, useMemberText } from '@/lib/members-text';
 import { usePackageText } from '@/lib/package-text';
 import { usePtText } from '@/lib/pt-text';
 import { PtCell, PtState, PtTable } from '@/components/pt/PtTable';
@@ -30,10 +31,11 @@ function MemberName({ pkg }: { pkg: ActivePackage }) {
 }
 
 function Row({ pkg, withEnd }: { pkg: ActivePackage; withEnd: boolean }) {
+  const m = useMemberText();
   return (
     <tr className="hover:bg-muted/50">
       <PtCell className="font-medium"><MemberName pkg={pkg} /></PtCell>
-      <PtCell>{pkg.templateName}</PtCell>
+      <PtCell>{packageName(pkg.templateName, m)}</PtCell>
       <PtCell><SessionsLeft pkg={pkg} /></PtCell>
       <PtCell><PackageMoneyButton pkg={pkg} /></PtCell>
       {withEnd && <PtCell>{pkg.expiresAt ? formatDate(pkg.expiresAt) : '—'}</PtCell>}

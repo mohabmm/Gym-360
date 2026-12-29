@@ -2,17 +2,21 @@
  * Draws a page or a window as the person sees it first, without a browser: it is rendered once on the server,
  * what it asks for is fetched from a recorded fake network, and it is rendered again with the answers.
  */
-import { createElement, Fragment, isValidElement, type ComponentType, type ReactElement, type ReactNode } from 'react';
+import React from 'react';
+import { createElement, Fragment, isValidElement, type ComponentType, type Context, type ReactElement, type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime';
-import { PathnameContext, PathParamsContext, SearchParamsContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime';
 import { ServerLocale, type Locale } from '../packages/@gym360/ui/src';
 import { DESK, signedInAs } from './hooks';
 import { onPage } from './page-language';
 
 type Part = (props: Record<string, unknown>) => ReactNode;
 interface TestJsx { __pw_type: 'jsx'; type: unknown; props: Record<string, unknown>; key?: string }
+
+/** Libraries (the table) make elements of the pages' own small components by themselves. */
+const makeElement = React.createElement;
+React.createElement = ((type: unknown, ...rest: unknown[]) =>
+  (makeElement as (...all: unknown[]) => unknown)(typeof type === 'function' && !type.prototype?.isReactComponent ? drawable(type as Part) : type, ...rest)) as typeof React.createElement;
 
 const isTestJsx = (node: unknown): node is TestJsx => (node as TestJsx | null)?.__pw_type === 'jsx';
 const parts = new Map<unknown, Part>();
@@ -44,6 +48,14 @@ function typeOf(type: unknown): unknown {
   return typeof type === 'function' ? drawable(type as Part) : type;
 }
 
+interface NextContexts { router: Context<never>; pathname: Context<never>; params: Context<never>; search: Context<never> }
+
+/** Each site has its own copy of Next: its tests hand over the contexts its pages read (lib/__tests__/support.ts). */
+let next: NextContexts | undefined;
+export function useNextFrom(contexts: { [name in keyof NextContexts]: unknown }) {
+  next = contexts as NextContexts;
+}
+
 export interface OnScreen {
   lang?: Locale;
   user?: object;
@@ -57,12 +69,12 @@ const router = { push: () => {}, replace: () => {}, refresh: () => {}, back: () 
 function around(element: ReactElement, client: QueryClient, { lang = 'ar', user = DESK, path = '/', search = '', params = {} }: OnScreen) {
   const layers: [ComponentType<never>, object][] = [
     [ServerLocale.Provider as never, { value: lang }],
-    [AppRouterContext.Provider as never, { value: router }],
-    [PathnameContext.Provider as never, { value: path }],
-    [PathParamsContext.Provider as never, { value: params }],
-    [SearchParamsContext.Provider as never, { value: new URLSearchParams(search) }],
     [QueryClientProvider as never, { client }],
   ];
+  if (next) {
+    layers.push([next.router.Provider as never, { value: router }], [next.pathname.Provider as never, { value: path }], [next.params.Provider as never, { value: params }]);
+    layers.push([next.search.Provider as never, { value: new URLSearchParams(search) }]);
+  }
   return layers.reduce((inside, [Layer, props]) => createElement(Layer, props as never, inside), signedInAs(user, element));
 }
 

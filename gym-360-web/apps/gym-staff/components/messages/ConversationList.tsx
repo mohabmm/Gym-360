@@ -1,6 +1,7 @@
 import { formatDate } from '@gym360/ui';
 import { MessageSquare, AlertCircle } from 'lucide-react';
 import type { ChatConversation, ChatParticipant } from '@/lib/hooks/useChat';
+import { useMessageText } from '@/lib/messages-text';
 
 interface ItemProps {
   conversation: ChatConversation;
@@ -10,6 +11,7 @@ interface ItemProps {
 }
 
 function ConversationItem({ conversation: c, other, active, onSelect }: ItemProps) {
+  const t = useMessageText();
   return (
     <button
       onClick={() => onSelect(c.id)}
@@ -19,9 +21,9 @@ function ConversationItem({ conversation: c, other, active, onSelect }: ItemProp
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-sm font-medium truncate">{other?.name ?? 'Unknown'}</p>
+          <p className="text-sm font-medium truncate">{other?.name ?? t.unknown}</p>
           <p className="text-xs text-muted-foreground truncate">
-            {c.lastMessage?.content ?? '(no messages yet)'}
+            {c.lastMessage?.content ?? t.nothingYet}
           </p>
         </div>
         <div className="flex flex-col items-end gap-1 shrink-0">
@@ -51,22 +53,23 @@ interface Props {
 }
 
 export function ConversationList({ conversations, loading, error, selectedId, onSelect, otherParticipant }: Props) {
+  const t = useMessageText();
   return (
     <div className="md:col-span-1 border rounded-xl bg-card overflow-hidden flex flex-col">
       <div className="p-3 border-b flex items-center gap-2 text-sm font-medium">
         <MessageSquare className="h-4 w-4" />
-        <span>Conversations ({conversations.length})</span>
+        <span>{t.conversations(conversations.length)}</span>
       </div>
       <div className="flex-1 overflow-y-auto">
-        {loading && <p className="p-4 text-sm text-muted-foreground">Loading...</p>}
+        {loading && <p className="p-4 text-sm text-muted-foreground">{t.loading}</p>}
         {error && (
           <div className="p-4 flex items-center gap-2 text-sm text-red-600">
             <AlertCircle className="h-4 w-4" />
-            Failed to load conversations.
+            {t.loadFailed}
           </div>
         )}
         {!loading && conversations.length === 0 && (
-          <p className="p-4 text-sm text-muted-foreground">No conversations yet.</p>
+          <p className="p-4 text-sm text-muted-foreground">{t.empty}</p>
         )}
         {conversations.map((c) => (
           <ConversationItem

@@ -9,8 +9,12 @@ import { apiErrorMessage } from '@/lib/api-error';
 import { useAnnouncements, useCreateAnnouncement, useUpdateAnnouncement, useDeleteAnnouncement } from '@/lib/hooks/useAnnouncements';
 import { AnnouncementCard } from '@/components/announcements/AnnouncementCard';
 import { AnnouncementFormModal, blankDraft, type Draft } from '@/components/announcements/AnnouncementFormModal';
+import { useAnnouncementText } from '@/lib/announcements-text';
+import { useSiteText } from '@/lib/site-text';
 
 export default function AnnouncementsPage() {
+  const t = useAnnouncementText();
+  const site = useSiteText();
   const { data: serverAnnouncements = [] } = useAnnouncements();
   const createAnn = useCreateAnnouncement();
   const updateAnn = useUpdateAnnouncement();
@@ -31,7 +35,7 @@ export default function AnnouncementsPage() {
   }
 
   function showSaveError(err: unknown) {
-    toast.error(apiErrorMessage(err, 'Could not save the announcement. Try again.'));
+    toast.error(apiErrorMessage(err, t.saveFailed));
   }
 
   function save(publish: boolean) {
@@ -56,21 +60,21 @@ export default function AnnouncementsPage() {
   function remove(id: string) {
     deleteAnn.mutate(id, {
       onSuccess: () => setConfirmDelete(null),
-      onError: (err) => toast.error(apiErrorMessage(err, 'Could not delete the announcement. Try again.')),
+      onError: (err) => toast.error(apiErrorMessage(err, t.deleteFailed)),
     });
   }
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Announcements"
-        description="Communicate with your gym community"
+        title={t.title}
+        description={t.description}
         actions={
           <button
             onClick={openCreate}
             className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90"
           >
-            <Plus className="h-4 w-4" /> Create Announcement
+            <Plus className="h-4 w-4" /> {t.create}
           </button>
         }
       />
@@ -78,7 +82,7 @@ export default function AnnouncementsPage() {
       {serverAnnouncements.length === 0 ? (
         <div className="rounded-xl border bg-card p-10 text-center">
           <Megaphone className="mx-auto h-8 w-8 text-muted-foreground" />
-          <p className="mt-3 text-sm text-muted-foreground">No announcements yet.</p>
+          <p className="mt-3 text-sm text-muted-foreground">{t.empty}</p>
         </div>
       ) : (
         <div className="space-y-4">
@@ -107,9 +111,9 @@ export default function AnnouncementsPage() {
         open={!!confirmDelete}
         onClose={() => setConfirmDelete(null)}
         onConfirm={() => confirmDelete && remove(confirmDelete.id)}
-        title="Delete Announcement"
-        description={confirmDelete ? `Delete "${confirmDelete.title}"? This cannot be undone.` : ''}
-        confirmLabel="Delete"
+        title={t.deleteTitle}
+        description={confirmDelete ? t.deleteQuestion(confirmDelete.title) : ''}
+        confirmLabel={site.delete}
         variant="danger"
       />
     </div>

@@ -15,6 +15,7 @@ import { apiErrorMessage } from '@/lib/api-error';
 import { useChatHub } from '@/lib/hooks/useChatHub';
 import { ConversationList } from '@/components/messages/ConversationList';
 import { MessageThread } from '@/components/messages/MessageThread';
+import { useMessageText } from '@/lib/messages-text';
 
 function useSelectedConversation(conversations: ChatConversation[]) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -42,6 +43,7 @@ function useDrafts(selectedId: string | null) {
 
 /** What is being typed to the open conversation, and sending it. */
 function useReply(selectedId: string | null) {
+  const t = useMessageText();
   const { draft, setDraft } = useDrafts(selectedId);
   const sendMutation = useSendMessage(selectedId);
 
@@ -54,7 +56,7 @@ function useReply(selectedId: string | null) {
       await sendMutation.mutateAsync(content);
     } catch (err) {
       setDraft(selectedId, content); // restore on failure
-      toast.error(apiErrorMessage(err, 'The message was not sent. Try again.'));
+      toast.error(apiErrorMessage(err, t.notSent));
     }
   };
 
@@ -74,17 +76,17 @@ function useMyUserId() {
   return (session?.user as { id?: string } | undefined)?.id;
 }
 
-const NothingSelected = () => (
-  <div className="flex-1 flex items-center justify-center text-sm text-muted-foreground">
-    Select a conversation
-  </div>
-);
+function NothingSelected() {
+  const t = useMessageText();
+  return <div className="flex-1 flex items-center justify-center text-sm text-muted-foreground">{t.pick}</div>;
+}
 
 function scrollToBottom(el: HTMLDivElement | null) {
   if (el) el.scrollTop = el.scrollHeight;
 }
 
 export default function MessagesPage() {
+  const t = useMessageText();
   const myUserId = useMyUserId();
 
   const { data: conversations = [], isLoading: convLoading, isLoadingError: convError } = useConversations();
@@ -108,8 +110,8 @@ export default function MessagesPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Messages"
-        description="Real-time conversations with members and trainers"
+        title={t.title}
+        description={t.description}
       />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 h-[70vh]">

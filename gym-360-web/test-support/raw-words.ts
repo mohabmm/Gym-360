@@ -3,7 +3,7 @@ import { join, relative } from 'node:path';
 import * as ts from 'typescript';
 
 /** Attributes a person never reads. */
-const NOT_READ = /^(className|class|id|key|href|src|type|name|value|variant|size|role|dir|lang|htmlFor|target|rel|method|action|accept|mode|inputMode|autoComplete|pattern|scope|viewBox|fill|stroke\w*|d|x\w*|y\w*|cx|cy|r|width|height|offset|stop\w*|gradientId|data\w*|barClass|\w*Class|color|strokeDasharray|tab|side|app|format|align|layout|orientation|position|theme|preserveAspectRatio|xmlns|as|step|min|max|flag|job|data-testid|aria-labelledby|featureCode|accessorKey|resource|points|clipPath|font\w*|text\w*|dominant\w*|vector\w*|aria-hidden|aria-modal|aria-live|aria-haspopup)$/;
+const NOT_READ = /^(className|class|id|key|href|src|type|name|value|variant|size|role|dir|lang|htmlFor|target|rel|method|action|accept|mode|inputMode|autoComplete|pattern|scope|viewBox|fill|stroke\w*|d|x\w*|y\w*|cx|cy|r|width|height|offset|stop\w*|gradientId|data\w*|barClass|\w*Class|color|strokeDasharray|tab|side|app|format|align|layout|orientation|position|theme|preserveAspectRatio|xmlns|as|step|min|max|flag|job|data-testid|aria-labelledby|featureCode|searchColumn|requiredPlan|accessorKey|resource|points|clipPath|font\w*|text\w*|dominant\w*|vector\w*|aria-hidden|aria-modal|aria-live|aria-haspopup)$/;
 
 /** Calls whose sentence is read by a person. */
 const SAID = /(^|\.)(success|error|info|warning|message|confirm|alert|setError|setFormError|setProblem|fail|apiErrorMessage)$/;
