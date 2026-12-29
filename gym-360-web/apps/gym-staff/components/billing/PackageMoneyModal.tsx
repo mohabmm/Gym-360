@@ -76,7 +76,7 @@ function PaymentLine({ payment, onCorrect }: { payment: PackagePayment; onCorrec
 
 function History({ packageId }: { packageId: string }) {
   const t = usePackageText();
-  const { data: payments = [], isLoading, isError } = usePackagePayments(packageId);
+  const { data: payments = [], isLoading, isLoadingError: isError } = usePackagePayments(packageId);
   const [wrong, setWrong] = useState<PackagePayment | null>(null);
   if (isLoading) return <p className="text-sm text-muted-foreground">…</p>;
   if (isError) return <Problem text={t.loadError} />;

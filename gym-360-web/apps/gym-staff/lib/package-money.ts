@@ -1,10 +1,7 @@
+import { formatPrice } from '@gym360/ui';
 import { type PackageText, packageText } from '@/lib/package-text';
 
-/** A price to the piaster: 4500.50 is EGP 4,500.50, not 4,501. */
-export function priceText(amount: number): string {
-  const digits = Number.isInteger(amount) ? 0 : 2;
-  return new Intl.NumberFormat('en-EG', { style: 'currency', currency: 'EGP', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(amount);
-}
+export const priceText = formatPrice;
 
 /** NotRecorded: nobody wrote anything about its money (an old sale, an imported one). It may well be paid. */
 export type MoneyState = 'Free' | 'Paid' | 'PartPaid' | 'NotPaid' | 'NotRecorded';

@@ -17,7 +17,7 @@ const label = (p: MemberPackage) => [p.name, moneyText(p), `${p.remainingSession
 
 /** Which of the member's packages the money is for. A package they do not have yet is sold from the Packages tab. */
 export function PaidPackagePicker({ memberId, value, onPick }: Props) {
-  const { data: packages, isError, refetch } = useMemberPackages(memberId);
+  const { data: packages, isLoadingError: isError, refetch } = useMemberPackages(memberId);
   if (!memberId) return <Hint>Select the member first.</Hint>;
   if (!packages && isError) {
     return (

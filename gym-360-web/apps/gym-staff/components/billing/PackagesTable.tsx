@@ -53,7 +53,7 @@ export function PackagesTable() {
   const t = usePackageText();
   const withEnd = useStaffFlags().isEnabled(K.PT_AUTO_EXPIRY);
   const [onlyOwed, setOnlyOwed] = useState(false);
-  const { data: packages = [], isLoading, isError } = useShownPackages(onlyOwed);
+  const { data: packages = [], isLoading, isLoadingError: isError } = useShownPackages(onlyOwed);
   const head = [t.member, t.package, pt.sessions, t.paid, ...(withEnd ? [t.expires] : [])];
 
   return (
