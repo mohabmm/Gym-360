@@ -8,7 +8,7 @@ interface ClassActions {
 
 function PlacesTaken({ cls }: { cls: GymClass }) {
   return (
-    <div className="text-right mr-2">
+    <div className="text-end me-2">
       <p className="text-sm font-medium">{cls.enrolledCount}/{cls.capacity}</p>
       <div className="w-16 h-1.5 rounded-full bg-muted mt-1">
         <div

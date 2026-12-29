@@ -1,13 +1,14 @@
 import type { MemberListItem, MemberCheckIn } from '@gym360/ui';
+import type { HomeText } from '@/lib/home-text';
 
 /** The classes of `now`'s weekday, earliest first. */
 export function classesToday<T extends { dayOfWeek: number; startTime: string }>(classes: T[], now: Date): T[] {
   return classes.filter((c) => c.dayOfWeek === now.getDay()).sort((a, b) => a.startTime.localeCompare(b.startTime));
 }
 
-export function greetingFor(hour: number) {
-  if (hour < 12) return 'Good morning';
-  return hour < 18 ? 'Good afternoon' : 'Good evening';
+export function greetingFor(hour: number, t: HomeText) {
+  if (hour < 12) return t.morning;
+  return hour < 18 ? t.afternoon : t.evening;
 }
 
 /** Percentage change rounded to one decimal; undefined when there is no baseline. */
@@ -53,23 +54,37 @@ export function revenueStats(monthlyRevenue: { revenue: number }[]) {
   return { current, change: percentChange(current, prev) };
 }
 
-export interface AttentionItem {
-  color: string;
-  title: string;
-  subtitle: string;
+/** What waits for somebody at the gym: how much of it, and the page where it is done. */
+export interface Waiting {
+  trainersWaiting: number;
+  disputes: number;
+  interests: number;
+  trials: number;
+  finished: number;
+  stories: number;
+  expired: number;
+  frozen: number;
 }
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+export interface AttentionItem {
+  what: keyof Waiting;
+  count: number;
+  href: string;
+  color: string;
+}
+
+/** The most pressing first. */
+const PLACES: Omit<AttentionItem, 'count'>[] = [
+  { what: 'disputes', href: '/pt/review', color: 'bg-red-500' },
+  { what: 'interests', href: '/pt/interests', color: 'bg-emerald-500' },
+  { what: 'trainersWaiting', href: '/trainers', color: 'bg-amber-500' },
+  { what: 'trials', href: '/pt/trials', color: 'bg-amber-500' },
+  { what: 'finished', href: '/pt/finished', color: 'bg-amber-500' },
+  { what: 'stories', href: '/pt/stories', color: 'bg-blue-500' },
+  { what: 'expired', href: '/members', color: 'bg-red-500' },
+  { what: 'frozen', href: '/members?status=frozen', color: 'bg-blue-500' },
+];
 
 /** "Needs Attention" rows driven by live counts; rows with a zero count are omitted. */
-/** `includeMemberships` = gym.memberships ON; PT gyms have no membership expiry/freeze to chase. */
-export function attentionItems(pendingTrainers: number, members: MemberListItem[], includeMemberships = true): AttentionItem[] {
-  const expiredMembers = includeMemberships ? countWhere(members, (m) => m.status === 'expired') : 0;
-  const frozenMembers = includeMemberships ? countWhere(members, (m) => m.status === 'frozen') : 0;
-  const candidates: [number, AttentionItem][] = [
-    [pendingTrainers, { color: 'bg-amber-500', title: 'Trainer Pending Approval', subtitle: `${plural(pendingTrainers, 'trainer')} awaiting review` }],
-    [expiredMembers, { color: 'bg-red-500', title: 'Expired Memberships', subtitle: `${plural(expiredMembers, 'member')} with expired memberships` }],
-    [frozenMembers, { color: 'bg-blue-500', title: 'Frozen Members', subtitle: `${plural(frozenMembers, 'member account')} frozen` }],
-  ];
-  return candidates.filter(([count]) => count > 0).map(([, item]) => item);
-}
+export const attentionItems = (waiting: Partial<Waiting>): AttentionItem[] =>
+  PLACES.map((place) => ({ ...place, count: waiting[place.what] ?? 0 })).filter((item) => item.count > 0);
