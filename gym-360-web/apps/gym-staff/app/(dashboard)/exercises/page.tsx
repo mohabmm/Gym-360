@@ -71,7 +71,7 @@ function CustomSection({ exercises, onAdd }: { exercises: ExerciseRow[]; onAdd: 
 }
 
 export default function ExercisesPage() {
-  const { data: exercises = [], isLoading, isError } = useExercises();
+  const { data: exercises = [], isLoading, isLoadingError: isError } = useExercises();
   const [showAdd, setShowAdd] = useState(false);
 
   return (

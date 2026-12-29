@@ -4,6 +4,7 @@ import CredentialsProvider from 'next-auth/providers/credentials';
 import type { StaffSubRole } from '@gym360/ui';
 import { logIn } from '@gym360/ui/lib/log-in';
 import { renewOnce } from '@gym360/ui/lib/renew-once';
+import { NOT_STAFF } from '@/lib/sign-in-reason';
 
 export interface OwnedGym {
   gymId: string;
@@ -266,11 +267,12 @@ function tenantClaims(user: any, payload: Record<string, any>) {
   };
 }
 
-// Map the /identity/login response onto the NextAuth user. Returns null for
-// non-staff roles and for an access token that cannot be decoded.
+// Map the /identity/login response onto the NextAuth user. Returns null for an
+// access token that cannot be decoded. The right password of an account that is not
+// staff is told as that: "wrong password" had people retype it.
 function toStaffUser(accessToken: string, refreshToken: string, user: any): User | null {
   const role = normalizeRole(user.role);
-  if (!STAFF_ROLES.includes(role)) return null;
+  if (!STAFF_ROLES.includes(role)) throw new Error(NOT_STAFF);
 
   const payload = decodeJwtPayload(accessToken);
   if (!payload) return null;

@@ -32,6 +32,7 @@ import {
 import { GiveFirstPassword } from '@/components/login/GiveFirstPassword';
 import { TrainerEarningsTab } from '@/components/trainers/TrainerEarningsTab';
 import { apiErrorMessage } from '@/lib/api-error';
+import { useTrainerText } from '@/lib/trainers-text';
 
 // `t1`, `t2`, … are positional aliases into the trainer list; anything else is a real id.
 function useResolvedTrainer(trainerId: string) {
@@ -57,19 +58,21 @@ function useTrainerTabs(isEnabled: (key: string) => boolean) {
 }
 
 function TrainerLoading() {
+  const t = useTrainerText();
   return (
     <div className="text-center py-20">
-      <p className="text-sm text-muted-foreground">Loading trainer…</p>
+      <p className="text-sm text-muted-foreground">{t.loadingOne}</p>
     </div>
   );
 }
 
 function TrainerNotFound() {
+  const t = useTrainerText();
   return (
     <div className="text-center py-20">
-      <h2 className="text-lg font-semibold">Trainer not found</h2>
+      <h2 className="text-lg font-semibold">{t.notFound}</h2>
       <Link href="/trainers" className="text-primary text-sm mt-2 inline-block hover:underline">
-        Back to Trainers
+        {t.backToList}
       </Link>
     </div>
   );
@@ -77,26 +80,29 @@ function TrainerNotFound() {
 
 /** Sessions and ratings name the member by id; the gym's list knows who that is. */
 function useMemberNames() {
+  const { formerMember } = useTrainerText();
   const { data: members } = useMembers();
   const names = new Map((members ?? []).map((m) => [m.id, m.name] as const));
-  return (memberId: string) => names.get(memberId) ?? (members ? 'A former member' : '…');
+  return (memberId: string) => names.get(memberId) ?? (members ? formerMember : '…');
 }
 
 function CoachHeaderActions({ trainer, onEdit }: { trainer: TrainerListItem; onEdit: () => void }) {
+  const t = useTrainerText();
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <GiveFirstPassword person={trainer} app="coach" />
       <button
         onClick={onEdit}
         className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-muted transition-colors"
       >
-        <Edit className="h-4 w-4" /> Edit Profile
+        <Edit className="h-4 w-4" /> {t.editProfile}
       </button>
     </div>
   );
 }
 
 export default function TrainerDetailPage() {
+  const t = useTrainerText();
   const params = useParams();
   const trainerId = params.id as string;
   const { data: session } = useSession();
@@ -123,6 +129,8 @@ export default function TrainerDetailPage() {
   const nameOf = useMemberNames();
   const updateProfileMutation = useUpdateTrainerProfile(resolvedTrainerId);
   const setRateMutation = useSetTrainerRate(gymId, trainerId, () => setEditRateOpen(false));
+  const saveRate = (rate: number) =>
+    setRateMutation.mutate(rate, { onSuccess: () => toast.success(t.rateSaved), onError: (e) => toast.error(apiErrorMessage(e, t.rateFailed)) });
 
   if (isLoading) return <TrainerLoading />;
 
@@ -133,15 +141,15 @@ export default function TrainerDetailPage() {
   const saveProfile = async (payload: { bio: string; specializations: string[] }) => {
     try {
       await updateProfileMutation.mutateAsync(payload);
-      toast.success('Profile saved.');
+      toast.success(t.profileSaved);
       setEditProfileOpen(false);
     } catch (e) {
-      toast.error(apiErrorMessage(e, 'Failed to save profile.'));
+      toast.error(apiErrorMessage(e, t.profileFailed));
     }
   };
 
   const tabContent: Record<TrainerTab, () => React.ReactNode> = {
-    Profile: () => <TrainerProfileTab trainer={trainer} />,
+    Profile: () => <TrainerProfileTab trainer={trainer} isEnabled={isEnabled} />,
     Members: () => <TrainerMembersTab trainer={trainer} clients={clientsData} loading={clientsLoading} />,
     Sessions: () => <TrainerSessionsTab sessions={sessionsData} loading={sessionsLoading} nameOf={nameOf} />,
     Ratings: () => <TrainerRatingsTab ratings={ratings} loading={ratingsLoading} nameOf={nameOf} />,
@@ -162,16 +170,15 @@ export default function TrainerDetailPage() {
         <EditRateModal
           currentRate={currentRate}
           onClose={() => setEditRateOpen(false)}
-          onSave={(rate) => setRateMutation.mutate(rate)}
+          onSave={saveRate}
           isSaving={setRateMutation.isPending}
         />
       )}
 
       <PageHeader
         title={trainer.name}
-        description={trainer.nameAr}
         breadcrumbs={[
-          { label: 'Trainers', href: '/trainers' },
+          { label: t.title, href: '/trainers' },
           { label: trainer.name },
         ]}
         actions={

@@ -35,7 +35,7 @@ function Row({ finished }: { finished: FinishedPackage }) {
 export default function FinishedPackagesPage() {
   const t = usePtText();
   const p = usePackageText();
-  const { data: list = [], isLoading, isError } = useFinishedPackages();
+  const { data: list = [], isLoading, isLoadingError: isError } = useFinishedPackages();
   return (
     <div className="space-y-6">
       <PageHeader title={p.finishedTitle} description={p.finishedDescription} />

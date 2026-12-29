@@ -2,10 +2,11 @@ import { test, expect } from '@playwright/test';
 import apiClient from '../api-client';
 import {
   emptyRow, useDismissInterest, useKeepSession, useNotConvertedTrials, usePendingInterests, usePtDashboard, useReverseSession,
-  useSessionsForReview, whatsAppUrl,
+  useSessionsForReview,
 } from '../hooks/usePt';
 import { useChallengeAwards, usePlanSummary, useSetAwardDelivered } from '../hooks/useChallenge';
 import { useMemberProgramUnlocks, useSetProgramUnlock } from '../hooks/useStarterPlan';
+import { whatsAppLink } from '@gym360/ui/lib/utils';
 import { DESK, GYM, atTime, fakeNetwork, runMutation, runQuery } from './support';
 
 test('disputed sessions are listed, and giving one back refreshes the list and the package balance', async () => {
@@ -67,9 +68,10 @@ test('a gym with no PT activity shows zeros', async () => {
 for (const [phone, link] of [
   ['01001234567', '201001234567'], ['+20 100 123 4567', '201001234567'], ['201001234567', '201001234567'], ['010-0123-4567', '201001234567'],
   ['00201001234567', '201001234567'],
+  ['٠١٠٠١٢٣٤٥٦٧', '201001234567'],
 ]) {
   test(`WhatsApp opens the right chat for ${phone}`, () => {
-    expect(whatsAppUrl(phone)).toBe(`https://wa.me/${link}`);
+    expect(whatsAppLink(phone)).toBe(`https://wa.me/${link}`);
   });
 }
 

@@ -13,7 +13,7 @@ function ConversationItem({ conversation: c, other, active, onSelect }: ItemProp
   return (
     <button
       onClick={() => onSelect(c.id)}
-      className={`w-full text-left px-3 py-3 border-b hover:bg-muted/50 transition-colors ${
+      className={`w-full text-start px-3 py-3 border-b hover:bg-muted/50 transition-colors ${
         active ? 'bg-muted' : ''
       }`}
     >

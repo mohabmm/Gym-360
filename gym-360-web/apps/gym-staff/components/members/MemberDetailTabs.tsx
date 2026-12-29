@@ -3,6 +3,9 @@ import type { MemberListItem, PaymentListItem } from '@gym360/ui';
 import type { MemberPackage } from '@/lib/hooks/useMembers';
 import { PackageMoneyButton } from '@/components/billing/PackageMoneyButton';
 import { priceText } from '@/lib/package-money';
+import { packageName, useMemberText } from '@/lib/members-text';
+import { payChoiceName, usePackageText } from '@/lib/package-text';
+import { stateText, uiText } from '@gym360/ui';
 import { UnderlineTabs } from '@/components/UnderlineTabs';
 
 export const MEMBER_TABS = ['Profile', 'Payments', 'Sessions'] as const;
@@ -18,8 +21,6 @@ export function visibleMemberTabs(isEnabled: (key: string) => boolean): MemberTa
   return MEMBER_TABS.filter((tab) => TAB_FLAGS[tab]?.some(isEnabled) ?? true);
 }
 
-const spaced = (v: string | undefined) => (v ?? '').replace(/_/g, ' ');
-
 function Field({ label, children, className = 'font-medium' }: { label: string; children: React.ReactNode; className?: string }) {
   return (
     <div><dt className="text-muted-foreground">{label}</dt><dd className={className}>{children}</dd></div>
@@ -27,23 +28,24 @@ function Field({ label, children, className = 'font-medium' }: { label: string; 
 }
 
 function ProfileTab({ member }: { member: MemberListItem }) {
+  const t = useMemberText();
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <div className="rounded-xl border bg-card p-6 shadow-sm">
-        <h3 className="text-sm font-semibold mb-4">Personal Information</h3>
+        <h3 className="text-sm font-semibold mb-4">{t.personal}</h3>
         <dl className="grid grid-cols-2 gap-4 text-sm">
-          <Field label="Name">{member.name}</Field>
-          <Field label="Email">{member.email}</Field>
-          <Field label="Phone">{member.phone}</Field>
-          <Field label="Floor">{member.section}</Field>
-          <Field label="National ID">{member.nationalId || '—'}</Field>
-          <Field label="Status" className=""><StatusBadge variant={member.status} /></Field>
+          <Field label={t.name}><bdi>{member.name}</bdi></Field>
+          <Field label={t.email} className="font-medium break-all"><bdi>{member.email}</bdi></Field>
+          <Field label={t.phone}><bdi dir="ltr">{member.phone}</bdi></Field>
+          <Field label={t.floor}>{t.floors[member.section] ?? member.section}</Field>
+          <Field label={t.nationalId}>{member.nationalId || '—'}</Field>
+          <Field label={t.status} className=""><StatusBadge variant={member.status} /></Field>
         </dl>
       </div>
       <div className="rounded-xl border bg-card p-6 shadow-sm">
-        <h3 className="text-sm font-semibold mb-4">Membership</h3>
+        <h3 className="text-sm font-semibold mb-4">{t.membership}</h3>
         <dl className="grid grid-cols-2 gap-4 text-sm">
-          <Field label="Joined">{formatDate(member.joinDate)}</Field>
+          <Field label={t.joined}>{formatDate(member.joinDate)}</Field>
         </dl>
       </div>
     </div>
@@ -51,17 +53,21 @@ function ProfileTab({ member }: { member: MemberListItem }) {
 }
 
 function PaymentsTab({ payments }: { payments: PaymentListItem[] }) {
+  const t = useMemberText();
+  const pay = usePackageText();
+  const ui = uiText.use();
   return (
     <div className="rounded-xl border bg-card p-6 shadow-sm">
-      <h3 className="text-sm font-semibold mb-4">Payment History</h3>
+      <h3 className="text-sm font-semibold mb-4">{t.paymentHistory}</h3>
+      {payments.length === 0 && <p className="text-sm text-muted-foreground">{t.noPayments}</p>}
       <div className="space-y-3">
         {payments.map((p) => (
           <div key={p.id} className="flex items-center justify-between py-2 border-b last:border-0">
             <div>
-              <p className="text-sm font-medium capitalize">{p.type?.replace(/_/g, ' ')}</p>
-              <p className="text-xs text-muted-foreground">{formatDate(p.createdAt)} &middot; {p.method?.replace(/_/g, ' ')}</p>
+              <p className="text-sm font-medium capitalize">{pay.purposes[p.type] ?? stateText(p.type, ui)}</p>
+              <p className="text-xs text-muted-foreground">{formatDate(p.createdAt)} &middot; {payChoiceName(p.method, pay)}</p>
             </div>
-            <div className="text-right">
+            <div className="text-end">
               <p className="text-sm font-medium">{formatCurrency(p.amount)}</p>
               <StatusBadge variant={p.status} className="mt-0.5" />
             </div>
@@ -77,25 +83,25 @@ function usedPercent(used: number, total: number) {
 }
 
 function PackageCard({ pkg: p, trainerName, memberName }: { pkg: MemberPackage; trainerName: string; memberName: string }) {
+  const t = useMemberText();
   const used = Math.max(0, p.totalSessions - p.remainingSessions);
   return (
     <div className="rounded-lg border p-4">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-sm font-medium">{p.name}</p>
+          <p className="text-sm font-medium" dir="auto">{packageName(p.name, t)}</p>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Trainer: <span className="font-medium text-foreground">{trainerName}</span>
+            {t.coachLine} <span className="font-medium text-foreground">{trainerName}</span>
           </p>
           {p.coachLeft && p.remainingSessions > 0 && (
-            <p className="text-xs text-amber-700 dark:text-amber-300 mt-0.5">This coach left the gym. Assign another trainer: the sessions left will move to them.</p>
+            <p className="text-xs text-amber-700 dark:text-amber-300 mt-0.5">{t.coachLeft}</p>
           )}
           <p className="text-xs text-muted-foreground mt-0.5">
-            Started {p.createdAt ? formatDate(p.createdAt) : '—'}
-            {p.expiresAt ? ` · Expires ${formatDate(p.expiresAt)}` : ''}
+            {[p.createdAt && t.started(formatDate(p.createdAt)), p.expiresAt && t.expires(formatDate(p.expiresAt))].filter(Boolean).join(' · ')}
           </p>
         </div>
-        <div className="text-right">
-          <StatusBadge variant={p.status.toLowerCase()} />
+        <div className="text-end">
+          <StatusBadge variant={p.status.toLowerCase()} label={t.packageStates[p.status]} />
           <p className="text-sm font-medium mt-1">{priceText(p.totalPrice)}</p>
           <PackageMoneyButton pkg={{ ...p, memberName }} />
         </div>
@@ -108,7 +114,7 @@ function PackageCard({ pkg: p, trainerName, memberName }: { pkg: MemberPackage; 
           />
         </div>
         <p className="text-xs font-medium tabular-nums whitespace-nowrap">
-          {used}/{p.totalSessions} used · {p.remainingSessions} left
+          {t.used(used, p.totalSessions, p.remainingSessions)}
         </p>
       </div>
     </div>
@@ -123,9 +129,10 @@ interface SessionsTabProps {
 }
 
 function PackageList({ packages, loading, trainerNameById, memberName }: SessionsTabProps) {
-  if (loading) return <p className="text-sm text-muted-foreground">Loading packages…</p>;
+  const t = useMemberText();
+  if (loading) return <p className="text-sm text-muted-foreground">{t.loadingPackages}</p>;
   if (packages.length === 0) {
-    return <p className="text-sm text-muted-foreground">No trainer assigned yet. Use "Assign Trainer" to start a package.</p>;
+    return <p className="text-sm text-muted-foreground">{t.noPackages}</p>;
   }
   return (
     <div className="space-y-3">
@@ -137,9 +144,10 @@ function PackageList({ packages, loading, trainerNameById, memberName }: Session
 }
 
 function SessionsTab(props: SessionsTabProps) {
+  const t = useMemberText();
   return (
     <div className="rounded-xl border bg-card p-6 shadow-sm">
-      <h3 className="text-sm font-semibold mb-4">Training Packages</h3>
+      <h3 className="text-sm font-semibold mb-4">{t.packages}</h3>
       <PackageList {...props} />
     </div>
   );
@@ -152,7 +160,8 @@ interface MemberTabBarProps {
 }
 
 export function MemberTabBar({ tabs, active, onChange }: MemberTabBarProps) {
-  return <UnderlineTabs tabs={tabs} active={active} onChange={onChange} />;
+  const t = useMemberText();
+  return <UnderlineTabs tabs={tabs} active={active} onChange={onChange} nameOf={(tab) => t.tabs[tab]} />;
 }
 
 interface MemberTabContentProps extends Omit<SessionsTabProps, 'memberName'> {

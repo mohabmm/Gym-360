@@ -95,7 +95,7 @@ const SECONDARY = 'inline-flex items-center gap-2 rounded-lg border border-borde
 type Way = 'qr' | 'numpad' | 'manual' | null;
 
 export default function CheckInsPage() {
-  const { data: checkIns = [], isError } = useCheckIns();
+  const { data: checkIns = [], isLoadingError: isError } = useCheckIns();
   const { data: members = [] } = useMembers();
   const [way, setWay] = useState<Way>(null);
   const [flash, setFlash] = useState<Flash | null>(null);

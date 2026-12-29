@@ -87,7 +87,7 @@ function scrollToBottom(el: HTMLDivElement | null) {
 export default function MessagesPage() {
   const myUserId = useMyUserId();
 
-  const { data: conversations = [], isLoading: convLoading, isError: convError } = useConversations();
+  const { data: conversations = [], isLoading: convLoading, isLoadingError: convError } = useConversations();
   const { selectedId, setSelectedId, selected } = useSelectedConversation(conversations);
 
   // Real-time hub: server pushes message_received / messages_read into React Query cache.

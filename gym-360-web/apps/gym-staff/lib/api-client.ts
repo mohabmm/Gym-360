@@ -1,5 +1,7 @@
 import axios, { type AxiosRequestConfig, type AxiosResponse } from 'axios';
 import { handleFeatureDisabledError } from '@gym360/ui';
+import { pageLocale } from '@gym360/ui/lib/locale';
+import { failureWords } from '@gym360/ui/lib/server-refusal';
 import { sessionNow } from '@gym360/ui/lib/session-now';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080/api/v1';
@@ -29,13 +31,9 @@ apiClient.interceptors.request.use(async (config) => {
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    // Surface the backend's real error message (errors[0].message) on error.message
-    // so toasts show e.g. "An account with this phone already exists..." instead of
-    // axios's generic "Request failed with status code 400".
-    const apiMsg = error?.response?.data?.errors?.[0]?.message;
-    if (typeof apiMsg === 'string' && apiMsg) {
-      error.message = apiMsg;
-    }
+    // error.message says what the server said, in the page's language ("An account with this phone
+    // already exists..."), not axios's "Request failed with status code 400".
+    error.message = failureWords(error, pageLocale()) ?? error.message;
     // 403 FEATURE_DISABLED:<key> → refresh the flags (the page/nav item disappears) and show a
     // friendly message instead of the raw server text.
     if (error.response?.status === 403) {

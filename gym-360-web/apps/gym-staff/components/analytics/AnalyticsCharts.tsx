@@ -44,7 +44,7 @@ export function PeakHoursHeatmap({ rows: peakHours }: { rows: HeatRow[] }) {
         <table className="w-full text-xs">
           <thead>
             <tr>
-              <th className="text-left py-1 px-2"></th>
+              <th className="text-start py-1 px-2"></th>
               <th className="text-center py-1 px-2">Mon</th>
               <th className="text-center py-1 px-2">Tue</th>
               <th className="text-center py-1 px-2">Wed</th>

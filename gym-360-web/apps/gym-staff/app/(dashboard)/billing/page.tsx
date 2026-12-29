@@ -165,13 +165,13 @@ export default function BillingPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-muted/50">
-                <th className="text-left py-2.5 px-4 font-semibold text-muted-foreground">Member</th>
-                <th className="text-left py-2.5 px-4 font-semibold text-muted-foreground">Type</th>
-                <th className="text-left py-2.5 px-4 font-semibold text-muted-foreground">Method</th>
-                <th className="text-right py-2.5 px-4 font-semibold text-muted-foreground">Amount</th>
-                <th className="text-left py-2.5 px-4 font-semibold text-muted-foreground">Status</th>
-                <th className="text-left py-2.5 px-4 font-semibold text-muted-foreground">Date</th>
-                <th className="text-right py-2.5 px-4 font-semibold text-muted-foreground">Actions</th>
+                <th className="text-start py-2.5 px-4 font-semibold text-muted-foreground">Member</th>
+                <th className="text-start py-2.5 px-4 font-semibold text-muted-foreground">Type</th>
+                <th className="text-start py-2.5 px-4 font-semibold text-muted-foreground">Method</th>
+                <th className="text-end py-2.5 px-4 font-semibold text-muted-foreground">Amount</th>
+                <th className="text-start py-2.5 px-4 font-semibold text-muted-foreground">Status</th>
+                <th className="text-start py-2.5 px-4 font-semibold text-muted-foreground">Date</th>
+                <th className="text-end py-2.5 px-4 font-semibold text-muted-foreground">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -180,10 +180,10 @@ export default function BillingPage() {
                   <td className="py-2.5 px-4 font-medium">{payment.memberName}</td>
                   <td className="py-2.5 px-4 capitalize">{payment.type?.replace(/_/g, ' ')}</td>
                   <td className="py-2.5 px-4 capitalize">{payment.method?.replace(/_/g, ' ')}</td>
-                  <td className="py-2.5 px-4 text-right font-medium">{formatCurrency(payment.amount)}</td>
+                  <td className="py-2.5 px-4 text-end font-medium">{formatCurrency(payment.amount)}</td>
                   <td className="py-2.5 px-4"><StatusBadge variant={payment.status} /></td>
                   <td className="py-2.5 px-4">{formatDate(payment.createdAt)}</td>
-                  <td className="py-2.5 px-4 text-right">
+                  <td className="py-2.5 px-4 text-end">
                     {payment.status === 'completed' && (
                       <button
                         onClick={() => confirmVoidPayment(payment)}

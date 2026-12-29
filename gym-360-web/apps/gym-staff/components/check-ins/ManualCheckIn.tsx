@@ -12,7 +12,7 @@ interface Props {
 function Suggestions({ members, onPick }: { members: DeskMember[]; onPick: (member: DeskMember) => void }) {
   if (members.length === 0) return null;
   return (
-    <ul className="absolute z-10 top-full left-0 right-0 mt-1 rounded-lg border bg-card shadow-lg divide-y">
+    <ul className="absolute z-10 top-full start-0 end-0 mt-1 rounded-lg border bg-card shadow-lg divide-y">
       {members.slice(0, 5).map((m) => (
         <li key={m.id} onClick={() => onPick(m)} className="px-3 py-2 text-sm cursor-pointer hover:bg-muted flex items-center justify-between gap-3">
           <span>{m.name}</span>

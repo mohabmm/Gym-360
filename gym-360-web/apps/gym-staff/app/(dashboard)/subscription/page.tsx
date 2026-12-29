@@ -30,7 +30,7 @@ function NoSubscription() {
 }
 
 export default function SubscriptionPage() {
-  const { data: sub, isLoading: subLoading, isError: subError } = useMySubscription();
+  const { data: sub, isLoading: subLoading, isLoadingError: subError } = useMySubscription();
   const { data: features, isLoading: featLoading } = useMyPlanFeatures();
 
   if (subLoading || featLoading) {

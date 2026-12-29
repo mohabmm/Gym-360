@@ -1,159 +1,129 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 import { PageHeader, DataTable, StatusBadge, formatDate, FEATURE_FLAG_KEYS as K } from '@gym360/ui';
-import { type ColumnDef } from '@tanstack/react-table';
 import { Plus, Filter, Upload } from 'lucide-react';
 import { AddMemberModal } from '@/components/members/AddMemberModal';
-import { useMembersPaged } from '@/lib/hooks/useMembers';
+import { LoginDetailsModal } from '@/components/login/LoginDetailsModal';
+import { memberColumns } from '@/components/members/member-columns';
+import { downloadMembers } from '@/lib/member-export';
+import { useWholeRoster } from '@/lib/hooks/useMembers';
+import { PAGE_SIZE, useMembersList, type MembersList } from '@/lib/hooks/useMembersList';
 import { useStaffFlags } from '@/lib/feature-flags';
 import { useRunsTheGym } from '@/lib/hooks/query-helpers';
-import type { MemberListItem } from '@gym360/ui';
 import type { LoginDetails } from '@/lib/login-details';
-import { LoginDetailsModal } from '@/components/login/LoginDetailsModal';
+import { useMemberText } from '@/lib/members-text';
 
-const PAGE_SIZE = 20;
-
-const columns: ColumnDef<MemberListItem, unknown>[] = [
-  {
-    accessorKey: 'name',
-    header: 'Name',
-    cell: ({ row }) => (
-      <div className="flex items-center gap-3">
-        <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">
-          {(row.original.name ?? '').split(' ').map((n) => n[0]).join('').slice(0, 2)}
-        </div>
-        <div>
-          <p className="font-medium">{row.original.name}</p>
-          <p className="text-xs text-muted-foreground">{row.original.nameAr}</p>
-        </div>
-      </div>
-    ),
-  },
-  { accessorKey: 'phone', header: 'Phone' },
-  { accessorKey: 'section', header: 'Floor' },
-  {
-    accessorKey: 'status',
-    header: 'Status',
-    cell: ({ row }) => <StatusBadge variant={row.original.status} dot />,
-  },
-  { accessorKey: 'joinDate', header: 'Joined', cell: ({ row }) => formatDate(row.original.joinDate) },
-];
-
-/** The page of members the desk is looking at. A new search or filter starts again from the first page. */
-function useMembersList() {
-  const [page, setPage] = useState(1);
-  const [filters, setFilters] = useState({ status: 'all', section: 'all' });
-  const [searchInput, setSearchInput] = useState('');
-  const [search, setSearch] = useState('');
-
-  // Debounce the search box so each keystroke doesn't fire a request; reset to
-  // page 1 whenever a new term settles so results start from the top. Only a new one: on a page
-  // just opened this took a quick press on "next" back.
-  useEffect(() => {
-    if (searchInput === search) return;
-    const t = setTimeout(() => {
-      setSearch(searchInput);
-      setPage(1);
-    }, 400);
-    return () => clearTimeout(t);
-  }, [searchInput, search]);
-
-  const { data, isLoading, isFetching } = useMembersPaged({ page, pageSize: PAGE_SIZE, search, ...filters });
-
-  return {
-    page,
-    setPage,
-    filters,
-    changeFilters: (changed: Partial<typeof filters>) => {
-      setFilters((current) => ({ ...current, ...changed }));
-      setPage(1);
-    },
-    searchInput,
-    setSearchInput,
-    members: data?.items ?? [],
-    totalCount: data?.totalCount ?? 0,
-    loading: isLoading || isFetching,
-  };
+interface FilterProps {
+  label: string;
+  value: string;
+  options: Record<string, string>;
+  onPick: (value: string) => void;
 }
 
-type MembersList = ReturnType<typeof useMembersList>;
-
-const FILTER_SELECT = 'h-9 rounded-lg border border-input bg-background px-3 text-sm';
-
-function MemberFilters({ filters, changeFilters }: Pick<MembersList, 'filters' | 'changeFilters'>) {
+function FilterPick({ label, value, options, onPick }: FilterProps) {
   return (
-    <div className="flex items-center gap-3">
-      <Filter className="h-4 w-4 text-muted-foreground" />
-      <select value={filters.status} onChange={(e) => changeFilters({ status: e.target.value })} className={FILTER_SELECT}>
-        <option value="all">All Statuses</option>
-        <option value="active">Active</option>
-        <option value="inactive">Inactive</option>
-        <option value="frozen">Frozen</option>
-      </select>
-      <select value={filters.section} onChange={(e) => changeFilters({ section: e.target.value })} className={FILTER_SELECT}>
-        <option value="all">All Floors</option>
-        <option value="Mens">Men&apos;s</option>
-        <option value="Womens">Ladies</option>
-        <option value="Mixed">Mixed</option>
-      </select>
+    <select aria-label={label} value={value} onChange={(e) => onPick(e.target.value)} className="h-9 rounded-lg border border-input bg-background px-3 text-sm">
+      {Object.entries(options).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+    </select>
+  );
+}
+
+/** Active or frozen says something only where the gym runs memberships; with private training alone everybody is active. */
+const useShowsStatus = () => useStaffFlags().isEnabled(K.GYM_MEMBERSHIPS);
+
+function MemberFilters({ list }: { list: MembersList }) {
+  const t = useMemberText();
+  const { place, go } = list;
+  const statuses = { all: t.allStatuses, active: t.active, inactive: t.inactive, frozen: t.frozen };
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Filter className="h-4 w-4 text-muted-foreground" aria-hidden />
+      {useShowsStatus() && <FilterPick label={t.status} value={place.status} options={statuses} onPick={(status) => go({ status })} />}
+      <FilterPick label={t.floor} value={place.section} options={{ all: t.allFloors, ...t.floors }} onPick={(section) => go({ section })} />
+      {list.withTraining && (
+        <FilterPick label={t.trainingLabel} value={place.training} options={t.training} onPick={(training) => go({ training: training as typeof place.training })} />
+      )}
     </div>
   );
 }
 
 function PageActions({ onAdd }: { onAdd: () => void }) {
+  const t = useMemberText();
   const runsTheGym = useRunsTheGym();
   const canImport = useStaffFlags().isEnabled(K.GYM_DATA_IMPORT) && runsTheGym;
   return (
-    <div className="flex items-center gap-2">
+    <>
       {canImport && (
         <Link href="/data-import" className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium hover:bg-accent">
-          <Upload className="h-4 w-4" /> Bulk Import
+          <Upload className="h-4 w-4" /> {t.bulkImport}
         </Link>
       )}
       <button onClick={onAdd} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90">
-        <Plus className="h-4 w-4" /> Add Member
+        <Plus className="h-4 w-4" /> {t.add}
       </button>
-    </div>
+    </>
   );
 }
 
+/** Saves the whole list, not only the 20 on this page; with a training filter, the ones it leaves. */
+function useExport(list: MembersList) {
+  const t = useMemberText();
+  const readRoster = useWholeRoster();
+  return async () => {
+    try {
+      downloadMembers(list.byTraining ? list.members : await readRoster(), list.training, t);
+    } catch {
+      toast.error(t.exportFailed);
+    }
+  };
+}
+
 export default function MembersPage() {
+  const t = useMemberText();
   const router = useRouter();
   const list = useMembersList();
+  const exportAll = useExport(list);
+  const showsStatus = useShowsStatus();
   const [showAddMember, setShowAddMember] = useState(false);
   const [login, setLogin] = useState<LoginDetails | null>(null);
+  const columns = useMemo(
+    () => memberColumns(t, { training: list.withTraining ? list.training : null, status: showsStatus ? (m) => <StatusBadge variant={m.status} dot /> : null, date: formatDate }),
+    [t, list.withTraining, list.training, showsStatus],
+  );
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Members"
-        description={`${list.totalCount} members`}
-        actions={<PageActions onAdd={() => setShowAddMember(true)} />}
-      />
+      <PageHeader title={t.title} description={t.count(list.totalCount)} actions={<PageActions onAdd={() => setShowAddMember(true)} />} />
 
-      <MemberFilters filters={list.filters} changeFilters={list.changeFilters} />
+      <MemberFilters list={list} />
 
       <DataTable
+        // Another way of turning the pages is another table.
+        key={String(list.byTraining)}
         data={list.members}
         columns={columns}
-        searchPlaceholder="Search by name, phone, email or member #..."
-        onSearchChange={list.setSearchInput}
-        searchValue={list.searchInput}
-        serverSidePagination
+        searchPlaceholder={t.searchHint}
+        emptyMessage={t.empty}
+        onSearchChange={list.setTyped}
+        searchValue={list.typed}
+        serverSidePagination={!list.byTraining}
         totalCount={list.totalCount}
-        page={list.page}
+        page={list.place.page}
         pageSize={PAGE_SIZE}
-        onPageChange={list.setPage}
+        onPageChange={(page) => list.go({ page })}
         isLoading={list.loading}
         enableExport
+        exportLabel={t.exportAll}
+        onExport={() => void exportAll()}
         onRowClick={(member) => router.push(`/members/${member.id}`)}
       />
 
       <AddMemberModal open={showAddMember} onClose={() => setShowAddMember(false)} onLogin={setLogin} />
-      <LoginDetailsModal title="Member added" details={login} onClose={() => setLogin(null)} />
+      <LoginDetailsModal title={t.memberAdded} details={login} onClose={() => setLogin(null)} />
     </div>
   );
 }
