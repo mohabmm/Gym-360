@@ -137,7 +137,7 @@ class _CoachLeavesScreenState extends ConsumerState<CoachLeavesScreen> {
     final left = sessionsText(total, isArabic: isArabic);
     if (others.isEmpty) {
       return isArabic
-          ? 'معاه $who، وباقي لهم $left. مفيش مدرب تاني في الجيم دلوقتي، فالحصص هتفضل محفوظة لحد ما تضيف مدرب وتنقلهم له من صفحة المدربون.'
+          ? 'معاه $who، وباقي لهم $left. مفيش مدرب تاني في الجيم دلوقتي، فالحصص هتفضل محفوظة لحد ما تضيف مدرب وتنقلهم له من صفحة المدربين.'
           : 'They have $who with $left left. The gym has no other coach now, so the sessions are kept until you add one and hand them over from the Trainers page.';
     }
     return isArabic

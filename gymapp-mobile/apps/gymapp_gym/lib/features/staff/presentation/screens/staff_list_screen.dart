@@ -82,32 +82,34 @@ class _StaffLine extends ConsumerWidget {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final auth = ref.watch(authProvider).valueOrNull;
     final mayHelp = mayGiveStaffPassword((userId: auth?.user?.id, role: auth?.staffRole), colleague);
+    // Whom they may give a new password to is whom they may let go, but for an owner.
+    final mayLetGo = mayHelp && colleague.staffRole.toLowerCase() != AppConstants.roleOwner;
     return AppCard(
       margin: const EdgeInsets.only(bottom: 10),
-      child: ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: AvatarWidget(imageUrl: colleague.photoUrl, name: colleague.name, size: 48),
-        title: Text(colleague.name, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
-        subtitle: Text(StaffPermissions.roleDisplayName(colleague.staffRole, isArabic: isArabic)),
-        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (mayHelp)
-            GiveFirstPasswordButton(
-              isIcon: true,
-              app: LoginApp.staff,
-              person: UserModel(
-                id: colleague.userId,
-                email: colleague.email ?? '',
-                firstName: colleague.name,
-                lastName: '',
-                phone: colleague.phone,
-                role: colleague.staffRole,
-              ),
-              refresh: (desk) => desk.invalidate(staffListProvider),
-            ),
-          // Whom they may give a new password to is whom they may let go.
-          if (mayHelp && colleague.staffRole.toLowerCase() != AppConstants.roleOwner) StaffLeavesButton(colleague: colleague),
-        ]),
-      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: AvatarWidget(imageUrl: colleague.photoUrl, name: colleague.name, size: 48),
+          title: Text(colleague.name, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+          subtitle: Text(StaffPermissions.roleDisplayName(colleague.staffRole, isArabic: isArabic)),
+          trailing: mayHelp ? _newPassword() : null,
+        ),
+        if (mayLetGo) StaffLeavesButton(colleague: colleague),
+      ]),
     );
   }
+
+  Widget _newPassword() => GiveFirstPasswordButton(
+        isIcon: true,
+        app: LoginApp.staff,
+        person: UserModel(
+          id: colleague.userId,
+          email: colleague.email ?? '',
+          firstName: colleague.name,
+          lastName: '',
+          phone: colleague.phone,
+          role: colleague.staffRole,
+        ),
+        refresh: (desk) => desk.invalidate(staffListProvider),
+      );
 }

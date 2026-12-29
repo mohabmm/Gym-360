@@ -145,7 +145,7 @@ void main() {
 
     testWidgets('the owner marks that a receptionist left, after one question', (tester) async {
       final desk = await openStaff(tester, role: 'owner');
-      expect(find.byTooltip('ساب الجيم'), findsNWidgets(2));
+      expect(find.text('ساب الجيم'), findsNWidgets(2));
       await tapAndSettle(tester, find.byKey(const ValueKey('staff-leaves-u-2')));
       expect(find.text('رنا علي ساب الجيم؟'), findsOneWidget);
       expect(desk.server.writes, isEmpty);
@@ -158,7 +158,7 @@ void main() {
 
     testWidgets('a manager only a receptionist', (tester) async {
       final desk = await openStaff(tester, role: 'manager');
-      expect(find.byTooltip('ساب الجيم'), findsOneWidget);
+      expect(find.text('ساب الجيم'), findsOneWidget);
       await desk.close();
     });
 

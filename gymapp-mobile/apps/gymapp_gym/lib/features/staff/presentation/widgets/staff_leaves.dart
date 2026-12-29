@@ -41,11 +41,11 @@ class _StaffLeavesButtonState extends ConsumerState<StaffLeavesButton> {
   @override
   Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    return IconButton(
+    return TextButton.icon(
       key: ValueKey('staff-leaves-${widget.colleague.userId}'),
-      icon: const Icon(Icons.person_off_outlined),
-      color: AppColors.error,
-      tooltip: isArabic ? 'ساب الجيم' : 'Left the gym',
+      icon: const Icon(Icons.person_off_outlined, size: 18),
+      label: Text(isArabic ? 'ساب الجيم' : 'Left the gym'),
+      style: TextButton.styleFrom(foregroundColor: AppColors.error),
       onPressed: _busy ? null : () => _press(isArabic),
     );
   }
