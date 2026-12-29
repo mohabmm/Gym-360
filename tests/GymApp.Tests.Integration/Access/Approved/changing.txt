@@ -105,6 +105,7 @@ POST /api/v1/identity/register: 400 400 400 400 400 400 400 400 400 400 400 400 
 POST /api/v1/identity/reset-password: 400 400 400 400 400 400 400 400 400 400 400 400 400 400 400
 POST /api/v1/identity/select-gym: 401 400 400 400 400 404 404 404 404 404 404 404 404 404 404
 POST /api/v1/identity/send-otp: 401 400 403 403 403 403 403 403 403 403 403 403 403 403 403
+POST /api/v1/identity/users/staff-add-registered-trainer: 401 403 403 403 403 403 403 404 404 404 404 404 403 403 403
 POST /api/v1/identity/users/staff-create: 401 403 403 403 403 403 403 400 400 400 400 400 403 403 403
 POST /api/v1/identity/users/staff-create-trainer: 401 403 403 403 403 403 403 400 400 400 400 400 403 403 403
 POST /api/v1/identity/users/staff-link-existing: 401 403 403 403 403 403 403 404 404 404 404 404 403 403 403

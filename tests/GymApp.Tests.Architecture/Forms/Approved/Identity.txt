@@ -61,6 +61,9 @@ LinkMemberToGymCommand
   Role: a number, any number
   Section: optional, any length
   MemberNumber: optional, any length
+LinkRegisteredTrainerCommand
+  GymId: needed, a real one
+  Contact: needed, not blank, up to 256 letters
 LinkToGymCommand
   UserId: needed, a real one
   GymCode: needed, not blank, up to 20 letters
