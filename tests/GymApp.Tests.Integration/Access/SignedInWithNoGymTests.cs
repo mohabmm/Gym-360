@@ -3,11 +3,17 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using GymApp.Common.Application.Tenancy;
+using GymApp.Modules.Communication.Domain.Entities;
+using GymApp.Modules.Communication.Domain.Enums;
+using GymApp.Modules.Communication.Domain.ValueObjects;
+using GymApp.Modules.Communication.Infrastructure.Data;
 using GymApp.Modules.Gyms.Domain.ValueObjects;
 using GymApp.Modules.Identity.Domain.Entities;
 using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Tests.Integration.Abstractions;
 using GymApp.Tests.Integration.HardTenancy;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace GymApp.Tests.Integration.Access;
 
@@ -60,12 +66,14 @@ public sealed class SignedInWithNoGymTests : HardTenancyTest
 
         var phone = await SignInAsync(member, gym);
 
-        await GetDataAsync(phone, "api/v1/communication/notifications?page=1&pageSize=5");
+        await NoticeAsync(gym, member.Id, "Your coach wrote to you");
+        (await NoticesOfAsync(phone)).Should().Contain("Your coach wrote to you");
         await GetDataAsync(phone, $"api/v1/progress/body-metrics?gymId={gym.GymId}");
         var packages = await phone.GetAsync("api/v1/billing/me/packages?status=All");
         (packages.StatusCode, await packages.ErrorCodeAsync()).Should().Be((HttpStatusCode.Forbidden, "NOT_A_MEMBER_OF_GYM"));
         (await phone.GetAsync($"api/v1/gyms/{gym.GymId}/announcements")).StatusCode.Should().Be(HttpStatusCode.NotFound, "the gym's own pages are for its members");
-        (await phone.PutAsJsonAsync("api/v1/communication/notifications/read-all", new { })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await phone.PutAsJsonAsync("api/v1/communication/notifications/read-all", new { })).StatusCode.Should().NotBe(HttpStatusCode.InternalServerError);
+        (await UnreadAsync(gym, member.Id)).Should().BeGreaterThan(0, "somebody who left reads the gym's tables and changes nothing in them");
     }
 
     private async Task<HttpClient> SignInAsync(User member, GymRegistration gym)
@@ -82,14 +90,39 @@ public sealed class SignedInWithNoGymTests : HardTenancyTest
     {
         var (mine, someoneElses) = (await OpenGymAsync("Mine"), await OpenGymAsync("Not mine"));
         await RunJobAsync("ProcessOutboxMessagesJob");
-        async Task<HttpStatusCode> NoticesOfAsync(GymRegistration gym)
+        await NoticeAsync(mine, mine.OwnerId, "From my gym");
+        await NoticeAsync(someoneElses, mine.OwnerId, "From somebody else's gym");
+        HttpClient SiteOf(GymRegistration gym)
         {
             var site = ClientFor(SignedIn.Owner(mine.OwnerId));
             site.DefaultRequestHeaders.Add("X-Gym-Id", gym.GymId.ToString());
-            return (await site.GetAsync("api/v1/communication/notifications?page=1&pageSize=5")).StatusCode;
+            return site;
         }
 
-        (await NoticesOfAsync(mine)).Should().Be(HttpStatusCode.OK);
-        (await NoticesOfAsync(someoneElses)).Should().Be(HttpStatusCode.Forbidden);
+        (await NoticesOfAsync(SiteOf(mine))).Should().Contain("From my gym");
+        (await NoticesOfAsync(SiteOf(someoneElses))).Should().NotContain("From");
+    }
+
+    /// <summary>The bell's answer as it is, a refusal too; never a fault of the server.</summary>
+    private static async Task<string> NoticesOfAsync(HttpClient client)
+    {
+        var answer = await client.GetAsync("api/v1/communication/notifications?page=1&pageSize=5");
+        answer.StatusCode.Should().BeOneOf(HttpStatusCode.OK, HttpStatusCode.Forbidden);
+        return await answer.Content.ReadAsStringAsync();
+    }
+
+    private async Task NoticeAsync(GymRegistration gym, Guid person, string title)
+    {
+        using var scope = Factory.ScopeFor(gym);
+        var communication = scope.ServiceProvider.GetRequiredService<CommunicationDbContext>();
+        communication.Notifications.Add(Notification.Create(
+            new NotificationDetails { UserId = person, Type = NotificationType.General, GymId = gym.GymId }, title, "…"));
+        await communication.SaveChangesAsync();
+    }
+
+    private async Task<int> UnreadAsync(GymRegistration gym, Guid person)
+    {
+        using var scope = Factory.ScopeFor(gym);
+        return await scope.ServiceProvider.GetRequiredService<CommunicationDbContext>().Notifications.CountAsync(n => n.UserId == person && !n.IsRead);
     }
 }
