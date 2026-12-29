@@ -1925,6 +1925,7 @@
         "type": "Project",
         "dependencies": {
           "GymApp.Common.Application": "[1.0.0, )",
+          "GymApp.Modules.Billing.IntegrationEvents": "[1.0.0, )",
           "GymApp.Modules.Billing.Shared": "[1.0.0, )",
           "GymApp.Modules.Gyms.Domain": "[1.0.0, )",
           "GymApp.Modules.Gyms.IntegrationEvents": "[1.0.0, )",

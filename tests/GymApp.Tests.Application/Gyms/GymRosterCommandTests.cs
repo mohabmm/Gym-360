@@ -277,7 +277,8 @@ public class GymRosterCommandTests
     public async Task Someone_who_deletes_the_account_leaves_the_gyms_list_and_the_gym_is_told()
     {
         _gym.AddMember(new MemberId(_person));
-        var handler = new LetGoOfDeletedAccountHandler(_gyms, _unitOfWork, _events);
+        var handler = new LetGoOfDeletedAccountHandler(
+            new DeletedAccountOnTheRoster(_gyms, Substitute.For<IOpenAccountLookup>()), _unitOfWork, _events);
 
         await handler.Handle(new AccountDeletionRequestedIntegrationEvent(_person, DateTime.UtcNow, new[] { _gym.Id }), default);
 

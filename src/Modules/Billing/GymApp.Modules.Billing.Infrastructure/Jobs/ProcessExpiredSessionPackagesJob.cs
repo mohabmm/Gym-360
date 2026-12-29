@@ -1,3 +1,5 @@
+using GymApp.Common.Application.Messaging;
+using GymApp.Modules.Billing.Application.IntegrationEvents;
 using GymApp.Modules.Billing.Domain.Entities;
 using GymApp.Common.Application.FeatureFlags;
 using GymApp.Common.Application.Tenancy;
@@ -79,11 +81,13 @@ internal sealed class ProcessExpiredSessionPackagesJob : IJob
 
         var dbContext = sp.GetRequiredService<BillingDbContext>();
         var expiredPackages = await FindExpiredAsync(dbContext, sp.GetRequiredService<IFeatureFlagService>(), ct);
+        var events = sp.GetRequiredService<IIntegrationEventPublisher>();
         var prefix = gym?.SchemaPrefix ?? "soft";
 
         foreach (var package in expiredPackages)
         {
             package.Expire();
+            PackageClosedPublisher.EnqueueIfClosed(events, package);
             _logger.LogInformation(
                 "ProcessExpiredSessionPackagesJob[{Prefix}]: Session package {PackageId} for member {MemberId} expired.",
                 prefix, package.Id, package.MemberId);

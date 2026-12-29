@@ -21,9 +21,6 @@ internal sealed class PackageSaleRules
     /// <summary>A repeat this soon after the first is the same sale again, not a second one.</summary>
     internal static readonly TimeSpan RepeatWindow = TimeSpan.FromMinutes(10);
 
-    /// <summary>The word Identity has for it (its UserStatus).</summary>
-    private const string DeletedAccount = "deleted";
-
     private readonly ISessionPackageRepository _packages;
     private readonly IGymMembershipChecker _gym;
     private readonly IRemovedTrainerLookup _removedCoaches;
@@ -44,11 +41,13 @@ internal sealed class PackageSaleRules
     /// <summary>Money for a person who is not in the gym belongs to nobody on the gym's lists.</summary>
     public async Task<Result> CheckMemberAsync(PackageOwner member, CancellationToken cancellationToken)
     {
-        if (!await _gym.IsActiveMemberAsync(member.GymId, member.MemberId, cancellationToken))
-            return Result.Failure(BillingErrors.MemberNotInGym);
-
         var person = await _people.GetProfileAsync(member.MemberId, cancellationToken);
-        return person?.Status == DeletedAccount ? Result.Failure(BillingErrors.MemberDeletedAccount) : Result.Success();
+        if (person is { IsDeleted: true })
+            return Result.Failure(BillingErrors.MemberDeletedAccount);
+
+        return await _gym.IsActiveMemberAsync(member.GymId, member.MemberId, cancellationToken)
+            ? Result.Success()
+            : Result.Failure(BillingErrors.MemberNotInGym);
     }
 
     /// <summary>The member and the coach are both in the gym.</summary>

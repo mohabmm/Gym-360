@@ -143,6 +143,7 @@ internal sealed class UserProfileLookup : IUserProfileLookup
         {
             "active" => query.Where(u => u.Status == UserStatus.Active),
             "inactive" => query.Where(u => u.Status != UserStatus.Active && u.Status != UserStatus.Deleted),
+            ProfileStatuses.Deleted => query.Where(u => u.Status == UserStatus.Deleted),
             _ => query
         };
 }

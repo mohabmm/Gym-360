@@ -93,6 +93,7 @@ public static class BillingModuleRegistration
         services.AddScoped<IPlatformAnalyticsReader, PlatformAnalyticsReader>();
         services.AddScoped<ITrainerAssignmentLookup, TrainerAssignmentLookup>();
         services.AddScoped<ISessionsLeftLookup, SessionsLeftLookup>();
+        services.AddScoped<IOpenAccountLookup, OpenAccountLookup>();
         services.AddScoped<ITimeWithGymLookup, TimeWithGymLookup>();
         services.AddScoped<ICoachClients, CoachClients>();
         services.AddScoped<IPtProgressScopeLookup, PtProgressScopeLookup>();

@@ -43,7 +43,9 @@ internal sealed class GetSessionPackagesQueryHandler : IQueryHandler<GetSessionP
         if (request.MemberId is not null)
             return Result.Success(await ShowAsync(request, listed, cancellationToken));
 
-        var ofMembers = (await _gym.OnlyTheirsAsync(request.GymId, listed, cancellationToken)).ToList();
+        var ofMembers = (request.ForTheDesk
+            ? await _gym.OnlyListedAsync(request.GymId, listed, cancellationToken)
+            : await _gym.OnlyTheirsAsync(request.GymId, listed, cancellationToken)).ToList();
         if (!request.WithWhoLeft)
             return Result.Success(await ShowAsync(request, ofMembers, cancellationToken));
 

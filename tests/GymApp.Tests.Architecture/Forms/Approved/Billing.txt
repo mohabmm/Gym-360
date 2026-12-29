@@ -187,3 +187,4 @@ UpdatePlanCommand
 VoidPaymentCommand
   PaymentId: needed, a real one
   Reason: needed, not blank, up to 500 letters
+  StaffId: optional

@@ -1,11 +1,11 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using GymApp.Modules.Gyms.Domain.Entities;
 using GymApp.Modules.Gyms.Domain.Enums;
 using GymApp.Modules.Gyms.Infrastructure.Data;
-using GymApp.Modules.Identity.IntegrationEvents;
+using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Tests.Integration.Abstractions;
-using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace GymApp.Tests.Integration.Pt;
@@ -14,7 +14,7 @@ namespace GymApp.Tests.Integration.Pt;
 public sealed class DeletedAccountTests : BaseIntegrationTest
 {
     private readonly Guid _coachId = Guid.NewGuid();
-    private readonly Guid _memberId = Guid.NewGuid();
+    private Guid _memberId;
     private readonly Guid _deskId = Guid.NewGuid();
 
     public DeletedAccountTests(IntegrationTestWebAppFactory factory)
@@ -23,11 +23,12 @@ public sealed class DeletedAccountTests : BaseIntegrationTest
     [Fact]
     public async Task The_coach_can_record_no_more_sessions_and_the_desk_is_told_what_was_left()
     {
-        var gymId = await PtTestGym.RegisterAsync(Factory.Services, _memberId);
+        var gymId = await PtTestGym.RegisterAsync(Factory.Services, Guid.NewGuid());
+        await JoinAsync(gymId);
         await OpenThreeSessionsAsync(gymId);
         var coach = CreateTrainerClient(_coachId, gymId);
 
-        await DeleteAccountAsync(gymId);
+        await CreateTraineeClient(_memberId, gymId).DeleteAsync("api/v1/identity/account").ShouldBeAsync(HttpStatusCode.NoContent);
 
         var recorded = await coach.PostAsJsonAsync("api/v1/scheduling/sessions/quick-log", new { memberId = _memberId });
         recorded.IsSuccessStatusCode.Should().BeFalse("the account is gone");
@@ -55,11 +56,12 @@ public sealed class DeletedAccountTests : BaseIntegrationTest
         response.IsSuccessStatusCode.Should().BeTrue(await response.Content.ReadAsStringAsync());
     }
 
-    private async Task DeleteAccountAsync(Guid gymId)
+    private async Task JoinAsync(Guid gymId)
     {
-        using var scope = Factory.Services.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<IPublisher>()
-            .Publish(new AccountDeletionRequestedIntegrationEvent(_memberId, DateTime.UtcNow.AddDays(30), new[] { gymId }));
+        var member = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainee,
+            user => user.LinkToGym(new() { GymId = gymId, Role = UserRole.Trainee, MemberNumber = "0007" }));
+        _memberId = member.Id;
+        await PtTestGym.AddMemberAsync(Factory.Services, gymId, _memberId);
     }
 
     private async Task<string> DeskHearsAsync(Guid gymId)

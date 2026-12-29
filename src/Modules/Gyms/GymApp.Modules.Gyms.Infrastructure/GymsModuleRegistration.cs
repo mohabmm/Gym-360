@@ -39,6 +39,7 @@ public static class GymsModuleRegistration
         services.AddScoped<IGymQueryService, GymQueryService>();
         services.AddScoped<IGymLookupService, GymLookupService>();
         services.AddScoped<IGymMembershipChecker, GymMembershipChecker>();
+        services.AddScoped<GymApp.Modules.Gyms.Application.IntegrationEvents.DeletedAccountOnTheRoster>();
         services.AddScoped<IGymMemberDirectory, GymMemberDirectory>();
         services.AddScoped<IUserDataProvider, GymApp.Modules.Gyms.Application.Services.UserDataProvider>();
         services.AddScoped<IUserDataEraser, Services.GymsUserDataEraser>();

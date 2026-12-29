@@ -1,7 +1,5 @@
 using GymApp.Common.Application.Messaging;
 using GymApp.Modules.Gyms.Application.Abstractions;
-using GymApp.Modules.Gyms.Domain.Repositories;
-using GymApp.Modules.Gyms.Domain.ValueObjects;
 using GymApp.Modules.Gyms.IntegrationEvents;
 using GymApp.Modules.Identity.IntegrationEvents;
 using MediatR;
@@ -9,18 +7,19 @@ using MediatR;
 namespace GymApp.Modules.Gyms.Application.IntegrationEvents;
 
 /// <summary>
-/// Someone who deleted the account leaves the gym's list, like a member the desk takes off it. They
-/// used to stay a client: the coach could go on recording sessions for them, and nobody was told.
+/// Someone deleted the account: the gym is told, and lets go of them once nothing is open. They used
+/// to stay a client: the coach could go on recording sessions for them, and nobody was told.
 /// </summary>
 internal sealed class LetGoOfDeletedAccountHandler : INotificationHandler<AccountDeletionRequestedIntegrationEvent>
 {
-    private readonly IGymRepository _gyms;
+    private readonly DeletedAccountOnTheRoster _roster;
     private readonly IGymsUnitOfWork _unitOfWork;
     private readonly IIntegrationEventPublisher _notices;
 
-    public LetGoOfDeletedAccountHandler(IGymRepository gyms, IGymsUnitOfWork unitOfWork, IIntegrationEventPublisher notices)
+    public LetGoOfDeletedAccountHandler(
+        DeletedAccountOnTheRoster roster, IGymsUnitOfWork unitOfWork, IIntegrationEventPublisher notices)
     {
-        _gyms = gyms;
+        _roster = roster;
         _unitOfWork = unitOfWork;
         _notices = notices;
     }
@@ -28,17 +27,15 @@ internal sealed class LetGoOfDeletedAccountHandler : INotificationHandler<Accoun
     public async Task Handle(AccountDeletionRequestedIntegrationEvent e, CancellationToken cancellationToken)
     {
         foreach (var gymId in e.MemberOf ?? Array.Empty<Guid>())
-            await LeaveAsync(gymId, e.UserId, cancellationToken);
+            await TellAsync(gymId, e.UserId, cancellationToken);
     }
 
-    private async Task LeaveAsync(Guid gymId, Guid memberId, CancellationToken cancellationToken)
+    private async Task TellAsync(Guid gymId, Guid memberId, CancellationToken cancellationToken)
     {
-        var gym = await _gyms.GetByIdAsync(gymId, cancellationToken);
-        if (gym is null || gym.RemoveMember(new MemberId(memberId)).IsFailure)
+        if (await _roster.LeaveUnlessSomethingIsOpenAsync(gymId, memberId, cancellationToken) is not { } stays)
             return;
 
-        _gyms.Update(gym);
-        _notices.Enqueue(new MemberDeletedAccountIntegrationEvent(gymId, memberId));
+        _notices.Enqueue(new MemberDeletedAccountIntegrationEvent(gymId, memberId) { StaysOnTheList = stays });
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }

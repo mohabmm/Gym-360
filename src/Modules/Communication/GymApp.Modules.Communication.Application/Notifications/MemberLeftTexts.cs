@@ -16,6 +16,13 @@ internal static class MemberLeftTexts
             ? $"The account was deleted from the app with {rest.En} left. It needs a call from reception."
             : "The account was deleted from the app. No sessions were left.");
 
+    /// <summary>All sessions were taken, and part of the price was not paid.</summary>
+    public static NotificationText ForDeskWhenMoneyIsOwed(string memberName) => new(
+        $"حساب اتمسح: {memberName}",
+        "الحساب اتمسح من جوه التطبيق. مفيش حصص باقية، بس لسه في فلوس ما اتدفعتش. محتاجة مكالمة من الاستقبال.",
+        $"Account deleted: {memberName}",
+        "The account was deleted from the app. No sessions were left, but money is still owed. It needs a call from reception.");
+
     public static NotificationText ForCoach(string memberName) => new(
         $"حساب اتمسح: {memberName}",
         "الحساب اتمسح من جوه التطبيق، فمش هيظهر في قايمة عملاءك. الاستقبال عنده خبر.",

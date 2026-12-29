@@ -41,6 +41,7 @@ internal static class PackageMilestonePublisher
     public static async Task AnnounceAsync(
         this ISessionPackageRepository packages, SessionPackage package, IIntegrationEventPublisher publisher, CancellationToken cancellationToken)
     {
+        PackageClosedPublisher.EnqueueIfClosed(publisher, package);
         if (!Reached(package).Any() || IsAGiftUsedUp(package))
             return;
 

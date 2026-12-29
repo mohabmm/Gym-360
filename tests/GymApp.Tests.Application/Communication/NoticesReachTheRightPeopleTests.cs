@@ -292,11 +292,24 @@ public class NoticesReachTheRightPeopleTests
         left.GetAsync(Gym, Member, Arg.Any<CancellationToken>()).Returns(new[] { new SessionsLeft(Coach, 3, IsTrial: false) });
 
         await new MemberDeletedAccountIntegrationEventHandler(left, _desk, _notifier)
-            .Handle(new MemberDeletedAccountIntegrationEvent(Gym, Member), default);
+            .Handle(new MemberDeletedAccountIntegrationEvent(Gym, Member) { StaysOnTheList = true }, default);
 
         ToldInOrder.Should().Equal(Desk, Coach);
         _received.Should().OnlyContain(n => n.Title.Contains("Ahmed Ali"));
         _received[0].Body.Should().Contain("3 حصص مع كابتن Bassem");
-        _received[1].Data.Should().NotContainKey("memberId", "the client is no longer on the coach's list");
+        _received.Should().OnlyContain(n => n.Data!["memberId"] == Member.ToString(), "their page is still there to open");
+    }
+
+    [Theory]
+    [InlineData(true, "فلوس ما اتدفعتش")]
+    [InlineData(false, "مفيش حصص باقية")]
+    public async Task An_account_deleted_with_no_sessions_left_says_whether_money_is_owed(bool owes, string says)
+    {
+        await new MemberDeletedAccountIntegrationEventHandler(Substitute.For<ISessionsLeftLookup>(), _desk, _notifier)
+            .Handle(new MemberDeletedAccountIntegrationEvent(Gym, Member) { StaysOnTheList = owes }, default);
+
+        ToldInOrder.Should().Equal(Desk);
+        _received[0].Body.Should().Contain(says);
+        _received[0].Data!.ContainsKey("memberId").Should().Be(owes, "a page opens only for someone still on the list");
     }
 }

@@ -105,6 +105,7 @@ internal sealed class CancelPackageCommandHandler : ICommandHandler<CancelPackag
                 return givenBack;
         }
 
+        PackageClosedPublisher.EnqueueIfClosed(_notices, account.Package);
         PackageCancelledPublisher.Enqueue(_notices, account.Package, request.GivenBack?.Amount ?? 0m);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success(account.Package.Id);

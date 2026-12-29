@@ -3,6 +3,7 @@ using GymApp.Common.Application.FeatureFlags;
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Billing.Application.Abstractions;
+using GymApp.Modules.Billing.Application.IntegrationEvents;
 using GymApp.Modules.Billing.Application.Services;
 using GymApp.Modules.Billing.Domain.Errors;
 using GymApp.Modules.Billing.Domain.ValueObjects;
@@ -13,10 +14,13 @@ internal sealed class CorrectPackagePriceCommandHandler : ICommandHandler<Correc
 {
     private readonly PackageTill _till;
     private readonly IFeatureFlagService _featureFlags;
+    private readonly IIntegrationEventPublisher _events;
     private readonly IBillingUnitOfWork _unitOfWork;
 
-    public CorrectPackagePriceCommandHandler(PackageTill till, IFeatureFlagService featureFlags, IBillingUnitOfWork unitOfWork)
+    public CorrectPackagePriceCommandHandler(
+        PackageTill till, IFeatureFlagService featureFlags, IIntegrationEventPublisher events, IBillingUnitOfWork unitOfWork)
     {
+        _events = events;
         _till = till;
         _featureFlags = featureFlags;
         _unitOfWork = unitOfWork;
@@ -47,6 +51,7 @@ internal sealed class CorrectPackagePriceCommandHandler : ICommandHandler<Correc
         if (corrected.IsFailure)
             return Result.Failure<Guid>(corrected.Error);
 
+        PackageClosedPublisher.EnqueueIfClosed(_events, account.Package);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success(packageId);
     }
