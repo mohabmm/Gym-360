@@ -10,6 +10,9 @@ class PackageAccount {
   const PackageAccount(this.package, this.payments);
 
   double get price => package.amountDue ?? package.totalPrice?.amount ?? 0;
+
+  /// What the gym gave back beyond the member's own, already taken off [price].
+  double get forgiven => package.forgivenAmount ?? 0;
   double get paid => paidOf(payments);
 
   /// Below zero the gym still has money of the member's.

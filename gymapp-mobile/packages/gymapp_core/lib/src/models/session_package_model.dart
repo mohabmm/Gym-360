@@ -55,6 +55,9 @@ class SessionPackageModel with _$SessionPackageModel {
     double? givenBackAmount,
     // What is paid for it in the end: the price or, once cancelled, the value of the sessions taken.
     double? amountDue,
+    // What the gym gave back beyond that on its own will: [amountDue] is already without it. Null from
+    // a server that does not say it.
+    double? forgivenAmount,
     // The value of the sessions taken so far, at this package's price per session.
     double? takenValue,
     // The first price, once the desk put the price right.

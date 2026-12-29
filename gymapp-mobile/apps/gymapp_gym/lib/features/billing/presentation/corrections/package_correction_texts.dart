@@ -57,8 +57,13 @@ extension PackageCorrectionTexts on SessionPackageModel {
         : 'Paid ${money(_paid)}. The sessions taken are worth ${money(_taken)}.';
   }
 
-  /// How the account stands once [givenBack] is handed over.
-  String afterGivingBack(double givenBack, {required bool isArabic}) => balanceText(_taken - _paid + givenBack, isArabic: isArabic);
+  /// How the account stands once [givenBack] is handed over. More than what is the member's is the gym's
+  /// own gift; an older server went on calling it money the member owes.
+  String afterGivingBack(double givenBack, {required bool isArabic}) {
+    final gift = forgivenAmount == null ? 0.0 : max(0.0, givenBack - suggestedGiveBack);
+    final stands = balanceText(_taken - _paid + givenBack - gift, isArabic: isArabic);
+    return gift > 0 ? '${_giftText(gift, isArabic: isArabic)}. $stands' : stands;
+  }
 
   /// «اترجّع 1,400 ج.م · نهى سمير» and «السبب: …», under the line everybody sees.
   List<String> cancelledDetails({required bool isArabic}) => [
@@ -67,6 +72,7 @@ extension PackageCorrectionTexts on SessionPackageModel {
             isArabic ? 'اترجّع ${moneyText(givenBackAmount!, isArabic: true)}' : '${moneyText(givenBackAmount!, isArabic: false)} given back',
           if (_name(cancelledByName) case final name?) name,
         ].join(' · '),
+        if ((forgivenAmount ?? 0) > 0) _giftText(forgivenAmount!, isArabic: isArabic),
         if (takenSessions > 0)
           isArabic ? 'اللي اتاخد ومحسوب: ${sessionsAr(takenSessions)}' : 'Taken and counted: $takenSessions',
         if ((cancelReason ?? '').trim().isNotEmpty) isArabic ? 'السبب: ${cancelReason!.trim()}' : 'Reason: ${cancelReason!.trim()}',
@@ -87,6 +93,11 @@ extension PackageCorrectionTexts on SessionPackageModel {
       if (reason.isNotEmpty) isArabic ? 'السبب: $reason' : 'Reason: $reason',
     ].join(' · ');
   }
+}
+
+String _giftText(double gift, {required bool isArabic}) {
+  final money = moneyText(gift, isArabic: isArabic);
+  return isArabic ? 'الجيم اتنازل عن $money من ثمن الحصص اللي اتاخدت' : 'The gym let $money of the sessions taken go';
 }
 
 String? _name(String? name) => (name ?? '').trim().isEmpty ? null : asName(name!.trim());

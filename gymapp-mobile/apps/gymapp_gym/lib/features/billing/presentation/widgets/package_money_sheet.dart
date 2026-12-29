@@ -68,7 +68,8 @@ class _Account extends StatelessWidget {
     final price = package.isCancelled ? ('ثمن الحصص اللي اتاخدت', 'The sessions taken') : ('السعر', 'Price');
     final left = account.goesBack ? ('فاضل للعضو', 'Still to give back') : ('الباقي', 'Still to pay');
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _Line(price, account.price),
+      _Line(price, account.price + account.forgiven),
+      if (account.forgiven > 0) _Line(const ('الجيم اتنازل عن', 'The gym let go'), account.forgiven),
       if (package.canBeCorrected && !package.isTrial) _PriceIsWrong(package),
       _Line(('اتدفع', 'Paid'), account.paid),
       _Line(left, account.goesBack ? account.open : account.left, strong: true),

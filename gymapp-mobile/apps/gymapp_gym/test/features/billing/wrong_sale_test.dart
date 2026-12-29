@@ -166,6 +166,25 @@ void _givenBackTests() {
     await app.close();
   });
 
+  testWidgets("more than the member's own is the gym's gift: he owes nothing for it", (tester) async {
+    final app = _desk(tester, const _Case(change: {'forgivenAmount': 0}));
+    await app.openCancel();
+    await tester.enterText(_amount, '1500');
+    await tester.pump();
+    expect(find.text('الجيم اتنازل عن 100 ج.م من ثمن الحصص اللي اتاخدت. الحساب خالص'), findsOneWidget);
+    await app.close();
+  });
+
+  testWidgets('and the package and its money go on saying it', (tester) async {
+    final app = _desk(tester, const _Case(cancelled: true, change: {
+      'givenBackAmount': 1500, 'paidAmount': 500, 'amountDue': 500, 'forgivenAmount': 100, 'moneyState': 'Paid',
+    }));
+    await app.open(_profile);
+    expect(find.text('الجيم اتنازل عن 100 ج.م من ثمن الحصص اللي اتاخدت'), findsOneWidget);
+    expect(find.textContaining('فاضل للجيم'), findsNothing);
+    await app.close();
+  });
+
   testWidgets('nothing given back sends no money', (tester) async {
     final app = _desk(tester);
     await app.openCancel();
