@@ -60,9 +60,11 @@ test('with no other coach in the gym, the sessions wait and nobody has to be pic
 
 // Only the desk app could hand them over: with the site alone, the sessions waited for ever.
 test('clients who were left waiting for a coach are on the trainers page of whoever runs the gym', async () => {
-  const list = ({ params }: SentRequest) => ({ items: params?.status === 'left' ? [OMAR] : [NADA] });
+  const list = ({ params }: SentRequest) => ({ items: params?.status === 'left' ? [{ ...OMAR, status: 'Rejected' }, NADA] : [NADA] });
   fakeNetwork(apiClient, { [`GET /gyms/${GYM}/trainers`]: list });
-  expect(await drawPage(TrainersPage, {}, as('owner'))).toContain(t.stillWaiting('عمر عادل'));
+  const page = await drawPage(TrainersPage, {}, as('owner'));
+  expect(page).toContain(t.stillWaiting('عمر عادل'));
+  expect(page).not.toContain(t.stillWaiting('ندى عادل'));
   expect(await drawPage(TrainersPage, {}, as('receptionist'))).not.toContain(t.stillWaiting('عمر عادل'));
 });
 

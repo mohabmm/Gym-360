@@ -9,10 +9,12 @@ import { CoachLeavesWindow } from './CoachLeaves';
 export function ClientsWaiting() {
   const t = useLeavingText();
   const { data: left = [] } = useCoachesWhoLeft();
+  // A server from before this answers with everybody: a coach who still works here did not leave.
+  const waiting = left.filter((coach) => coach.status === 'inactive');
   const [open, setOpen] = useState<TrainerListItem | null>(null);
   return (
     <>
-      {left.map((coach) => (
+      {waiting.map((coach) => (
         <button
           key={coach.id}
           onClick={() => setOpen(coach)}
