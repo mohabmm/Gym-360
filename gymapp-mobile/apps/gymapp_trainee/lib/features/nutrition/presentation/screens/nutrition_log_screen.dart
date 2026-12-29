@@ -107,11 +107,7 @@ class NutritionLogScreen extends ConsumerWidget {
 
   void _showAddFoodSheet(
       BuildContext context, WidgetRef ref, bool isArabic) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => AddFoodSheet(isArabic: isArabic),
-    );
+    showSavingSheet<void>(context, (_) => AddFoodSheet(isArabic: isArabic));
   }
 }
 

@@ -65,19 +65,17 @@ void _recordTests() {
     expect(app.sent('POST', ApiEndpoints.sessionQuickLog), hasLength(1));
   });
 
-  testWidgets('a sheet pulled away while it saves still ends in "recorded", over the home', (tester) async {
-    final app = await openCoachApp(tester, t);
+  testWidgets('a pull on the sheet waits too: he sees that it is saving', (tester) async {
+    await openCoachApp(tester, t);
     await _startRecording(tester);
     final sheet = tester.getRect(find.byType(BottomSheet));
     await tester.flingFrom(sheet.topCenter + const Offset(0, 12), const Offset(0, 500), 2000);
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
-    expect(_record, findsNothing);
+    expect(_record, findsOneWidget);
 
     await _answer(tester);
     expect(_recorded, findsOneWidget);
-    await tapAndSettle(tester, find.text('Done'));
-    expect(app.at, AppRoutes.home);
   });
 }
 

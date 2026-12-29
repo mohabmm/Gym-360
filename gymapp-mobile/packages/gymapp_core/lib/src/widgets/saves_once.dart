@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// For a sheet, a dialog or a page with a save button. On a slow connection people press twice,
+import 'saving_sheet.dart';
+
+/// For a sheet ([showSavingSheet]), a dialog or a page with a save button. On a slow connection people press twice,
 /// press back or touch beside the sheet: the save goes out once, the sheet waits for its answer,
 /// and when it closes it closes itself, never the page under it (which left a black screen).
 ///
@@ -15,12 +17,17 @@ mixin SavesOnce<T extends StatefulWidget> on State<T> {
   /// Runs [save], unless one is still running: a second tap can land before the button turns grey.
   Future<void> saveOnce(Future<void> Function() save) async {
     if (_saving) return;
-    setState(() => _saving = true);
+    _tellSaving(true);
     try {
       await save();
     } finally {
-      if (mounted) setState(() => _saving = false);
+      if (mounted) _tellSaving(false);
     }
+  }
+
+  void _tellSaving(bool saving) {
+    SavingSheet.hold(context, saving);
+    setState(() => _saving = saving);
   }
 
   /// Closes this sheet or page, handing [result] to who opened it. Does nothing when it is already
@@ -35,9 +42,7 @@ mixin SavesOnce<T extends StatefulWidget> on State<T> {
     navigator.pop(result);
   }
 
-  /// Back, a touch beside the sheet and a pull down wait until the save has its answer.
-  Widget staysWhileSaving(Widget child) => PopScope(
-        canPop: !_saving,
-        child: GestureDetector(onVerticalDragStart: _saving ? (_) {} : null, child: child),
-      );
+  /// Back and a touch beside the sheet wait until the save has its answer; a pull down waits in a
+  /// sheet opened by [showSavingSheet].
+  Widget staysWhileSaving(Widget child) => PopScope(canPop: !_saving, child: child);
 }

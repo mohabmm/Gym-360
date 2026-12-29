@@ -91,13 +91,9 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
     final container = ProviderScope.containerOf(context, listen: false);
     String? planDayKey;
     Future<RecordedSession>? sending;
-    final closedWith = await showModalBottomSheet<RecordedSession>(
-      context: context,
-      isScrollControlled: true,
-      // Keeps the sheet below the status bar / notch when it grows tall (keyboard, plan days).
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (_) => RecordSessionSheet(
+    final closedWith = await showSavingSheet<RecordedSession>(
+      context,
+      (_) => RecordSessionSheet(
         clientName: name,
         package: package,
         strings: strings,
@@ -109,8 +105,8 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
         planDays: planDays,
       ),
     );
-    // Pulled away while it was saving: the session may be recorded all the same, so its answer
-    // is still waited for and told.
+    // Gone while it was saving (a tapped notice opened another page): the session may be recorded all
+    // the same, so its answer is still waited for and told.
     final result = closedWith ?? await _answerOf(sending);
     if (result == null) return;
     // The session counts even if this button is gone: refresh the counts either way. The server
@@ -119,14 +115,9 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
     refreshAfterSession(container, memberId);
     if (!mounted) return;
     final next = _nextSteps(router, result, planDayKey);
-    await showModalBottomSheet<void>(
-      context: context,
-      // Sized to its content: the default sheet stops at 9/16 of the screen, which cut the
-      // buttons off on short phones.
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (_) => SessionRecordedSheet(
+    await showSavingSheet<void>(
+      context,
+      (_) => SessionRecordedSheet(
         result: result,
         clientName: name,
         strings: strings,

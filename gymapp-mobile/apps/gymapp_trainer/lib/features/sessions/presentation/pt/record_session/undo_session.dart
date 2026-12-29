@@ -4,7 +4,6 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../../core/error_text.dart';
 import '../../../../../core/providers.dart';
-import 'recorded_balances.dart';
 import 'session_changed.dart';
 
 /// The session a coach may undo, and whose it is.
@@ -41,8 +40,7 @@ class _UndoSessionButtonState extends ConsumerState<UndoSessionButton> with Save
     final container = ProviderScope.containerOf(context, listen: false);
     try {
       await ref.read(apiClientProvider).postVoid(ApiEndpoints.sessionUndo(widget.session.id));
-      container.read(recordedBalancesProvider.notifier).forget(widget.session.clientId);
-      refreshAfterSession(container, widget.session.clientId);
+      refreshAfterUndo(container, widget.session.clientId);
       closeSelf();
       messenger.showSnackBar(SnackBar(content: Text(done)));
     } on ApiException catch (e) {

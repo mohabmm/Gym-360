@@ -13,13 +13,8 @@ import 'session_status_look.dart';
 
 /// One session of a client: when it was and its state, and what the coach can still do about it:
 /// its exercises, its voice report, starting it, or undoing one he recorded today by mistake.
-Future<void> showClientSessionSheet(BuildContext page, SessionModel session) => showModalBottomSheet<void>(
-      context: page,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (_) => _ClientSessionSheet(session: session, router: GoRouter.of(page)),
-    );
+Future<void> showClientSessionSheet(BuildContext page, SessionModel session) =>
+    showSavingSheet<void>(page, (_) => _ClientSessionSheet(session: session, router: GoRouter.of(page)));
 
 class _ClientSessionSheet extends ConsumerWidget {
   final SessionModel session;

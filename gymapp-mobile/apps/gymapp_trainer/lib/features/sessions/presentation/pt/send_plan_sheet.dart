@@ -5,13 +5,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../../core/providers.dart';
 import 'sent_trial_plans.dart';
 
-Future<void> showSendPlanSheet(BuildContext context, SendPlanSheet sheet) => showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (_) => sheet,
-    );
+Future<void> showSendPlanSheet(BuildContext context, SendPlanSheet sheet) => showSavingSheet<void>(context, (_) => sheet);
 
 /// Note + recommended package size (no price: the desk prices it). With [sent], the plan as it was
 /// sent, to read or correct.

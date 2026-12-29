@@ -39,4 +39,18 @@ void main() {
   test('a finished package beside the running one does not block the count', () {
     expect(_leftAfter([_package('old', left: 0, status: 'Exhausted'), _package('p1')], _recorded(2)), [0, 2]);
   });
+
+  group('a session undone', () {
+    Map<String, RecordedBalance> back(int left) =>
+        {'m1': RecordedBalance(remaining: left, at: _now, givenBack: true)};
+
+    test('is back at once although the server list still counts it', () {
+      final shown = withRecordedSessions([_package('p1', left: 2)], back(3), _now).single;
+      expect((shown.remainingSessions, shown.usedSessions), (3, 0));
+    });
+
+    test('a list that already has it back is shown as sent', () {
+      expect(_leftAfter([_package('p1')], back(3)), [3]);
+    });
+  });
 }

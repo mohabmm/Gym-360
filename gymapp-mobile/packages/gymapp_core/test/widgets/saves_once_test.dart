@@ -40,10 +40,9 @@ Future<void> _openSheet(WidgetTester tester) async {
       builder: (context) => Scaffold(
         body: TextButton(
           onPressed: () async {
-            result = await showModalBottomSheet<Object>(
-              context: context,
-              showDragHandle: true,
-              builder: (_) => _Sheet(() {
+            result = await showSavingSheet<Object>(
+              context,
+              (_) => _Sheet(() {
                 sent++;
                 return answer.future;
               }),
@@ -93,16 +92,26 @@ void main() {
     expect(result, 'saved');
   });
 
-  testWidgets('a sheet pulled down by its handle while saving leaves the page under it alone', (tester) async {
+  testWidgets('a pull down, on the sheet or on its handle, waits for the answer too', (tester) async {
     await _openSheet(tester);
     await tester.tap(find.text('save'));
     await tester.pump();
     final top = tester.getTopLeft(find.byType(_Sheet));
-    await tester.dragFrom(top + const Offset(400, -20), const Offset(0, 400));
-    await tester.pump(const Duration(milliseconds: 50));
+    await tester.flingFrom(top + const Offset(400, -20), const Offset(0, 300), 2000);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.flingFrom(top + const Offset(20, 20), const Offset(0, 300), 2000);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('saving'), findsOneWidget);
 
     await _answers(tester);
+    expect(result, 'saved');
+  });
+
+  testWidgets('with nothing being saved a pull on the handle closes it', (tester) async {
+    await _openSheet(tester);
+    await tester.flingFrom(tester.getTopLeft(find.byType(_Sheet)) + const Offset(400, -20), const Offset(0, 300), 2000);
+    await tester.pumpAndSettle();
+    expect(find.text('save'), findsNothing);
     expect(find.text('home'), findsOneWidget);
-    expect(find.text('saving'), findsNothing);
   });
 }

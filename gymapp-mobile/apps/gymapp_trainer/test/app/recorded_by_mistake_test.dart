@@ -86,6 +86,8 @@ void _laterTests() {
     expect(app.at, '/clients/client-1');
   });
 
+  _countTests(openSession);
+
   testWidgets("an older one, or another coach's, offers no undo", (tester) async {
     await openSession(tester, canUndo: false);
     expect(find.text('Status: Completed'), findsOneWidget);
@@ -104,6 +106,48 @@ void _laterTests() {
     await openSession(tester, canUndo: true, trainer: 'trainer-9');
     expect(find.byKey(const ValueKey('session-exercises')), findsNothing);
     expect(_undo, findsNothing);
+  });
+}
+
+/// The package counts the session back a few seconds after the server took it back.
+void _countTests(Future<CoachApp> Function(WidgetTester tester, {required bool canUndo}) openSession) {
+  /// What the server says he has left, one answer after the other; the last one stays.
+  void left(List<int> answers) => t.adapter.onGet(ApiEndpoints.myClientPackages, respond: (_) {
+        final sessions = answers.length > 1 ? answers.removeAt(0) : answers.single;
+        return t.adapter.ok([
+          {
+            ...Samples.sessionPackage(),
+            'totalSessions': 8,
+            'remainingSessions': sessions,
+            'status': sessions == 0 ? 'Exhausted' : 'Active',
+          },
+        ]);
+      });
+
+  Future<void> undo(WidgetTester tester) async {
+    await tapAndSettle(tester, _undo);
+    await tapAndSettle(tester, find.byKey(const ValueKey('undo-session-yes')));
+    await tester.ensureVisible(find.widgetWithText(Tab, 'Overview'));
+    await tapAndSettle(tester, find.widgetWithText(Tab, 'Overview'));
+  }
+
+  testWidgets('his page and the next record window count it back at once', (tester) async {
+    left([6]);
+    await openSession(tester, canUndo: true);
+    await undo(tester);
+    expect(find.textContaining('7 of 8'), findsOneWidget);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('log-session')).first);
+    expect(find.descendant(of: find.byType(BottomSheet), matching: find.textContaining('7')), findsWidgets);
+  });
+
+  testWidgets('the last session of a package, undone: the package runs again within seconds', (tester) async {
+    left([0, 0, 1]);
+    await openSession(tester, canUndo: true);
+    await undo(tester);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1 of 8'), findsOneWidget);
   });
 }
 
