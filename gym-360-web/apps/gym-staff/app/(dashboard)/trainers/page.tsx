@@ -18,6 +18,7 @@ import { useStaffFlags } from '@/lib/feature-flags';
 import { trainerStanding } from '@/lib/trainer-standing';
 import { useTrainerText, type TrainerText } from '@/lib/trainers-text';
 import { GiveFirstPassword } from '@/components/login/GiveFirstPassword';
+import { ClientsWaiting } from '@/components/leaving/ClientsWaiting';
 import { LoginDetailsModal } from '@/components/login/LoginDetailsModal';
 
 const CARD_CLASS = 'rounded-xl border bg-card p-6 shadow-sm block';
@@ -219,6 +220,7 @@ export default function TrainersPage() {
 
       {/* Pending Approval */}
       {canManage && <PendingTrainers trainers={pendingTrainers} onReject={handleReject} onApprove={handleApprove} />}
+      {canManage && <ClientsWaiting />}
 
       {!isLoading && trainers.length === 0 && (
         <p className="rounded-xl border bg-card p-8 text-center text-sm text-muted-foreground">{t.empty}</p>

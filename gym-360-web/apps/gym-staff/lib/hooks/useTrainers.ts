@@ -79,13 +79,18 @@ const sessionRow = (s: any): TrainerSessionItem => ({
   type: s.sessionType,
 });
 
-export function useTrainers() {
+/** Coaches who left while clients of theirs still have sessions, waiting for another coach. */
+export const useCoachesWhoLeft = () => useCoachList('left');
+
+export const useTrainers = () => useCoachList();
+
+function useCoachList(status?: 'left') {
   const { gymId } = useGymScope();
   return useQuery<TrainerListItem[]>({
-    queryKey: ['trainers', gymId],
+    queryKey: ['trainers', gymId, ...(status ? ['with-status', status] : [])],
     enabled: !!gymId,
     queryFn: async () => {
-      const res = await apiClient.get(`/gyms/${gymId}/trainers`, { params: { page: 1, pageSize: 100 } });
+      const res = await apiClient.get(`/gyms/${gymId}/trainers`, { params: { page: 1, pageSize: 100, status } });
       return listData(res).map(normaliseTrainer);
     },
   });

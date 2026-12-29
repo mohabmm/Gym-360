@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import type { StaffSubRole } from '@gym360/ui';
 import CoachPage from '../../app/(dashboard)/trainers/[id]/page';
+import TrainersPage from '../../app/(dashboard)/trainers/page';
 import StaffPage from '../../app/(dashboard)/staff/page';
 import { CoachLeavesWindow } from '../../components/leaving/CoachLeaves';
 import apiClient from '../api-client';
@@ -8,7 +9,7 @@ import { useCoachLeaves, useStaffLeaves } from '../hooks/useLeaving';
 import { everyoneHasACoach, handover, mayLetGo } from '../leaving';
 import { leavingWords } from '../leaving-text';
 import { drawPage } from '../../../../test-support/page';
-import { DESK, GYM, fakeNetwork, runMutation } from './support';
+import { DESK, GYM, fakeNetwork, runMutation, type SentRequest } from './support';
 
 const JOBS: StaffSubRole[] = ['owner', 'manager', 'receptionist'];
 const t = leavingWords.ar;
@@ -55,6 +56,21 @@ test('with no other coach in the gym, the sessions wait and nobody has to be pic
   const html = await drawWindow();
   expect(html).toContain(t.nobodyElse);
   expect(html).not.toContain('<select');
+});
+
+// Only the desk app could hand them over: with the site alone, the sessions waited for ever.
+test('clients who were left waiting for a coach are on the trainers page of whoever runs the gym', async () => {
+  const list = ({ params }: SentRequest) => ({ items: params?.status === 'left' ? [OMAR] : [NADA] });
+  fakeNetwork(apiClient, { [`GET /gyms/${GYM}/trainers`]: list });
+  expect(await drawPage(TrainersPage, {}, as('owner'))).toContain(t.stillWaiting('عمر عادل'));
+  expect(await drawPage(TrainersPage, {}, as('receptionist'))).not.toContain(t.stillWaiting('عمر عادل'));
+});
+
+test('their window asks only who goes on with them: the coach left before', async () => {
+  gym([MONA], [NADA]);
+  const html = await drawPage(CoachLeavesWindow, { coach: { id: 't1', name: 'عمر عادل' }, hasLeft: true, onClose: () => {} });
+  for (const text of [t.withoutCoach, t.handOver, 'منى علي', t.notASale]) expect(html).toContain(text);
+  expect(html).not.toContain(t.whatHappens);
 });
 
 test('it is saved once every client has a coach: one for all, or one each', () => {
