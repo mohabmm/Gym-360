@@ -80,10 +80,13 @@ class MemberDataRefresher {
   final void Function(ProviderOrFamily provider) _invalidate;
   final Duration minGap;
   final DateTime Function() _now;
+  final DateTime _started;
   DateTime? _last;
+  Timer? _again;
 
   MemberDataRefresher(this._invalidate, {this.minGap = const Duration(seconds: 3), DateTime Function()? now})
-      : _now = now ?? DateTime.now;
+      : _now = now ?? DateTime.now,
+        _started = (now ?? DateTime.now)();
 
   void refresh() {
     final now = _now();
@@ -92,12 +95,31 @@ class MemberDataRefresher {
     _last = now;
     liveMemberProviders.forEach(_invalidate);
   }
+
+  /// The member moves to another tab. A browser gets no pushes, so what was read more than a few
+  /// seconds ago is read again.
+  void refreshIfOld() {
+    if (_now().difference(_last ?? _started) >= const Duration(seconds: 20)) refresh();
+  }
+
+  /// A push goes out together with what it tells of, and the package is counted some seconds later:
+  /// read once now and once more when it is.
+  void refreshNowAndSoon() {
+    refresh();
+    _again?.cancel();
+    _again = Timer(const Duration(seconds: 15), () => liveMemberProviders.forEach(_invalidate));
+  }
+
+  void dispose() => _again?.cancel();
 }
 
 /// Invalidates through the container: only what is already loaded is asked for again (in debug
 /// builds `ref.invalidate` also starts every provider it is given).
-final memberDataRefresherProvider =
-    Provider<MemberDataRefresher>((ref) => MemberDataRefresher(ref.container.invalidate));
+final memberDataRefresherProvider = Provider<MemberDataRefresher>((ref) {
+  final refresher = MemberDataRefresher(ref.container.invalidate);
+  ref.onDispose(refresher.dispose);
+  return refresher;
+});
 
 /// Reloads the member's data when they come back to the app and whenever a push arrives, so
 /// what the coach just logged is there. Kept alive by the app shell.
@@ -109,7 +131,7 @@ final refreshOnReturnProvider = Provider<void>((ref) {
     final auth = ref.read(authProvider.notifier);
     if (ref.read(authProvider).valueOrNull?.user?.hasLeftTheGym ?? false) unawaited(auth.askWhichGym());
   });
-  final pushes = ref.watch(fcmServiceProvider).onMessage.listen((_) => refresher.refresh());
+  final pushes = ref.watch(fcmServiceProvider).onMessage.listen((_) => refresher.refreshNowAndSoon());
   ref.onDispose(() {
     lifecycle.dispose();
     pushes.cancel();

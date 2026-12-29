@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_trainee/core/member_data.dart';
 import 'package:gymapp_trainee/core/router.dart';
 
 import '../integration/helpers/diet_day.dart';
@@ -11,6 +12,7 @@ import 'member_app.dart';
 void main() {
   MemberApp.setUpPhone();
   group('a notice pressed inside the app', _noticeTests);
+  group('a session logged while the app is open', _tabTests);
   group('the net was gone', _netTests);
   group('the gym removed the member while the app was open', _removedTests);
 
@@ -65,6 +67,42 @@ void _noticeTests() {
     await app.tap(tester, find.byTooltip('الإشعارات'));
 
     expect(find.text('الحصة اتلغت'), findsOneWidget);
+  });
+}
+
+// The browser gets no notices, so nothing else tells the app that the coach logged a session.
+void _tabTests() {
+  memberTest('home says what is left now, not what was left when the app opened', (tester, app) async {
+    var now = DateTime(2026, 12, 28, 10);
+    app.overrides.add(memberDataRefresherProvider.overrideWith((ref) => MemberDataRefresher(ref.container.invalidate, now: () => now)));
+    await app.open(tester);
+    _packagesLeft(app, 6);
+    Future<void> lookAround() async {
+      await app.tap(tester, find.text('حصصي'));
+      await app.tap(tester, find.text('الرئيسية'));
+    }
+
+    final before = app.server.reads(ApiEndpoints.myPackages);
+    await lookAround();
+    expect(app.server.reads(ApiEndpoints.myPackages), before, reason: 'read a moment ago');
+
+    now = now.add(const Duration(minutes: 1));
+    await lookAround();
+    expect(find.textContaining('باقي 6'), findsWidgets);
+    expect(find.textContaining('باقي 7'), findsNothing);
+  });
+
+  // The notice goes out with the session; the package is counted a few seconds later.
+  memberTest('a notice of a new session is followed by what is left once the package is counted', (tester, app) async {
+    await app.open(tester);
+    app.pushes.arrive();
+    await MemberApp.settle(tester);
+    _packagesLeft(app, 6);
+
+    await tester.pump(const Duration(seconds: 20));
+    await MemberApp.settle(tester);
+
+    expect(find.textContaining('باقي 6'), findsWidgets);
   });
 }
 
