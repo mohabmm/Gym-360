@@ -1,0 +1,1449 @@
+switches on: pt.trial_sessions pt.progress_measurements pt.trial_end_alerts pt.packages pt.dual_session_logging pt.renewal_reminders pt.owner_dashboard pt.trial_recap pt.package_interest pt.trial_followups pt.exercise_progress pt.training_plan pt.plan_assignment pt.plan_four_weeks pt.package_scan pt.strength_wins pt.goal_roadmap pt.success_stories pt.voice_session_log pt.desk_corrections nutrition progress.photos
+disputes 204 204
+story sara 200 
+story noor 200 
+story abdo 200 
+interest laila 200
+
+=== Q0 signs in  (37s)
+
+=== B1 a member presses «مهتم» while the home page stands open  (45s)
+   card: 1
+   mona asks 200
+   card 2 after 57 s, page untouched
+[shot 001-home-attention] rana 4611/
+   !! CUT: أعضاء ضغطوا «مهتم». كلّمهم وبيع الباقة من ملفهم، والطلب بيتق ¦ أعضاء خلصوا حصص التجربة المجانية ولسه ما اشتروش باقة.
+   !! FAINT: النيل (2.8)
+   net: PAGE ERROR: Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings. x2
+        PAGE ERROR: Error: Minified React error #418; visit https://react.dev/errors/418 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
+        PAGE ERROR: Error: Minified React error #423; visit https://react.dev/errors/423 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
+
+=== B2 interested > sell: the window knows who, whom and what; a part is paid; pressed twice  (102s)
+[shot 002-interests] rana 4611/pt/interests
+   !! FAINT: النيل (2.8)
+   | جيم النيل
+   | AR
+   | EN
+   | مهتمين بباقة
+   | أعضاء ضغطوا «مهتم». كلّمهم وبيع الباقة من ملفهم، والطلب بيتقفل لوحده.
+   | العضو	الكابتن	الطلب	وقت الطلب	
+   | ليلى حسن
+   | +201050973982
+   | 	دينا منصور	بعد التجربة · الطلب: 8 حصص (باقة ٨ حصص)	29 ديسمبر 2026، 06:49 ص	بيعاتصالواتسابافتح الملفاقفل الطلب
+   | منى السيد
+   | +201000973982
+   | 	كريم سالم	بعد التجربة · الطلب: 10 حصص (باقة ١٠ حصص)	29 ديسمبر 2026، 06:49 ص	بيعاتصالواتسابافتح الملفاقفل الطلب
+   links: ["tel:+201050973982","https://wa.me/201050973982","tel:+201000973982","https://wa.me/201000973982"]
+[shot 003-sale-from-request] rana 4611/packages?memberId=ecffb484-9b86-4259-99b0-aa048731b412&trainerId=f888dc42-9b69-430d-9d37-c0c49cbce74b&templateId=67a4cec9-818e-4e26-b296-6358d31b0a98
+   | <<over: بيع باقة
+   | العضو
+   | …
+   | منى السيد
+   | سارة محمود
+   | أحمد عبد العزيز
+   | خالد منصور
+   | عبد الرحمن محمد الشناوي
+   | ليلى حسن
+   | نور فهمي
+   | هدى عبد الفتاح أبو المجد السيد المنشاوي
+   | ياسر جلال
+   | هبة مصطفى
+   | المدرب
+   | …
+   | كريم سالم
+   | دينا منصور
+   | وائل حسين
+   | الباقة
+   | …
+   | باقة ٨ حصص — 3,200 جنيه
+   | باقة ١٠ حصص — 3,800 جنيه
+   | باقة ٢٤ حصة — 8,400 جنيه
+   | طريقة الدفع
+   | لسه ما اتدفعش
+   | نقدي
+   | بطاقة
+   | تحويل بنكي
+   | محفظة الكترونية / انستاباي
+   | المدفوع دلوقتي (جنيه)
+   | إلغاء
+   | بيع باقة>>
+   | جيم النيل
+   | AR
+   | EN
+   | الباقات
+   | بيع باقة، وتسجيل اللي اتدفع، ومين لسه عليه فلوس.
+   | بيع باقة
+   | الباقات النشطة (6)
+   | اللي لسه عليهم فلوس بس
+   | اللي اتلغى باقيها بس
+   | العضو	الباقة	الحصص	المدفوع
+   | ياسر جلال	8 حصص	
+   | باقي 7 من 8
+   | 	
+   | مدفوعة بالكامل
+   | المدفوعات
+   | بيعة غلط؟ إلغاء أو تصليح
+   | هدى عبد الفتاح أبو المجد السيد المنشاوي	24 حصة	
+   | باقي 22 من 24
+   | 	
+   | لسه ما اتدفعش (8,400 جنيه)
+   | استلمت الفلوس
+   | بيعة غلط؟ إلغاء أو تصليح
+   | نور فهمي	12 حصة	
+   | باقي 12 من 12
+   | 	
+   | مدفوعة بالكامل
+   | المدفوعات
+   | بيعة غلط؟ إلغاء أو تصليح
+   | عبد الرحمن محمد الشناوي	8 حصص	
+   | باقي 6 من 8
+   | 	
+   | مدفوعة بالكامل
+   | المدفوعات
+   | بيعة غلط؟ إلغاء أو تصليح
+   | أحمد عبد العزيز	8 حصص	
+   | باقي 7 من 8
+   | 	
+   | مدفوع 1,000 جنيه من 3,200 جنيه
+   | استلمت الفلوس
+   | بيعة غلط؟ إلغاء أو تصليح
+   | سارة محمود	12 حصة	
+   | باقي 9 من 12
+   | 	
+   | مدفوعة بالكامل
+   | المدفوعات
+   | بيعة غلط؟ إلغاء أو تصليح
+   | أسعار الباقات (3)
+   | باقة جديدة
+   | باقة ٨ حصص
+   | الحصص
+   | 8
+   | سعر الحصة
+   | 400 جنيه
+   | السعر
+   | 3,200 جنيه
+   | تعديل
+   | إخفاء
+   | مسح
+   | باقة ١٠ حصص
+   | الحصص
+   | 10
+   | سعر الحصة
+   | 380 جنيه
+   | السعر
+   | 3,800 جنيه
+   | تعديل
+   | إخفاء
+   | مسح
+   | باقة ٢٤ حصة
+   | الحصص
+   | 24
+   | سعر الحصة
+   | 350 جنيه
+   | السعر
+   | 8,400 جنيه
+   | تعديل
+   | إخفاء
+   | مسح
+   | بيع باقة
+   | العضو
+   | …
+   | منى السيد
+   | سارة محمود
+   | أحمد عبد العزيز
+   | خالد منصور
+   | عبد الرحمن محمد الشناوي
+   | ليلى حسن
+   | نور فهمي
+   | هدى عبد الفتاح أبو المجد السيد المنشاوي
+   | ياسر جلال
+   | هبة مصطفى
+   | المدرب
+   | …
+   | كريم سالم
+   | دينا منصور
+   | وائل حسين
+   | الباقة
+   | …
+   | باقة ٨ حصص — 3,200 جنيه
+   | باقة ١٠ حصص — 3,800 جنيه
+   | باقة ٢٤ حصة — 8,400 جنيه
+   | طريقة الدفع
+   | لسه ما اتدفعش
+   | نقدي
+   | بطاقة
+   | تحويل بنكي
+   | محفظة الكترونية / انستاباي
+   | المدفوع دلوقتي (جنيه)
+   | إلغاء
+   | بيع باقة
+[shot 004-sale-too-much] rana 4611/packages?memberId=ecffb484-9b86-4259-99b0-aa048731b412&trainerId=f888dc42-9b69-430d-9d37-c0c49cbce74b&templateId=67a4cec9-818e-4e26-b296-6358d31b0a98
+   sent 1: POST billing/packages/assign
+   toast: اتباعت الباقة.
+[shot 005-packages-after-sale] rana 4611/packages?memberId=ecffb484-9b86-4259-99b0-aa048731b412&trainerId=f888dc42-9b69-430d-9d37-c0c49cbce74b&templateId=67a4cec9-818e-4e26-b296-6358d31b0a98
+   !! FAINT: النيل (2.8)
+   | <<over: اتباعت الباقة.>>
+   | جيم النيل
+   | AR
+   | EN
+   | الباقات
+   | بيع باقة، وتسجيل اللي اتدفع، ومين لسه عليه فلوس.
+   | بيع باقة
+   | الباقات النشطة (7)
+   | اللي لسه عليهم فلوس بس
+   | اللي اتلغى باقيها بس
+   | العضو	الباقة	الحصص	المدفوع
+   | منى السيد	باقة ١٠ حصص	
+   | باقي 10 من 10
+   | 	
+   | مدفوع 1,500 جنيه من 3,800 جنيه
+   | استلمت الفلوس
+   | بيعة غلط؟ إلغاء أو تصليح
+   | ياسر جلال	8 حصص	
+   | باقي 7 من 8
+   | 	
+   | مدفوعة بالكامل
+   | المدفوعات
+   | بيعة غلط؟ إلغاء أو تصليح
+   | هدى عبد الفتاح أبو المجد السيد المنشاوي	24 حصة	
+   | باقي 22 من 24
+   | 	
+   | لسه ما اتدفعش (8,400 جنيه)
+   | استلمت الفلوس
+   | بيعة غلط؟ إلغاء أو تصليح
+   | نور فهمي	12 حصة	
+   | باقي 12 من 12
+   | 	
+   | مدفوعة بالكامل
+   | المدفوعات
+   | بيعة غلط؟ إلغاء أو تصليح
+   | عبد الرحمن محمد الشناوي	8 حصص	
+   | باقي 6 من 8
+   | 	
+   | مدفوعة بالكامل
+   | المدفوعات
+   | بيعة غلط؟ إلغاء أو تصليح
+   | أحمد عبد العزيز	8 حصص	
+   | باقي 7 من 8
+   | 	
+   | مدفوع 1,000 جنيه من 3,200 جنيه
+   | استلمت الفلوس
+   | بيعة غلط؟ إلغاء أو تصليح
+   | سارة محمود	12 حصة	
+   | باقي 9 من 12
+   | 	
+   | مدفوعة بالكامل
+   | المدفوعات
+   | بيعة غلط؟ إلغاء أو تصليح
+   | أسعار الباقات (3)
+   | باقة جديدة
+   | باقة ٨ حصص
+   | الحصص
+   | 8
+   | سعر الحصة
+   | 400 جنيه
+   | السعر
+   | 3,200 جنيه
+   | تعديل
+   | إخفاء
+   | مسح
+   | باقة ١٠ حصص
+   | الحصص
+   | 10
+   | سعر الحصة
+   | 380 جنيه
+   | السعر
+   | 3,800 جنيه
+   | تعديل
+   | إخفاء
+   | مسح
+   | باقة ٢٤ حصة
+   | الحصص
+   | 24
+   | سعر الحصة
+   | 350 جنيه
+   | السعر
+   | 8,400 جنيه
+   | تعديل
+   | إخفاء
+   | مسح
+   server: ["10/10 price 3800 paid 1500 due 3800 PartPaid Active","0/2 price 0 paid 0 due 0 Free Exhausted"]
+   address now: http://localhost:4611/packages?memberId=ecffb484-9b86-4259-99b0-aa048731b412&trainerId=f888dc42-9b69-430d-9d37-c0c49cbce74b&templateId=67a4cec9-818e-4e26-b296-6358d31b0a98
+   after a reload the sale window opens again by itself: true
+   requests left: 1
+   asked by the browser: confirm: نقفل الطلب؟ هيخرج من القايمة، ويظهر تاني لو حصلت ضغطة «مهتم» جديدة.
+   toast: الطلب اتقفل.
+[shot 006-interests-empty] rana 4611/pt/interests
+   !! FAINT: النيل (2.8)
+   | <<over: الطلب اتقفل.>>
+   | جيم النيل
+   | AR
+   | EN
+   | مهتمين بباقة
+   | أعضاء ضغطوا «مهتم». كلّمهم وبيع الباقة من ملفهم، والطلب بيتقفل لوحده.
+   | مفيش طلبات جديدة. أول ما حد يضغط «مهتم» هيظهر هنا.
+   net: POST billing/packages/assign 201
+        PAGE ERROR: Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings. x2
+        PAGE ERROR: Error: Minified React error #418; visit https://react.dev/errors/418 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
+        PAGE ERROR: Error: Minified React error #423; visit https://react.dev/errors/423 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
+        POST billing/package-interest/2fbc9f99-b062-4692-b3f6-b824c3ade22f/dismiss 200
+   browser box: confirm: نقفل الطلب؟ هيخرج من القايمة، ويظهر تاني لو حصلت ضغطة «مهتم» جديدة.
+
+=== Q1 the page as the server sends it, before the browser works on it (Arabic)  (114s)
+   /login: html lang ar, words: Gym 360 — موقع إدارة الجيم Loading…
+   /: html lang ar, words: Gym 360 — موقع إدارة الجيم Loading…
+   /members: html lang ar, words: Gym 360 — موقع إدارة الجيم Loading…
+   /login errors in the browser: ["#425","#425","#418","#423"]
+   /members errors in the browser: ["#425","#425","#418","#423"]
+   /packages errors in the browser: ["#425","#425","#418","#423"]
+[shot 007-first-words] raw 4611/members
+   on a slow line the page shows, in order: ["Loading…","جيم النيل جيم النيل موقع إدارة الجيم الجيم الرئيسية الأعضاء "]
+
+=== Q2 takes a session back: how long the page keeps the old number  (134s)
+   before: اتاخد 2 من 24 · باقي 22
+   0.0 s: اتاخد 2 من 24 · باقي 22
+   the server has 23 after 2.1 s
+   60.1 s: اتاخد 1 من 24 · باقي 23
+[shot 008-after-take-back] rana 4611/members/992800dd-102c-436c-a57b-91de3eb46acd
+   !! FAINT: النيل (2.8)
+   net: PAGE ERROR: Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings. x2
+        PAGE ERROR: Error: Minified React error #418; visit https://react.dev/errors/418 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
+        PAGE ERROR: Error: Minified React error #423; visit https://react.dev/errors/423 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
+        POST scheduling/sessions/3ee24d4b-490e-bae6-c5bd-24a7427c3009/reverse 204
+
+=== Q3 two desks: money written meanwhile  (196s)
+   the other desk: 201
+[shot 009-money-meanwhile] rana 4611/packages
+   | <<over: فلوس باقة أحمد عبد العزيز
+   | السعر
+   | 3,200 جنيه
+   | المدفوع
+   | 1,000 جنيه
+   | الباقي
+   | 2,200 جنيه
+   | المبلغ (جنيه)
+   | طريقة الدفع
+   | نقدي
+   | بطاقة
+   | تحويل بنكي
+   | محفظة الكترونية / انستاباي
+   | اتسجلت فلوس على الباقة دي من شوية. راجع المكتوب تحت قبل ما تسجّل تاني.
+   | سجّل المبلغ
+   | اللي اتسجّل لحد دلوقتي
+   | 1,000 جنيه
+   | 29 ديسمبر 2026 · نقدي · سجّلها عمر الشريف
+   | تصحيح
+   | إغلاق || اتسجلت فلوس على الباقة دي من شوية. راجع المكتوب تحت قبل ما تسجّل تاني.>>
+   | جيم النيل
+   | AR
+   | EN
+   | الباقات
+   | بيع باقة، وتسجيل اللي اتدفع، ومين لسه عليه فلوس.
+   | بيع باقة
+   | الباقات النشطة (7)
+   | اللي لسه عليهم فلوس بس
+   | اللي اتلغى باقيها بس
+   | العضو	الباقة	الحصص	المدفوع
+   | منى السيد	باقة ١٠ حصص	
+   | باقي 10 من 10
+   | 	
+   | مدفوع 1,500 جنيه من 3,800 جنيه
+   | استلمت الفلوس
+   | بيعة غلط؟ إلغاء أو تصليح
+   | ياسر جلال	8 حصص	
+   | باقي 7 من 8
+   | 	
+   | مدفوعة بالكامل
+   | المدفوعات
+   | بيعة غلط؟ إلغاء أو تصليح
+   | هدى عبد الفتاح أبو المجد السيد المنشاوي	24 حصة	
+   | باقي 23 من 24
+   | 	
+   | لسه ما اتدفعش (8,400 جنيه)
+   | استلمت الفلوس
+   | بيعة غلط؟ إلغاء أو تصليح
+   | نور فهمي	12 حصة	
+   | باقي 12 من 12
+   | 	
+   | مدفوعة بالكامل
+   | المدفوعات
+   | بيعة غلط؟ إلغاء أو تصليح
+   | عبد الرحمن محمد الشناوي	8 حصص	
+   | باقي 6 من 8
+   | 	
+   | مدفوعة بالكامل
+   | المدفوعات
+   | بيعة غلط؟ إلغاء أو تصليح
+   | أحمد عبد العزيز	8 حصص	
+   | باقي 7 من 8
+   | 	
+   | مدفوع 1,000 جنيه من 3,200 جنيه
+   | استلمت الفلوس
+   | فلوس باقة أحمد عبد العزيز
+   | السعر
+   | 3,200 جنيه
+   | المدفوع
+   | 1,000 جنيه
+   | الباقي
+   | 2,200 جنيه
+   | المبلغ (جنيه)
+   | طريقة الدفع
+   | نقدي
+   | بطاقة
+   | تحويل بنكي
+   | محفظة الكترونية / انستاباي
+   | اتسجلت فلوس على الباقة دي من شوية. راجع المكتوب تحت قبل ما تسجّل تاني.
+   | سجّل المبلغ
+   | اللي اتسجّل لحد دلوقتي
+   | 1,000 جنيه
+   | 29 ديسمبر 2026 · نقدي · سجّلها عمر الشريف
+   | تصحيح
+   | إغلاق
+   | بيعة غلط؟ إلغاء أو تصليح
+   | سارة محمود	12 حصة	
+   | باقي 9 من 12
+   | 	
+   | مدفوعة بالكامل
+   | المدفوعات
+   | بيعة غلط؟ إلغاء أو تصليح
+   | أسعار الباقات (3)
+   | باقة جديدة
+   | باقة ٨ حصص
+   | الحصص
+   | 8
+   | سعر الحصة
+   | 400 جنيه
+   | السعر
+   | 3,200 جنيه
+   | تعديل
+   | إخفاء
+   | مسح
+   | باقة ١٠ حصص
+   | الحصص
+   | 10
+   | سعر الحصة
+   | 380 جنيه
+   | السعر
+   | 3,800 جنيه
+   | تعديل
+   | إخفاء
+   | مسح
+   | باقة ٢٤ حصة
+   | الحصص
+   | 24
+   | سعر الحصة
+   | 350 جنيه
+   | السعر
+   | 8,400 جنيه
+   | تعديل
+   | إخفاء
+   | مسح
+   server: ["7/8 price 3200 paid 1200 due 3200 PartPaid Active"]
+   net: PAGE ERROR: Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings. x2
+        PAGE ERROR: Error: Minified React error #418; visit https://react.dev/errors/418 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
+        PAGE ERROR: Error: Minified React error #423; visit https://react.dev/errors/423 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
+        POST billing/packages/fe2d4d27-e45d-305a-39fd-0bdfe82f99c0/payments 409
+
+=== Q4 the sale window: an old error after it was put right; a double answer  (199s)
+   coach chosen, the window still says: اختار المدرب الأول.
+   before he has a coach with sessions left: [7]
+[shot 010-sell-while-another-coach] rana 4611/members/a5f90c13-565c-4467-96b7-f4faad90d558
+   | <<over: بيع حصص
+   | المدرب
+   | اختار المدرب…
+   | كريم سالم — قوة, كمال أجسام
+   | دينا منصور
+   | وائل حسين
+   | الباقة
+   | باقة ٨ حصص — 8 حصص، 3,200 جنيه
+   | باقة ١٠ حصص — 10 حصص، 3,800 جنيه
+   | باقة ٢٤ حصة — 24 حصة، 8,400 جنيه
+   | عدد حصص تاني
+   | حصص تجريبية مجانية
+   | طريقة الدفع
+   | لسه ما اتدفعش
+   | نقدي
+   | بطاقة
+   | تحويل بنكي
+   | محفظة الكترونية / انستاباي
+   | المدفوع دلوقتي (جنيه)
+   | مع طريقة الدفع الفلوس بتتسجل مع البيع، و«لسه ما اتدفعش» بيحط الباقة في «عليهم فلوس».
+   | العضو ده لسه معاه حصص مع مدرب. تقدر تعيّن مدرب تاني بعد ما الحصص دي تخلص.
+   | إلغاء
+   | بيع || العضو ده لسه معاه حصص مع مدرب. تقدر تعيّن مدرب تاني بعد ما الحصص دي تخلص.>>
+   | جيم النيل
+   | AR
+   | EN
+   | الأعضاء
+   | ياسر جلال
+   | ياسر جلال
+   | بيع حصص
+   | تعديل
+   | كلمة مرور جديدة
+   | رجال
+   | البيانات
+   | الحصص
+   | البيانات الشخصية
+   | الاسم
+   | ياسر جلال
+   | الإيميل
+   | yasser9739825@qa.test
+   | الموبايل
+   | +201080973982
+   | القسم
+   | رجال
+   | الرقم القومي
+   | —
+   | الحالة
+   | نشط
+   | العضوية
+   | تاريخ الانضمام
+   | 29 ديسمبر 2026
+   | بيع حصص
+   | المدرب
+   | اختار المدرب…
+   | كريم سالم — قوة, كمال أجسام
+   | دينا منصور
+   | وائل حسين
+   | الباقة
+   | باقة ٨ حصص — 8 حصص، 3,200 جنيه
+   | باقة ١٠ حصص — 10 حصص، 3,800 جنيه
+   | باقة ٢٤ حصة — 24 حصة، 8,400 جنيه
+   | عدد حصص تاني
+   | حصص تجريبية مجانية
+   | طريقة الدفع
+   | لسه ما اتدفعش
+   | نقدي
+   | بطاقة
+   | تحويل بنكي
+   | محفظة الكترونية / انستاباي
+   | المدفوع دلوقتي (جنيه)
+   | مع طريقة الدفع الفلوس بتتسجل مع البيع، و«لسه ما اتدفعش» بيحط الباقة في «عليهم فلوس».
+   | العضو ده لسه معاه حصص مع مدرب. تقدر تعيّن مدرب تاني بعد ما الحصص دي تخلص.
+   | إلغاء
+   | بيع
+   net: PAGE ERROR: Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings. x2
+        PAGE ERROR: Error: Minified React error #418; visit https://react.dev/errors/418 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
+        PAGE ERROR: Error: Minified React error #423; visit https://react.dev/errors/423 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
+        POST billing/packages/assign 409
+
+=== G1 add a member: empty, wrong, a click beside, Arabic digits, Enter  (203s)
+!! NOT DONE: TimeoutError: locator.click: Timeout 9000ms exceeded. / Call log: /   - waiting for locator('aside nav a[href="/members"]') /     - locator resolved to <a href="/members" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all relative group bg-[#C41E3A]/10 text-foreground">…</a> /   - attempting click action /     2 × waiting for element to be visible, enabled and stable
+[shot 011-x-G1-add-a-member-empty-wrong-a-click-besi] rana 4611/members/a5f90c13-565c-4467-96b7-f4faad90d558
+   | <<over: بيع حصص
+   | المدرب
+   | اختار المدرب…
+   | كريم سالم — قوة, كمال أجسام
+   | دينا منصور
+   | وائل حسين
+   | الباقة
+   | باقة ٨ حصص — 8 حصص، 3,200 جنيه
+   | باقة ١٠ حصص — 10 حصص، 3,800 جنيه
+   | باقة ٢٤ حصة — 24 حصة، 8,400 جنيه
+   | عدد حصص تاني
+   | حصص تجريبية مجانية
+   | طريقة الدفع
+   | لسه ما اتدفعش
+   | نقدي
+   | بطاقة
+   | تحويل بنكي
+   | محفظة الكترونية / انستاباي
+   | المدفوع دلوقتي (جنيه)
+   | مع طريقة الدفع الفلوس بتتسجل مع البيع، و«لسه ما اتدفعش» بيحط الباقة في «عليهم فلوس».
+   | العضو ده لسه معاه حصص مع مدرب. تقدر تعيّن مدرب تاني بعد ما الحصص دي تخلص.
+   | إلغاء
+   | بيع || العضو ده لسه معاه حصص مع مدرب. تقدر تعيّن مدرب تاني بعد ما الحصص دي تخلص.>>
+   | جيم النيل
+   | AR
+   | EN
+   | الأعضاء
+   | ياسر جلال
+   | ياسر جلال
+   | بيع حصص
+   | تعديل
+   | كلمة مرور جديدة
+   | رجال
+   | البيانات
+   | الحصص
+   | البيانات الشخصية
+   | الاسم
+   | ياسر جلال
+   | الإيميل
+   | yasser9739825@qa.test
+   | الموبايل
+   | +201080973982
+   | القسم
+   | رجال
+   | الرقم القومي
+   | —
+   | الحالة
+   | نشط
+   | العضوية
+   | تاريخ الانضمام
+   | 29 ديسمبر 2026
+   | بيع حصص
+   | المدرب
+   | اختار المدرب…
+   | كريم سالم — قوة, كمال أجسام
+   | دينا منصور
+   | وائل حسين
+   | الباقة
+   | باقة ٨ حصص — 8 حصص، 3,200 جنيه
+   | باقة ١٠ حصص — 10 حصص، 3,800 جنيه
+   | باقة ٢٤ حصة — 24 حصة، 8,400 جنيه
+   | عدد حصص تاني
+   | حصص تجريبية مجانية
+   | طريقة الدفع
+   | لسه ما اتدفعش
+   | نقدي
+   | بطاقة
+   | تحويل بنكي
+   | محفظة الكترونية / انستاباي
+   | المدفوع دلوقتي (جنيه)
+   | مع طريقة الدفع الفلوس بتتسجل مع البيع، و«لسه ما اتدفعش» بيحط الباقة في «عليهم فلوس».
+   | العضو ده لسه معاه حصص مع مدرب. تقدر تعيّن مدرب تاني بعد ما الحصص دي تخلص.
+   | إلغاء
+   | بيع
+
+=== G2 a used phone, a used email with another phone  (212s)
+!! NOT DONE: TimeoutError: locator.click: Timeout 9000ms exceeded. / Call log: /   - waiting for getByRole('button', { name: 'إضافة عضو', exact: true }).first() / 
+[shot 012-x-G2-a-used-phone-a-used-email-with-anothe] rana 4611/members/a5f90c13-565c-4467-96b7-f4faad90d558
+   | <<over: بيع حصص
+   | المدرب
+   | اختار المدرب…
+   | كريم سالم — قوة, كمال أجسام
+   | دينا منصور
+   | وائل حسين
+   | الباقة
+   | باقة ٨ حصص — 8 حصص، 3,200 جنيه
+   | باقة ١٠ حصص — 10 حصص، 3,800 جنيه
+   | باقة ٢٤ حصة — 24 حصة، 8,400 جنيه
+   | عدد حصص تاني
+   | حصص تجريبية مجانية
+   | طريقة الدفع
+   | لسه ما اتدفعش
+   | نقدي
+   | بطاقة
+   | تحويل بنكي
+   | محفظة الكترونية / انستاباي
+   | المدفوع دلوقتي (جنيه)
+   | مع طريقة الدفع الفلوس بتتسجل مع البيع، و«لسه ما اتدفعش» بيحط الباقة في «عليهم فلوس».
+   | العضو ده لسه معاه حصص مع مدرب. تقدر تعيّن مدرب تاني بعد ما الحصص دي تخلص.
+   | إلغاء
+   | بيع || العضو ده لسه معاه حصص مع مدرب. تقدر تعيّن مدرب تاني بعد ما الحصص دي تخلص.>>
+   | جيم النيل
+   | AR
+   | EN
+   | الأعضاء
+   | ياسر جلال
+   | ياسر جلال
+   | بيع حصص
+   | تعديل
+   | كلمة مرور جديدة
+   | رجال
+   | البيانات
+   | الحصص
+   | البيانات الشخصية
+   | الاسم
+   | ياسر جلال
+   | الإيميل
+   | yasser9739825@qa.test
+   | الموبايل
+   | +201080973982
+   | القسم
+   | رجال
+   | الرقم القومي
+   | —
+   | الحالة
+   | نشط
+   | العضوية
+   | تاريخ الانضمام
+   | 29 ديسمبر 2026
+   | بيع حصص
+   | المدرب
+   | اختار المدرب…
+   | كريم سالم — قوة, كمال أجسام
+   | دينا منصور
+   | وائل حسين
+   | الباقة
+   | باقة ٨ حصص — 8 حصص، 3,200 جنيه
+   | باقة ١٠ حصص — 10 حصص، 3,800 جنيه
+   | باقة ٢٤ حصة — 24 حصة، 8,400 جنيه
+   | عدد حصص تاني
+   | حصص تجريبية مجانية
+   | طريقة الدفع
+   | لسه ما اتدفعش
+   | نقدي
+   | بطاقة
+   | تحويل بنكي
+   | محفظة الكترونية / انستاباي
+   | المدفوع دلوقتي (جنيه)
+   | مع طريقة الدفع الفلوس بتتسجل مع البيع، و«لسه ما اتدفعش» بيحط الباقة في «عليهم فلوس».
+   | العضو ده لسه معاه حصص مع مدرب. تقدر تعيّن مدرب تاني بعد ما الحصص دي تخلص.
+   | إلغاء
+   | بيع
+
+=== G3 a slow answer; an answer that is lost, pressed again  (222s)
+!! NOT DONE: TimeoutError: locator.click: Timeout 9000ms exceeded. / Call log: /   - waiting for getByRole('button', { name: 'إضافة عضو', exact: true }).first() / 
+[shot 013-x-G3-a-slow-answer-an-answer-that-is-lost-] rana 4611/members/a5f90c13-565c-4467-96b7-f4faad90d558
+   | <<over: بيع حصص
+   | المدرب
+   | اختار المدرب…
+   | كريم سالم — قوة, كمال أجسام
+   | دينا منصور
+   | وائل حسين
+   | الباقة
+   | باقة ٨ حصص — 8 حصص، 3,200 جنيه
+   | باقة ١٠ حصص — 10 حصص، 3,800 جنيه
+   | باقة ٢٤ حصة — 24 حصة، 8,400 جنيه
+   | عدد حصص تاني
+   | حصص تجريبية مجانية
+   | طريقة الدفع
+   | لسه ما اتدفعش
+   | نقدي
+   | بطاقة
+   | تحويل بنكي
+   | محفظة الكترونية / انستاباي
+   | المدفوع دلوقتي (جنيه)
+   | مع طريقة الدفع الفلوس بتتسجل مع البيع، و«لسه ما اتدفعش» بيحط الباقة في «عليهم فلوس».
+   | العضو ده لسه معاه حصص مع مدرب. تقدر تعيّن مدرب تاني بعد ما الحصص دي تخلص.
+   | إلغاء
+   | بيع || العضو ده لسه معاه حصص مع مدرب. تقدر تعيّن مدرب تاني بعد ما الحصص دي تخلص.>>
+   | جيم النيل
+   | AR
+   | EN
+   | الأعضاء
+   | ياسر جلال
+   | ياسر جلال
+   | بيع حصص
+   | تعديل
+   | كلمة مرور جديدة
+   | رجال
+   | البيانات
+   | الحصص
+   | البيانات الشخصية
+   | الاسم
+   | ياسر جلال
+   | الإيميل
+   | yasser9739825@qa.test
+   | الموبايل
+   | +201080973982
+   | القسم
+   | رجال
+   | الرقم القومي
+   | —
+   | الحالة
+   | نشط
+   | العضوية
+   | تاريخ الانضمام
+   | 29 ديسمبر 2026
+   | بيع حصص
+   | المدرب
+   | اختار المدرب…
+   | كريم سالم — قوة, كمال أجسام
+   | دينا منصور
+   | وائل حسين
+   | الباقة
+   | باقة ٨ حصص — 8 حصص، 3,200 جنيه
+   | باقة ١٠ حصص — 10 حصص، 3,800 جنيه
+   | باقة ٢٤ حصة — 24 حصة، 8,400 جنيه
+   | عدد حصص تاني
+   | حصص تجريبية مجانية
+   | طريقة الدفع
+   | لسه ما اتدفعش
+   | نقدي
+   | بطاقة
+   | تحويل بنكي
+   | محفظة الكترونية / انستاباي
+   | المدفوع دلوقتي (جنيه)
+   | مع طريقة الدفع الفلوس بتتسجل مع البيع، و«لسه ما اتدفعش» بيحط الباقة في «عليهم فلوس».
+   | العضو ده لسه معاه حصص مع مدرب. تقدر تعيّن مدرب تاني بعد ما الحصص دي تخلص.
+   | إلغاء
+   | بيع
+
+=== O2 prices: a new one with mistakes, change, hide, delete a sold one, delete an unsold one  (231s)
+[shot 014-price-empty] owner 4611/packages
+   | <<over: باقة جديدة
+   | اسم الباقة
+   | الحصص
+   | سعر الباقة (جنيه)
+   | اكتب اسم الباقة.
+   | إلغاء
+   | باقة جديدة || اكتب اسم الباقة.>>
+   | جيم النيل
+   | AR
+   | EN
+   | الباقات
+   | بيع باقة، وتسجيل اللي اتدفع، ومين لسه عليه فلوس.
+   | بيع باقة
+   | الباقات النشطة (7)
+   | اللي لسه عليهم فلوس بس
+   | اللي اتلغى باقيها بس
+   | العضو	الباقة	الحصص	المدفوع
+   | منى السيد	باقة ١٠ حصص	
+   | باقي 10 من 10
+   | 	
+   | مدفوع 1,500 جنيه من 3,800 جنيه
+   | استلمت الفلوس
+   | بيعة غلط؟ إلغاء أو تصليح
+   | ياسر جلال	8 حصص	
+   | باقي 7 من 8
+   | 	
+   | مدفوعة بالكامل
+   | المدفوعات
+   | بيعة غلط؟ إلغاء أو تصليح
+   | هدى عبد الفتاح أبو المجد السيد المنشاوي	24 حصة	
+   | باقي 23 من 24
+   | 	
+   | لسه ما اتدفعش (8,400 جنيه)
+   | استلمت الفلوس
+   | بيعة غلط؟ إلغاء أو تصليح
+   | نور فهمي	12 حصة	
+   | باقي 12 من 12
+   | 	
+   | مدفوعة بالكامل
+   | المدفوعات
+   | بيعة غلط؟ إلغاء أو تصليح
+   | عبد الرحمن محمد الشناوي	8 حصص	
+   | باقي 6 من 8
+   | 	
+   | مدفوعة بالكامل
+   | المدفوعات
+   | بيعة غلط؟ إلغاء أو تصليح
+   | أحمد عبد العزيز	8 حصص	
+   | باقي 7 من 8
+   | 	
+   | مدفوع 1,200 جنيه من 3,200 جنيه
+   | استلمت الفلوس
+   | بيعة غلط؟ إلغاء أو تصليح
+   | سارة محمود	12 حصة	
+   | باقي 9 من 12
+   | 	
+   | مدفوعة بالكامل
+   | المدفوعات
+   | بيعة غلط؟ إلغاء أو تصليح
+   | أسعار الباقات (3)
+   | باقة جديدة
+   | باقة ٨ حصص
+   | الحصص
+   | 8
+   | سعر الحصة
+   | 400 جنيه
+   | السعر
+   | 3,200 جنيه
+   | تعديل
+   | إخفاء
+   | مسح
+   | باقة ١٠ حصص
+   | الحصص
+   | 10
+   | سعر الحصة
+   | 380 جنيه
+   | السعر
+   | 3,800 جنيه
+   | تعديل
+   | إخفاء
+   | مسح
+   | باقة ٢٤ حصة
+   | الحصص
+   | 24
+   | سعر الحصة
+   | 350 جنيه
+   | السعر
+   | 8,400 جنيه
+   | تعديل
+   | إخفاء
+   | مسح
+   | باقة جديدة
+   | اسم الباقة
+   | الحصص
+   | سعر الباقة (جنيه)
+   | اكتب اسم الباقة.
+   | إلغاء
+   | باقة جديدة
+   0 sessions: عدد الحصص لازم يكون 1 أو أكتر.
+[shot 015-price-new] owner 4611/packages
+   sent 1: POST billing/package-templates
+   toast: اتحفظت.
+[shot 016-prices] owner 4611/packages
+   !! FAINT: النيل (2.8)
+   toast: اتحفظت.
+[shot 017-price-hidden] owner 4611/packages
+   !! FAINT: النيل (2.8)
+   asked by the browser: confirm: تمسح «باقة ١٠ حصص» خالص؟ ده للباقات اللي محدش اشتراها؛ اللي اتباعت قبل كده تتخفي بس.
+   toast: الباقة دي اتباعت لأعضاء قبل كده. تقدر تخفيها بدل ما تمسحها. || اتحفظت.
+   asked by the browser: confirm: تمسح «باقة الصيف» خالص؟ ده للباقات اللي محدش اشتراها؛ اللي اتباعت قبل كده تتخفي بس.
+   toast: اتمسحت. || الباقة دي اتباعت لأعضاء قبل كده. تقدر تخفيها بدل ما تمسحها. || اتحفظت.
+   net: PAGE ERROR: Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings. x2
+        PAGE ERROR: Error: Minified React error #418; visit https://react.dev/errors/418 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
+        PAGE ERROR: Error: Minified React error #423; visit https://react.dev/errors/423 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
+        POST select-gym 200
+        POST billing/package-templates 201
+        PUT billing/package-templates/a91fc4a3-e4e4-4f04-af74-cf589768c134 200
+        DELETE billing/package-templates/67a4cec9-818e-4e26-b296-6358d31b0a98 409
+        DELETE billing/package-templates/a91fc4a3-e4e4-4f04-af74-cf589768c134 204
+   browser box: confirm: تمسح «باقة ١٠ حصص» خالص؟ ده للباقات اللي محدش اشتراها؛ اللي اتباعت قبل كده تتخفي بس. || confirm: تمسح «باقة الصيف» خالص؟ ده للباقات اللي محدش اشتراها؛ اللي اتباعت قبل كده تتخفي بس.
+
+=== Q5 390 wide without a finger: staff and settings, Arabic and English  (240s)
+   touch true ar /staff {"scrollX":-294,"page":685,"window":685,"view":390,"scale":1,"title":[528,668],"button":[389,426]}
+[shot 018-touch-ar-staff] phone-touch 4611/staff
+   !! WIDER than the window by 295px
+   !! a table slides sideways by 369px of 356
+   touch true ar /settings {"scrollX":-131,"page":521,"window":521,"view":390,"scale":1,"title":[380,505],"button":[226,263]}
+[shot 019-touch-ar-settings] phone-touch 4611/settings
+   !! WIDER than the window by 131px
+   touch true en /staff {"scrollX":0,"page":745,"window":745,"view":390,"scale":1,"title":[16,198],"button":[295,331]}
+[shot 020-touch-en-staff] phone-touch 4611/staff
+   !! WIDER than the window by 355px
+   !! a table slides sideways by 445px of 356
+   touch true en /settings {"scrollX":0,"page":521,"window":521,"view":390,"scale":1,"title":[16,294],"button":[295,331]}
+[shot 021-touch-en-settings] phone-touch 4611/settings
+   !! WIDER than the window by 131px
+   touch false ar /staff {"scrollX":0,"page":684,"window":390,"view":390,"scale":1,"title":[234,374],"button":[95,132]}
+[shot 022-plain-ar-staff] phone 4611/staff
+   !! WIDER than the window by 294px
+   !! a table slides sideways by 369px of 356
+   touch false ar /settings {"scrollX":0,"page":521,"window":390,"view":390,"scale":1,"title":[249,374],"button":[95,132]}
+[shot 023-plain-ar-settings] phone 4611/settings
+   !! WIDER than the window by 131px
+   touch false en /staff {"scrollX":0,"page":744,"window":390,"view":390,"scale":1,"title":[16,198],"button":[295,331]}
+[shot 024-plain-en-staff] phone 4611/staff
+   !! WIDER than the window by 354px
+   !! a table slides sideways by 445px of 356
+   touch false en /settings {"scrollX":0,"page":521,"window":390,"view":390,"scale":1,"title":[16,294],"button":[295,331]}
+[shot 025-plain-en-settings] phone 4611/settings
+   !! WIDER than the window by 131px
+
+=== Q6 the income tab: the server’s reason with money off, then with money on  (257s)
+   server: 403 null
+[shot 026-income-off] hala 4612/gyms/01db75ba-8917-4f0d-9c1c-e6bedeb431ff
+   !! ENGLISH: Cairo | الكود: INPF4K | المالك: عمر الشريف
+   | <<over: النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.>>
+   | AR
+   | EN
+   | النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.
+   | الجيمات
+   | جيم النيل
+   | جيم النيل
+   | Cairo | الكود: INPF4K | المالك: عمر الشريف
+   | تعديل
+   | إيقاف
+   | مسح
+   | الحالة: نشط
+   | الاشتراك: Pro
+   | الدفع: مدفوع
+   | نظرة عامة
+   | الأعضاء
+   | المدربين
+   | الموظفين
+   | الدخل
+   | الاشتراك والمميزات
+   | الإعدادات
+   | ما قدرناش نحمّل الدخل. جرّب تاني.
+   finance on 204
+   server: 403 null
+[shot 027-income-on] hala 4612/gyms/01db75ba-8917-4f0d-9c1c-e6bedeb431ff
+   !! ENGLISH: Cairo | الكود: INPF4K | المالك: عمر الشريف
+   | <<over: النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.>>
+   | AR
+   | EN
+   | النسخة الاحتياطية اليومية مقفولة
+   | مفيش ولا نسخة لحد دلوقتي.
+   | الجيمات
+   | جيم النيل
+   | جيم النيل
+   | Cairo | الكود: INPF4K | المالك: عمر الشريف
+   | تعديل
+   | إيقاف
+   | مسح
+   | الحالة: نشط
+   | الاشتراك: Pro
+   | الدفع: مدفوع
+   | نظرة عامة
+   | الأعضاء
+   | المدربين
+   | الموظفين
+   | الدخل
+   | الاشتراك والمميزات
+   | الإعدادات
+   | ما قدرناش نحمّل الدخل. جرّب تاني.
+[shot 028-owner-with-finance] owner 4611/
+   !! ENGLISH: revenue
+   !! CUT: أعضاء ضغطوا «مهتم». كلّمهم وبيع الباقة من ملفهم، والطلب بيتق ¦ أعضاء خلصوا حصص التجربة المجانية ولسه ما اشتروش باقة. ¦ تجديدات: 0 · حصص متسجلة: 15
+   !! FAINT: النيل (2.8)
+   users table, buttons of the first row inside the window: ["إيقاف: -37–26 of table 25–1081","مسح: -37–22 of table 25–1081"]
+
+=== Q7 the manager: what he may do  (273s)
+[shot 029-manager-home] hany 4611/
+   !! CUT: أعضاء ضغطوا «مهتم». كلّمهم وبيع الباقة من ملفهم، والطلب بيتق ¦ أعضاء خلصوا حصص التجربة المجانية ولسه ما اشتروش باقة. ¦ تجديدات: 0 · حصص متسجلة: 15
+   !! FAINT: النيل (2.8)
+   menu: الرئيسية | الأعضاء | المدربين | الباقات | مهتمين بباقة | خلصوا التجربة | خلصوا ومجددوش | حصص معترض عليها | أرقام التدريب الشخصي | قصص النجاح | خطط جاهزة | اشتراك الجيم | الموظفين | الإعدادات
+[shot 030-manager-staff] hany 4611/staff
+   !! FAINT: النيل (2.8)
+   | جيم النيل
+   | AR
+   | EN
+   | الموظفين
+   | 3 موظفين في جيم النيل
+   | إضافة موظف
+   | الاسم	الوظيفة	البريد الإلكتروني	الموبايل	الحالة	
+   | كلمة المرور
+   | هف
+   | هاني فؤاد
+   | 	مدير	hany9739825@qa.test	+201129739825	
+   | نشط	
+   | سك
+   | سها كمال
+   | 	استقبال	soha9739825@qa.test	+201149739825	
+   | نشط	
+   | كلمة مرور جديدة
+   | ساب الجيم
+   | رع
+   | رنا علي
+   | 	استقبال	rana9739825@qa.test	+201119739825	
+   | نشط	
+   | كلمة مرور جديدة
+   | ساب الجيم
+   | كل وظيفة بتفتح إيه
+   | المالك
+   | كل حاجة، ويدّي كلمة مرور جديدة لأي موظف.
+   | المدير
+   | كل اللي المالك بيفتحه، ويدّي كلمة مرور جديدة للاستقبال.
+   | الاستقبال
+   | الأعضاء وقايمة المدربين والباقات والبيع والتجارب والحصص المعترض عليها وطلبات الباقات. من غير دخل الجيم والإعدادات والصفحة دي.
+   buttons on a member: ["","AR","EN","","بيع حصص","تعديل","كلمة مرور جديدة","البيانات","الحصص"]
+
+=== Q8 a coach left and nobody goes on: the member’s page; selling with another coach  (279s)
+   leave 200
+[shot 031-coach-left-member] rana 4611/members/7d8e279b-3854-4fd0-9766-2186709f4db5
+   !! FAINT: النيل (2.8)
+   | جيم النيل
+   | AR
+   | EN
+   | الأعضاء
+   | سارة محمود
+   | سارة محمود
+   | بيع حصص
+   | تعديل
+   | كلمة مرور جديدة
+   | سيدات
+   | البيانات
+   | الحصص
+   | باقات التدريب
+   | 12 حصة
+   | المدرب: —
+   | المدرب ده ساب الجيم. بيع مع مدرب تاني، والحصص الباقية هتتنقل معاه.
+   | بدأت 29 ديسمبر 2026
+   | شغالة
+   | 4,500.50 جنيه
+   | مدفوعة بالكامل
+   | المدفوعات
+   | بيعة غلط؟ إلغاء أو تصليح
+   | اتاخد 3 من 12 · باقي 9
+   | آخر الحصص
+   | 28 ديسمبر 2026، 07:30 م
+   | رجّعها للباقة
+   | 27 ديسمبر 2026، 10:00 ص
+   | رجّعها للباقة
+   | 26 ديسمبر 2026، 10:00 ص
+   | رجّعها للباقة
+[shot 032-desk-clients-wait] rana 4611/trainers
+   !! FAINT: النيل (2.8)
+   | جيم النيل
+   | AR
+   | EN
+   | المدربين
+   | مدربين اتنين في جيم النيل
+   | إضافة مدرب
+   | س
+   | كريم سالم
+   | قوة
+   | كمال أجسام
+   | 3
+   | الأعضاء
+   | كلمة مرور جديدة
+   | ح
+   | وائل حسين
+   | 1
+   | الأعضاء
+   | كلمة مرور جديدة
+   the desk has no line to press
+[shot 033-desk-hand-over] rana 4611/trainers
+   !! FAINT: النيل (2.8)
+   | جيم النيل
+   | AR
+   | EN
+   | المدربين
+   | مدربين اتنين في جيم النيل
+   | إضافة مدرب
+   | س
+   | كريم سالم
+   | قوة
+   | كمال أجسام
+   | 3
+   | الأعضاء
+   | كلمة مرور جديدة
+   | ح
+   | وائل حسين
+   | 1
+   | الأعضاء
+   | كلمة مرور جديدة
+   net: PAGE ERROR: Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings. x4
+        PAGE ERROR: Error: Minified React error #418; visit https://react.dev/errors/418 for the full message or use the non-minified dev environment for full errors and additional helpful warnings. x2
+        PAGE ERROR: Error: Minified React error #423; visit https://react.dev/errors/423 for the full message or use the non-minified dev environment for full errors and additional helpful warnings. x2
+
+=== Q9 60 members in the sale window of the Packages page  (293s)
+   names offered: 61 the same name 10 times: 10 first ones ["…","منى السيد","سارة محمود","أحمد عبد العزيز","خالد منصور","عبد الرحمن محمد الشناوي","ليلى حسن","نور فهمي"]
+   net: PAGE ERROR: Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings. x2
+        PAGE ERROR: Error: Minified React error #418; visit https://react.dev/errors/418 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
+        PAGE ERROR: Error: Minified React error #423; visit https://react.dev/errors/423 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
+
+=== O12 removes hoda who owes and has sessions; then she comes back  (302s)
+[shot 034-remove-ask] owner 4611/members/992800dd-102c-436c-a57b-91de3eb46acd
+   | <<over: حذف العضو
+   | تحذف هدى عبد الفتاح أبو المجد السيد المنشاوي من الجيم؟ التطبيق مش هيفتح الجيم ده بعد كده.
+   | لسه باقي 23 حصة.
+   | لسه باقي 8,400 جنيه ماتدفعوش. هيفضلوا في «عليهم فلوس» بعد الحذف.
+   | لو نفس الرقم اتضاف تاني، الباقات بترجع معاه.
+   | إلغاء
+   | حذف>>
+   | جيم النيل
+   | AR
+   | EN
+   | الأعضاء
+   | هدى عبد الفتاح أبو المجد السيد المنشاوي
+   | هدى عبد الفتاح أبو المجد السيد المنشاوي
+   | بيع حصص
+   | تعديل
+   | كلمة مرور جديدة
+   | حذف
+   | سيدات
+   | البيانات
+   | الحصص
+   | البيانات الشخصية
+   | الاسم
+   | هدى عبد الفتاح أبو المجد السيد المنشاوي
+   | الإيميل
+   | hoda9739825@qa.test
+   | الموبايل
+   | +201070973982
+   | القسم
+   | سيدات
+   | الرقم القومي
+   | —
+   | الحالة
+   | نشط
+   | العضوية
+   | تاريخ الانضمام
+   | 29 ديسمبر 2026
+   | حذف العضو
+   | تحذف هدى عبد الفتاح أبو المجد السيد المنشاوي من الجيم؟ التطبيق مش هيفتح الجيم ده بعد كده.
+   | لسه باقي 23 حصة.
+   | لسه باقي 8,400 جنيه ماتدفعوش. هيفضلوا في «عليهم فلوس» بعد الحذف.
+   | لو نفس الرقم اتضاف تاني، الباقات بترجع معاه.
+   | إلغاء
+   | حذف
+   toast: اتحذف العضو من الجيم.
+[shot 035-owes-after-removal] owner 4611/packages
+   !! FAINT: النيل (2.8)
+   | جيم النيل
+   | AR
+   | EN
+   | الباقات
+   | بيع باقة، وتسجيل اللي اتدفع، ومين لسه عليه فلوس.
+   | بيع باقة
+   | عليهم فلوس (3)
+   | اللي لسه عليهم فلوس بس
+   | اللي اتلغى باقيها بس
+   | العضو	الباقة	الحصص	المدفوع
+   | منى السيد	باقة ١٠ حصص	
+   | باقي 10 من 10
+   | 	
+   | مدفوع 1,500 جنيه من 3,800 جنيه
+   | استلمت الفلوس
+   | بيعة غلط؟ إلغاء أو تصليح
+   | هدى عبد الفتاح أبو المجد السيد المنشاوي
+   | مبقاش في الأعضاء
+   | 	24 حصة	
+   | باقي 23 من 24
+   | 	
+   | لسه ما اتدفعش (8,400 جنيه)
+   | استلمت الفلوس
+   | بيعة غلط؟ إلغاء أو تصليح
+   | أحمد عبد العزيز	8 حصص	
+   | باقي 7 من 8
+   | 	
+   | مدفوع 1,200 جنيه من 3,200 جنيه
+   | استلمت الفلوس
+   | بيعة غلط؟ إلغاء أو تصليح
+   | أسعار الباقات (3)
+   | باقة جديدة
+   | باقة ٨ حصص
+   | الحصص
+   | 8
+   | سعر الحصة
+   | 400 جنيه
+   | السعر
+   | 3,200 جنيه
+   | تعديل
+   | إخفاء
+   | مسح
+   | باقة ١٠ حصص
+   | الحصص
+   | 10
+   | سعر الحصة
+   | 380 جنيه
+   | السعر
+   | 3,800 جنيه
+   | تعديل
+   | إخفاء
+   | مسح
+   | باقة ٢٤ حصة
+   | الحصص
+   | 24
+   | سعر الحصة
+   | 350 جنيه
+   | السعر
+   | 8,400 جنيه
+   | تعديل
+   | إخفاء
+   | مسح
+[shot 036-come-back] rana 4611/members
+   | <<over: إضافة عضو
+   | الاسم الأول
+   | باقي الاسم
+   | الموبايل
+   | الإيميل (للدخول على التطبيق) *
+   | الرقم القومي
+   | كلمة المرور لأول دخول هتظهر بعد الإضافة، والتطبيق هيطلب اختيار واحدة جديدة.
+   | القسم
+   | رجال
+   | سيدات
+   | مختلط
+   | إلغاء
+   | بيتضاف…>>
+   | جيم النيل
+   | AR
+   | EN
+   | الأعضاء
+   | 59 عضو
+   | إضافة عضو
+   | كل الأقسام
+   | رجال
+   | سيدات
+   | مختلط
+   | الكل
+   | قربوا يخلصوا
+   | معاهم حصص
+   | مفيش حصص باقية
+   | عليهم فلوس
+   | تنزيل الكل
+   | الاسم
+   | 	
+   | الموبايل
+   | 	
+   | القسم
+   | 	
+   | المدرب
+   | 	
+   | باقي حصص
+   | 	
+   | فلوس باقية
+   | 	
+   | تاريخ الانضمام
+   | ما
+   | منى السيد
+   | 	+201000973982	سيدات	كريم سالم	10	2,300 جنيه	29 ديسمبر 2026
+   | سم
+   | سارة محمود
+   | 	+201010973982	سيدات	دينا منصور	9	—	29 ديسمبر 2026
+   | أع
+   | أحمد عبد العزيز
+   | 	+201020973982	رجال	كريم سالم	7	2,000 جنيه	29 ديسمبر 2026
+   | خم
+   | خالد منصور
+   | 	+201030973982	رجال	—	—	—	29 ديسمبر 2026
+   | عا
+   | عبد الرحمن محمد الشناوي
+   | 	+201040973982	رجال	كريم سالم	6	—	29 ديسمبر 2026
+   | لح
+   | ليلى حسن
+   | 	+201050973982	سيدات	—	—	—	29 ديسمبر 2026
+   | نف
+   | نور فهمي
+   | 	+201060973982	رجال	دينا منصور	12	—	29 ديسمبر 2026
+   | يج
+   | ياسر جلال
+   | 	+201080973982	رجال	وائل حسين	7	—	29 ديسمبر 2026
+   | هم
+   | هبة مصطفى
+   | 	+201090973982	سيدات	—	—	—	29 ديسمبر 2026
+   | مح
+   | محمد حسن
+   | 	+201550039825	رجال	—	—	—	29 ديسمبر 2026
+   | مح
+   | محمود حسن
+   | 	+201550239825	رجال	—	—	—	29 ديسمبر 2026
+   | مح
+   | مصطفى حسن
+   | 	+201550339825	رجال	—	—	—	29 ديسمبر 2026
+   | أح
+   | أحمد حسن
+   | 	+201550139825	رجال	—	—	—	29 ديسمبر 2026
+   | عح
+   | علي حسن
+   | 	+201550439825	رجال	—	—	—	29 ديسمبر 2026
+   | مح
+   | مصطفى حسن
+   | 	+201550839825	رجال	—	—	—	29 ديسمبر 2026
+   | مح
+   | محمد حسن
+   | 	+201550539825	رجال	—	—	—	29 ديسمبر 2026
+   | أح
+   | أحمد حسن
+   | 	+201550639825	رجال	—	—	—	29 ديسمبر 2026
+   | عح
+   | علي حسن
+   | 	+201550939825	رجال	—	—	—	29 ديسمبر 2026
+   | مح
+   | محمود حسن
+   | 	+201550739825	رجال	—	—	—	29 ديسمبر 2026
+   | أح
+   | أحمد حسن
+   | 	+201551139825	رجال	—	—	—	29 ديسمبر 2026
+   | ظاهر 20 من 59
+   | صفحة 1 من 3
+   | إضافة عضو
+   | الاسم الأول
+   | باقي الاسم
+   | الموبايل
+   | الإيميل (للدخول على التطبيق) *
+   | الرقم القومي
+   | كلمة المرور لأول دخول هتظهر بعد الإضافة، والتطبيق هيطلب اختيار واحدة جديدة.
+   | القسم
+   | رجال
+   | سيدات
+   | مختلط
+   | إلغاء
+   | بيتضاف…
+[shot 037-came-back] rana 4611/members
+   | <<over: تمت إضافة العضو
+   | هدى عبد الفتاح أبو المجد السيد المنشاوي
+   | الدخول على تطبيق الأعضاء بالبيانات دي:
+   | الإيميل: hoda9739825@qa.test
+   | كلمة المرور الحالية زي ما هي. لو اتنست، اعمل واحدة جديدة من صفحة البيانات.
+   | رقم العضوية: 0008
+   | نسخ
+   | ابعت على واتساب
+   | تمام || تمت إضافة هدى عبد الفتاح أبو المجد السيد المنشاوي للجيم.>>
+   | جيم النيل
+   | AR
+   | EN
+   | الأعضاء
+   | 60 عضو
+   | إضافة عضو
+   | كل الأقسام
+   | رجال
+   | سيدات
+   | مختلط
+   | الكل
+   | قربوا يخلصوا
+   | معاهم حصص
+   | مفيش حصص باقية
+   | عليهم فلوس
+   | تنزيل الكل
+   | الاسم
+   | 	
+   | الموبايل
+   | 	
+   | القسم
+   | 	
+   | المدرب
+   | 	
+   | باقي حصص
+   | 	
+   | فلوس باقية
+   | 	
+   | تاريخ الانضمام
+   | ما
+   | منى السيد
+   | 	+201000973982	سيدات	كريم سالم	10	2,300 جنيه	29 ديسمبر 2026
+   | سم
+   | سارة محمود
+   | 	+201010973982	سيدات	دينا منصور	9	—	29 ديسمبر 2026
+   | أع
+   | أحمد عبد العزيز
+   | 	+201020973982	رجال	كريم سالم	7	2,000 جنيه	29 ديسمبر 2026
+   | خم
+   | خالد منصور
+   | 	+201030973982	رجال	—	—	—	29 ديسمبر 2026
+   | عا
+   | عبد الرحمن محمد الشناوي
+   | 	+201040973982	رجال	كريم سالم	6	—	29 ديسمبر 2026
+   | لح
+   | ليلى حسن
+   | 	+201050973982	سيدات	—	—	—	29 ديسمبر 2026
+   | نف
+   | نور فهمي
+   | 	+201060973982	رجال	دينا منصور	12	—	29 ديسمبر 2026
+   | يج
+   | ياسر جلال
+   | 	+201080973982	رجال	وائل حسين	7	—	29 ديسمبر 2026
+   | هم
+   | هبة مصطفى
+   | 	+201090973982	سيدات	—	—	—	29 ديسمبر 2026
+   | مح
+   | محمد حسن
+   | 	+201550039825	رجال	—	—	—	29 ديسمبر 2026
+   | مح
+   | محمود حسن
+   | 	+201550239825	رجال	—	—	—	29 ديسمبر 2026
+   | مح
+   | مصطفى حسن
+   | 	+201550339825	رجال	—	—	—	29 ديسمبر 2026
+   | أح
+   | أحمد حسن
+   | 	+201550139825	رجال	—	—	—	29 ديسمبر 2026
+   | عح
+   | علي حسن
+   | 	+201550439825	رجال	—	—	—	29 ديسمبر 2026
+   | مح
+   | مصطفى حسن
+   | 	+201550839825	رجال	—	—	—	29 ديسمبر 2026
+   | مح
+   | محمد حسن
+   | 	+201550539825	رجال	—	—	—	29 ديسمبر 2026
+   | أح
+   | أحمد حسن
+   | 	+201550639825	رجال	—	—	—	29 ديسمبر 2026
+   | عح
+   | علي حسن
+   | 	+201550939825	رجال	—	—	—	29 ديسمبر 2026
+   | مح
+   | محمود حسن
+   | 	+201550739825	رجال	—	—	—	29 ديسمبر 2026
+   | أح
+   | أحمد حسن
+   | 	+201551139825	رجال	—	—	—	29 ديسمبر 2026
+   | ظاهر 20 من 60
+   | صفحة 1 من 3
+   | تمت إضافة العضو
+   | هدى عبد الفتاح أبو المجد السيد المنشاوي
+   | الدخول على تطبيق الأعضاء بالبيانات دي:
+   | الإيميل: hoda9739825@qa.test
+   | كلمة المرور الحالية زي ما هي. لو اتنست، اعمل واحدة جديدة من صفحة البيانات.
+   | رقم العضوية: 0008
+   | نسخ
+   | ابعت على واتساب
+   | تمام
+   server: ["23/24 price 8400 paid 0 due 8400 NotPaid Active"]
+   net: PAGE ERROR: Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings. x6
+        PAGE ERROR: Error: Minified React error #418; visit https://react.dev/errors/418 for the full message or use the non-minified dev environment for full errors and additional helpful warnings. x3
+        PAGE ERROR: Error: Minified React error #423; visit https://react.dev/errors/423 for the full message or use the non-minified dev environment for full errors and additional helpful warnings. x3
+        DELETE gyms/01db75ba-8917-4f0d-9c1c-e6bedeb431ff/members/992800dd-102c-436c-a57b-91de3eb46acd 204
+        GET gyms/01db75ba-8917-4f0d-9c1c-e6bedeb431ff/members/992800dd-102c-436c-a57b-91de3eb46acd 404 x2
+
+finished, 3 steps not done, 314s
