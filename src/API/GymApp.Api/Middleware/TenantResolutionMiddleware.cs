@@ -55,7 +55,7 @@ public sealed class TenantResolutionMiddleware
 
     private static async Task<ResolutionOutcome> ResolveAsync(TenantRequest request)
     {
-        if (request.IsSignedIn && await ResolveAuthenticatedTenantAsync(request) == ResolutionOutcome.Rejected)
+        if (request.User.Identity is { IsAuthenticated: true } && await ResolveAuthenticatedTenantAsync(request) == ResolutionOutcome.Rejected)
             return ResolutionOutcome.Rejected;
 
         // Gym-scoped guard: if the route carries a gymId and tenant resolution failed,
@@ -69,17 +69,15 @@ public sealed class TenantResolutionMiddleware
     }
 
     private static bool AskedForAGymWithoutOne(TenantRequest request, Exception ex) =>
-        request.CanStillBeRefused && MissingGymTables.IsBehind(ex);
+        !request.Accessor.IsResolved && !request.Context.Response.HasStarted && MissingGymTables.IsBehind(ex);
+
+    private static bool IsReadByFormerMember(TenantRequest request) =>
+        request.User.IsInRole("trainee") && !request.RouteGymId.HasValue && HttpMethods.IsGet(request.Context.Request.Method);
 
     /// <summary>Per-request state shared by the resolution steps.</summary>
     private sealed record TenantRequest(HttpContext Context, ITenantContextAccessor Accessor, Guid? RouteGymId)
     {
         public ClaimsPrincipal User => Context.User;
-
-        public bool IsSignedIn => User.Identity is { IsAuthenticated: true };
-
-        /// <summary>No gym was found for it, and no part of an answer has left yet.</summary>
-        public bool CanStillBeRefused => !Accessor.IsResolved && !Context.Response.HasStarted;
 
         public bool UsesSharedCatalog => Context.GetEndpoint()?.Metadata.GetMetadata<SharedCatalogMetadata>() is not null;
 
@@ -96,9 +94,6 @@ public sealed class TenantResolutionMiddleware
 
         public Guid? UserId =>
             Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub"), out var id) ? id : null;
-
-        public bool IsReadByFormerMember =>
-            User.IsInRole("trainee") && !RouteGymId.HasValue && HttpMethods.IsGet(Context.Request.Method);
 
         public CancellationToken Aborted => Context.RequestAborted;
 
@@ -122,7 +117,7 @@ public sealed class TenantResolutionMiddleware
             await ResolveOwnerAsync(request);
         else if (scope.IsPlatformAdmin)
             await ResolvePlatformAdminAsync(request);
-        else if (request.IsReadByFormerMember)
+        else if (IsReadByFormerMember(request))
             await ResolveFormerMemberAsync(request);
 
         return ResolutionOutcome.Continue;
