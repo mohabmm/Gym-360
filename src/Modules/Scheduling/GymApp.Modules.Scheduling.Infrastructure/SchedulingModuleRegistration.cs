@@ -52,6 +52,8 @@ public static class SchedulingModuleRegistration
 
         services.AddScoped<IGymSessionPolicyService, GymSessionPolicyService>();
         services.AddScoped<ISessionPackageService, SessionPackageService>();
+        services.AddScoped<ISessionPackageLookup, SessionPackageLookup>();
+        services.AddScoped<GymApp.Modules.Scheduling.Application.Queries.GetSessions.DeskSessionView>();
         services.AddScoped<IUserDataProvider, GymApp.Modules.Scheduling.Application.Services.UserDataProvider>();
         services.AddScoped<IUserDataEraser, Services.SchedulingUserDataEraser>();
 

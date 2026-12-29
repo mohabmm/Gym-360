@@ -52,19 +52,39 @@ internal sealed class PackageTill
         if (money.Amount > account.Money.LeftOf(account.Package))
             return Result.Failure<Guid>(BillingErrors.PaidMoreThanOwed);
 
-        var payment = Payment.Create(new PaymentDetails
-        {
-            Id = money.PaymentId,
-            GymId = account.Package.GymId,
-            MemberId = account.Package.MemberId,
-            Amount = Money.Create(money.Amount),
-            PaymentMethod = method,
-            Purpose = PaymentPurpose.SessionPackage,
-            ReceiptNumber = ReceiptNumber.New(DateTime.UtcNow),
-            RecordedBy = staffId,
-            ReferenceId = account.Package.Id,
-        });
+        var payment = Payment.Create(Details(account.Package, money, method, staffId));
         await _book.AddPaymentAsync(payment, cancellationToken);
         return Result.Success(payment.Id);
     }
+
+    /// <summary>
+    /// Gives money of a cancelled package back; never more than was paid for it. The member hears of it
+    /// with the cancel, not in a notice of its own.
+    /// </summary>
+    public async Task<Result<Guid>> GiveBackAsync(
+        PackageAccount account, MoneyReceived money, Guid staffId, CancellationToken cancellationToken)
+    {
+        if (SaleBook.ReadMethod(money.PaymentMethod) is not { } method)
+            return Result.Failure<Guid>(BillingErrors.InvalidPaymentMethod);
+
+        if (money.Amount > account.Money.Paid)
+            return Result.Failure<Guid>(BillingErrors.GivenBackMoreThanPaid);
+
+        var payment = Payment.GiveBack(Details(account.Package, money, method, staffId));
+        await _payments.AddAsync(payment, cancellationToken);
+        return Result.Success(payment.Id);
+    }
+
+    private static PaymentDetails Details(SessionPackage package, MoneyReceived money, PaymentMethod method, Guid staffId) => new()
+    {
+        Id = money.PaymentId,
+        GymId = package.GymId,
+        MemberId = package.MemberId,
+        Amount = Money.Create(money.Amount),
+        PaymentMethod = method,
+        Purpose = PaymentPurpose.SessionPackage,
+        ReceiptNumber = ReceiptNumber.New(DateTime.UtcNow),
+        RecordedBy = staffId,
+        ReferenceId = package.Id,
+    };
 }

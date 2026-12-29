@@ -31,7 +31,7 @@ internal sealed class ReverseSessionCommandHandler : ICommandHandler<ReverseSess
             return Result.Failure(SchedulingErrors.SessionNotFound(request.SessionId));
 
         var isDisputed = session.MemberConfirmation == MemberConfirmationStatus.Disputed;
-        var result = session.TakeBack(request.Reason);
+        var result = session.TakeBack(request.Reason, request.StaffId);
         if (result.IsFailure)
             return result;
 

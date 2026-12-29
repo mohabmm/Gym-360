@@ -169,4 +169,28 @@ public class MemberNoticesOpenAScreenTests
 
         OpensFor(Member).Should().Be("/progress");
     }
+
+    private Task PackageCancelled(SessionsCancelled sessions) =>
+        new SessionPackageCancelledIntegrationEventHandler(_flags, _notifier)
+            .Handle(new SessionPackageCancelledIntegrationEvent(Guid.NewGuid(), Gym, Member, Coach, sessions), default);
+
+    // D-21: the rest of a package sold by mistake is cancelled; one notice each, with the numbers.
+    [Fact]
+    public async Task What_was_left_of_a_package_is_cancelled_and_the_member_and_the_coach_are_told_once_with_the_numbers()
+    {
+        await PackageCancelled(new SessionsCancelled(Cancelled: 7, Taken: 3, GivenBack: 1400m));
+
+        _received.Single(n => n.UserId == Member).Body.Should().Contain("7 حصص").And.Contain("(3)").And.Contain("1,400");
+        _received.Single(n => n.UserId == Coach).Body.Should().Contain("7 حصص").And.NotContain("1,400", "the money is between the desk and the member");
+        OpensFor(Member).Should().Be("/more/membership");
+    }
+
+    [Fact]
+    public async Task A_package_cancelled_untouched_with_nothing_given_back_speaks_of_neither()
+    {
+        await PackageCancelled(new SessionsCancelled(Cancelled: 10, Taken: 0, GivenBack: 0m));
+
+        _received.Single(n => n.UserId == Member).Body.Should().NotContain("محسوبة").And.NotContain("جنيه");
+        _received.Single(n => n.UserId == Coach).Body.Should().NotContain("محسوبة");
+    }
 }

@@ -60,12 +60,15 @@ internal sealed class GetFinishedPackagesQueryHandler
     private static SessionPackage? LastPaidIfNothingRuns(IEnumerable<SessionPackage> ofMember)
     {
         var all = ofMember.ToList();
-        return all.Exists(p => p is { Status: PackageStatus.Active, RemainingSessions: > 0 })
-            ? null
-            : all.Where(PackagePurchase.IsPurchase).MaxBy(FinishedAt);
+        if (all.Exists(p => p is { Status: PackageStatus.Active, RemainingSessions: > 0 }))
+            return null;
+
+        // Who had the rest of their last package cancelled stopped with it: they did not finish it.
+        var last = all.Where(PackagePurchase.IsPurchase).MaxBy(FinishedAt);
+        return last?.Status == PackageStatus.Cancelled ? null : last;
     }
 
-    private static DateTime FinishedAt(SessionPackage p) => p.ExhaustedAt ?? p.ExpiresAt ?? p.CreatedAt;
+    private static DateTime FinishedAt(SessionPackage p) => p.CancelledAt ?? p.ExhaustedAt ?? p.ExpiresAt ?? p.CreatedAt;
 
     private FinishedPackageDto ToDto(SessionPackage p, IReadOnlyDictionary<Guid, UserProfileInfo> people) => new()
     {

@@ -36,7 +36,10 @@ internal sealed class SessionPackageConfiguration : IEntityTypeConfiguration<Ses
         builder.Property(sp => sp.TotalSessions)
             .IsRequired();
 
+        // A session is counted by a job while the desk may be cancelling what is left: the second of the
+        // two to save looks again instead of writing over the first.
         builder.Property(sp => sp.RemainingSessions)
+            .IsConcurrencyToken()
             .IsRequired();
 
         builder.OwnsOne(sp => sp.PricePerSession, price => PriceColumns(price, "price_per_session"));
@@ -45,7 +48,10 @@ internal sealed class SessionPackageConfiguration : IEntityTypeConfiguration<Ses
         builder.Property(sp => sp.Status)
             .HasConversion<string>()
             .HasMaxLength(20)
+            .IsConcurrencyToken()
             .IsRequired();
+
+        CorrectionColumns(builder);
 
         builder.Property(sp => sp.ExpiresAt);
 
@@ -86,6 +92,24 @@ internal sealed class SessionPackageConfiguration : IEntityTypeConfiguration<Ses
         builder.HasIndex(sp => sp.GymId);
         builder.HasIndex(sp => sp.MemberId);
         builder.HasIndex(sp => sp.TrainerId);
+    }
+
+    /// <summary>What was left cancelled, or the price put right, by the desk.</summary>
+    private static void CorrectionColumns(EntityTypeBuilder<SessionPackage> builder)
+    {
+        builder.Property(sp => sp.CancelledSessions)
+            .IsConcurrencyToken()
+            .HasDefaultValue(0)
+            .IsRequired();
+
+        builder.Property(sp => sp.CancelledAt);
+        builder.Property(sp => sp.CancelledBy);
+        builder.Property(sp => sp.CancelReason).HasMaxLength(500);
+
+        builder.Property(sp => sp.PriceBefore).HasColumnType("decimal(10,2)");
+        builder.Property(sp => sp.PriceCorrectedAt);
+        builder.Property(sp => sp.PriceCorrectedBy);
+        builder.Property(sp => sp.PriceCorrectionReason).HasMaxLength(500);
     }
 
     private static void PriceColumns(OwnedNavigationBuilder<SessionPackage, Money> price, string column)

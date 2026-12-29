@@ -58,6 +58,20 @@ internal sealed class SessionPackageRepository : ISessionPackageRepository
             .FirstOrDefaultAsync(cancellationToken);
     }
 
+    public Task<SessionPackage?> GetCancelledSinceAsync(
+        PackageParticipants participants,
+        DateTime sinceUtc,
+        CancellationToken cancellationToken = default)
+    {
+        var (gymId, memberId, trainerId) = participants;
+        return _dbContext.SessionPackages
+            .Include(sp => sp.UsageHistory)
+            .Where(sp => sp.GymId == gymId && sp.MemberId == memberId && sp.TrainerId == trainerId)
+            .Where(sp => sp.Status == PackageStatus.Cancelled && sp.CancelledAt >= sinceUtc && sp.CancelledSessions > 0)
+            .OrderByDescending(sp => sp.CancelledAt)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<SessionPackage>> GetByGymWithUsageAsync(Guid gymId, CancellationToken cancellationToken = default) =>
         await _dbContext.SessionPackages
             .AsNoTracking()
@@ -78,7 +92,9 @@ internal sealed class SessionPackageRepository : ISessionPackageRepository
     public Task<bool> HasTrialAsync(PackageOwner owner, CancellationToken cancellationToken = default) =>
         _dbContext.SessionPackages
             .AsNoTracking()
-            .AnyAsync(sp => sp.GymId == owner.GymId && sp.MemberId == owner.MemberId && sp.IsTrial, cancellationToken);
+            // A trial the desk cancelled before its first session was a mistake, not a trial used.
+            .AnyAsync(sp => sp.GymId == owner.GymId && sp.MemberId == owner.MemberId && sp.IsTrial
+                && !(sp.Status == PackageStatus.Cancelled && sp.CancelledSessions == sp.TotalSessions), cancellationToken);
 
     public Task<bool> HasActivePackageAsync(PackageOwner owner, DateTime nowUtc, CancellationToken cancellationToken = default) =>
         _dbContext.SessionPackages

@@ -45,9 +45,10 @@ internal sealed class ReviewSessionsEndpoint : IEndpoint
             [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] ReverseRequest? body,
             HttpContext httpContext,
             ISender sender) =>
-            DecideAsync(httpContext, sender, gymId => new ReverseSessionCommand(sessionId, gymId, body?.Reason)))
+            DecideAsync(httpContext, sender, gymId => new ReverseSessionCommand(sessionId, gymId, body?.Reason, StaffOf(httpContext))))
         .RequireAuthorization("gym_staff")
         .RequireFeature(FeatureKeys.PtDualSessionLogging)
+        .RequireMayCorrect()
         .WithTags("Scheduling")
         .WithSummary("Take a session back (gives the package session back)")
         .WithDescription("A session the trainee disputed needs no reason. Any other recorded session, confirmed ones included, is taken back with a written reason; without one it answers Scheduling.SessionNotDisputed. The member and the coach are told.")
@@ -68,6 +69,9 @@ internal sealed class ReviewSessionsEndpoint : IEndpoint
         .Produces(StatusCodes.Status204NoContent)
         .Produces<ApiResponse<object>>(StatusCodes.Status400BadRequest);
     }
+
+    private static Guid? StaffOf(HttpContext httpContext) =>
+        UserContext.TryGetUserId(httpContext, out var staffId) ? staffId : null;
 
     /// <summary>Runs the desk's decision on a disputed session in the gym the staff member selected.</summary>
     private static async Task<IResult> DecideAsync(HttpContext httpContext, ISender sender, Func<Guid, ICommand> decision)

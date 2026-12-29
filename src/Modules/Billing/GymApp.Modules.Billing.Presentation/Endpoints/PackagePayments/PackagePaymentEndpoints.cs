@@ -59,7 +59,7 @@ internal sealed class PackagePaymentEndpoints : IEndpoint
 
     private static async Task<IResult> ReceiveAsync(Guid packageId, ReceiveRequest request, HttpContext http, ISender sender)
     {
-        if (PackageOf(http, packageId) is not { } package)
+        if (DeskPackage.Of(http, packageId) is not { } package)
             return GymContext.Required();
 
         var money = new MoneyReceived(request.PaymentId, request.Amount, request.PaymentMethod);
@@ -72,7 +72,7 @@ internal sealed class PackagePaymentEndpoints : IEndpoint
     private static async Task<IResult> CorrectAsync(
         [AsParameters] PaymentAddress address, CorrectRequest request, HttpContext http, ISender sender)
     {
-        if (PackageOf(http, address.PackageId) is not { } package)
+        if (DeskPackage.Of(http, address.PackageId) is not { } package)
             return GymContext.Required();
 
         var instead = request.Amount is { } amount
@@ -83,9 +83,4 @@ internal sealed class PackagePaymentEndpoints : IEndpoint
     }
 
     internal sealed record PaymentAddress(Guid PackageId, Guid PaymentId);
-
-    private static PackageAtTheDesk? PackageOf(HttpContext http, Guid packageId) =>
-        GymContext.Resolve(http) is { } gymId && UserContext.TryGetUserId(http, out var staffId)
-            ? new PackageAtTheDesk(gymId, packageId, staffId)
-            : null;
 }

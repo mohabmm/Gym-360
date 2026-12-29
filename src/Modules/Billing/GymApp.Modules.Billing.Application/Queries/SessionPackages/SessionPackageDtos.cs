@@ -41,6 +41,8 @@ internal static class SessionPackageDtos
         CreatedAt = p.CreatedAt,
         IsTrial = p.IsTrial,
         FinishedAt = p.ExhaustedAt,
+        CancelledSessions = p.CancelledSessions,
+        CancelledAt = p.CancelledAt,
         MemberName = nameOf(p.MemberId),
         TrainerName = nameOf(p.TrainerId),
     };

@@ -62,6 +62,15 @@ public abstract class DeskSalesTest : BaseIntegrationTest
     protected async Task<List<JsonElement>> PackagesAsync() =>
         (await Desk.ReadAsync($"api/v1/billing/packages?memberId={Member}")).EnumerateArray().ToList();
 
+    /// <summary>The platform switches one feature of this gym on or off.</summary>
+    protected async Task SwitchAsync(string feature, bool on)
+    {
+        using var scope = Factory.Services.CreateScope();
+        var admin = scope.ServiceProvider.GetRequiredService<IFeatureFlagAdminService>();
+        (await admin.SetOverrideAsync(GymId, new FlagOverrideChange(feature, on, "test"), new AdminActor(Guid.NewGuid(), "test")))
+            .IsSuccess.Should().BeTrue();
+    }
+
     protected Task CoachLeavesAsync() =>
         GymSeed.SaveAsync(Factory.Services, GymTrainerRequest.CreateRejected(GymId, Coach));
 

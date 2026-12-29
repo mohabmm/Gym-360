@@ -44,6 +44,7 @@ internal sealed class GetPackagePaymentsQueryHandler
         Currency = p.Amount.Currency,
         PaymentMethod = p.PaymentMethod.ToString(),
         Status = p.Status.ToString(),
+        IsGivenBack = p.IsGivenBack,
         PaidAt = p.PaidAt,
         RecordedByName = nameOf(p.RecordedBy),
         VoidReason = p.VoidReason,

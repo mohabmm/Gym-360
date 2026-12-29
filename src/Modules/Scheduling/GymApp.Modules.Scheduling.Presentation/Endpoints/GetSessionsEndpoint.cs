@@ -41,7 +41,10 @@ internal sealed class GetSessionsEndpoint : IEndpoint
                 return ApiResults.Problem(scope.Error);
 
             var query = new GetSessionsQuery(
-                resolved.Value, scope.Value.TrainerId, scope.Value.MemberId, from, to, status, page, pageSize, memberConfirmation);
+                resolved.Value, scope.Value.TrainerId, scope.Value.MemberId, from, to, status, page, pageSize, memberConfirmation)
+            {
+                Reader = ReaderOf(httpContext),
+            };
 
             var result = await sender.Send(query);
 
@@ -77,6 +80,13 @@ internal sealed class GetSessionsEndpoint : IEndpoint
 
         var sender = httpContext.RequestServices.GetRequiredService<ISender>();
         return await sender.Send(new GetCoachSessionScopeQuery(callerId, gymId, asked), httpContext.RequestAborted);
+    }
+
+    private static SessionReader ReaderOf(HttpContext httpContext)
+    {
+        if (SessionAccess.IsStaffOrAdmin(httpContext.User))
+            return SessionReader.Desk;
+        return IsCoach(httpContext) ? SessionReader.Coach : SessionReader.Member;
     }
 
     private static bool IsCoach(HttpContext httpContext) =>

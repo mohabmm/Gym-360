@@ -15,6 +15,9 @@ public sealed record PackagePaymentDto
     /// <summary>Completed, or Voided for one that was written down wrongly.</summary>
     public required string Status { get; init; }
 
+    /// <summary>Money the gym gave back: <see cref="Amount"/> is then below zero.</summary>
+    public bool IsGivenBack { get; init; }
+
     public DateTime? PaidAt { get; init; }
     public string? RecordedByName { get; init; }
     public string? VoidReason { get; init; }

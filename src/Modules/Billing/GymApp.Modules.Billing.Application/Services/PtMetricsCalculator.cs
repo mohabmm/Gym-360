@@ -10,7 +10,10 @@ public enum PtPackageKind
     Free,
 
     /// <summary>Brought in from the gym's old records: sold before the gym joined, dated on the import day.</summary>
-    Imported
+    Imported,
+
+    /// <summary>Sold by mistake and cancelled before anybody trained: no sale at all.</summary>
+    Undone
 }
 
 /// <summary>A package as the PT metrics see it.</summary>
@@ -57,7 +60,8 @@ public sealed record PtNotConvertedTrial(
 /// <item><b>Trial finished</b>: a trial package whose last free session was used (ExhaustedAt).</item>
 /// <item><b>Converted</b>: the trainee bought a paid package with any coach after the trial
 /// started and no later than <see cref="ConversionWindow"/> after it finished. Credited to the trial coach.
-/// Free sessions the desk gave away (price 0) are not a purchase and convert nothing.</item>
+/// Free sessions the desk gave away (price 0) are not a purchase and convert nothing, and neither is a
+/// sale the desk cancelled before the first session. One cancelled later was a sale.</item>
 /// <item><b>Packages sold</b>: packages the trainee paid for, created in the period, credited to the
 /// coach the package is under. Free trials, free sessions the desk gave away (price 0) and packages
 /// imported from the gym's old records are not sales. Coaches come back best seller first.</item>

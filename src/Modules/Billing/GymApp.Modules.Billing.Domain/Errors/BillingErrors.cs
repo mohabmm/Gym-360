@@ -32,6 +32,31 @@ public static class BillingErrors
     public static readonly Error PackageMoneyChanged = new(
         "Billing.PackageMoney.Conflict", "The money of this package changed since you opened it. Look at it again first.");
 
+    public static readonly Error NothingLeftToCancel = new(
+        "Billing.NothingLeftToCancel", "All sessions of this package were taken: there is nothing left to cancel.");
+
+    public static readonly Error PackageAlreadyCancelled = new(
+        "Billing.PackageCancelled.Conflict", "What was left of this package is already cancelled.");
+
+    public static readonly Error PackageNotCancelled = new(
+        "Billing.PackageNotCancelled", "Money is given back for a package that was cancelled. Cancel what is left of it first.");
+
+    /// <summary>The page showed another number of sessions left: one was recorded or taken back since.</summary>
+    public static readonly Error PackageSessionsChanged = new(
+        "Billing.PackageSessions.Conflict", "The sessions of this package changed since you opened it. Look at it again first.");
+
+    public static readonly Error SessionUnderReview = new(
+        "Billing.SessionUnderReview.Conflict", "The member objected to a session of this package. Answer that first.");
+
+    public static readonly Error GivenBackMoreThanPaid = new(
+        "Billing.GivenBackMoreThanPaid", "This is more than what the member paid for this package.");
+
+    public static readonly Error PriceBelowPaid = new(
+        "Billing.PriceBelowPaid", "More than this price is written down as paid. Correct the payment first.");
+
+    public static readonly Error TrialHasNoPrice = new(
+        "Billing.TrialHasNoPrice", "A free trial has no price. Cancel it and sell a package instead.");
+
     public static readonly Error CoachAlreadyAssigned = new(
         "Billing.Coach.AlreadyExists",
         "This member already has a coach with sessions left. Assign a new coach after those sessions are used.");

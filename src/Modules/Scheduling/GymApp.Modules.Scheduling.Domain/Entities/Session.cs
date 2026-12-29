@@ -64,6 +64,12 @@ public sealed class Session : Entity
     public DateTime? MemberRespondedAt { get; private set; }
     public string? DisputeReason { get; private set; }
 
+    /// <summary>
+    /// Who took the session back: its coach, or somebody at the desk. When and why are in
+    /// <see cref="CancelledAt"/> and <see cref="CancellationReason"/>. Null for the ones from before this was kept.
+    /// </summary>
+    public Guid? TakenBackBy { get; private set; }
+
     public static Session Create(
         SessionParticipants participants,
         SessionSchedule schedule,
@@ -132,17 +138,17 @@ public sealed class Session : Entity
     /// The desk takes a session back: one the trainee disputed as it is, any other with a written
     /// <paramref name="reason"/> (the wrong client, the wrong day), also after the trainee confirmed it.
     /// </summary>
-    public Result TakeBack(string? reason = null)
+    public Result TakeBack(string? reason = null, Guid? staffId = null)
     {
         if (MemberConfirmation != MemberConfirmationStatus.Disputed && string.IsNullOrWhiteSpace(reason))
             return Result.Failure(SchedulingErrors.SessionNotDisputed);
 
-        return Reverse(reason);
+        return Reverse(staffId, reason);
     }
 
     /// <summary>The coach undoes a session recorded by mistake, on the day it was recorded.</summary>
     public Result UndoByCoach(GymDay today) =>
-        !IsRecorded || MayBeUndoneOn(today) ? Reverse(reason: null) : Result.Failure(SchedulingErrors.SessionUndoTooLate);
+        !IsRecorded || MayBeUndoneOn(today) ? Reverse(TrainerId, reason: null) : Result.Failure(SchedulingErrors.SessionUndoTooLate);
 
     /// <summary>The coach may still undo this session himself; after today it is the desk's to take back.</summary>
     public bool MayBeUndoneOn(GymDay today) => IsRecorded && IsRecordedOn(today);
@@ -159,13 +165,14 @@ public sealed class Session : Entity
     public bool TookPlaceDuring(SessionSchedule time) =>
         IsRecorded && new SessionSchedule(ScheduledDate, ScheduledTime, DurationMinutes).Overlaps(time);
 
-    private Result Reverse(string? reason)
+    private Result Reverse(Guid? takenBackBy, string? reason)
     {
         if (!IsRecorded)
             return Result.Failure(SchedulingErrors.SessionNotRecorded);
 
         CancellationReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
         CancelledAt = DateTime.UtcNow;
+        TakenBackBy = takenBackBy;
         MemberConfirmation = MemberConfirmationStatus.Reversed;
         RaiseDomainEvent(new SessionReversedDomainEvent(Id, TrainerId, MemberId, GymId));
         return Result.Success();

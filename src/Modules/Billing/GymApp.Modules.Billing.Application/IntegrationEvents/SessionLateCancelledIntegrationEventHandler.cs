@@ -2,7 +2,7 @@ using GymApp.Common.Application.FeatureFlags;
 using GymApp.Modules.Billing.Domain.ValueObjects;
 using GymApp.Common.Application.Messaging;
 using GymApp.Modules.Billing.Application.Abstractions;
-using GymApp.Modules.Billing.Domain.Enums;
+using GymApp.Modules.Billing.Application.Services;
 using GymApp.Modules.Billing.Domain.Repositories;
 using GymApp.Modules.Scheduling.IntegrationEvents;
 using MediatR;
@@ -67,11 +67,11 @@ internal sealed class SessionLateCancelledIntegrationEventHandler
     private async Task<bool> DeductFromPackageAsync(
         SessionLateCancelledIntegrationEvent notification, CancellationToken cancellationToken)
     {
-        var package = await _packageRepository.GetActiveByMemberAndTrainerAsync(
+        var package = await _packageRepository.PackageToCountInAsync(
             new PackageParticipants(notification.GymId, notification.MemberId, notification.TrainerId),
             cancellationToken);
 
-        if (package is not { Status: PackageStatus.Active })
+        if (package is null)
             return false;
 
         package.RecordLateCancelUsage(notification.SessionId);

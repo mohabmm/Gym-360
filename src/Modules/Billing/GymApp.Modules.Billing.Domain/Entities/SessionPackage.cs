@@ -5,7 +5,7 @@ using GymApp.Modules.Billing.Domain.ValueObjects;
 
 namespace GymApp.Modules.Billing.Domain.Entities;
 
-public sealed class SessionPackage : Entity
+public sealed partial class SessionPackage : Entity
 {
     private readonly List<PackageUsage> _usageHistory = new();
 
@@ -46,7 +46,7 @@ public sealed class SessionPackage : Entity
     public int MilestonesSent { get; private set; }
 
     /// <summary>Sessions counted against the package and not reversed.</summary>
-    public int UsedSessions => TotalSessions - RemainingSessions;
+    public int UsedSessions => TotalSessions - RemainingSessions - CancelledSessions;
 
     /// <summary>pt.trial_recap: the coach's plan note for the trainee (trial packages only).</summary>
     public string? RecapNote { get; private set; }
@@ -114,6 +114,9 @@ public sealed class SessionPackage : Entity
         if (Status == PackageStatus.Expired)
             return Result.Failure(Errors.BillingErrors.PackageExpired);
 
+        if (Status == PackageStatus.Cancelled)
+            return CountAfterCancel(PackageUsage.Create(this, sessionId, usageType));
+
         RemainingSessions--;
         _usageHistory.Add(PackageUsage.Create(this, sessionId, usageType));
 
@@ -170,11 +173,17 @@ public sealed class SessionPackage : Entity
             && u.UsageType is PackageUsageType.Completed or PackageUsageType.LateCancelled or PackageUsageType.NoShow).ToList();
         var reversed = _usageHistory.Count(u => u.SessionId == sessionId && u.UsageType == PackageUsageType.Reversed);
 
-        if (counted.Count <= reversed || RemainingSessions >= TotalSessions)
+        if (counted.Count <= reversed || UsedSessions <= 0)
             return Result.Success();
 
-        RemainingSessions++;
         _usageHistory.Add(PackageUsage.Reversing(this, counted[^1]));
+        if (Status == PackageStatus.Cancelled)
+        {
+            CancelledSessions++;
+            return Result.Success();
+        }
+
+        RemainingSessions++;
 
         if (Status == PackageStatus.Exhausted)
         {

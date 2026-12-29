@@ -1261,6 +1261,7 @@
           "GymApp.Common.Application": "[1.0.0, )",
           "GymApp.Modules.Billing.Shared": "[1.0.0, )",
           "GymApp.Modules.Identity.IntegrationEvents": "[1.0.0, )",
+          "GymApp.Modules.Identity.Shared": "[1.0.0, )",
           "GymApp.Modules.Scheduling.Domain": "[1.0.0, )",
           "GymApp.Modules.Scheduling.IntegrationEvents": "[1.0.0, )",
           "GymApp.Modules.Training.Shared": "[1.0.0, )"

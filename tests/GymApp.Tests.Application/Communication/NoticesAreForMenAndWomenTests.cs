@@ -1,6 +1,8 @@
+using GymApp.Modules.Billing.IntegrationEvents;
 using GymApp.Modules.Communication.Application.Notifications;
 using GymApp.Modules.Communication.Domain.ValueObjects;
 using GymApp.Modules.Nutrition.IntegrationEvents;
+using GymApp.Modules.Scheduling.IntegrationEvents;
 
 namespace GymApp.Tests.Application.Communication;
 
@@ -19,6 +21,8 @@ public sealed class NoticesAreForMenAndWomenTests
         " أنهى ", " أفاد ", " أرسل ", " جهّز ", " عدّل ", "سجّل ", "شارك ", "كسب ", "خلّص ", "اختار ", "مهتم", "محتاج ", "مستني ", "بيفكّرك",
         " معه ", " معاه ", " له ", "ادّيله", "يستلمها", "تواصل معه", "مازال", "تقدر ", "اضغط",
     };
+
+    private static readonly SessionTakenBack TakenBackByTheDesk = new(ByCoach: false, new DateOnly(2026, 12, 27), "اليوم غلط");
 
     private static MealPlanAssignedIntegrationEvent Diet(bool isEdit) =>
         new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "تنشيف", 1800, isEdit);
@@ -42,6 +46,12 @@ public sealed class NoticesAreForMenAndWomenTests
         PtNotificationTexts.SessionReversedForMember(),
         PtNotificationTexts.SessionReversedForCoach(Member),
         PtNotificationTexts.SessionKeptForMember(),
+        PtNotificationTexts.SessionKeptForCoach(Member),
+        PtNotificationTexts.SessionTakenBackForMember(Coach, TakenBackByTheDesk),
+        PtNotificationTexts.SessionTakenBackForMember(Coach, TakenBackByTheDesk with { ByCoach = true }),
+        PtNotificationTexts.SessionTakenBackForCoach(Member, TakenBackByTheDesk),
+        PackageCancelledTexts.ForMember(Coach, new SessionsCancelled(7, 3, 1400m)),
+        PackageCancelledTexts.ForCoach(Member, new SessionsCancelled(7, 3, 1400m)),
         PtConversionTexts.RecapForMember(Coach),
         PtConversionTexts.InterestForStaff(Member, 8, "باقة 8 حصص"),
         PtConversionTexts.InterestForStaff(Member, null),

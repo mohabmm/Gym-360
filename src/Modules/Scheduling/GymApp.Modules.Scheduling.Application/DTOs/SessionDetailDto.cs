@@ -22,4 +22,11 @@ public sealed record SessionDetailDto(
     bool IsQuickLog = false,
     string? DisputeReason = null,
     string? DayLabel = null,
-    bool CanUndo = false);
+    bool CanUndo = false)
+{
+    /// <summary>It was recorded and stopped counting, and the coach did that himself; otherwise the desk did.</summary>
+    public bool TakenBackByCoach { get; init; }
+
+    /// <summary>As the member reads it: without what the desk wrote about taking it back.</summary>
+    public SessionDetailDto ForMember() => MemberConfirmation == "Reversed" ? this with { CancellationReason = null } : this;
+}

@@ -47,6 +47,9 @@ public sealed class BillingDbContext : DbContext, IBillingUnitOfWork
     /// </summary>
     internal DbSet<GymSummaryReadModel> GymSummaries => Set<GymSummaryReadModel>();
 
+    /// <summary>What members answered about their sessions; the Scheduling module owns the table.</summary>
+    internal DbSet<SessionConfirmationReadModel> SessionConfirmations => Set<SessionConfirmationReadModel>();
+
     internal DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
     public override Task<int> SaveChangesAsync(
@@ -99,6 +102,14 @@ public sealed class BillingDbContext : DbContext, IBillingUnitOfWork
 
             entity.PrimitiveCollection(e => e.MemberIds);
             entity.PrimitiveCollection(e => e.TrainerIds);
+        });
+
+        // Read-only cross-module access; the owning module (Scheduling) creates and manages this table.
+        modelBuilder.Entity<SessionConfirmationReadModel>(entity =>
+        {
+            entity.ToTable("sessions", _tenantContext.SchemaFor("scheduling"), t => t.ExcludeFromMigrations());
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.MemberConfirmation).IsRequired();
         });
     }
 }

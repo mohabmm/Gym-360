@@ -72,6 +72,8 @@ internal sealed class SessionConfiguration : IEntityTypeConfiguration<Session>
         builder.Property(e => e.DisputeReason)
             .HasMaxLength(500);
 
+        builder.Property(e => e.TakenBackBy);
+
         builder.HasOne(e => e.TrainerLog)
             .WithOne()
             .HasForeignKey<TrainerLog>(t => t.SessionId)

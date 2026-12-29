@@ -25,6 +25,29 @@ public sealed record SessionPackageDto
     /// <summary>When its last session was used; null while it runs, and for the ones that finished before this was written down.</summary>
     public DateTime? FinishedAt { get; init; }
 
+    /// <summary>Sessions the desk cancelled because the package was sold by mistake; the ones taken stay counted.</summary>
+    public int CancelledSessions { get; init; }
+    public DateTime? CancelledAt { get; init; }
+
+    /// <summary>Who cancelled what was left and why. Null for a coach.</summary>
+    public string? CancelledByName { get; init; }
+    public string? CancelReason { get; init; }
+
+    /// <summary>What the member was handed back; <see cref="PaidAmount"/> is already without it. Null for a coach.</summary>
+    public decimal? GivenBackAmount { get; init; }
+
+    /// <summary>What the member pays for it in the end: its price or, once cancelled, the value of the sessions taken. Null for a coach.</summary>
+    public decimal? AmountDue { get; init; }
+
+    /// <summary>The value of the sessions taken so far at this package's price per session. Null for a coach.</summary>
+    public decimal? TakenValue { get; init; }
+
+    /// <summary>The price it was first sold for, once the desk put it right, with who did it and why. Null for a coach.</summary>
+    public decimal? PriceBefore { get; init; }
+    public string? PriceCorrectedByName { get; init; }
+    public string? PriceCorrectionReason { get; init; }
+    public DateTime? PriceCorrectedAt { get; init; }
+
     /// <summary>What was paid of <see cref="TotalPrice"/>. Null for a coach, who is not told.</summary>
     public decimal? PaidAmount { get; init; }
 

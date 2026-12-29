@@ -1,3 +1,6 @@
+using GymApp.Modules.Identity.Shared;
+using GymApp.Modules.Scheduling.Application.Contracts;
+using GymApp.Modules.Scheduling.Application.DTOs;
 using GymApp.Modules.Scheduling.Application.Queries.GetSessions;
 using GymApp.Modules.Scheduling.Domain.Entities;
 using GymApp.Modules.Scheduling.Domain.Enums;
@@ -12,6 +15,10 @@ public class GetSessionsQueryHandlerTests
     private static readonly Guid Gym = Guid.NewGuid();
 
     private readonly ISessionRepository _sessions = Substitute.For<ISessionRepository>();
+    private readonly ISessionPackageLookup _packages = Substitute.For<ISessionPackageLookup>();
+    private readonly IUserDisplayLookup _users = Substitute.For<IUserDisplayLookup>();
+
+    private GetSessionsQueryHandler Handler => new(_sessions, new DeskSessionView(_packages, _users));
 
     private static Session Booked() =>
         Session.Create(
@@ -31,7 +38,7 @@ public class GetSessionsQueryHandlerTests
         _sessions.GetByGymAsync(Arg.Is<GymDateRange>(r => r.GymId == Gym), Arg.Any<CancellationToken>())
             .Returns(new[] { Booked(), Booked() });
 
-        var result = await new GetSessionsQueryHandler(_sessions).Handle(
+        var result = await Handler.Handle(
             new GetSessionsQuery(Gym, TrainerId: null, MemberId: null, From: null, To: null, Status: null, Page: 1, PageSize: 20),
             CancellationToken.None);
 
@@ -47,7 +54,7 @@ public class GetSessionsQueryHandlerTests
         _sessions.GetByTrainerAsync(together.TrainerId, Arg.Any<GymDateRange>(), Arg.Any<CancellationToken>())
             .Returns(new[] { together, Booked() });
 
-        var result = await new GetSessionsQueryHandler(_sessions).Handle(
+        var result = await Handler.Handle(
             new GetSessionsQuery(Gym, together.TrainerId, together.MemberId, null, null, null, 1, 20), CancellationToken.None);
 
         result.Value.Items.Should().ContainSingle().Which.Id.Should().Be(together.Id);
@@ -67,9 +74,65 @@ public class GetSessionsQueryHandlerTests
         confirmed.ConfirmByMember(new MemberResponse(confirmed.MemberId, DateTime.UtcNow, null));
         _sessions.GetByGymAsync(Arg.Any<GymDateRange>(), Arg.Any<CancellationToken>()).Returns(new[] { Booked(), Done(), confirmed });
 
-        var result = await new GetSessionsQueryHandler(_sessions).Handle(
+        var result = await Handler.Handle(
             new GetSessionsQuery(Gym, null, null, null, null, status, 1, 20, confirmation), CancellationToken.None);
 
         result.Value.TotalCount.Should().Be(count);
+    }
+
+    private async Task<SessionDto> ReadAsync(Session session, SessionReader reader)
+    {
+        _sessions.GetByGymAsync(Arg.Any<GymDateRange>(), Arg.Any<CancellationToken>()).Returns(new[] { session });
+        var asked = new GetSessionsQuery(Gym, null, null, null, null, null, 1, 20) { Reader = reader };
+        return (await Handler.Handle(asked, CancellationToken.None)).Value.Items.Single();
+    }
+
+    // D-21: a session taken back was only crossed out; nobody could see who did it, when and why.
+    [Fact]
+    public async Task A_session_taken_back_says_who_when_and_why_to_the_desk_and_which_package_it_was_in()
+    {
+        var (noha, package) = (Guid.NewGuid(), Guid.NewGuid());
+        var session = Done();
+        session.TakeBack("اتسجلت لعضو تاني", noha);
+        _packages.PackagesOfAsync(default!).ReturnsForAnyArgs(new Dictionary<Guid, Guid> { [session.Id] = package });
+        _users.GetDisplayNamesAsync(default!).ReturnsForAnyArgs(
+            new Dictionary<Guid, UserDisplay> { [noha] = new(noha, "نهى سمير", null) });
+
+        var shown = await ReadAsync(session, SessionReader.Desk);
+
+        shown.TakenBack.Should().Be(new SessionTakenBackDto(
+            session.CancelledAt, ByCoach: false, AfterObjection: false, "اتسجلت لعضو تاني", "نهى سمير"));
+        shown.PackageId.Should().Be(package);
+    }
+
+    [Fact]
+    public async Task The_coach_reads_the_reason_and_the_member_only_that_it_was_taken_back()
+    {
+        var session = Done();
+        session.TakeBack("كلام مع العميل", Guid.NewGuid());
+
+        (await ReadAsync(session, SessionReader.Coach)).TakenBack!.Reason.Should().Be("كلام مع العميل");
+        var forMember = await ReadAsync(session, SessionReader.Member);
+        (forMember.TakenBack!.Reason, forMember.TakenBack.ByName, forMember.PackageId).Should().Be((null, null, null));
+        forMember.TakenBack.At.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task One_the_member_objected_to_gives_their_words_as_the_reason_and_one_the_coach_undid_says_so()
+    {
+        var objected = Done();
+        objected.DisputeByMember(new MemberResponse(objected.MemberId, DateTime.UtcNow, "ماحضرتش"));
+        objected.TakeBack(staffId: Guid.NewGuid());
+        var undone = Session.LogCompleted(
+            new SessionParticipants(Gym, Guid.NewGuid(), Guid.NewGuid()),
+            new SessionSchedule(DateOnly.FromDateTime(DateTime.UtcNow), new TimeOnly(1, 0), 60), notes: null);
+        undone.UndoByCoach(new GymDay(DateOnly.FromDateTime(DateTime.UtcNow), DateTime.UtcNow.AddHours(-1)));
+        _users.GetDisplayNamesAsync(default!).ReturnsForAnyArgs(new Dictionary<Guid, UserDisplay>());
+        _packages.PackagesOfAsync(default!).ReturnsForAnyArgs(new Dictionary<Guid, Guid>());
+
+        var afterObjection = (await ReadAsync(objected, SessionReader.Desk)).TakenBack!;
+        (afterObjection.AfterObjection, afterObjection.ByCoach, afterObjection.Reason).Should().Be((true, false, "ماحضرتش"));
+        var byCoach = (await ReadAsync(undone, SessionReader.Desk)).TakenBack!;
+        (byCoach.AfterObjection, byCoach.ByCoach).Should().Be((false, true));
     }
 }

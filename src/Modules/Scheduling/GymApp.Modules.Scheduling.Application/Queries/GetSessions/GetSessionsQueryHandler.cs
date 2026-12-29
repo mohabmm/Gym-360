@@ -2,6 +2,7 @@ using GymApp.Modules.Scheduling.Application.Abstractions;
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Scheduling.Application.DTOs;
+using GymApp.Modules.Scheduling.Domain.Entities;
 using GymApp.Modules.Scheduling.Domain.Enums;
 using GymApp.Modules.Scheduling.Domain.Repositories;
 using GymApp.Modules.Scheduling.Domain.ValueObjects;
@@ -13,9 +14,12 @@ internal sealed class GetSessionsQueryHandler
 {
     private readonly ISessionRepository _sessionRepository;
 
-    public GetSessionsQueryHandler(ISessionRepository sessionRepository)
+    private readonly DeskSessionView _desk;
+
+    public GetSessionsQueryHandler(ISessionRepository sessionRepository, DeskSessionView desk)
     {
         _sessionRepository = sessionRepository;
+        _desk = desk;
     }
 
     public async Task<Result<PagedResponse<SessionDto>>> Handle(
@@ -34,20 +38,41 @@ internal sealed class GetSessionsQueryHandler
         var pageSize = Math.Clamp(request.PageSize, 1, 100);
         var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
 
-        var gymDay = GymLocalTime.DayAt(DateTime.UtcNow);
-        var pagedSessions = sessions
+        var paged = sessions
             .OrderBy(s => s.ScheduledDate)
             .ThenBy(s => s.ScheduledTime)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(s => MapToDto(s, gymDay))
             .ToList();
 
         return Result.Success(new PagedResponse<SessionDto>(
-            pagedSessions, page, pageSize, totalCount, totalPages));
+            await ShowAsync(paged, request.Reader, cancellationToken), page, pageSize, totalCount, totalPages));
     }
 
-    private Task<IReadOnlyList<Domain.Entities.Session>> LoadAsync(
+    private async Task<List<SessionDto>> ShowAsync(
+        List<Session> sessions, SessionReader reader, CancellationToken cancellationToken)
+    {
+        var gymDay = GymLocalTime.DayAt(DateTime.UtcNow);
+        var listed = sessions
+            .Select(s => MapToDto(s, gymDay) with { TakenBack = TakenBackOf(s, reader) })
+            .ToList();
+        return reader == SessionReader.Desk ? await _desk.ShowAsync(sessions, listed, cancellationToken) : listed;
+    }
+
+    /// <summary>The member reads that it was taken back and when, not what the desk wrote about it.</summary>
+    private static SessionTakenBackDto? TakenBackOf(Session session, SessionReader reader)
+    {
+        if (session.MemberConfirmation != MemberConfirmationStatus.Reversed)
+            return null;
+
+        var byCoach = session.TakenBackBy == session.TrainerId;
+        var afterObjection = !byCoach && session.CancellationReason is null;
+        var reason = session.CancellationReason ?? session.DisputeReason;
+        return new SessionTakenBackDto(
+            session.CancelledAt, byCoach, afterObjection, reader == SessionReader.Member ? null : reason);
+    }
+
+    private Task<IReadOnlyList<Session>> LoadAsync(
         GetSessionsQuery request, GymDateRange range, CancellationToken cancellationToken)
     {
         if (request.TrainerId.HasValue)
@@ -65,10 +90,10 @@ internal sealed class GetSessionsQueryHandler
     /// The member (also of one coach's sessions), the optional status filter, and the pt.dual_session_logging confirmation filter
     /// (e.g. ?memberConfirmation=Pending for the trainee's "confirm" list).
     /// </summary>
-    private static IReadOnlyList<Domain.Entities.Session> Filter(
-        IReadOnlyList<Domain.Entities.Session> sessions, GetSessionsQuery request)
+    private static IReadOnlyList<Session> Filter(
+        IReadOnlyList<Session> sessions, GetSessionsQuery request)
     {
-        IEnumerable<Domain.Entities.Session> filtered = sessions;
+        IEnumerable<Session> filtered = sessions;
         if (request.MemberId is { } member)
             filtered = filtered.Where(s => s.MemberId == member);
         if (TryParse<SessionStatus>(request.Status, out var status))
@@ -84,7 +109,7 @@ internal sealed class GetSessionsQueryHandler
         return !string.IsNullOrWhiteSpace(value) && Enum.TryParse(value, true, out result);
     }
 
-    private static SessionDto MapToDto(Domain.Entities.Session session, GymDay today) =>
+    private static SessionDto MapToDto(Session session, GymDay today) =>
         new(
             session.Id,
             session.GymId,

@@ -54,12 +54,9 @@ internal sealed class CorrectPackagePaymentCommandHandler : ICommandHandler<Corr
         PackageAccount account, CorrectPackagePaymentCommand request, CancellationToken cancellationToken)
     {
         var staffId = request.Package.StaffId;
-        if (request.Instead is { } instead)
-        {
-            var taken = await _till.TakeAsync(account.Without(request.PaymentId), instead, staffId, cancellationToken);
-            if (taken.IsFailure)
-                return taken;
-        }
+        var written = await WriteInsteadAsync(account, request, cancellationToken);
+        if (written.IsFailure)
+            return written;
 
         // Read again to change it: the account above is read-only.
         var wrong = await _payments.GetByIdAsync(request.PaymentId, cancellationToken);
@@ -69,5 +66,22 @@ internal sealed class CorrectPackagePaymentCommandHandler : ICommandHandler<Corr
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success(request.Instead?.PaymentId ?? request.PaymentId);
+    }
+
+    /// <summary>What takes the wrong one's place: money received, or money given back when that is what it was.</summary>
+    private async Task<Result<Guid>> WriteInsteadAsync(
+        PackageAccount account, CorrectPackagePaymentCommand request, CancellationToken cancellationToken)
+    {
+        var rest = account.Without(request.PaymentId);
+        // Money that was given back was paid first: the payment under it cannot shrink below it.
+        if (rest.Money.Paid + (request.Instead?.Amount ?? 0m) < 0m)
+            return Result.Failure<Guid>(BillingErrors.GivenBackMoreThanPaid);
+
+        if (request.Instead is not { } instead)
+            return Result.Success(request.PaymentId);
+
+        return account.Find(request.PaymentId)!.IsGivenBack
+            ? await _till.GiveBackAsync(rest, instead, request.Package.StaffId, cancellationToken)
+            : await _till.TakeAsync(rest, instead, request.Package.StaffId, cancellationToken);
     }
 }

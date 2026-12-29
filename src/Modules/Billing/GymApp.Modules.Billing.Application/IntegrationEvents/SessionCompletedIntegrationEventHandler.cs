@@ -1,7 +1,7 @@
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Billing.Domain.Entities;
-using GymApp.Modules.Billing.Domain.Enums;
+using GymApp.Modules.Billing.Application.Services;
 using GymApp.Modules.Billing.Domain.Repositories;
 using GymApp.Modules.Billing.Domain.ValueObjects;
 using GymApp.Modules.Scheduling.IntegrationEvents;
@@ -64,11 +64,11 @@ internal sealed class SessionCompletedIntegrationEventHandler : INotificationHan
     private async Task DeductFromPackageAsync(
         SessionCompletedIntegrationEvent notification, CancellationToken cancellationToken)
     {
-        var package = await _packageRepository.GetActiveByMemberAndTrainerAsync(
+        var package = await _packageRepository.PackageToCountInAsync(
             new PackageParticipants(notification.GymId, notification.MemberId, notification.TrainerId),
             cancellationToken);
 
-        if (package is not { Status: PackageStatus.Active })
+        if (package is null)
             return;
 
         package.UseSession(notification.SessionId);
