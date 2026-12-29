@@ -7,6 +7,7 @@ import 'package:gymapp_gym/features/members/presentation/screens/member_list_scr
 import 'package:gymapp_gym/features/members/presentation/widgets/deleted_account.dart';
 
 import '../../helpers/desk_server.dart';
+import '../../helpers/phone.dart';
 import '../../integration/helpers/test_api_client.dart';
 
 const _member = MemberId('m-1');
@@ -57,6 +58,22 @@ void main() {
     for (final known in ['منى', 'علي', '+201001234567', 'mona@gym.eg']) {
       expect(find.widgetWithText(TextFormField, known), findsOneWidget, reason: known);
     }
+  });
+
+  testWidgets('with the coach still to pick, the button brings the desk to that box', (tester) async {
+    const start = NewMemberStart(firstName: 'منى', lastName: 'علي', phone: '+201001234567', email: 'mona@gym.eg');
+    final server = DeskServer()
+      ..device = const PhoneSetup(size: Size(390, 700), textScale: 1)
+      ..answersGet(ApiEndpoints.gymTrainers(kGym), [
+        {'trainerId': 't-1', 'firstName': 'عمر', 'lastName': 'عادل', 'status': 'Approved'},
+      ]);
+    await server.open(tester, const AddMemberScreen(start: start));
+    expect(find.text('اختر المدرب').hitTestable(), findsNothing, reason: 'below what the phone shows');
+
+    await tester.tap(find.text('إضافة العضو'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('اختر المدرب').hitTestable(), findsWidgets);
   });
 
   test('the list names a deleted account, not a pending one', () {

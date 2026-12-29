@@ -89,8 +89,16 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
 
   void _tell(String text) => _messenger.showSnackBar(SnackBar(content: Text(text)));
 
+  /// Brings the first box that is missing something into view: it may be below what the phone shows.
+  bool _isComplete() {
+    final wrong = _formKey.currentState!.validateGranularly();
+    if (wrong.isEmpty) return true;
+    Scrollable.ensureVisible(wrong.first.context, alignment: 0.5, duration: const Duration(milliseconds: 250));
+    return false;
+  }
+
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_isComplete()) return;
     if (_assignment.isGift && !await confirmGift(context)) return;
     if (!mounted) return;
     setState(() => _loading = true);
