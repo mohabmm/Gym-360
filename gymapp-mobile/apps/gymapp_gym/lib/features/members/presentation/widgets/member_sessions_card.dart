@@ -91,7 +91,13 @@ class _SessionLine extends ConsumerWidget {
       key: ValueKey('member-session-${session.id}'),
       contentPadding: EdgeInsets.zero,
       title: Text(day, style: TextStyle(decoration: isTakenBack ? TextDecoration.lineThrough : null)),
-      subtitle: about.isEmpty ? null : Text(about),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (about.isNotEmpty) Text(about),
+          SessionAnswerView(exertion: session.memberExertion, note: session.memberNote),
+        ],
+      ),
       trailing: isTakenBack
           ? null
           : TextButton(

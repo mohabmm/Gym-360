@@ -20,13 +20,13 @@ internal static class NotificationTexts
 
     public static NotificationText SessionBooked(DateTime scheduledAt) => new(
         "حجز حصة جديدة",
-        $"قام أحد الأعضاء بحجز حصة معك يوم {scheduledAt.ToString("dd/MM/yyyy", Inv)} الساعة {scheduledAt.ToString("HH:mm", Inv)}.",
+        $"حصة محجوزة معاك يوم {scheduledAt.ToString("dd/MM/yyyy", Inv)} الساعة {scheduledAt.ToString("HH:mm", Inv)}.",
         "New Session Booked",
         $"A member has booked a session with you on {scheduledAt.ToString("MMM dd, yyyy 'at' HH:mm", Inv)}.");
 
     public static NotificationText WorkoutAssigned(string workoutName) => new(
         "تمرين جديد",
-        $"قام مدربك بتعيين تمرين جديد لك: {workoutName}",
+        $"تمرين جديد من مدربك: {workoutName}",
         "New Workout Assigned",
         $"Your trainer assigned a new workout: {workoutName}");
 
@@ -38,7 +38,7 @@ internal static class NotificationTexts
 
     public static NotificationText MembershipExpiring(DateTime expiresAt) => new(
         "اشتراكك على وشك الانتهاء",
-        $"ينتهي اشتراكك يوم {expiresAt.ToString("dd/MM/yyyy", Inv)}. جدد الآن للحفاظ على عضويتك.",
+        $"ينتهي اشتراكك يوم {expiresAt.ToString("dd/MM/yyyy", Inv)}. التجديد عند الاستقبال.",
         "Membership Expiring Soon",
         $"Your membership expires on {expiresAt.ToString("MMM dd, yyyy", Inv)}. Renew now to keep your access.");
 

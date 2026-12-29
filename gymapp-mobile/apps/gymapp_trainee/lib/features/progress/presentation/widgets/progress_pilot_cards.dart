@@ -31,8 +31,8 @@ class LatestCoachNoteCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (board.sessions.isEmpty) return const SizedBox.shrink();
-    final coach = ref.watch(myCoachNameProvider);
     final session = latestCoachNote(board);
+    final coach = ref.watch(coachOfSessionProvider((session ?? board.sessions.last).sessionId));
     final recap = session?.coachRecap;
     final text = Theme.of(context).textTheme;
     final who = coach == null ? _t(context, 'الكابتن', 'Your coach') : _t(context, 'كابتن $coach', 'Coach $coach');
@@ -84,7 +84,7 @@ class LatestCoachNoteCard extends ConsumerWidget {
                 const SizedBox(height: 8),
                 Text(
                   _t(context, 'الحصة الجاية: ${recap.nextSessionFocus}', 'Next session: ${recap.nextSessionFocus}'),
-                  style: text.bodyMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.w600),
+                  style: text.bodyMedium?.copyWith(color: context.accentText, fontWeight: FontWeight.w600),
                 ),
               ],
             ],
@@ -121,6 +121,7 @@ class GoalRoadmapCard extends ConsumerWidget {
     final goal = journey.goal!;
     // An unbelievable saved target (a typo like 2 kg) never turns into "lose 81 kg".
     final toTarget = GoalRoadmap.distanceToTarget(goal, journey.currentWeight);
+    final estimator = ref.watch(coachNamesProvider)[goal.expectedSetBy];
     return Card(
       key: const Key('goal_roadmap_card'),
       margin: const EdgeInsets.only(bottom: 12),
@@ -132,7 +133,7 @@ class GoalRoadmapCard extends ConsumerWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(s.title, style: text.labelLarge?.copyWith(color: AppColors.primary)),
+                  child: Text(s.title, style: text.labelLarge?.copyWith(color: context.accentText)),
                 ),
                 TextButton(onPressed: onEditGoal, child: Text(s.editDate)),
               ],
@@ -142,17 +143,23 @@ class GoalRoadmapCard extends ConsumerWidget {
               key: const Key('roadmap_headline'),
               style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800),
             ),
+            if (s.restOfTheWay(roadmap, targetKg: goal.realTarget, kgToTarget: toTarget) case final rest?)
+              Text(rest, key: const Key('roadmap_rest'), style: text.bodyMedium),
             const SizedBox(height: 2),
             Text(s.countdown(roadmap), style: text.bodySmall),
             _PhaseStrip(roadmap: roadmap, strings: s, locked: !hasPaid),
             if (roadmap.expected case final expected?) ...[
               const SizedBox(height: 12),
               Text(
-                s.expected(expected, roadmap.weeksLeft, ref.watch(myCoachNameProvider)),
+                s.expected(expected, roadmap.weeksLeft, estimator),
                 key: const Key('roadmap_expected'),
                 style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
               ),
               Text(s.noPromise, style: text.bodySmall),
+            ],
+            if (roadmap.beforeTheChange case final old?) ...[
+              const SizedBox(height: 8),
+              Text(s.beforeTheChange(old, estimator), key: const Key('roadmap_before_change'), style: text.bodySmall),
             ],
             if (!hasPaid && !roadmap.isToday) _GoOnButton(strings: s),
           ],
@@ -285,6 +292,7 @@ Future<void> editMyGoal(BuildContext context, WidgetRef ref, ProgressJourney jou
     roadmap: ref.read(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptGoalRoadmap)
         ? GoalRoadmapMode.member
         : GoalRoadmapMode.off,
+    currentWeight: journey.currentWeight,
   );
   final gymId = app.read(authProvider).valueOrNull?.currentGymId;
   if (selection == null || gymId == null) return;

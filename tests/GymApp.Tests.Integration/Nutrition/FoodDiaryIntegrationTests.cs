@@ -88,6 +88,25 @@ public sealed class FoodDiaryIntegrationTests : DietIntegrationTest
         Number(await SeeAsync(member, WaterLog, Day.AddDays(1)), "totalMl").Should().Be(0);
     }
 
+    // A glass pressed by mistake stayed in the day for good.
+    [Fact]
+    public async Task A_glass_pressed_by_mistake_is_taken_back_and_only_by_the_member()
+    {
+        var (_, member) = await StartAsync();
+        foreach (var amountMl in new[] { 250, 500, 150 })
+            await member.PostAsJsonAsync(WaterLog, new { gymId = GymId, date = Day, amountMl });
+        var mistake = (await SeeAsync(member, WaterLog, Day)).GetProperty("entries").EnumerateArray().Single(e => e.GetProperty("amountMl").GetInt32() == 500);
+        var glass = $"{WaterLog}/entries/{mistake.GetProperty("id").GetGuid()}";
+
+        (await WithGym(CreateTraineeClient(Guid.NewGuid(), GymId)).DeleteAsync(glass)).StatusCode.Should().Be(HttpStatusCode.NotFound, "it is not theirs");
+        (await member.DeleteAsync(glass)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await member.DeleteAsync(glass)).StatusCode.Should().Be(HttpStatusCode.NotFound, "it is gone already");
+
+        var day = await SeeAsync(member, WaterLog, Day);
+        Number(day, "totalMl").Should().Be(400);
+        day.GetProperty("entries").EnumerateArray().Select(e => e.GetProperty("amountMl").GetInt32()).Should().Equal(250, 150);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(-250)]

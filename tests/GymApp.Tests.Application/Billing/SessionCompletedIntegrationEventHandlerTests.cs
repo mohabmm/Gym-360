@@ -111,12 +111,25 @@ public class SessionCompletedIntegrationEventHandlerTests
     [Fact]
     public async Task Reaching_three_sessions_left_sends_the_renewal_reminder()
     {
-        var package = CurrentPackage(sessions: 4);
+        var package = CurrentPackage(sessions: 7);
+        for (var taken = 0; taken < 3; taken++)
+            package.RecordLateCancelUsage(Guid.NewGuid());
 
         await CompleteAsync();
 
         _events.Received(1).Enqueue(Arg.Is<SessionPackageMilestoneReachedIntegrationEvent>(e =>
             e.PackageId == package.Id && e.MemberId == Member && e.TrainerId == Coach && e.Remaining == 3));
+    }
+
+    // He paid for 4 sessions, took the first, and was asked to renew the same evening.
+    [Fact]
+    public async Task The_first_session_of_a_small_package_asks_nobody_to_renew()
+    {
+        CurrentPackage(sessions: 4);
+
+        await CompleteAsync();
+
+        _events.DidNotReceive().Enqueue(Arg.Any<SessionPackageMilestoneReachedIntegrationEvent>());
     }
 
     /// <summary>What the gym, the coach and the member are told after the last session of <paramref name="package"/>.</summary>

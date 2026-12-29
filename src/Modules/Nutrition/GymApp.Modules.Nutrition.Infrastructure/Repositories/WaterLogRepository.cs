@@ -38,29 +38,45 @@ internal sealed class WaterLogRepository : IWaterLogRepository
         await _dbContext.WaterLogs.AddAsync(waterLog, cancellationToken);
     }
 
-    public async Task<WaterLog> UpsertAndAppendEntryAsync(
+    // SQL Server unique index IX_water_logs_user_date enforces one row per
+    // (UserId, Date). Concurrent first-of-day calls race: each finds no
+    // existing row, each Adds, but only one INSERT survives. Later ones race on
+    // the total (a concurrency token). The losers catch DbUpdateException, then
+    // reload and append on the surviving row.
+    public Task<WaterLog> UpsertAndAppendEntryAsync(
         WaterIntake intake,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        TryUntilSavedAsync(async () =>
+        {
+            var waterLog = await FindOrAddDailyLogAsync(intake, cancellationToken);
+            AppendEntry(waterLog, intake.AmountMl);
+            return waterLog;
+        }, cancellationToken);
+
+    public Task<bool> TakeBackEntryAsync(Guid userId, Guid entryId, CancellationToken cancellationToken = default) =>
+        TryUntilSavedAsync(async () =>
+        {
+            var waterLog = await _dbContext.WaterLogs
+                .Include(w => w.Entries)
+                .FirstOrDefaultAsync(w => w.UserId == userId && w.Entries.Any(e => e.Id == entryId), cancellationToken);
+            return waterLog is not null && waterLog.TakeBack(entryId).IsSuccess;
+        }, cancellationToken);
+
+    /// <summary>Makes <paramref name="change"/> on the day as it is now, again when another change to it came first.</summary>
+    private async Task<T> TryUntilSavedAsync<T>(Func<Task<T>> change, CancellationToken cancellationToken)
     {
-        // SQL Server unique index IX_water_logs_user_date enforces one row per
-        // (UserId, Date). Concurrent first-of-day calls race: each finds no
-        // existing row, each Adds, but only one INSERT survives. Later ones race on
-        // the total (a concurrency token). The losers catch DbUpdateException, then
-        // reload and append on the surviving row.
         for (var attempt = 0; attempt < MaxUpsertAttempts; attempt++)
         {
             try
             {
-                var waterLog = await FindOrAddDailyLogAsync(intake, cancellationToken);
-                AppendEntry(waterLog, intake.AmountMl);
-
+                var changed = await change();
                 await _dbContext.SaveChangesAsync(cancellationToken);
-                return waterLog;
+                return changed;
             }
             catch (Exception ex) when (IsRetryableConcurrencyError(ex) && attempt < MaxUpsertAttempts - 1)
             {
                 // The refused day and its glass are forgotten, so the next try reads the day as it is
-                // now and adds the glass once.
+                // now and changes it once.
                 _dbContext.ChangeTracker.Clear();
                 // Jittered backoff to spread deadlock retries.
                 await Task.Delay(Random.Shared.Next(15, 80 * (attempt + 1)), cancellationToken);

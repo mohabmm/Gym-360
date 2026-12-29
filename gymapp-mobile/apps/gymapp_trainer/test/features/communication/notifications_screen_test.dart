@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,20 +17,21 @@ late TestApiClient t;
 
 /// What the server has, unread until marked.
 late Set<String> _read;
+late List<Map<String, dynamic>> Function() _inbox;
 
-Map<String, dynamic> _alert(String id, String type, String title, {Map<String, String> data = const {}}) => {
+Map<String, dynamic> _alert(String id, String type, String title, {Map<String, String> data = const {}, String? body}) => {
       'id': id,
       'userId': kTrainerId,
       'gymId': kGymId,
       'title': title,
-      'body': 'تفاصيل $id',
+      'body': body ?? 'تفاصيل $id',
       'type': type,
       'data': data,
       'isRead': _read.contains(id),
       'createdAt': '2026-12-20T10:00:00',
     };
 
-List<Map<String, dynamic>> _inbox() => [
+List<Map<String, dynamic>> _twoAlerts() => [
       _alert('low', 'PackageLow', 'باقي حصة واحدة لمنى', data: {'memberId': 'mona'}),
       _alert('news', 'Announcement', 'الجيم إجازة بكرة'),
     ];
@@ -43,6 +45,7 @@ Future<void> _open(WidgetTester tester) async {
       routerConfig: GoRouter(routes: [
         GoRoute(path: '/', builder: (_, __) => const Scaffold(body: NotificationBell())),
         GoRoute(path: '/more/notifications', builder: (_, __) => const NotificationsScreen()),
+        GoRoute(path: '/more/settings', builder: (_, __) => const Scaffold(body: Text('settings'))),
         GoRoute(path: '/clients/:id', builder: (_, state) => Scaffold(body: Text('client ${state.pathParameters['id']}'))),
       ]),
       locale: const Locale('ar'),
@@ -62,6 +65,7 @@ void main() {
   setUp(() {
     t = buildTestApiClient();
     _read = {};
+    _inbox = _twoAlerts;
     t.adapter
       ..onGet(ApiEndpoints.notifications, respond: (_) => t.adapter.ok({'items': _inbox()}))
       ..onGet(ApiEndpoints.notificationsUnreadCount, respond: (_) => t.adapter.ok({'unreadNotifications': 2 - _read.length}))
@@ -75,6 +79,19 @@ void main() {
         return t.adapter.noContent();
       });
     }
+  });
+
+  testWidgets('a notice is read to its last word, and the one about a new password opens the settings', (tester) async {
+    const text = 'الاستقبال عمل لك كلمة مرور جديدة يوم 28/12/2026 الساعة 11:37 م. تغييرها متاح في أي وقت من الإعدادات. '
+        'ولو مش إنت اللي طلبتها، الاستقبال موجود.';
+    _inbox = () => [
+          _alert('news', 'Account', 'كلمة مرور جديدة', body: text, data: {'type': 'new_password', 'route': '/more/settings'}),
+        ];
+    await _openInbox(tester);
+    expect(tester.renderObject<RenderParagraph>(find.text(text)).didExceedMaxLines, isFalse, reason: 'cut in the middle');
+
+    await tapAndSettle(tester, find.text(text));
+    expect(find.text('settings'), findsOneWidget);
   });
 
   testWidgets('the bell counts what is not read yet', (tester) async {

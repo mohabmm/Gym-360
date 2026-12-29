@@ -89,6 +89,8 @@ class _ClientSessionSheet extends ConsumerWidget {
         Text(isArabic ? 'ملاحظة' : 'Note', style: theme.textTheme.labelMedium),
         Text(session.focus!),
       ],
+      const SizedBox(height: 8),
+      SessionAnswerView(exertion: session.memberExertion, note: session.memberNote),
     ];
   }
 

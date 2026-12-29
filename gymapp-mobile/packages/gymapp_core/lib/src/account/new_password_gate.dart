@@ -144,7 +144,8 @@ class _NewPasswordScreenState extends ConsumerState<_NewPasswordScreen> {
   }
 
   List<Widget> _otherWays(ThemeData theme) => [
-        if (widget.person.canSkipNewPassword) ...[
+        // Not while it may be changed already: they would leave with the old one in mind.
+        if (widget.person.canSkipNewPassword && !_form.mayBeChanged) ...[
           TextButton(onPressed: _form.isSaving ? null : _skip, child: Text(_t('تخطي', 'Skip'))),
           Text(
             _t('تقدر تغيّرها بعدين من الإعدادات.', 'You can change it later in settings.'),

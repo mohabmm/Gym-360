@@ -78,7 +78,7 @@ void main() {
         mySessionsAllProvider.overrideWith((ref) async => throw const ApiException(message: 'down', statusCode: 500)),
       ]);
 
-      expect(find.text('تعذر تحميل الحصص.'), findsOneWidget);
+      expect(find.text('ماقدرناش نحمّل الحصص.'), findsOneWidget);
       expect(find.text('لا توجد حصص بعد'), findsNothing);
     });
 

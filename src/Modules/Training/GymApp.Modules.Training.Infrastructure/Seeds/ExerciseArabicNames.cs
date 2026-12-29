@@ -200,7 +200,7 @@ internal static class ExerciseArabicNames
         ["Hanging Knee Raises"] = "رفع الركبتين معلقاً",
         ["Russian Twist"] = "اللف الروسي",
         ["Mountain Climbers"] = "تسلق الجبل",
-        ["Dead Bug"] = "تمرين الحشرة الميتة",
+        ["Dead Bug"] = "ديد باج",
         ["Bird Dog"] = "تمرين الطائر والكلب",
         ["Ab Wheel Rollout"] = "عجلة البطن",
         ["Cable Crunch"] = "كرانش بالكابل",

@@ -53,9 +53,63 @@ void _aroundTheDayTests() {
   });
 }
 
+/// "5 to 8 kg in 11 weeks" became "in 3 weeks", and a loss became a gain, in the coach's name.
+void _whatTheCoachSaidTests() {
+  final now = DateTime(2026, 12, 28);
+  final wedding = DateTime(2027, 3, 13);
+  const s = GoalRoadmapStrings(true);
+
+  GoalRoadmap roadmap({DateTime? date, ProgressGoalType type = ProgressGoalType.loseFat}) => GoalRoadmap.of(
+      ProgressJourney.from(ProgressJourneyModel(
+        userId: 'm1',
+        entries: const [],
+        goal: ProgressGoalModel.tryFromJson({
+          'goal': type.name,
+          'targetWeight': 80,
+          'setBy': 'm1',
+          'eventType': 'Wedding',
+          'eventDate': (date ?? wedding).toIso8601String().substring(0, 10),
+          'expectedMinKg': 5,
+          'expectedMaxKg': 8,
+          'expectedSetBy': 'c1',
+          'expectedForGoal': 'LoseFat',
+          'expectedForDate': '2027-03-13',
+          'expectedSetAt': '2026-12-20T10:00:00',
+        }),
+      )),
+      now)!;
+
+  test('is told with their own numbers, their day and their date', () {
+    final mine = roadmap();
+
+    expect(s.expected(mine.expected!, mine.weeksLeft, 'كريم'), 'تقدير كابتن كريم يوم 20 ديسمبر: نزول 5 – 8 كجم لحد 13 مارس');
+    expect(mine.beforeTheChange, isNull);
+  });
+
+  for (final (what, changed) in [
+    ('an earlier date', roadmap(date: DateTime(2027, 1, 18))),
+    ('a goal to build muscle', roadmap(type: ProgressGoalType.buildMuscle)),
+  ]) {
+    test('stays as it was after the member picked $what, and is not the estimate any more', () {
+      expect(changed.expected!.fromCoach, isFalse);
+      expect(s.beforeTheChange(changed.beforeTheChange!, 'كريم'),
+          startsWith('تقدير كابتن كريم يوم 20 ديسمبر: نزول 5 – 8 كجم لحد 13 مارس. ده كان قبل ما هدفك يتغيّر'));
+    });
+  }
+
+  test('the card promises no more than that, and the target comes after', () {
+    final mine = roadmap();
+
+    expect(s.headline(ProgressGoalType.loseFat, mine, 9.8), 'تنزل 5 – 8 كجم قبل الفرح');
+    expect(s.restOfTheWay(mine, targetKg: 80, kgToTarget: 9.8), 'وهدفك 80 كجم نكمّله بعدها');
+    expect(s.headline(ProgressGoalType.loseFat, mine, 6), 'تنزل 6 كجم قبل الفرح');
+    expect(s.restOfTheWay(mine, targetKg: 80, kgToTarget: 6), isNull);
+  });
+}
+
 void _expectedResultTests() {
   ProgressGoalModel goal(ProgressGoalType type, {double? target, double? min, double? max}) =>
-      ProgressGoalModel(goal: type, targetWeight: target, expectedMinKg: min, expectedMaxKg: max);
+      ProgressGoalModel(goal: type, targetWeight: target, expectedMinKg: min, expectedMaxKg: max, expectedForGoal: min == null ? null : type);
 
   test("the coach's range wins", () {
     final r = GoalRoadmap.expectedFor(goal(ProgressGoalType.loseFat, min: 7, max: 11), 90, 14)!;
@@ -212,6 +266,7 @@ void main() {
   group('around the day', _aroundTheDayTests);
 
   group('expected result', _expectedResultTests);
+  group('what the coach expects', _whatTheCoachSaidTests);
 
   _savedGoalTests();
 }

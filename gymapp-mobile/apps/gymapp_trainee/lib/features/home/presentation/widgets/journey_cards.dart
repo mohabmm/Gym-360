@@ -12,6 +12,7 @@ import '../../../membership/presentation/providers/membership_providers.dart';
 import '../../../progress/presentation/providers/exercise_progress_providers.dart';
 import '../../../scheduling/domain/session_glance.dart';
 import '../../../scheduling/presentation/providers/scheduling_providers.dart';
+import '../../../gamification/presentation/widgets/coach_link.dart';
 import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
 import '../../domain/journey_snapshot.dart';
 import 'journey_strings.dart';
@@ -56,8 +57,9 @@ class JourneyHeroCard extends ConsumerWidget {
     // With nothing loaded a member looks new; they may be in the middle of a package. Someone the gym
     // removed is refused their packages: they are told that, on the same card as a new member.
     final left = ref.watch(authProvider).valueOrNull?.user?.hasLeftTheGym ?? false;
-    final looksNew = journey.stage == JourneyStage.fresh && !balanceKnown && !left;
-    final stage = looksNew ? JourneyStage.finished : journey.stage;
+    final looksNew = journey.stage == JourneyStage.fresh && !balanceKnown;
+    final known = looksNew ? JourneyStage.finished : journey.stage;
+    final stage = left ? JourneyStage.fresh : known;
     return _HeroShell(
       child: switch (stage) {
         JourneyStage.fresh => _FreshHero(strings: JourneyStrings(isArabic)),
@@ -142,10 +144,13 @@ class _ActiveHero extends StatelessWidget {
                   Row(
                     children: [
                       Flexible(
-                        child: Text(strings.withCoach(journey.balance),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.labelLarge?.copyWith(color: _muted, fontWeight: FontWeight.w600)),
+                        child: CoachLink(
+                          trainerId: journey.coachId,
+                          name: Text(strings.withCoach(journey.balance),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.labelLarge?.copyWith(color: _muted, fontWeight: FontWeight.w600)),
+                        ),
                       ),
                       if (journey.isTrial) ...[const SizedBox(width: 8), _Chip(text: strings.freeTrial)],
                     ],
@@ -537,7 +542,7 @@ class _Stat extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: text.labelSmall?.copyWith(color: _muted)),
+          Text(label, style: text.labelSmall?.copyWith(color: _muted)),
         ],
       ),
     );
@@ -642,6 +647,7 @@ class LatestSessionCard extends ConsumerWidget {
     final accent = theme.colorScheme.primary;
     final recap = highlights.recap;
     final coachRecap = session.coachRecap;
+    final coach = ref.watch(coachOfSessionProvider(session.sessionId));
     final topSet = s.topSet(highlights);
 
     return AppCard(
@@ -697,7 +703,7 @@ class LatestSessionCard extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(s.coachSaid(journey), style: text.labelSmall?.copyWith(color: context.mutedText, fontWeight: FontWeight.w700)),
+                  Text(s.coachSaid(coach), style: text.labelSmall?.copyWith(color: context.mutedText, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 2),
                   Text('«$feedback»',
                       key: const Key('latest_session_feedback'),
@@ -713,19 +719,19 @@ class LatestSessionCard extends ConsumerWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.flag_rounded, size: 18, color: accent),
+                Icon(Icons.flag_rounded, size: 18, color: context.accentText),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(s.nextFocus(coachRecap),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: text.bodyMedium?.copyWith(color: accent, fontWeight: FontWeight.w600)),
+                      style: text.bodyMedium?.copyWith(color: context.accentText, fontWeight: FontWeight.w600)),
                 ),
               ],
             ),
           ],
           const SizedBox(height: 10),
-          Text(s.seeRecap, style: text.labelLarge?.copyWith(color: accent, fontWeight: FontWeight.w700)),
+          Text(s.seeRecap, style: text.labelLarge?.copyWith(color: context.accentText, fontWeight: FontWeight.w700)),
         ],
       ),
     );
@@ -796,7 +802,7 @@ class NextMilestoneCard extends ConsumerWidget {
                     ),
                     Text(s.milestoneLeft(milestone),
                         key: const Key('next_milestone_left'),
-                        style: text.labelMedium?.copyWith(color: accent, fontWeight: FontWeight.w700)),
+                        style: text.labelMedium?.copyWith(color: context.accentText, fontWeight: FontWeight.w700)),
                   ],
                 ),
                 const SizedBox(height: 8),

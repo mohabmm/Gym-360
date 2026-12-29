@@ -38,6 +38,8 @@ SuccessStoryModel _story(String id, {String? name}) => SuccessStoryModel(
       status: SuccessStoryStatus.pending,
       weeks: 10,
       weightChangeKg: -5,
+      withGymSince: DateTime(2026, 12, 28),
+      sessionsTaken: 1,
       displayName: name,
       beforePhotoUrl: 'api/v1/progress/stories/$id/before',
       afterPhotoUrl: 'api/v1/progress/stories/$id/after',
@@ -68,6 +70,7 @@ void main() {
     await _pump(tester, api);
 
     expect(find.text('Mona K.'), findsOneWidget);
+    expect(find.text('At the gym since 28 December 2026 · 1 session'), findsNWidgets(2), reason: 'the photos may be older');
     expect(find.text('A gym member'), findsOneWidget, reason: 'anonymous story');
 
     await tester.tap(find.byKey(const Key('approve_s1')));

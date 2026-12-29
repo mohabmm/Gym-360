@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
+import '../../theme/surface_tones.dart';
 import '../../widgets/app_card.dart';
 import '../session_voice_note.dart';
 import '../voice_note_strings.dart';
@@ -38,7 +39,7 @@ class CoachVoiceNoteCard extends StatelessWidget {
               CircleAvatar(
                 radius: 18,
                 backgroundColor: AppColors.primary.withValues(alpha: 0.12),
-                child: const Icon(Icons.graphic_eq, color: AppColors.primary, size: 18),
+                child: Icon(Icons.graphic_eq, color: context.accentText, size: 18),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -51,11 +52,11 @@ class CoachVoiceNoteCard extends StatelessWidget {
           const SizedBox(height: 6),
           Container(
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: AppColors.grey100, borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: context.trackFill, borderRadius: BorderRadius.circular(12)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(s.textTitle, style: text.labelSmall?.copyWith(color: AppColors.grey500, fontWeight: FontWeight.w700)),
+                Text(s.textTitle, style: text.labelSmall?.copyWith(color: context.mutedText, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 Text(
                   note.hasText
@@ -65,8 +66,8 @@ class CoachVoiceNoteCard extends StatelessWidget {
                           : s.textMissing,
                   key: const Key('coach_voice_note_text'),
                   style: note.hasText
-                      ? text.bodyMedium?.copyWith(color: AppColors.grey900, height: 1.5)
-                      : text.bodySmall?.copyWith(color: AppColors.grey600),
+                      ? text.bodyMedium?.copyWith(height: 1.5)
+                      : text.bodySmall?.copyWith(color: context.mutedText),
                 ),
               ],
             ),

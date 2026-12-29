@@ -67,8 +67,13 @@ class _SessionRow extends StatelessWidget {
           DateFormat('dd/MM/yyyy hh:mm a', isArabic ? 'ar' : 'en').format(session.scheduledAt),
           style: Theme.of(context).textTheme.titleSmall,
         ),
-        subtitle: Text(
-            '${session.durationMinutes} ${isArabic ? "دقيقة" : "min"} • ${sessionTypeLabel(session.sessionType, isArabic)}'),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('${session.durationMinutes} ${isArabic ? "دقيقة" : "min"} • ${sessionTypeLabel(session.sessionType, isArabic)}'),
+            SessionAnswerView(exertion: session.memberExertion, note: session.memberNote),
+          ],
+        ),
         trailing: Text(
           isArabic ? look.ar : look.en,
           style: TextStyle(color: look.color, fontWeight: FontWeight.w600, fontSize: 12),

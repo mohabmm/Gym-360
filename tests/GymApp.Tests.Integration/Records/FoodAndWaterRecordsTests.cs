@@ -75,6 +75,22 @@ public sealed class FoodAndWaterRecordsTests : RecordsTest
         day.TotalMl.Should().Be(all.Sum());
     }
 
+    [Fact]
+    public async Task A_glass_taken_back_while_others_are_added_leaves_alone_and_the_total_is_right()
+    {
+        await DrinkAsync(100);
+        var mistake = (await DrinkAsync(500)).Entries.Single(e => e.AmountMl == 500).Id;
+        int[] glasses = [150, 250, 350];
+
+        var takenBack = Task.Run(() => InScopeAsync((IWaterLogRepository logs) => logs.TakeBackEntryAsync(Member, mistake)));
+        await Task.WhenAll(glasses.Select(ml => (Task)Task.Run(() => DrinkAsync(ml))).Append(takenBack));
+
+        (await takenBack).Should().BeTrue();
+        var day = await DayAsync();
+        day!.Entries.Select(e => e.AmountMl).Should().BeEquivalentTo([100, .. glasses]);
+        day.TotalMl.Should().Be(850);
+    }
+
     private FoodLog Food()
     {
         var log = FoodLog.Create(Member, Gym, Day);

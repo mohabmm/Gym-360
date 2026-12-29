@@ -98,7 +98,7 @@ void _paymentTests() {
     await _show(tester, payments: () async => throw const ApiException(message: 'down', statusCode: 500));
 
     expect(find.text('لا توجد مدفوعات'), findsNothing);
-    expectTexts(['تعذر تحميل المدفوعات']);
+    expectTexts(['ماقدرناش نحمّل المدفوعات']);
   });
 
   testWidgets('and the membership card are not there in a PT gym, only the packages', (tester) async {

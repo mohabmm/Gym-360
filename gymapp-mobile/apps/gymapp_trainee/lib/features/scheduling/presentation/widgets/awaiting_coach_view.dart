@@ -24,9 +24,9 @@ class AwaitingCoachView extends ConsumerWidget {
           const SizedBox(height: 64),
           EmptyState(
             icon: Icons.person_search_outlined,
-            title: isArabic ? 'لم يتم تعيين مدرب بعد' : 'No coach assigned yet',
+            title: isArabic ? 'لسه مفيش مدرب معاك' : 'No coach assigned yet',
             subtitle: isArabic
-                ? 'سيقوم الجيم بتعيين مدربك وعدد حصصك قريبًا، وستظهر حصصك هنا.'
+                ? 'الجيم هيحدد مدربك وعدد حصصك قريب، وحصصك هتظهر هنا.'
                 : 'Your gym will assign your coach and sessions soon. Your sessions will show here.',
           ),
         ],

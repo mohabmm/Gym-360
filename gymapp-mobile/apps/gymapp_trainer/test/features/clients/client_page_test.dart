@@ -73,6 +73,18 @@ void _sessionsTests() {
     expect([...order]..sort((a, b) => at(a).compareTo(at(b))), order);
   });
 
+  testWidgets('what the client said after a session stands on that session, with their note word for word', (tester) async {
+    t.adapter.onGet(ApiEndpoints.sessions, respond: (_) => t.adapter.ok([
+          {..._session('done', '2026-01-10T18:00:00', 'Completed'), 'memberExertion': 7, 'memberNote': 'ركبتي وجعتني'},
+          _session('silent', '2026-01-08T18:00:00', 'Completed'),
+        ]));
+    await _open(tester);
+    await tapAndSettle(tester, find.text('الحصص'));
+
+    expect(find.text('الحصة بالنسبة للعميل: صعبة'), findsOneWidget);
+    expect(find.text('«ركبتي وجعتني»'), findsOneWidget);
+  });
+
   testWidgets('sessions that cannot load are never shown as "no sessions yet"', (tester) async {
     var online = false;
     t.adapter.onGet(ApiEndpoints.sessions,

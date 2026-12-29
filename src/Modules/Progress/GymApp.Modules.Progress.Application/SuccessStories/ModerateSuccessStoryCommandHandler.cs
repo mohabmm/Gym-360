@@ -4,6 +4,7 @@ using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Progress.Application.Abstractions;
 using GymApp.Modules.Progress.Domain;
+using GymApp.Modules.Progress.Domain.Entities;
 using GymApp.Modules.Progress.Domain.Repositories;
 using GymApp.Modules.Progress.IntegrationEvents;
 
@@ -47,9 +48,12 @@ internal sealed class ModerateSuccessStoryCommandHandler : ICommandHandler<Moder
         if (moderated.IsFailure)
             return Result.Failure<SuccessStoryDto>(moderated.Error);
 
-        if (request.Approve)
-            _events.Enqueue(new SuccessStoryApprovedIntegrationEvent(story.Id, story.GymId, story.UserId));
+        _events.Enqueue(Outcome(story, request.Approve));
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success(SuccessStoryMapper.ToDto(story));
     }
+
+    private static IIntegrationEvent Outcome(SuccessStory story, bool approved) => approved
+        ? new SuccessStoryApprovedIntegrationEvent(story.Id, story.GymId, story.UserId)
+        : new SuccessStoryRejectedIntegrationEvent(story.Id, story.GymId, story.UserId);
 }

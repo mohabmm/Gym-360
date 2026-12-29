@@ -14,4 +14,10 @@ public interface IWaterLogRepository
     Task<WaterLog> UpsertAndAppendEntryAsync(
         WaterIntake intake,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Takes the glass out of the member's day, also while another one is being added. False when
+    /// the member has no such glass.
+    /// </summary>
+    Task<bool> TakeBackEntryAsync(Guid userId, Guid entryId, CancellationToken cancellationToken = default);
 }

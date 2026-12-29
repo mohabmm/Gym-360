@@ -107,6 +107,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(app.sessionLoads, 2);
+    await tester.pump(const Duration(seconds: 15));
+    expect(app.sessionLoads, 3, reason: 'once more when the package is counted');
   });
 
   // Each of these used to stay as it was when first loaded, for as long as the app was in memory.

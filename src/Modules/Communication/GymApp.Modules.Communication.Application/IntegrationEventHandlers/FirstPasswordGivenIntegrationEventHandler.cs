@@ -11,6 +11,9 @@ namespace GymApp.Modules.Communication.Application.IntegrationEventHandlers;
 /// </summary>
 internal sealed class FirstPasswordGivenIntegrationEventHandler : INotificationHandler<FirstPasswordGivenIntegrationEvent>
 {
+    /// <summary>Where the password is changed; the same address in the member's and the coach's app.</summary>
+    private const string SettingsScreen = "/more/settings";
+
     private readonly PtNotifier _notifier;
 
     public FirstPasswordGivenIntegrationEventHandler(PtNotifier notifier)
@@ -23,9 +26,9 @@ internal sealed class FirstPasswordGivenIntegrationEventHandler : INotificationH
             new PtNotification(
                 e.GymId,
                 new[] { e.UserId },
-                NotificationType.General,
+                NotificationType.Account,
                 AccountTexts.NewPasswordFromReception(e.GivenAtUtc),
-                new Dictionary<string, string> { ["gymId"] = e.GymId.ToString(), ["type"] = "new_password" },
+                new Dictionary<string, string> { ["gymId"] = e.GymId.ToString(), ["type"] = "new_password", ["route"] = SettingsScreen },
                 NotificationDelivery.ListOnly),
             cancellationToken);
 }

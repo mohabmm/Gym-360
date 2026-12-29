@@ -26,9 +26,13 @@ class _Phone extends SecureStorageService {
   }
 }
 
-/// The server: "old-access" has run out when [hourPassed]; the password now is "first-pass1".
+/// The server: "old-access" has run out when [hourPassed]; the password is "first-pass1" at first.
 class _Server implements HttpClientAdapter {
   final bool hourPassed;
+  String password = 'first-pass1';
+
+  /// The net drops after the next change is done, before its answer arrives.
+  bool answerIsLost = false;
   final List<(String, Object?)> asked = [];
 
   _Server({this.hourPassed = false});
@@ -41,10 +45,15 @@ class _Server implements HttpClientAdapter {
     }
     if (hourPassed && options.headers['Authorization'] == 'Bearer old-access') return _refusal('AUTH.TOKEN_EXPIRED');
     final body = options.data as Map;
-    return body['currentPassword'] == 'first-pass1' ? _answer(200, {'data': null}) : _refusal('User.InvalidCredentials');
+    if (body['currentPassword'] != password) return _refusal('User.InvalidCredentials');
+    if (body['newPassword'] == password) return _refusal('User.PasswordNotChanged', status: 400);
+    password = body['newPassword'] as String;
+    if (!answerIsLost) return _answer(200, {'data': null});
+    answerIsLost = false;
+    throw DioException.connectionError(requestOptions: options, reason: 'the net dropped');
   }
 
-  ResponseBody _refusal(String code) => _answer(401, {'data': null, 'errors': [{'code': code, 'message': code}]});
+  ResponseBody _refusal(String code, {int status = 401}) => _answer(status, {'data': null, 'errors': [{'code': code, 'message': code}]});
 
   ResponseBody _answer(int status, Object body) => ResponseBody.fromString(jsonEncode(body), status, headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],
@@ -63,7 +72,7 @@ void main() {
     signedOut = 0;
   });
 
-  Future<void> change(_Server server, {String current = 'first-pass1'}) {
+  ApiClient appOver(_Server server) {
     final api = ApiClient(
       baseUrl: 'https://api.test',
       storage: phone,
@@ -71,8 +80,11 @@ void main() {
       onAuthInvalidated: () async => signedOut++,
     );
     api.dio.httpClientAdapter = server;
-    return api.changePassword(PasswordChange(current: current, next: 'mine-now-9'));
+    return api;
   }
+
+  Future<void> change(_Server server, {String current = 'first-pass1'}) =>
+      appOver(server).changePassword(PasswordChange(current: current, next: 'mine-now-9'));
 
   test('says which login is this phone\'s, so only the other phones are signed out', () async {
     final server = _Server();
@@ -104,4 +116,18 @@ void main() {
     expect(server.asked, hasLength(1), reason: 'the login is fine: nothing to renew');
     expect(signedOut, 0);
   });
+
+  // The password was changed, the app said it was not, and then that the old one was wrong.
+  for (final again in ['mine-now-9', 'another-one-7']) {
+    test('when the net drops before the answer, saving again with "$again" ends with that password', () async {
+      final server = _Server()..answerIsLost = true;
+      final app = appOver(server);
+      final first = app.changePassword(const PasswordChange(current: 'first-pass1', next: 'mine-now-9'));
+      await expectLater(first, throwsA(isA<ApiException>()));
+
+      await app.changePassword(PasswordChange(current: 'first-pass1', next: again));
+
+      expect(server.password, again);
+    });
+  }
 }

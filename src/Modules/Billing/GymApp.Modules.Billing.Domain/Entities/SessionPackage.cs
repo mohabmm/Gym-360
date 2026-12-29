@@ -199,19 +199,20 @@ public sealed class SessionPackage : Entity
             RaiseDomainEvent(new SessionPackageLowDomainEvent(Id, MemberId, RemainingSessions));
         }
 
-        var milestone = MilestoneFor(IsTrial, RemainingSessions);
+        var milestone = MilestoneFor(IsTrial, RemainingSessions, TotalSessions);
         if (milestone is { } m && MarkMilestone(m))
             RaiseDomainEvent(new SessionPackageMilestoneReachedDomainEvent(Id, GymId, MemberId, TrainerId, m, RemainingSessions));
     }
 
     /// <summary>
-    /// Renewal reminders fire at exactly 3 and exactly 1 sessions left on paid packages, and once
-    /// more when they are used up; trials
+    /// Renewal reminders fire at 3 and at 1 sessions left on paid packages, and once more when they
+    /// are used up. The one at 3 waits for a package more than half used: after the first session
+    /// of 4 the member has only just paid. Trials
     /// alert when one free session is left and when the trial is used up.
     /// </summary>
-    public static PackageMilestone? MilestoneFor(bool isTrial, int remaining) => (isTrial, remaining) switch
+    public static PackageMilestone? MilestoneFor(bool isTrial, int remaining, int total) => (isTrial, remaining) switch
     {
-        (false, 3) => PackageMilestone.RenewalThreeLeft,
+        (false, 3) when total > 2 * 3 => PackageMilestone.RenewalThreeLeft,
         (false, 1) => PackageMilestone.RenewalOneLeft,
         (false, 0) => PackageMilestone.PackageFinished,
         (true, 1) => PackageMilestone.TrialLastSession,

@@ -60,7 +60,7 @@ class _PlanTab extends ConsumerWidget {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.all(16),
                     children: [
-                      const PlanTodayCard(),
+                      const PlanTodayCard(onPlanPage: true),
                       const SizedBox(height: 16),
                       Text(
                         '${s.goal(view.plan.summary.goal, view.plan.summary.goalText)} · '

@@ -141,6 +141,32 @@ public sealed class SessionOutcomeCommandsTests
         await ShouldBeSaved(session);
     }
 
+    // «ليست لي» sits next to the green button, and pressing it by mistake could not be taken back.
+    [Fact]
+    public async Task A_member_who_said_no_by_mistake_takes_it_back_until_the_desk_has_answered()
+    {
+        var session = Disputed();
+
+        (await Respond(session, Member, confirmed: true)).IsSuccess.Should().BeTrue();
+
+        session.MemberConfirmation.Should().Be(MemberConfirmationStatus.Confirmed);
+        session.DisputeReason.Should().BeNull();
+        _events.Received(1).Enqueue(new SessionDisputeTakenBackIntegrationEvent(session.Id, Coach, Member, Gym));
+        (await GiveBack(session, Gym)).IsFailure.Should().BeTrue("nothing is waiting for the desk any more");
+        await ShouldBeSaved(session);
+    }
+
+    [Fact]
+    public async Task What_the_desk_decided_stays_decided()
+    {
+        var session = Disputed();
+        await GiveBack(session, Gym);
+
+        (await Respond(session, Member, confirmed: true)).Error.Should().Be(SchedulingErrors.MemberConfirmationNotPending);
+
+        session.MemberConfirmation.Should().Be(MemberConfirmationStatus.Reversed);
+    }
+
     [Fact]
     public async Task Someone_else_cannot_answer_for_the_member()
     {

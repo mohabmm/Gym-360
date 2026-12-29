@@ -99,5 +99,7 @@ internal sealed class GetSessionsQueryHandler
             session.CreatedAt,
             session.MemberConfirmation.ToString(),
             session.IsQuickLog,
-            CanUndo: session.MayBeUndoneOn(today));
+            CanUndo: session.MayBeUndoneOn(today),
+            MemberExertion: session.MemberLog?.PerceivedExertion,
+            MemberNote: session.MemberLog?.PersonalNotes);
 }

@@ -39,6 +39,8 @@ public class DeleteAccountCommandHandlerTests
                 Gender = Gender.Male
             },
             UserRole.Trainee);
+        var gym = Guid.NewGuid();
+        user.LinkToGym(new GymMembershipDetails { GymId = gym, Role = UserRole.Trainee, MemberNumber = "100245" });
         user.AddRefreshToken(RefreshToken.Create("phone", DateTime.UtcNow.AddDays(30)));
         _userRepository.GetByIdWithRefreshTokensAsync(userId, Arg.Any<CancellationToken>())
             .Returns(user);
@@ -55,7 +57,7 @@ public class DeleteAccountCommandHandlerTests
         // The other modules are told, with the 30 days the law gives before the data is erased.
         await _publisher.Received(1).Publish(
             Arg.Is<AccountDeletionRequestedIntegrationEvent>(e =>
-                e.UserId == userId && e.ScheduledDeletionUtc > DateTime.UtcNow.AddDays(29)),
+                e.UserId == userId && e.ScheduledDeletionUtc > DateTime.UtcNow.AddDays(29) && e.MemberOf!.Single() == gym),
             Arg.Any<CancellationToken>());
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }

@@ -5,6 +5,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/reloads.dart';
 import '../../../../core/router.dart';
+import '../../../membership/presentation/providers/membership_providers.dart';
 import '../providers/progress_providers.dart';
 import '../widgets/inbody_card.dart';
 import '../widgets/progress_conversion_card.dart';
@@ -41,9 +42,9 @@ class ProgressDashboardScreen extends ConsumerWidget {
           title: title,
           actions: actions,
           bottom: TabBar(tabs: [
-            Tab(key: const Key('progress_tab_overview'), text: isArabic ? 'نظرة عامة' : 'Overview'),
-            Tab(key: const Key('progress_tab_strength'), text: isArabic ? 'القوة' : 'Strength'),
-            Tab(key: const Key('progress_tab_body'), text: isArabic ? 'الجسم' : 'Body'),
+            _tab('overview', isArabic ? 'نظرة عامة' : 'Overview'),
+            _tab('strength', isArabic ? 'القوة' : 'Strength'),
+            _tab('body', isArabic ? 'الجسم' : 'Body'),
           ]),
         ),
         body: TabletBody(child: const TabBarView(children: [
@@ -54,6 +55,10 @@ class ProgressDashboardScreen extends ConsumerWidget {
       ),
     );
   }
+
+  /// With big letters the name gets as large as its third of the page lets it, and is never cut.
+  static Widget _tab(String name, String text) =>
+      Tab(key: Key('progress_tab_$name'), child: FittedBox(fit: BoxFit.scaleDown, child: Text(text)));
 }
 
 /// Measurements since day one, plus the streak / check-in / photo sections when those are on.
@@ -119,20 +124,19 @@ class _JourneySection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final coach = ref.watch(assignedCoachProvider);
     return ref.watch(progressJourneyProvider).when(
           skipError: ref.watch(keepLastDataProvider),
           data: (journey) => ProgressJourneyView(
             journey: journey,
             isArabic: isArabic,
-            viewer: MemberViewer(coachId: coach.id, coachName: coach.name),
+            viewer: MemberViewer(coachNames: ref.watch(coachNamesProvider)),
             onEditGoal: () => editMyGoal(context, ref, journey),
             onRecordMeasurements: () => context.push(AppRoutes.logMeasurements),
           ),
           loading: () => const Column(children: [ShimmerCard(height: 160), ShimmerCard(height: 220)]),
           error: (_, __) => AppErrorWidget(
             message: "Couldn't load your progress",
-            messageAr: 'تعذر تحميل تقدمك',
+            messageAr: 'ماقدرناش نحمّل تقدمك',
             onRetry: () => ref.invalidate(progressJourneyProvider),
           ),
         );

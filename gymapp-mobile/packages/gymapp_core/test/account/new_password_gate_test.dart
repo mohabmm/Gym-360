@@ -188,6 +188,16 @@ void _typedTests() {
 }
 
 void _refusalTests() {
+  testWidgets('no answer because the net dropped: it may be changed already, and saving again finds out', (tester) async {
+    final app = _App(_person())..refusal = const ApiException(message: 'x', errorCode: ConnectionErrorText.networkCode);
+    await app.open(tester);
+    await _type(tester, 'mine-now-9');
+    await _press(tester, 'حفظ');
+
+    expect(find.textContaining('ممكن تكون كلمة المرور اتغيّرت فعلاً'), findsOneWidget);
+    expect(find.text('تخطي'), findsNothing, reason: 'the first password may not open the app tomorrow');
+  });
+
   for (final (code, said) in [
     ('User.PasswordIsTheSharedOne', 'بيبدأ بيها'),
     ('User.PasswordNotChanged', 'اختار كلمة مرور غير الحالية'),

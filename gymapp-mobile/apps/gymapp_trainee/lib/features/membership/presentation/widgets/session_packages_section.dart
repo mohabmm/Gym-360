@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../gamification/presentation/widgets/coach_link.dart';
 import '../../../home/domain/journey_snapshot.dart';
 import '../../../home/presentation/widgets/journey_strings.dart';
 import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
@@ -58,7 +59,7 @@ class SessionPackagesSection extends ConsumerWidget {
 /// "Couldn't load your packages" with the reason under it, so the member (and whoever they
 /// show the screen to) can tell a bad connection from a refusal by the API.
 String _loadFailed(Object error, {required bool isArabic}) {
-  final title = isArabic ? 'تعذر تحميل باقاتك' : "Couldn't load your packages";
+  final title = isArabic ? 'ماقدرناش نحمّل باقاتك' : "Couldn't load your packages";
   final code = error is ApiException && ConnectionErrorText.of(error, isArabic: isArabic) == null
       ? ' (${error.errorCode ?? error.statusCode})'
       : '';
@@ -109,7 +110,11 @@ class _RunningPackageCard extends StatelessWidget {
               if (package.isTrial) _Tag(text: s.freeTrial, color: AppColors.info),
             ],
           ),
-          if (coach != null) Text(coach, style: text.bodySmall?.copyWith(color: context.mutedText)),
+          if (coach != null)
+            CoachLink(
+              trainerId: package.trainerId,
+              name: Text(coach, style: text.bodySmall?.copyWith(color: context.mutedText)),
+            ),
           const SizedBox(height: 10),
           Text(s.leftOf(SessionsLeft.ofPackage(package)),
               style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),

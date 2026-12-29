@@ -151,6 +151,12 @@ void _weightGoalTests() {
     expect(find.text('40%'), findsOneWidget);
     expect(find.text('of the way to 82 kg'), findsOneWidget);
   });
+
+  testWidgets('the ring never says 100% before the goal is reached, as home does', (tester) async {
+    await _pump(tester, OverviewGoalBadge(journey: _journey([_weighIn('2026-12-09', 95), _weighIn('2026-12-23', 82.05)])));
+
+    expect(find.text('99%'), findsOneWidget);
+  });
 }
 
 void main() {

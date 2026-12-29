@@ -17,14 +17,14 @@ internal static class MealPlanTexts
             : (string.Empty, string.Empty);
         return new NotificationText(
             "خطة أكلك جاهزة 🍽",
-            $"جهّز لك الكابتن {coachName} خطة \"{planName}\"{ar}. افتح التطبيق وشوف أكل النهارده.",
+            $"خطة \"{planName}\"{ar} من كابتن {coachName}. أكل النهارده في التطبيق.",
             "Your diet plan is ready 🍽",
             $"Coach {coachName} made you \"{planName}\"{en}. Open the app to see today's meals.");
     }
 
     private static NotificationText Changed(string coachName) => new(
         "خطة أكلك اتعدلت 🍽",
-        $"الكابتن {coachName} عدّل خطة أكلك. افتح التطبيق وشوف أكل النهارده.",
+        $"خطة أكلك اتعدلت من كابتن {coachName}. أكل النهارده في التطبيق.",
         "Your diet plan has changed 🍽",
         $"Coach {coachName} changed your diet plan. Open the app to see today's meals.");
 }

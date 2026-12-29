@@ -43,6 +43,9 @@ class SessionModel with _$SessionModel {
 
     /// The coach recorded it today and may still undo it himself; after that the desk takes it back.
     @Default(false) bool canUndo,
+    /// What the member said after it: how hard it was (1-10) and their note to the coach.
+    int? memberExertion,
+    String? memberNote,
   }) = _SessionModel;
 
   factory SessionModel.fromJson(Map<String, dynamic> json) =>

@@ -1,4 +1,5 @@
 using GymApp.Common.Domain;
+using GymApp.Modules.Progress.Domain.DomainEvents;
 using GymApp.Modules.Progress.Domain.Enums;
 using GymApp.Modules.Progress.Domain.ValueObjects;
 
@@ -37,6 +38,12 @@ public sealed class ProgressGoal : Entity
     public decimal? ExpectedMaxKg { get; private set; }
     public Guid? ExpectedSetBy { get; private set; }
 
+    /// <summary>What the coach was answering: this goal, by this date, on this day. The member may
+    /// change their goal or date later; the coach's words stay about the old one.</summary>
+    public ProgressGoalType? ExpectedForGoal { get; private set; }
+    public DateOnly? ExpectedForDate { get; private set; }
+    public DateTime? ExpectedSetAt { get; private set; }
+
     public GoalEvent? Event => EventType is { } type && EventDate is { } date
         ? GoalEvent.Restore(type, date, EventLabel)
         : null;
@@ -64,6 +71,9 @@ public sealed class ProgressGoal : Entity
         return Result.Success();
     }
 
+    /// <summary>The member set or changed it themselves; their coach hears of it.</summary>
+    public void MemberChangedIt() => RaiseDomainEvent(new MemberChangedGoalDomainEvent(UserId, GymId));
+
     /// <summary>Sets or clears (null) the event the member trains toward.</summary>
     public void SetEvent(GoalEvent? goalEvent)
     {
@@ -76,6 +86,13 @@ public sealed class ProgressGoal : Entity
     /// <summary>The coach sets or clears (null) the expected change by the event date.</summary>
     public void SetExpectedChange(ExpectedChange? expected, Guid coachId)
     {
+        var isAsBefore = expected is not null && expected == Expected && ExpectedForGoal == Goal && ExpectedForDate == EventDate;
+        if (isAsBefore)
+            return;
+
+        ExpectedForGoal = expected is null ? null : Goal;
+        ExpectedForDate = expected is null ? null : EventDate;
+        ExpectedSetAt = expected is null ? null : DateTime.UtcNow;
         ExpectedMinKg = expected?.MinKg;
         ExpectedMaxKg = expected?.MaxKg;
         ExpectedSetBy = expected is null ? null : coachId;

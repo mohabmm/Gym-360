@@ -66,6 +66,9 @@ class JourneySnapshot {
 
   final String? coachName;
 
+  /// Opens the coach's page; null when only the membership names them.
+  final String? coachId;
+
   /// Lifetime totals with the coach.
   final int totalSessions;
   final double tonnes;
@@ -90,6 +93,7 @@ class JourneySnapshot {
     this.isLow = false,
     this.renewPackageId,
     this.coachName,
+    this.coachId,
     this.totalSessions = 0,
     this.tonnes = 0,
     this.streak = const WeeklyStreak(),
@@ -121,6 +125,7 @@ class JourneySnapshot {
       isLow: balance.isLow,
       renewPackageId: balance.renewPackageId,
       coachName: balance.coachName ?? _clean(fallbackCoachName),
+      coachId: balance.coachId,
       totalSessions: recorded.sessions.length,
       tonnes: recorded.tonnes,
       streak: WeeklyStreak.ofDays(trainedOn, now),
@@ -146,6 +151,7 @@ class JourneySnapshot {
       isLow: isLow,
       renewPackageId: renewPackageId,
       coachName: coachName,
+      coachId: coachId,
       totalSessions: attended,
       tonnes: tonnes,
       streak: streak,
@@ -226,10 +232,14 @@ class PackageBalance {
   String? get renewPackageId => renewPackage?.id;
 
   /// The coach of the newest running package, else of the one to renew, else of the newest ever.
-  String? get coachName => _coach(running) ?? _clean(renewPackage?.trainerName) ?? _coach(all);
+  String? get coachName => _clean(_withCoach?.trainerName);
 
-  static String? _coach(List<SessionPackageModel> packages) =>
-      newestFirst(packages).map((p) => _clean(p.trainerName)).whereType<String>().firstOrNull;
+  String? get coachId => _clean(_withCoach?.trainerId);
+
+  SessionPackageModel? get _withCoach =>
+      [...newestFirst(running), if (renewPackage case final p?) p, ...newestFirst(all)]
+          .where((p) => _clean(p.trainerName) != null)
+          .firstOrNull;
 
   /// Bought with money: not the free trial, and it has a price.
   static bool isPaid(SessionPackageModel p) => !p.isTrial && (p.price > 0 || (p.totalPrice?.amount ?? 0) > 0);

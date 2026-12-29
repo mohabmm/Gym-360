@@ -162,34 +162,39 @@ void _notificationTests() {
   List<String> rows(WidgetTester tester) =>
       tester.widgetList<SwitchListTile>(find.byType(SwitchListTile)).map((s) => (s.title! as Text).data!).toList();
 
-  memberTest('has a row only for what this gym uses', (tester, app) async {
+  memberTest('has a row only for what this gym really sends', (tester, app) async {
     app.server.answers[ApiEndpoints.featureFlagsMe] = ptGymFlags();
     await app.open(tester);
     await _openSettings(tester, app, row);
-    expect(rows(tester), ['تذكيرات الحصص', 'تذكيرات التقدم', 'العروض']);
+    expect(rows(tester), ['حصصك', 'خطتك', 'باقتك', 'الاشتراك بعد الحصص التجريبية']);
   });
 
-  memberTest('each row saves its own kind of notice', (tester, app) async {
+  memberTest('each row silences on the phone the notices it names, and they stay in the list', (tester, app) async {
     await app.open(tester);
     await _openSettings(tester, app, row);
 
-    for (final (title, kind) in const [
-      ('تذكيرات الحصص', 'SessionReminder'),
-      ('تذكيرات التمارين', 'WorkoutAssigned'),
-      ('تذكيرات التقدم', 'Achievement'),
-      ('الإعلانات', 'Announcement'),
-      ('الرسائل', 'Message'),
-      ('تنبيهات الانتهاء', 'MembershipExpiry'),
-      ('العروض', 'General'),
+    for (final (title, kinds) in const [
+      ('حصصك', ['SessionReminder', 'SessionRecap']),
+      ('خطتك', ['TrainingPlan', 'TrialRecap', 'MealPlan', 'WorkoutAssigned']),
+      ('باقتك', ['PackageOpened', 'PackageLow', 'PaymentReceived', 'MembershipExpiry']),
+      ('إنجازاتك', ['Achievement', 'StreakMilestone', 'FirstMonthChallenge', 'SuccessStory']),
+      ('الإعلانات', ['Announcement']),
+      ('الرسائل', ['Message']),
     ]) {
       await app.tap(tester, find.widgetWithText(SwitchListTile, title));
-      final saved = app.server.sent('PUT', ApiEndpoints.notificationPreferences).last['preferences'] as List;
-      expect(saved.singleWhere((p) => p['notificationType'] == kind), {
-        'notificationType': kind,
-        'pushEnabled': false,
-        'inAppEnabled': false,
-      }, reason: title);
+      expect(app.server.sent('PUT', ApiEndpoints.notificationPreferences).last['preferences'], [
+        for (final kind in kinds) {'notificationType': kind, 'pushEnabled': false, 'inAppEnabled': true},
+      ], reason: title);
     }
+  });
+
+  // Turning «العروض» off also hid that somebody gave him a new password.
+  memberTest('do not offer to silence what is about the account itself, and say so', (tester, app) async {
+    await app.open(tester);
+    await _openSettings(tester, app, row);
+
+    expect(find.widgetWithText(SwitchListTile, 'العروض'), findsNothing);
+    expect(find.textContaining('تغيير كلمة المرور والتأكد من حصصك'), findsOneWidget);
   });
 
   memberTestInBothLanguages('that cannot be loaded or saved say so', (tester, app, isArabic) async {

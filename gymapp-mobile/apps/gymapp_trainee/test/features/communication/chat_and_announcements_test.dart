@@ -80,7 +80,7 @@ class _Chat extends MemberScreen {
 }
 
 void _chatTests() {
-  const notSent = 'تعذر إرسال الرسالة. يرجى المحاولة مرة أخرى.';
+  const notSent = 'ماقدرناش نبعت الرسالة. جرّب تاني.';
 
   testWidgets('the list names the coach, the last message and how many are unread', (tester) async {
     await _Chat().open(tester, const ChatScreen());

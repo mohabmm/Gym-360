@@ -49,7 +49,7 @@ class JourneyStrings {
       : _t('مع كابتن ${b.coach}', 'With Coach ${b.coach}');
 
   String renewWith(SessionsLeft b) => b.coach == null
-      ? _t('عايز أجدد', 'I want to renew')
+      ? _t('طلب تجديد', 'I want to renew')
       : _t('جدّد مع كابتن ${b.coach}', 'Renew with Coach ${b.coach}');
 
   /// "باقي 3 من 12 حصة".
@@ -105,7 +105,7 @@ class JourneyStrings {
 
   // A member the gym removed, who can still sign in.
   String get leftTitle => _t('عضويتك في الجيم مش شغالة دلوقتي', 'Your gym membership is not active');
-  String get leftBody => _t('لو ده غلط، أو عايز ترجع تتمرّن، كلّم الاستقبال.',
+  String get leftBody => _t('لو ده غلط، أو للرجوع للتمرين، كلّم الاستقبال.',
       'If this is a mistake, or you want to come back, ask reception.');
 
   // Lifetime numbers.
@@ -165,8 +165,8 @@ class JourneyStrings {
     return _t('أقوى مجموعة: $value · $exercise', 'Top set: $value · $exercise');
   }
 
-  String coachSaid(JourneySnapshot j) =>
-      j.coachName == null ? _t('كلمة المدرب', 'From your coach') : _t('كابتن ${j.coachName}', 'Coach ${j.coachName}');
+  String coachSaid(String? coach) =>
+      coach == null ? _t('كلمة المدرب', 'From your coach') : _t('كابتن $coach', 'Coach $coach');
 
   String nextFocus(SessionCoachRecapModel recap) =>
       _t('الحصة الجاية: ${recap.nextSessionFocus}', 'Next session: ${recap.nextSessionFocus}');

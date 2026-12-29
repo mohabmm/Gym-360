@@ -35,8 +35,8 @@ class ClientPlansStrings extends TrainerPlanStrings {
   }
 
   String get noPlanCardSubtitle =>
-      _t('اكتب له أيام التمرين (زي بوش، بول، رجل) عشان يشوف تمرين النهارده في التطبيق',
-          "Write their workout days (like push, pull, legs) so they see today's workout in the app");
+      _t('لما تكتب أيام التمرين (زي بوش، بول، رجل)، يظهر في التطبيق هتعملوا إيه سوا الحصة الجاية',
+          'Write their workout days (like push, pull, legs) and the app shows what you do in your next session together');
 
   String get writePlan => _t('اكتب خطة', 'Write a plan');
 
@@ -72,6 +72,6 @@ class ClientPlansStrings extends TrainerPlanStrings {
     final next = c.nextDay(isArabic);
     final when = days == null ? '' : _t(' بقالك ${daysAr(days)} من غير تمرين،', " it's been $days days since your last workout,");
     final nextText = next == null ? '' : _t(' تمرينك الجاي: $next.', ' your next workout: $next.');
-    return _t('أهلاً $first 👋$when$nextText نكمّل النهارده؟ 💪', 'Hi $first 👋$when$nextText Shall we get back to it today? 💪');
+    return _t('أهلاً $first 👋$when$nextText نكمّل سوا الحصة الجاية؟ 💪', 'Hi $first 👋$when$nextText Shall we pick it up in our next session? 💪');
   }
 }

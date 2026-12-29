@@ -28,7 +28,8 @@ internal sealed class SessionCompletedIntegrationEventHandler : INotificationHan
         var memberConfirms = await _featureFlags.IsEnabledAsync(
             notification.GymId, FeatureKeys.PtDualSessionLogging, cancellationToken);
 
-        await _notifier.SendAsync(memberConfirms ? ConfirmRequest(notification) : ForMember(notification), cancellationToken);
+        var coachName = await _notifier.DisplayNameAsync(notification.TrainerId, cancellationToken);
+        await _notifier.SendAsync(memberConfirms ? ConfirmRequest(notification, coachName) : ForMember(notification), cancellationToken);
     }
 
     private static PtNotification ForMember(SessionCompletedIntegrationEvent e) =>
@@ -39,9 +40,9 @@ internal sealed class SessionCompletedIntegrationEventHandler : INotificationHan
             Delivery = NotificationDelivery.ListOnly,
         };
 
-    private static PtNotification ConfirmRequest(SessionCompletedIntegrationEvent e) =>
+    private static PtNotification ConfirmRequest(SessionCompletedIntegrationEvent e, string coachName) =>
         new(e.GymId, new[] { e.MemberId }, NotificationType.SessionConfirmation,
-            PtNotificationTexts.SessionConfirmRequest(),
+            PtNotificationTexts.SessionConfirmRequest(coachName),
             MemberScreens.Opening(MemberScreens.Sessions, DataOf(e, "session_confirm")));
 
     private static Dictionary<string, string> DataOf(SessionCompletedIntegrationEvent e, string type) =>

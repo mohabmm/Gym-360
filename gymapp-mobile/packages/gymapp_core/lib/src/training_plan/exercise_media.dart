@@ -6,12 +6,7 @@ import '../network/api_base_url.dart';
 
 /// The API serves exercise demo animations (looping WebP, public domain) under a relative path
 /// such as `/media/exercises/barbell-back-squat.webp`; a coach's own link is already absolute.
-String? exerciseMediaUrl(String? url, {String? baseUrl}) {
-  if (url == null || url.trim().isEmpty) return null;
-  if (url.startsWith('http://') || url.startsWith('https://')) return url;
-  final base = (baseUrl ?? ApiBaseUrl.resolve()).replaceAll(RegExp(r'/+$'), '');
-  return '$base${url.startsWith('/') ? '' : '/'}$url';
-}
+String? exerciseMediaUrl(String? url, {String? baseUrl}) => apiFileUrl(url, baseUrl: baseUrl);
 
 /// A looping demo of the exercise (start ↔ end position), or a quiet placeholder when the
 /// exercise has none, e.g. a free-text exercise.

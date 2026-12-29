@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
+import 'last_data.dart';
+import 'net_watch.dart';
+
 // ---------------------------------------------------------------------------
 // Secure Storage
 // ---------------------------------------------------------------------------
@@ -22,13 +25,15 @@ final sessionInvalidatedProvider = StateProvider<int>((ref) => 0);
 
 final apiClientProvider = Provider<ApiClient>((ref) {
   final storage = ref.watch(secureStorageProvider);
-  return ApiClient(
+  final client = ApiClient(
     baseUrl: ApiBaseUrl.resolve(),
     storage: storage,
     // Without this the app stayed on screens full of errors after the session ended.
     onAuthInvalidated: () async => ref.read(sessionInvalidatedProvider.notifier).update((n) => n + 1),
     telemetry: ref.watch(telemetryServiceProvider),
   );
+  client.dio.interceptors.insert(0, NetWatch(ref));
+  return client;
 });
 
 // ---------------------------------------------------------------------------
@@ -301,6 +306,42 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     }
   }
 
+  bool _askingWhoTheyAre = false;
+
+  /// Asks the server which gym the member is in now, after it refused them theirs. When that
+  /// changed the app starts over as if they had just signed in: nothing of the old gym stays.
+  Future<void> askWhichGym() async {
+    final signedIn = state.valueOrNull;
+    if (_askingWhoTheyAre || signedIn?.user == null) return;
+    _askingWhoTheyAre = true;
+    try {
+      final user = await ref.read(apiClientProvider).get<UserModel>(
+            ApiEndpoints.profile,
+            parser: (data) => UserModel.fromJson(data as Map<String, dynamic>),
+          );
+      if (user.standing == signedIn!.user!.standing) return;
+      await _startOver(user);
+    } on ApiException {
+      // Asked again with the next refusal.
+    } finally {
+      _askingWhoTheyAre = false;
+    }
+  }
+
+  Future<void> _startOver(UserModel user) async {
+    await _cacheUser(user);
+    final gymId = user.loginGymId;
+    if (gymId != null && gymId.isNotEmpty) await ref.read(secureStorageProvider).saveCurrentGymId(GymId(gymId));
+    ref.read(keepLastDataProvider.notifier).state = false;
+    final startingOver = ref.read(startingOverProvider.notifier)..state = true;
+    final letGo = ref.read(nobodySignedInProvider.notifier)..state = true;
+    // The screens close and what they showed goes with them, before the new gym is asked.
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    state = AsyncData(AuthState(status: AuthStatus.authenticated, user: user, currentGymId: gymId));
+    letGo.state = false;
+    startingOver.state = false;
+  }
+
   Future<void> logout() async {
     // First, while the login is still on the phone: the server only takes this from its owner.
     await ref.read(fcmServiceProvider).unregister();
@@ -446,6 +487,9 @@ final themeModeProvider = StateProvider<ThemeMode>((ref) {
 });
 
 extension GymStanding on UserModel {
+  /// Which gym they are in and whether they still are.
+  String get standing => '$loginGymId ${hasLeftTheGym ? 'left' : 'in'}';
+
   /// The gym removed them: they were a member, and are one of no gym now.
   bool get hasLeftTheGym {
     final memberships = gymMemberships ?? const <GymMembershipModel>[];

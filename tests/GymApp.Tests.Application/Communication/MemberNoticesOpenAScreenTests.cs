@@ -110,7 +110,7 @@ public class MemberNoticesOpenAScreenTests
         await new SessionDisputeRejectedIntegrationEventHandler(_flags, _notifier)
             .Handle(new SessionDisputeRejectedIntegrationEvent(session, Coach, Member, Gym), default);
 
-        _received.Single(n => n.UserId == Member).Body.Should().Contain("اتأكد إنها تمت").And.Contain("كلّم الاستقبال");
+        _received.Single(n => n.UserId == Member).Body.Should().Contain("اتأكد إنها تمت").And.Contain("الاستقبال موجود");
         _received.Single(n => n.UserId == Coach).Body.Should().Contain("اتأكد إنها تمت").And.Contain("محسوبة");
         OpensFor(Coach).Should().BeNull("his app finds the client by the member's id");
         OpensFor(Member).Should().Be($"/schedule/sessions/{session}");
@@ -119,6 +119,7 @@ public class MemberNoticesOpenAScreenTests
     [Theory]
     [InlineData(Milestones.RenewalThreeLeft, "/more/membership")]
     [InlineData(Milestones.RenewalOneLeft, "/more/membership")]
+    [InlineData(Milestones.PackageFinished, "/more/membership")]
     [InlineData(Milestones.TrialFinished, "/progress/trial-complete")]
     [InlineData(Milestones.TrialFollowUpDay3, "/progress/trial-complete")]
     [InlineData(Milestones.TrialLastChanceDay12, "/progress/trial-complete")]

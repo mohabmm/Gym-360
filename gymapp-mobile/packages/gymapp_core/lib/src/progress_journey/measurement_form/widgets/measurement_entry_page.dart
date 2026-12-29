@@ -64,6 +64,7 @@ class MeasurementEntryPage extends StatefulWidget {
 class _MeasurementEntryPageState extends State<MeasurementEntryPage> with SavesOnce {
   final _form = MeasurementFormController();
   late DateTime _date = _today;
+  String? _problem;
 
   DateTime get _now => widget.now ?? DateTime.now();
   DateTime get _today => DateTime(_now.year, _now.month, _now.day);
@@ -102,17 +103,13 @@ class _MeasurementEntryPageState extends State<MeasurementEntryPage> with SavesO
   Future<void> _save() async {
     final messenger = ScaffoldMessenger.of(context);
     final changes = _form.changes;
-    String? error;
+    setState(() => _problem = null);
     var isSent = false;
     await saveOnce(() async {
-      error = await widget.onSubmit(MeasurementSubmission(date: _date, reading: _form.reading()));
+      _problem = await widget.onSubmit(MeasurementSubmission(date: _date, reading: _form.reading()));
       isSent = true;
     });
-    if (!isSent || !mounted) return;
-    if (error != null) {
-      messenger.showSnackBar(SnackBar(content: Text(error!)));
-      return;
-    }
+    if (!isSent || !mounted || _problem != null) return;
     if (widget.celebrate) {
       await showCheckInSavedSheet(context, strings: _strings, changes: changes);
     } else {
@@ -162,6 +159,7 @@ class _MeasurementEntryPageState extends State<MeasurementEntryPage> with SavesO
             filled: _form.filledCount,
             blockedReason: _blockedReason,
             saving: isSaving,
+            problem: _problem,
             onSave: _save,
           )),
         ),

@@ -1,3 +1,4 @@
+using GymApp.Common.Application.Messaging;
 using GymApp.Common.Application.FeatureFlags;
 using GymApp.Common.Application.Media;
 using GymApp.Common.Application.Speech;
@@ -8,6 +9,7 @@ using GymApp.Modules.Scheduling.Domain.Entities;
 using GymApp.Modules.Scheduling.Domain.Enums;
 using GymApp.Modules.Scheduling.Domain.Errors;
 using GymApp.Modules.Scheduling.Domain.Repositories;
+using GymApp.Modules.Scheduling.IntegrationEvents;
 using GymApp.Modules.Scheduling.Domain.ValueObjects;
 
 namespace GymApp.Tests.Application.Scheduling;
@@ -26,6 +28,7 @@ public sealed class VoiceReportTests
     private readonly ISchedulingUnitOfWork _unitOfWork = Substitute.For<ISchedulingUnitOfWork>();
     private readonly IAudioStorage _audio = Substitute.For<IAudioStorage>();
     private readonly ISpeechTranscriber _speech = Substitute.For<ISpeechTranscriber>();
+    private readonly IIntegrationEventPublisher _news = Substitute.For<IIntegrationEventPublisher>();
     private readonly SessionVoiceNoteAccess _access;
     private readonly SessionVoiceTranscription _transcription;
     private SessionVoiceNote? _note;
@@ -50,7 +53,7 @@ public sealed class VoiceReportTests
         _audio.SaveAsync(Arg.Any<MediaUpload>(), Arg.Any<CancellationToken>()).Returns(Result.Success(file));
 
     private Task<Result<SessionVoiceNoteDto>> Record(Guid by, MemoryStream? sound = null) =>
-        new RecordSessionVoiceNoteCommandHandler(_access, _audio, _transcription)
+        new RecordSessionVoiceNoteCommandHandler(_access, _audio, _transcription, _news)
             .Handle(new RecordSessionVoiceNoteCommand(_session.Id, by, sound ?? new MemoryStream(new byte[3]), 40), default);
 
     private Task<Result<SessionVoiceNoteDto>> Read(Guid by) =>
@@ -66,6 +69,16 @@ public sealed class VoiceReportTests
         _speech.TranscribeAsync(Arg.Any<SpeechAudio>(), Arg.Any<CancellationToken>()).Returns(text);
 
     private Task Saved(int times) => _unitOfWork.Received(times).SaveChangesAsync(Arg.Any<CancellationToken>());
+
+    // The coach's page promises the client hears it; the client was never told it was there.
+    [Fact]
+    public async Task The_member_is_told_of_a_report_once_and_not_again_when_the_coach_records_it_over()
+    {
+        await Record(by: _session.TrainerId);
+        await Record(by: _session.TrainerId);
+
+        _news.Received(1).Enqueue(new SessionVoiceReportLeftIntegrationEvent(_session.Id, _session.TrainerId, _session.MemberId, _session.GymId));
+    }
 
     [Fact]
     public async Task The_coach_records_and_only_he_and_the_member_hear_it()

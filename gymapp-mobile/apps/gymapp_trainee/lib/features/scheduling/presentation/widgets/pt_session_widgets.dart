@@ -21,7 +21,7 @@ final pendingConfirmationsProvider = Provider.autoDispose<List<SessionModel>>((r
 
 bool _isArabic(BuildContext context) => Localizations.localeOf(context).languageCode == 'ar';
 
-/// "Confirm your session" card: one tap to confirm, or "Not me" to dispute.
+/// "Confirm your session" card: one tap to confirm, or "I was not there" to dispute.
 /// Renders nothing when there is nothing to confirm.
 class ConfirmSessionsCard extends ConsumerWidget {
   const ConfirmSessionsCard({super.key});
@@ -64,6 +64,24 @@ class ConfirmSessionsCard extends ConsumerWidget {
   }
 }
 
+/// The sessions and what is left of the packages, on every screen that shows them.
+void readSessionsAgain(ProviderContainer app) => app
+  ..invalidate(mySessionsAllProvider)
+  ..invalidate(sessionDetailProvider)
+  ..invalidate(activePackagesProvider)
+  ..invalidate(allPackagesProvider);
+
+/// Why the member's answer about a session was not taken. One answered meanwhile (the desk took it
+/// back, or the member's other phone) cannot be answered again: asking for another try kept it on
+/// the card for good.
+String answerNotTaken(Object error, bool isArabic, ProviderContainer app) {
+  if (error is ApiException && error.errorCode == 'Scheduling.MemberConfirmationNotPending') {
+    readSessionsAgain(app);
+    return isArabic ? 'الحصة دي اترد عليها قبل كده' : 'This session was already answered';
+  }
+  return isArabic ? 'ماقدرناش نبعت ردك. جرّب تاني.' : 'Could not send, please try again';
+}
+
 class _PendingSessionRow extends ConsumerStatefulWidget {
   final SessionModel session;
   const _PendingSessionRow({super.key, required this.session});
@@ -74,22 +92,6 @@ class _PendingSessionRow extends ConsumerStatefulWidget {
 
 class _PendingSessionRowState extends ConsumerState<_PendingSessionRow> {
   bool _busy = false;
-
-  /// The sessions and what is left of the packages, on every screen that shows them.
-  static void _readAgain(ProviderContainer app) => app
-    ..invalidate(mySessionsAllProvider)
-    ..invalidate(activePackagesProvider)
-    ..invalidate(allPackagesProvider);
-
-  /// A session answered meanwhile (the desk took it back, or the member's other phone) cannot be
-  /// answered again: asking for another try kept it on the card for good.
-  static String _failed(Object error, bool isArabic, ProviderContainer app) {
-    if (error is ApiException && error.errorCode == 'Scheduling.MemberConfirmationNotPending') {
-      _readAgain(app);
-      return isArabic ? 'الحصة دي اترد عليها قبل كده' : 'This session was already answered';
-    }
-    return isArabic ? 'تعذّر الإرسال، حاول مرة أخرى' : 'Could not send, please try again';
-  }
 
   Future<void> _respond(bool confirmed) async {
     final isArabic = _isArabic(context);
@@ -108,7 +110,7 @@ class _PendingSessionRowState extends ConsumerState<_PendingSessionRow> {
       } else {
         await api.postVoid(ApiEndpoints.sessionMemberDispute(widget.session.id), data: {'reason': reason});
       }
-      _readAgain(app);
+      readSessionsAgain(app);
       messenger.showSnackBar(SnackBar(
         content: Text(confirmed
             ? (isArabic ? 'تم تأكيد الحصة' : 'Session confirmed')
@@ -117,7 +119,7 @@ class _PendingSessionRowState extends ConsumerState<_PendingSessionRow> {
     } on FeatureDisabledException {
       // Flags refresh hides this card; nothing to show.
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(_failed(e, isArabic, app))));
+      messenger.showSnackBar(SnackBar(content: Text(answerNotTaken(e, isArabic, app))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -144,7 +146,7 @@ class _PendingSessionRowState extends ConsumerState<_PendingSessionRow> {
             children: [
               TextButton(
                 onPressed: _busy ? null : () => _respond(false),
-                child: Text(isArabic ? 'ليست لي' : 'Not me'),
+                child: Text(isArabic ? 'ماحضرتش' : 'I was not there'),
               ),
               FilledButton(
                 onPressed: _busy ? null : () => _respond(true),
@@ -163,7 +165,7 @@ Future<String?> _askReason(BuildContext context, bool isArabic) {
   return showDialog<String>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text(isArabic ? 'لم تحضر هذه الحصة؟' : "Didn't attend this session?"),
+      title: Text(isArabic ? 'ماحضرتش الحصة دي؟' : 'Were you not at this session?'),
       content: TextField(
         controller: controller,
         maxLength: 200,
@@ -194,7 +196,7 @@ class PackageSummaryCard extends ConsumerWidget {
       return AppErrorWidget(
         compact: true,
         message: "Couldn't load your packages",
-        messageAr: 'تعذر تحميل باقاتك',
+        messageAr: 'ماقدرناش نحمّل باقاتك',
         onRetry: () => ref.invalidate(activePackagesProvider),
       );
     }

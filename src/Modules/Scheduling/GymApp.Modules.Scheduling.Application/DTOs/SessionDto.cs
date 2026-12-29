@@ -23,4 +23,7 @@ public sealed record SessionDto(
     // What the member wrote when they said the session did not happen: sent to the desk's review list only.
     string? DisputeReason = null,
     // The coach who recorded it may still undo it himself (the same day); after that the desk takes it back.
-    bool CanUndo = false);
+    bool CanUndo = false,
+    // What the member said after it: how hard it was (1-10) and their note to the coach.
+    int? MemberExertion = null,
+    string? MemberNote = null);

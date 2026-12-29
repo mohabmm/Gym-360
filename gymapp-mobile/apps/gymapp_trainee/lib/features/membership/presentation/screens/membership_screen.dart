@@ -124,7 +124,7 @@ class MembershipScreen extends ConsumerWidget {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                         child: Text(
-                          isArabic ? 'تعذر تحميل المدفوعات' : "Couldn't load your payments",
+                          isArabic ? 'ماقدرناش نحمّل المدفوعات' : "Couldn't load your payments",
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),
                       ),
@@ -224,7 +224,7 @@ class _MembershipCard extends StatelessWidget {
                 style: Theme.of(context)
                     .textTheme
                     .bodyMedium
-                    ?.copyWith(color: Theme.of(context).colorScheme.primary),
+                    ?.copyWith(color: context.accentText),
               ),
             ],
             if (membership.endDate != null) ...[

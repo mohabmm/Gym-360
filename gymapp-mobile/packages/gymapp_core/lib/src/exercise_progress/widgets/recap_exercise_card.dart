@@ -88,16 +88,16 @@ class _RecapExerciseCardState extends State<RecapExerciseCard> {
   bool _comparable(ExerciseEntryModel? previous, ExerciseEntryModel entry) =>
       previous != null && !entry.isTimed && (entry.weight ?? 0) > 0 && (previous.weight ?? 0) > 0;
 
-  /// "80 × 6" (heaviest set), "45s" (longest hold), or the legacy summary line.
+  /// "6×80" (heaviest set), "45s" (longest hold), or the legacy summary line.
   String _topLine(ExerciseEntryModel e) {
     final strings = widget.strings;
     if (e.isTimed) return strings.duration(e.bestSeconds ?? e.totalSeconds ?? 0);
     final weighted = e.setEntries.where((s) => s.weight != null).toList();
     if (weighted.isNotEmpty) {
       final top = weighted.reduce((a, b) => b.weight! > a.weight! ? b : a);
-      return strings.topSetValue(top.weight!, top.reps);
+      return strings.topSetWithUnit(top.weight!, top.reps);
     }
-    if (e.weight != null) return strings.topSetValue(e.weight!, int.tryParse(e.reps.split(',').first.trim()));
+    if (e.weight != null) return strings.topSetWithUnit(e.weight!, int.tryParse(e.reps.split(',').first.trim()));
     return strings.entryLine(e);
   }
 }
@@ -111,7 +111,7 @@ class DeltaChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = delta.isUp ? AppColors.success : (delta.isFirstTime ? AppColors.info : AppColors.grey600);
+    final color = delta.isUp ? AppColors.success : (delta.isFirstTime ? AppColors.info : context.chipText);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
@@ -171,7 +171,7 @@ class _SetsTable extends StatelessWidget {
 
   const _SetsTable({required this.entry, required this.previous, required this.strings});
 
-  /// Each set as "80 × 6", "12", or "45s"; legacy logs (no per-set rows) as one summary line.
+  /// Each set as "6×80", "12", or "45s"; legacy logs (no per-set rows) as one summary line.
   List<String> _sets(ExerciseEntryModel e) {
     if (e.setEntries.isEmpty) return [strings.entryLine(e)];
     return [
@@ -246,7 +246,7 @@ class _SetNumber extends StatelessWidget {
           radius: 13,
           backgroundColor: context.trackFill,
           child: Text('$n',
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.grey900, fontWeight: FontWeight.w700)),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700)),
         ),
       );
 }

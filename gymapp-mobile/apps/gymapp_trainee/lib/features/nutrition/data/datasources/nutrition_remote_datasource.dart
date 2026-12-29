@@ -53,6 +53,8 @@ class NutritionRemoteDataSource {
   }
 
   /// BE POST /nutrition/water-log returns Guid (water log entry ID), 201.
+  Future<void> deleteWaterEntry(String entryId) => _apiClient.delete(ApiEndpoints.waterEntry(entryId));
+
   Future<String> addWaterEntry(WaterEntryRequest request) async {
     return _apiClient.post<String>(
       ApiEndpoints.waterLog,

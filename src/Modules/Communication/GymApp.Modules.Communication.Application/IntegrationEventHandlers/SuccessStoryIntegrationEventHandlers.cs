@@ -1,6 +1,7 @@
 using GymApp.Common.Application.FeatureFlags;
 using GymApp.Modules.Communication.Application.Notifications;
 using GymApp.Modules.Communication.Domain.Enums;
+using GymApp.Modules.Communication.Domain.ValueObjects;
 using GymApp.Modules.Gyms.Shared;
 using GymApp.Modules.Progress.IntegrationEvents;
 using MediatR;
@@ -52,8 +53,10 @@ internal sealed class SuccessStorySubmittedIntegrationEventHandler : INotificati
     }
 }
 
-/// <summary>pt.success_stories: the member hears their story is now shown.</summary>
-internal sealed class SuccessStoryApprovedIntegrationEventHandler : INotificationHandler<SuccessStoryApprovedIntegrationEvent>
+/// <summary>pt.success_stories: the member hears what became of their story.</summary>
+internal sealed class SuccessStoryApprovedIntegrationEventHandler
+    : INotificationHandler<SuccessStoryApprovedIntegrationEvent>,
+      INotificationHandler<SuccessStoryRejectedIntegrationEvent>
 {
     private readonly IFeatureFlagService _featureFlags;
     private readonly PtNotifier _notifier;
@@ -64,15 +67,22 @@ internal sealed class SuccessStoryApprovedIntegrationEventHandler : INotificatio
         _notifier = notifier;
     }
 
-    public async Task Handle(SuccessStoryApprovedIntegrationEvent e, CancellationToken cancellationToken)
+    public Task Handle(SuccessStoryApprovedIntegrationEvent e, CancellationToken cancellationToken) =>
+        TellAsync(new ReviewedStory(e.StoryId, e.GymId, e.MemberId, "success_story_approved"), SuccessStoryTexts.ApprovedForMember(), cancellationToken);
+
+    public Task Handle(SuccessStoryRejectedIntegrationEvent e, CancellationToken cancellationToken) =>
+        TellAsync(new ReviewedStory(e.StoryId, e.GymId, e.MemberId, "success_story_rejected"), SuccessStoryTexts.RejectedForMember(), cancellationToken);
+
+    private async Task TellAsync(ReviewedStory story, NotificationText text, CancellationToken cancellationToken)
     {
-        if (!await _featureFlags.IsEnabledAsync(e.GymId, FeatureKeys.PtSuccessStories, cancellationToken))
+        if (!await _featureFlags.IsEnabledAsync(story.GymId, FeatureKeys.PtSuccessStories, cancellationToken))
             return;
 
         await _notifier.SendAsync(
-            new PtNotification(e.GymId, new[] { e.MemberId }, NotificationType.SuccessStory,
-                SuccessStoryTexts.ApprovedForMember(),
-                SuccessStorySubmittedIntegrationEventHandler.Data(e.StoryId, e.GymId, "success_story_approved", "/progress/share-story")),
+            new PtNotification(story.GymId, new[] { story.MemberId }, NotificationType.SuccessStory, text,
+                SuccessStorySubmittedIntegrationEventHandler.Data(story.Id, story.GymId, story.Outcome, "/progress/share-story")),
             cancellationToken);
     }
+
+    private readonly record struct ReviewedStory(Guid Id, Guid GymId, Guid MemberId, string Outcome);
 }

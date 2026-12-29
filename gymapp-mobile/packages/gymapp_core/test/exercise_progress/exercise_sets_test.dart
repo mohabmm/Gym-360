@@ -75,9 +75,19 @@ void main() {
 
     expect(
       [en.entryLine(pyramid), en.entryLine(sameWeight), en.entryLine(plank), en.entryLine(legacy)],
-      ['12×60 · 10×70 · 8×80 kg', '2 × 10,8 @ 60 kg', '45s · 1:30 +10 kg', '3 × 10,8,8 @ 60 kg'],
+      ['12×60 · 10×70 · 8×80 kg', '10×60 · 8×60 kg', '45s · 1:30 +10 kg', '10×60 · 8×60 · 8×60 kg'],
     );
     expect(ar.entryLine(plank), '45ث · 1:30 +10 كجم');
+  });
+
+  test('sets are written one way everywhere, with no "@" and no lone numbers', () {
+    String line(Map<String, dynamic> entry) => en.entryLine(_entry(entry));
+
+    expect(line({'sets': 3, 'reps': '10', 'weight': 60}), '10×60 · 10×60 · 10×60 kg');
+    expect(line({'sets': 3, 'reps': '8-10', 'weight': 60}), '3 × 8-10 · 60 kg', reason: 'a range is no count of any one set');
+    expect(line({'sets': 2, 'reps': '12,10'}), '12 · 10 reps');
+    expect(ar.entryLine(_entry({'reps': '12,10', 'weight': 47.5})), '\u206612×47.5\u2069 · \u206610×47.5\u2069 كجم',
+        reason: 'the reps stay on the left of the kilos on an Arabic screen too');
   });
 
   test('a timed exercise is followed by its longest hold whatever the goal', () {
@@ -113,7 +123,7 @@ void main() {
       ],
     });
     expect(en.setNotes(lift), ['S1 (12×60 kg): Good depth', 'S3 (8×80 kg): Last 2 reps assisted']);
-    expect(ar.setNotes(lift).first, 'م1 (12×60 كجم): Good depth');
+    expect(ar.setNotes(lift).first, 'م1 (\u206612×60\u2069 كجم): Good depth');
 
     final plank = _entry({
       'measure': 'time',

@@ -80,11 +80,11 @@ public class PtReminderRecipientsTests
     /// <summary>A reminder and the title people find it under in the app.</summary>
     public sealed record Titled(SessionPackageMilestoneReachedIntegrationEvent Reminder, string Title);
 
-    public static TheoryData<Titled> Renewals => new() { new Titled(ThreeLeft, "تبقت 3 حصص"), new Titled(OneLeft, "تبقت حصة واحدة") };
+    public static TheoryData<Titled> Renewals => new() { new Titled(ThreeLeft, "باقي 3 حصص في باقتك"), new Titled(OneLeft, "باقي حصة واحدة في باقتك") };
 
     public static TheoryData<Titled> TrialMoments => new()
     {
-        new Titled(LastFreeSession, "آخر حصة تجريبية"), new Titled(TrialOver, "انتهت الحصص التجريبية"),
+        new Titled(LastFreeSession, "آخر حصة تجريبية"), new Titled(TrialOver, "خلصت الحصص التجريبية"),
     };
 
     // The push can be missed, so everyone told also finds it in the app, worded for them.
@@ -153,6 +153,12 @@ public class PtReminderRecipientsTests
     public async Task The_desk_is_told_when_a_paid_package_is_used_up()
     {
         (await PushedToAsync(AllUsed)).Should().Contain(Desk);
+    }
+
+    [Fact]
+    public async Task The_member_and_the_coach_hear_that_the_package_is_used_up()
+    {
+        (await PushedToAsync(AllUsed)).Should().BeEquivalentTo(new[] { Member, Coach, Desk });
     }
 
     [Fact]

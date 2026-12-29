@@ -36,7 +36,7 @@ class MemberSessionRecap extends ConsumerWidget {
       session: session,
       strings: strings,
       gymName: ref.read(shareGymNameProvider) ?? (strings.isArabic ? 'الجيم' : 'My gym'),
-      coachName: ref.read(myCoachNameProvider),
+      coachName: ref.read(coachOfSessionProvider(session.sessionId)),
     );
   }
 
@@ -46,18 +46,14 @@ class MemberSessionRecap extends ConsumerWidget {
       board: board,
       session: session,
       strings: strings,
-      coachName: ref.watch(myCoachNameProvider),
+      coachName: ref.watch(coachOfSessionProvider(session.sessionId)),
       forMember: true,
       coachVoiceNote: MemberVoiceNoteSection(sessionId: session.sessionId),
       onShare: () => showSessionShareSheet(context, shareCard(ref, board, session, strings)),
       actions: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SessionFeelRow(
-            sessionId: session.sessionId,
-            alreadySent: feedback != null,
-            alreadyRated: feedback?.rating != null,
-          ),
+          SessionFeelRow(sessionId: session.sessionId, said: feedback),
           TrialProgressStrip(summary: board.summary, strings: strings),
           const SizedBox(height: 12),
           OutlinedButton.icon(

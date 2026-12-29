@@ -125,7 +125,7 @@ void _detailTests() {
     await app.tap(tester, find.text('شاهد تقدمك في كل تمرين'));
     expect(app.at, AppRoutes.exerciseProgress);
     await app.go(tester, '/schedule/sessions/x4');
-    await app.tap(tester, find.text('أضف تقييمك'));
+    await app.tap(tester, find.text('قيّم مدربك'));
 
     expect(app.at, '/schedule/feedback/x4');
   });
@@ -164,7 +164,7 @@ void _detailTests() {
     app.server.answers[ApiEndpoints.sessionById(const SessionId('x4'))] = _done;
     app.server.refuse(ApiEndpoints.sessionById(const SessionId('x4')), 500);
     await app.go(tester, '/schedule/sessions/x4');
-    expect(find.text('تعذر تحميل الحصة'), findsOneWidget);
+    expect(find.text('ماقدرناش نحمّل الحصة'), findsOneWidget);
 
     app.server.recover(ApiEndpoints.sessionById(const SessionId('x4')));
     await app.tap(tester, find.text('إعادة المحاولة'));
@@ -265,7 +265,7 @@ void _bookingTests() {
   memberTestInBothLanguages('a week that did not load says so in plain words and can be asked for again', (tester, app, isArabic) async {
     app.server.refuse(ApiEndpoints.weeklyAvailability, 500);
     await app.go(tester, AppRoutes.bookSession);
-    expect(find.text(isArabic ? 'تعذر تحميل التقويم' : 'Could not load the schedule'), findsOneWidget);
+    expect(find.text(isArabic ? 'ماقدرناش نحمّل التقويم' : 'Could not load the schedule'), findsOneWidget);
     expect(find.textContaining('Exception'), findsNothing);
 
     app.server.recover(ApiEndpoints.weeklyAvailability);

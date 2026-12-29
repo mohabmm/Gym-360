@@ -33,10 +33,10 @@ void main() {
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
     expect(find.text('Push Day · 2'), findsOneWidget);
     expect(inCards('Bench press'), findsOneWidget);
-    expect(find.text('3 × 10,10,10 @ 62.5 kg'), findsOneWidget);
+    expect(find.text('10×62.5 · 10×62.5 · 10×62.5 kg'), findsOneWidget);
     expect(inCards('New best'), findsOneWidget);
     expect(find.text("Hit coach's target"), findsOneWidget);
-    expect(find.text('Next target: 3 × 10 @ 65 kg'), findsOneWidget);
+    expect(find.text('Next target: 3 × 10 · 65 kg'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

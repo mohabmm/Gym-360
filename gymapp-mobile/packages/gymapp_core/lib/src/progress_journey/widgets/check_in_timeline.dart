@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/surface_tones.dart';
 import '../../models/body_metric_model.dart';
 import '../progress_journey.dart';
 import '../progress_journey_strings.dart';
@@ -140,7 +141,7 @@ class _Header extends StatelessWidget {
               color: theme.colorScheme.primary.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Text(strings.dayOne, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.primary)),
+            child: Text(strings.dayOne, style: theme.textTheme.labelSmall?.copyWith(color: context.accentText)),
           ),
       ],
     );

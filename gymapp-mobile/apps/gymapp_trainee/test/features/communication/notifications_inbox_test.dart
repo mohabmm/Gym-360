@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,7 +18,7 @@ import '../../phone/phone_harness.dart';
 class _Inbox {
   final api = buildTestApiClient();
 
-  _Inbox({String type = 'PackageLow', Map<String, dynamic>? data, bool isRead = false}) {
+  _Inbox({String type = 'PackageLow', Map<String, dynamic>? data, bool isRead = false, String bodyAr = ''}) {
     final server = api.adapter;
     server
       ..onGet(ApiEndpoints.notifications,
@@ -28,7 +29,7 @@ class _Inbox {
                   'title': 'Two sessions left',
                   'titleAr': 'باقيلك حصتين',
                   'body': 'Renew with your coach',
-                  'bodyAr': '',
+                  'bodyAr': bodyAr,
                   'type': type,
                   'data': data,
                   'isRead': isRead,
@@ -66,6 +67,18 @@ class _Inbox {
 }
 
 void main() {
+  testWidgets('a notice is read to its last word, and the one about a new password opens the settings', (tester) async {
+    const text = 'الاستقبال عمل لك كلمة مرور جديدة يوم 28/12/2026 الساعة 11:37 م. تغييرها متاح في أي وقت من الإعدادات. '
+        'ولو مش إنت اللي طلبتها، الاستقبال موجود.';
+    await _Inbox(type: 'Account', data: {'type': 'new_password', 'route': '/more/settings'}, bodyAr: text).open(tester);
+
+    expect(tester.renderObject<RenderParagraph>(find.text(text)).didExceedMaxLines, isFalse, reason: 'cut in the middle');
+
+    await tester.tap(find.text(text));
+    await tester.pumpAndSettle();
+    expect(find.text('went to /more/settings'), findsOneWidget);
+  });
+
   testWidgets('a notification reads in Arabic, and in the server\'s words where no Arabic was sent', (tester) async {
     await _Inbox().open(tester);
 

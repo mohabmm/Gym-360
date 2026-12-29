@@ -131,12 +131,35 @@ void main() {
       expect(j.targetProgress, closeTo(0.5, 1e-9));
     });
 
+    // 3.6 of 12 kilos is 29.999…% to a computer: home said 29%, the progress page 30%.
+    test('3.6 kilos of 12 is 30% on every page', () {
+      final j = journeyOf([weighIn('2026-09-01', 92), weighIn('2026-11-01', 88.4)], goal: ProgressGoalType.loseFat, target: 80);
+
+      expect(j.wayToTarget!.percent, 30);
+    });
+
     test('a target nobody can weigh, like an old "2", is no target', () {
       final j = journeyOf([weighIn('2026-09-01', 83.6)], goal: ProgressGoalType.loseFat, target: 2);
 
       expect(j.targetProgress, isNull);
       expect(j.wayToTarget, isNull);
       expect(j.goal!.targetWeight, 2, reason: 'the goal sheet still shows what was typed, to be fixed there');
+    });
+
+    // 92 kg on day one, 88.4 now, then "build muscle to 90": the ring said 100%, "goal reached".
+    test('a goal set later is measured from the weight on that day when day one is on its wrong side', () {
+      ProgressJourney muscle(double latest) => ProgressJourney.from(ProgressJourneyModel(userId: 'm', entries: [
+            weighIn('2026-09-01', 92),
+            weighIn('2026-12-01', 88.4),
+            weighIn('2026-12-20', latest),
+          ], goal: ProgressGoalModel(goal: ProgressGoalType.buildMuscle, targetWeight: 90, updatedAt: DateTime(2026, 12, 5))));
+
+      expect(muscle(88.4).targetProgress, 0);
+      expect(muscle(89.2).targetProgress, closeTo(0.5, 1e-9));
+    });
+
+    test('"lose fat, target 95" at 88 kg has no way to show a share of', () {
+      expect(journeyOf([weighIn('2026-09-01', 88)], goal: ProgressGoalType.loseFat, target: 95).targetProgress, isNull);
     });
 
     test('is clamped and null without a target', () {
