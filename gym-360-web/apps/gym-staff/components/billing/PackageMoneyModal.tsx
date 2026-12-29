@@ -22,29 +22,23 @@ export interface PackageWithMoney extends PackagePrice {
 /** What the page showed was no longer so: somebody else at the desk wrote money down meanwhile. */
 const CHANGED = 409;
 
-function ReceiveForm({ pkg }: { pkg: PackageWithMoney }) {
+/** `onRefusal`: said above the numbers, because these are read again and this form starts anew with them. */
+function ReceiveForm({ pkg, onRefusal }: { pkg: PackageWithMoney; onRefusal: (why: string | null) => void }) {
   const t = usePackageText();
   const left = leftToPay(pkg);
   const receive = useReceivePackageMoney(pkg.id);
   const [amount, setAmount] = useState(String(left));
   const [paymentMethod, setMethod] = useState('Cash');
-  const [problem, setProblem] = useState<string | null>(null);
 
   function save() {
     const sum = Number(amount);
-    if (!(sum > 0) || sum > left) {
-      setProblem(t.badAmount);
-      return;
-    }
-    setProblem(null);
+    if (!(sum > 0) || sum > left) return onRefusal(t.badAmount);
+    onRefusal(null);
     receive.mutate(
       { amount: sum, paymentMethod, paidBefore: pkg.paidAmount ?? 0 },
       {
-        onSuccess: () => {
-          toast.success(t.saved);
-          setAmount(String(left - sum));
-        },
-        onError: (err) => setProblem(apiErrorStatus(err) === CHANGED ? t.changedMeanwhile : apiErrorMessage(err, t.saveFailed)),
+        onSuccess: () => toast.success(t.saved),
+        onError: (err) => onRefusal(apiErrorStatus(err) === CHANGED ? t.changedMeanwhile : apiErrorMessage(err, t.saveFailed)),
       },
     );
   }
@@ -55,7 +49,6 @@ function ReceiveForm({ pkg }: { pkg: PackageWithMoney }) {
         <Amount label={t.amount} value={amount} onChange={setAmount} />
         <Pick label={t.howPaid} value={paymentMethod} options={payChoices(t)} onPick={setMethod} />
       </div>
-      <Problem text={problem} />
       <button type="button" onClick={save} disabled={receive.isPending} className={PRIMARY}>{t.save}</button>
     </div>
   );
@@ -101,7 +94,13 @@ export function PackageMoneyModal({ pkg, onClose }: { pkg: PackageWithMoney; onC
   const left = leftToPay(pkg);
   const c = useCorrectionText();
   const goesBack = leftToGiveBack(pkg);
-  const sums = { [pkg.status === 'Cancelled' ? c.takenWorth : t.price]: pkg.amountDue ?? pkg.totalPrice, [t.paidSoFar]: pkg.paidAmount ?? 0, [t.left]: left };
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const sums = {
+    [pkg.status === 'Cancelled' ? c.takenWorth : t.price]: pkg.amountDue ?? pkg.totalPrice,
+    [t.paidSoFar]: pkg.paidAmount ?? 0,
+    // Of a cancelled package the member may still be owed: "0 left" would hide it.
+    ...(goesBack > 0 ? { [c.forMember]: goesBack } : { [t.left]: left }),
+  };
   return (
     <Modal open onClose={onClose} title={t.moneyTitle(pkg.memberName)} size="md" footer={<button onClick={onClose} className={PLAIN}>{t.close}</button>}>
       <div className="space-y-5">
@@ -113,8 +112,9 @@ export function PackageMoneyModal({ pkg, onClose }: { pkg: PackageWithMoney; onC
             </div>
           ))}
         </dl>
-        {left > 0 && <ReceiveForm key={pkg.paidAmount ?? 0} pkg={pkg} />}
-        {goesBack > 0 && <GiveBackForm key={`back-${pkg.paidAmount}`} packageId={pkg.id} left={goesBack} />}
+        <Problem text={refusal} />
+        {left > 0 && <ReceiveForm key={pkg.paidAmount ?? 0} pkg={pkg} onRefusal={setRefusal} />}
+        {goesBack > 0 && <GiveBackForm key={`back-${pkg.paidAmount}`} packageId={pkg.id} left={goesBack} onRefusal={setRefusal} />}
         <History packageId={pkg.id} />
       </div>
     </Modal>

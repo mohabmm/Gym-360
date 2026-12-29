@@ -7,13 +7,14 @@ import { PageHeader, formatDateTime } from '@gym360/ui';
 import { useChallengeAwards, useSetAwardDelivered } from '@/lib/hooks/useChallenge';
 import { rewardText, type ChallengeAward } from '@/lib/challenge';
 import { useChallengeText, type ChallengeText } from '@/lib/challenge-text';
-import { PtCell, PtState, PtTable } from '@/components/pt/PtTable';
+import { PtList } from '@/components/pt/PtList';
+import { PtCell, PtRow } from '@/components/pt/PtTable';
 
 /** mem.first_month_challenge — the desk's "earned the reward" list with a "reward delivered" tick. */
 export default function ChallengeAwardsPage() {
   const t = useChallengeText();
   const [delivered, setDelivered] = useState(false);
-  const { data: awards = [], isLoading, isLoadingError: isError } = useChallengeAwards(delivered);
+  const { data: awards = [], ...read } = useChallengeAwards(delivered);
 
   return (
     <div className="space-y-6">
@@ -26,14 +27,14 @@ export default function ChallengeAwardsPage() {
           </button>
         ))}
       </div>
-      {isLoading && <PtState text="…" />}
-      {isError && <PtState text={t.loadError} />}
-      {!isLoading && !isError && awards.length === 0 && <PtState text={delivered ? t.emptyDelivered : t.emptyPending} />}
-      {awards.length > 0 && (
-        <PtTable head={[t.member, t.coach, t.workouts, t.reachedOn, t.reward, t.deliveredCol]}>
-          {awards.map((a) => <AwardRow key={a.awardId} award={a} t={t} />)}
-        </PtTable>
-      )}
+      <PtList
+        read={read}
+        items={awards}
+        words={{ failed: t.loadError, empty: delivered ? t.emptyDelivered : t.emptyPending }}
+        head={[t.member, t.coach, t.workouts, t.reachedOn, t.reward, t.deliveredCol]}
+      >
+        {(a) => <AwardRow key={a.awardId} award={a} t={t} />}
+      </PtList>
     </div>
   );
 }
@@ -45,7 +46,7 @@ function AwardRow({ award, t }: { award: ChallengeAward; t: ChallengeText }) {
     setDelivered.mutate({ awardId: award.awardId, delivered: !isDelivered }, { onError: () => toast.error(t.saveError) });
 
   return (
-    <tr>
+    <PtRow>
       <PtCell className="font-medium">
         <Link href={`/members/${award.traineeId}`} className="hover:underline">{award.traineeName}</Link>
       </PtCell>
@@ -59,6 +60,6 @@ function AwardRow({ award, t }: { award: ChallengeAward; t: ChallengeText }) {
           {isDelivered && award.deliveredByName && <span className="text-xs text-muted-foreground">{t.deliveredBy(award.deliveredByName)}</span>}
         </label>
       </PtCell>
-    </tr>
+    </PtRow>
   );
 }

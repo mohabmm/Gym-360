@@ -10,6 +10,7 @@ import { useMembers } from '@/lib/hooks/useMembers';
 import { useTrainers } from '@/lib/hooks/useTrainers';
 import { priceText } from '@/lib/package-money';
 import { payChoices, usePackageText } from '@/lib/package-text';
+import { MemberPick } from '@/components/members/MemberPick';
 import { Amount, Pick, PLAIN, PRIMARY, Problem } from './Fields';
 
 /** What the sale starts from: a request to buy names the member, the coach and the package. */
@@ -45,7 +46,12 @@ function useSale(start: SaleStart, onClose: () => void) {
       onError: (err) => setProblem(apiErrorMessage(err, t.saleFailed)),
     });
   }
-  return { sale, set: (part: Partial<typeof sale>) => setSale({ ...sale, ...part }), submit, problem, saving: assignPackage.isPending };
+  // What was wrong is being put right: it is not said any more.
+  const set = (part: Partial<typeof sale>) => {
+    setSale({ ...sale, ...part });
+    setProblem(null);
+  };
+  return { sale, set, submit, problem, saving: assignPackage.isPending };
 }
 
 /** Sells one of the gym's packages to a member with one of its active coaches; paid in full, a part now, or not yet. */
@@ -72,7 +78,7 @@ export function AssignPackageModal({ start = {}, onClose }: { start?: SaleStart;
       }
     >
       <div className="space-y-3">
-        <Pick label={t.member} none="…" value={sale.memberId} options={members} onPick={(memberId) => set({ memberId })} />
+        <MemberPick label={t.member} value={sale.memberId} members={members} onPick={(memberId) => set({ memberId })} />
         <Pick label={t.coach} none="…" value={sale.trainerId} options={trainers.filter((c) => c.status === 'active')} onPick={(trainerId) => set({ trainerId })} />
         <Pick label={t.package} none="…" value={sale.templateId} options={packages} onPick={(templateId) => set({ templateId })} />
         <div className="grid grid-cols-2 gap-3">

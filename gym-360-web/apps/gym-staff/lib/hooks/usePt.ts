@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 import apiClient from '@/lib/api-client';
+import { useRefresh } from './refresh-soon';
 
 /** A trainee who finished a free trial and has not bought a package (pt.trial_end_alerts). */
 export interface NotConvertedTrial {
@@ -140,15 +141,14 @@ export const useReverseSession = () => useSettleDispute((id) => apiClient.post(`
 export const useKeepSession = () => useSettleDispute((id) => apiClient.post(`/scheduling/sessions/${id}/dispute/reject`));
 
 function useSettleDispute(send: (sessionId: string) => Promise<unknown>) {
-  const qc = useQueryClient();
+  const refresh = useRefresh();
   return useMutation({
     mutationFn: async (sessionId: string) => {
       await send(sessionId);
     },
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: [KEYS.review] });
-      void qc.invalidateQueries({ queryKey: ['packages'] });
-    },
+    onSuccess: () => refresh.soon(['packages']),
+    // Also after a refusal: somebody else may have answered it.
+    onSettled: () => refresh.now([KEYS.review, 'packages', 'member-sessions']),
   });
 }
 

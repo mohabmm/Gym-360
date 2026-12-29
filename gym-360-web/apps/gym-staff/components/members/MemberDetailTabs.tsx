@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import { StatusBadge, formatCurrency, formatDate, FEATURE_FLAG_KEYS as K } from '@gym360/ui';
 import type { MemberListItem, PaymentListItem } from '@gym360/ui';
 import type { MemberPackage } from '@/lib/hooks/useMembers';
-import { PackageMoneyButton } from '@/components/billing/PackageMoneyButton';
-import { CorrectionLines, WrongSaleButton } from '@/components/billing/WrongSale';
+import { CorrectionLines } from '@/components/billing/CorrectionLines';
+import { PackageButtons } from '@/components/billing/PackageButtons';
+import { PackageWindow } from '@/components/billing/PackageWindow';
+import type { PackageStep } from '@/lib/open-package';
 import { useCorrectionText } from '@/lib/corrections-text';
 import { sessionsTaken } from '@/lib/package-corrections';
 import { priceText } from '@/lib/package-money';
@@ -91,6 +94,7 @@ function PackageCard({ pkg: p, trainerName, memberName }: { pkg: MemberPackage; 
   const t = useMemberText();
   const pkg = { ...p, memberName };
   const used = Math.max(0, sessionsTaken(pkg));
+  const [step, setStep] = useState<PackageStep | null>(null);
   return (
     <div className="rounded-lg border p-4">
       <div className="flex items-start justify-between gap-4">
@@ -109,8 +113,6 @@ function PackageCard({ pkg: p, trainerName, memberName }: { pkg: MemberPackage; 
         <div className="text-end">
           <StatusBadge variant={p.status.toLowerCase()} label={t.packageStates[p.status]} />
           <p className="text-sm font-medium mt-1">{priceText(p.totalPrice)}</p>
-          <PackageMoneyButton pkg={pkg} />
-          <WrongSaleButton pkg={pkg} />
         </div>
       </div>
       <div className="mt-3 flex items-center gap-3">
@@ -124,7 +126,9 @@ function PackageCard({ pkg: p, trainerName, memberName }: { pkg: MemberPackage; 
           {t.used(used, p.totalSessions, p.remainingSessions)}
         </p>
       </div>
+      <div className="mt-3"><PackageButtons pkg={pkg} onOpen={setStep} /></div>
       <CorrectionLines pkg={pkg} />
+      <PackageWindow opened={step && { pkg, step }} onStep={setStep} onClose={() => setStep(null)} />
     </div>
   );
 }

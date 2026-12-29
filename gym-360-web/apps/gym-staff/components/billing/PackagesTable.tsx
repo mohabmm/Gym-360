@@ -4,17 +4,21 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { FEATURE_FLAG_KEYS as K, formatDate } from '@gym360/ui';
 import { useStaffFlags } from '@/lib/feature-flags';
-import { type ActivePackage, useActivePackages, useCancelledPackages, useOwedPackages } from '@/lib/hooks/useBilling';
+import type { ActivePackage } from '@/lib/hooks/useBilling';
+import { usePackagesList, type PackageOf, type PackagesList, type Shown } from '@/lib/hooks/usePackagesList';
 import { packageName, useMemberText } from '@/lib/members-text';
+import { asItIsNow, type OpenPackage, type PackageStep } from '@/lib/open-package';
 import { usePackageText } from '@/lib/package-text';
 import { useCorrectionText } from '@/lib/corrections-text';
 import type { CorrectablePackage } from '@/lib/package-corrections';
 import { usePtText } from '@/lib/pt-text';
-import { PtCell, PtState, PtTable } from '@/components/pt/PtTable';
-import { PackageMoneyButton } from './PackageMoneyButton';
-import { CorrectionLines, WrongSaleButton } from './WrongSale';
-
-type Shown = 'active' | 'owed' | 'cancelled';
+import { Pages } from '@/components/Pages';
+import { PtList } from '@/components/pt/PtList';
+import { PtCell, PtPerson, PtRow } from '@/components/pt/PtTable';
+import { CorrectionLines } from './CorrectionLines';
+import { INPUT } from './Fields';
+import { PackageButtons } from './PackageButtons';
+import { PackageWindow } from './PackageWindow';
 
 const correctable = ({ remaining, total, ...pkg }: ActivePackage): CorrectablePackage => ({ ...pkg, remainingSessions: remaining, totalSessions: total });
 
@@ -37,25 +41,18 @@ function MemberName({ pkg }: { pkg: ActivePackage }) {
   return <>{pkg.memberName}{pkg.memberLeft && <span className="block text-xs text-muted-foreground">{t.noLongerMember}</span>}</>;
 }
 
-function Row({ pkg, withEnd }: { pkg: ActivePackage; withEnd: boolean }) {
+function Row({ of: { pkg, phone }, withEnd, onOpen }: { of: PackageOf; withEnd: boolean; onOpen: (opened: OpenPackage) => void }) {
   const m = useMemberText();
+  const known = correctable(pkg);
   return (
-    <tr className="hover:bg-muted/50">
-      <PtCell className="font-medium"><MemberName pkg={pkg} /></PtCell>
+    <PtRow>
+      <PtPerson name={<MemberName pkg={pkg} />} phone={phone} />
       <PtCell>{packageName(pkg.templateName, m)}</PtCell>
-      <PtCell>{pkg.status === 'Cancelled' ? <CorrectionLines pkg={correctable(pkg)} /> : <SessionsLeft pkg={pkg} />}</PtCell>
-      <PtCell><PackageMoneyButton pkg={pkg} /><WrongSaleButton pkg={correctable(pkg)} /></PtCell>
+      <PtCell>{pkg.status === 'Cancelled' ? <CorrectionLines pkg={known} /> : <SessionsLeft pkg={pkg} />}</PtCell>
+      <PtCell><PackageButtons pkg={known} onOpen={(step) => onOpen({ pkg: known, step })} /></PtCell>
       {withEnd && <PtCell>{pkg.expiresAt ? formatDate(pkg.expiresAt) : '—'}</PtCell>}
-    </tr>
+    </PtRow>
   );
-}
-
-/** The gym's running packages, everybody with money still to pay (also after the last session), or the cancelled ones. */
-function useShownPackages(shown: Shown) {
-  const active = useActivePackages();
-  const owed = useOwedPackages(shown === 'owed');
-  const cancelled = useCancelledPackages(shown === 'cancelled');
-  return { active, owed, cancelled }[shown];
 }
 
 function OnlyThese({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
@@ -67,28 +64,54 @@ function OnlyThese({ label, on, onChange }: { label: string; on: boolean; onChan
   );
 }
 
+/** Which packages, how many, and the box that finds one by the member's name or phone. */
+function ListTop({ list }: { list: PackagesList }) {
+  const t = usePackageText();
+  const c = useCorrectionText();
+  const { shown, typed, found, go } = list;
+  const titles: Record<Shown, string> = { active: t.active, owed: t.owed, cancelled: c.onlyCancelled };
+  const pick = (which: Shown) => (on: boolean) => go({ shown: on ? which : 'active' });
+  return (
+    <div className="mb-3 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold">{titles[shown]}{found.total > 0 && ` (${found.total})`}</h3>
+        <div className="flex flex-wrap gap-x-4 gap-y-2">
+          <OnlyThese label={t.onlyOwed} on={shown === 'owed'} onChange={pick('owed')} />
+          <OnlyThese label={c.onlyCancelled} on={shown === 'cancelled'} onChange={pick('cancelled')} />
+        </div>
+      </div>
+      <input type="search" aria-label={t.findMember} placeholder={t.findMember} value={typed} onChange={(e) => go({ typed: e.target.value })} className={`${INPUT} mt-0 max-w-sm`} />
+    </div>
+  );
+}
+
+/** What an empty list says: nobody by that name, or nothing of that kind yet. */
+function useNobody({ shown, typed }: PackagesList): string {
+  const t = usePackageText();
+  const c = useCorrectionText();
+  const { empty } = useMemberText();
+  return typed.trim() ? empty : { active: t.noneActive, owed: t.nobodyOwes, cancelled: c.nobodyCancelled }[shown];
+}
+
 export function PackagesTable() {
   const pt = usePtText();
   const t = usePackageText();
   const withEnd = useStaffFlags().isEnabled(K.PT_AUTO_EXPIRY);
-  const c = useCorrectionText();
-  const [shown, setShown] = useState<Shown>('active');
-  const { data: packages = [], isLoading, isLoadingError: isError } = useShownPackages(shown);
+  const list = usePackagesList();
+  const nobody = useNobody(list);
+  const [opened, setOpened] = useState<OpenPackage | null>(null);
+  const now = opened && { ...opened, pkg: asItIsNow(opened.pkg, { packages: list.packages.map(correctable), onlyOwed: list.shown === 'owed' }) };
+  const goTo = (step: PackageStep) => opened && setOpened({ ...opened, step });
   const head = [t.member, t.package, pt.sessions, t.paid, ...(withEnd ? [t.expires] : [])];
 
   return (
     <section>
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <h3 className="text-sm font-semibold">{{ active: t.active, owed: t.owed, cancelled: c.onlyCancelled }[shown]} ({packages.length})</h3>
-        <div className="flex flex-wrap gap-4">
-          <OnlyThese label={t.onlyOwed} on={shown === 'owed'} onChange={(on) => setShown(on ? 'owed' : 'active')} />
-          <OnlyThese label={c.onlyCancelled} on={shown === 'cancelled'} onChange={(on) => setShown(on ? 'cancelled' : 'active')} />
-        </div>
-      </div>
-      {isLoading && <PtState text="…" />}
-      {isError && <PtState text={t.loadError} />}
-      {shown !== 'active' && !isLoading && !isError && packages.length === 0 && <PtState text={shown === 'owed' ? t.nobodyOwes : c.nobodyCancelled} />}
-      {packages.length > 0 && <PtTable head={head}>{packages.map((p) => <Row key={p.id} pkg={p} withEnd={withEnd} />)}</PtTable>}
+      <ListTop list={list} />
+      <PtList read={list.read} items={list.found.rows} words={{ failed: t.loadError, empty: nobody }} head={head}>
+        {(one) => <Row key={one.pkg.id} of={one} withEnd={withEnd} onOpen={setOpened} />}
+      </PtList>
+      <Pages of={list.found} onTurn={(page) => list.go({ page })} />
+      <PackageWindow opened={now} onStep={goTo} onClose={() => setOpened(null)} />
     </section>
   );
 }

@@ -15,7 +15,9 @@ import { useStaffFlags } from '@/lib/feature-flags';
 import { FEATURE_FLAG_KEYS as K } from '@gym360/ui';
 import { AssignTrainerModal } from '@/components/members/AssignTrainerModal';
 import { GiveFirstPassword } from '@/components/login/GiveFirstPassword';
+import { DeletedAccountCard } from '@/components/members/DeletedAccount';
 import { apiErrorMessage } from '@/lib/api-error';
+import { isDeleted } from '@/lib/deleted-account';
 import { useMemberText } from '@/lib/members-text';
 import { useSiteText } from '@/lib/site-text';
 import { MonthlyProgramsCard } from '@/components/members/MonthlyProgramsCard';
@@ -52,19 +54,18 @@ function MemberNotFound() {
 
 interface HeaderActionsProps {
   member: MemberListItem;
-  canRemove: boolean;
   onAssign: () => void;
   onEdit: () => void;
-  onRemove: () => void;
 }
 
-function MemberHeaderActions({ member, canRemove, onAssign, onEdit, onRemove }: HeaderActionsProps) {
+/** What is done with a member; with a deleted account none of it can be. */
+function MemberHeaderActions({ member, onAssign, onEdit }: HeaderActionsProps) {
   const t = useMemberText();
   const site = useSiteText();
   const { isEnabled } = useStaffFlags();
   const sellsSessions = isEnabled(K.PT_PACKAGES) || isEnabled(K.PT_TRIAL_SESSIONS);
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <>
       {sellsSessions && (
         <button
           onClick={onAssign}
@@ -80,14 +81,31 @@ function MemberHeaderActions({ member, canRemove, onAssign, onEdit, onRemove }: 
         <Edit className="h-4 w-4" /> {site.edit}
       </button>
       <GiveFirstPassword person={member} app="member" />
-      {canRemove && (
-        <button
-          onClick={onRemove}
-          className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-100"
-        >
-          <Trash2 className="h-4 w-4" /> {site.remove}
-        </button>
-      )}
+    </>
+  );
+}
+
+function RemoveButton({ onClick }: { onClick: () => void }) {
+  const site = useSiteText();
+  return (
+    <button
+      onClick={onClick}
+      className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-100"
+    >
+      <Trash2 className="h-4 w-4" /> {site.remove}
+    </button>
+  );
+}
+
+/** Their state, where it says something, and their floor; a deleted account explains itself. */
+function MemberStanding({ member }: { member: MemberListItem }) {
+  const t = useMemberText();
+  const withMemberships = useStaffFlags().isEnabled(K.GYM_MEMBERSHIPS);
+  if (isDeleted(member)) return <DeletedAccountCard member={member} />;
+  return (
+    <div className="flex items-center gap-3">
+      {(withMemberships || member.status !== 'active') && <StatusBadge variant={member.status} dot />}
+      <span className="text-sm text-muted-foreground">{t.floors[member.section] ?? member.section}</span>
     </div>
   );
 }
@@ -170,20 +188,14 @@ export default function MemberDetailPage() {
         title={member.name}
         breadcrumbs={[{ label: t.title, href: '/members' }, { label: member.name }]}
         actions={
-          <MemberHeaderActions
-            member={member}
-            canRemove={canRemove}
-            onAssign={() => setShowAssignModal(true)}
-            onEdit={() => edit.start(member)}
-            onRemove={removal.ask}
-          />
+          <>
+            {!isDeleted(member) && <MemberHeaderActions member={member} onAssign={() => setShowAssignModal(true)} onEdit={() => edit.start(member)} />}
+            {canRemove && <RemoveButton onClick={removal.ask} />}
+          </>
         }
       />
 
-      <div className="flex items-center gap-3">
-        {(isEnabled(K.GYM_MEMBERSHIPS) || member.status !== 'active') && <StatusBadge variant={member.status} dot />}
-        <span className="text-sm text-muted-foreground">{t.floors[member.section] ?? member.section}</span>
-      </div>
+      <MemberStanding member={member} />
 
       {isEnabled(K.PT_STARTER_PLAN) && <MonthlyProgramsCard memberId={memberId} />}
 

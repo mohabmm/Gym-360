@@ -26,16 +26,21 @@ function Question({ pkg }: { pkg: CorrectablePackage }) {
   );
 }
 
-/** Cancels what is left of a package sold by mistake; the sessions taken stay counted. */
-export function CancelPackageModal({ pkg, onClose }: { pkg: CorrectablePackage; onClose: () => void }) {
+interface GivingBack {
+  /** What is typed; until then, the suggestion, which follows the package when it changes meanwhile. */
+  amount?: string;
+  paymentMethod: string;
+}
+
+/** What goes back to the member, how, and why the rest is cancelled. */
+function useCancelForm(pkg: CorrectablePackage, onClose: () => void) {
   const t = useCorrectionText();
-  const p = usePackageText();
   const cancel = useCancelPackage(pkg.id);
   const paid = pkg.paidAmount ?? 0;
-  const [amount, setAmount] = useState(String(suggestedGiveBack(pkg)));
-  const [paymentMethod, setMethod] = useState('Cash');
+  const [giving, setGiving] = useState<GivingBack>({ paymentMethod: 'Cash' });
   const [reason, setReason] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
+  const amount = giving.amount ?? String(suggestedGiveBack(pkg));
   const back = paid > 0 ? Number(amount) : 0;
 
   function send() {
@@ -43,32 +48,46 @@ export function CancelPackageModal({ pkg, onClose }: { pkg: CorrectablePackage; 
     if (!reason.trim()) return setProblem(t.reasonNeeded);
     setProblem(null);
     cancel.mutate(
-      { reason: reason.trim(), sessionsLeft: pkg.remainingSessions, givenBack: back > 0 ? { amount: back, paymentMethod } : undefined },
+      { reason: reason.trim(), sessionsLeft: pkg.remainingSessions, givenBack: back > 0 ? { amount: back, paymentMethod: giving.paymentMethod } : undefined },
       { onSuccess: () => { toast.success(t.cancelled); onClose(); }, onError: (err) => setProblem(apiErrorMessage(err, t.failed)) },
     );
   }
+  const change = (part: Partial<GivingBack>) => setGiving({ ...giving, ...part });
+  return { paid, amount, back, paymentMethod: giving.paymentMethod, change, reason, setReason, problem, send, sending: cancel.isPending };
+}
+
+function MoneyBack({ pkg, form: { amount, back, paymentMethod, change } }: { pkg: CorrectablePackage; form: ReturnType<typeof useCancelForm> }) {
+  const t = useCorrectionText();
+  const p = usePackageText();
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      <Amount label={t.giveBack} value={amount} onChange={(typed) => change({ amount: typed })} />
+      {back > 0 && <Pick label={t.howGiven} value={paymentMethod} options={payChoices(p)} onPick={(method) => change({ paymentMethod: method })} />}
+      {back >= 0 && <p className="col-span-2 text-sm">{afterGivingBack(pkg, back, t)}</p>}
+    </div>
+  );
+}
+
+/** Cancels what is left of a package sold by mistake; the sessions taken stay counted. */
+export function CancelPackageModal({ pkg, onClose }: { pkg: CorrectablePackage; onClose: () => void }) {
+  const t = useCorrectionText();
+  const form = useCancelForm(pkg, onClose);
 
   const footer = (
     <>
-      <button onClick={onClose} disabled={cancel.isPending} className={PLAIN}>{t.back}</button>
-      <button onClick={send} disabled={cancel.isPending} className={DANGER}>{t.cancelRest}</button>
+      <button onClick={onClose} disabled={form.sending} className={PLAIN}>{t.back}</button>
+      <button onClick={form.send} disabled={form.sending} className={DANGER}>{t.cancelRest}</button>
     </>
   );
   return (
-    <Modal open onClose={() => !cancel.isPending && onClose()} title={t.cancelTitle} size="md" footer={footer}>
+    <Modal open onClose={() => !form.sending && onClose()} title={t.cancelTitle} size="md" footer={footer}>
       <div className="space-y-4">
         <Question pkg={pkg} />
-        {paid > 0 && (
-          <div className="grid grid-cols-2 gap-3">
-            <Amount label={t.giveBack} value={amount} onChange={setAmount} />
-            {back > 0 && <Pick label={t.howGiven} value={paymentMethod} options={payChoices(p)} onPick={setMethod} />}
-            {back >= 0 && <p className="col-span-2 text-sm">{afterGivingBack(pkg, back, t)}</p>}
-          </div>
-        )}
+        {form.paid > 0 && <MoneyBack pkg={pkg} form={form} />}
         <Field label={t.reason}>
-          <input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} className={INPUT} />
+          <input value={form.reason} maxLength={300} onChange={(e) => form.setReason(e.target.value)} className={INPUT} />
         </Field>
-        <Problem text={problem} />
+        <Problem text={form.problem} />
       </div>
     </Modal>
   );

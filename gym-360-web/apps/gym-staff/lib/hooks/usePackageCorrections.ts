@@ -62,9 +62,7 @@ export function useGivePackageMoneyBack(packageId: string) {
   return useMutation({
     mutationFn: (money: MoneyTyped) =>
       postData(`/billing/packages/${packageId}/refunds`, { paymentId: numbers.numberFor({ packageId, ...money }), ...money }),
-    onSuccess: () => {
-      numbers.recorded();
-      refreshMoney();
-    },
+    onSuccess: () => numbers.recorded(),
+    onSettled: refreshMoney,
   });
 }

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import apiClient from '@/lib/api-client';
 import type { TakenBack } from '@/lib/package-corrections';
 import { listData, useGymScope } from './query-helpers';
+import { giveSessionBack, useRefresh } from './refresh-soon';
 
 /** How far back the desk sees a member's sessions: a mistake is found within weeks, not years. */
 const DAYS_BACK = 90;
@@ -41,15 +42,28 @@ export function useMemberSessions(memberId: string, enabled = true) {
   });
 }
 
+export interface TakeBack {
+  sessionId: string;
+  reason: string;
+  /** The package it goes back to, when the server said which one counted it. */
+  packageId?: string | null;
+}
+
 /** The desk takes back a session recorded by mistake: it returns to the package, and the member and the coach are told. */
 export function useTakeSessionBack() {
   const qc = useQueryClient();
+  const refresh = useRefresh();
   return useMutation({
-    mutationFn: async ({ sessionId, reason }: { sessionId: string; reason: string }) => {
+    mutationFn: async ({ sessionId, reason }: TakeBack) => {
       await apiClient.post(`/scheduling/sessions/${sessionId}/reverse`, { reason });
     },
-    onSuccess: () => {
-      for (const key of [KEY, 'packages', 'pt-review', 'trainer-sessions']) void qc.invalidateQueries({ queryKey: [key] });
+    // Asked at once, the server still says the old number: the page says the new one itself, and asks a moment later.
+    onSuccess: (_, { packageId }) => {
+      if (packageId) qc.setQueriesData({ queryKey: ['packages'] }, (list) => giveSessionBack(list, packageId));
+      refresh.soon(['packages']);
     },
+    // Refused: somebody else at the desk may have done it, so everything shown is read again.
+    onError: () => refresh.now(['packages']),
+    onSettled: () => refresh.now([KEY, 'pt-review', 'trainer-sessions']),
   });
 }

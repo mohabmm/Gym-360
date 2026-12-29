@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { formatPrice, type MemberListItem } from '@gym360/ui';
+import { DeletedMark } from '@/components/members/DeletedAccount';
+import { isDeleted } from '@/lib/deleted-account';
 import { FEW_LEFT, type MemberTraining } from '@/lib/member-training';
 import type { MemberText } from '@/lib/members-text';
 
@@ -19,7 +21,10 @@ function NameCell({ member }: { member: MemberListItem }) {
   return (
     <div className="flex items-center gap-3">
       <div className="h-9 w-9 shrink-0 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">{initials(member.name)}</div>
-      <p className="font-medium" dir="auto">{member.name}</p>
+      <div>
+        <p className="font-medium" dir="auto">{member.name}</p>
+        {isDeleted(member) && <DeletedMark />}
+      </div>
     </div>
   );
 }

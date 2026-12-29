@@ -87,7 +87,7 @@ function TakeBackModal({ session, memberId, onClose }: { session: MemberSession;
 
   const send = () =>
     takeBack.mutate(
-      { sessionId: session.id, reason: reason.trim() },
+      { sessionId: session.id, reason: reason.trim(), packageId: session.packageId },
       {
         onSuccess: () => { toast.success(t.reversed); onClose(); },
         onError: (e: unknown) => toast.error(apiErrorMessage(e, t.loadError)),

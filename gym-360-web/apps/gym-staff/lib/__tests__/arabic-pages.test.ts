@@ -6,6 +6,7 @@ import apiClient from '../api-client';
 import { apiClient as sharedClient } from '@gym360/ui/lib/api-client';
 import { quietGym } from '../../../../flows/support/staff-data';
 import { drawPage, wordsOn, type OnScreen } from '../../../../test-support/page';
+import { joinedWords } from '../../../../test-support/joined-words';
 import { ApiFailure, DESK, fakeNetwork } from './support';
 
 const OWNER = { ...DESK, name: 'نور سمير', staffSubRole: 'owner', gymName: 'فيرست جيم' };
@@ -35,8 +36,20 @@ const PLACES: Record<string, OnScreen> = {
 };
 
 const isNothing = (key: string) => !/feature-flags|plan-features|pt-dashboard|plan-summary|members\/m1$|trainers\/t1$/.test(key);
+const MEMBER = { memberId: 'm1', memberName: 'علي حسن', memberPhone: '01001234567', trainerId: 't1', trainerName: 'عمر فتحي', daysSinceFinished: 6, finishedAt: '2026-12-20T10:00:00Z' };
+const TEMPLATE = { id: 'g1', scope: 'Gym', name: 'مبتدئ', nameAr: 'مبتدئ', goal: 'WeightLoss', daysPerWeek: 3, durationWeeks: 4, isSample: true };
+/** A row on each of the desk's lists. */
+const busyDesk = () => ({
+  ...arabicGym(),
+  'GET /billing/package-interest': [{ ...MEMBER, id: 'l1', source: 'Renewal', requestedSessions: 12, createdAt: '2026-12-20T10:00:00Z', state: 'pending' }],
+  'GET /billing/trials/not-converted': [{ ...MEMBER, packageId: 'p1', conversionWindowClosed: false }],
+  'GET /billing/packages/finished': [{ ...MEMBER, packageId: 'p2', totalSessions: 12 }],
+  'GET /scheduling/sessions/review': [{ id: 's1', memberId: 'm1', trainerId: 't1', scheduledAt: '2026-12-20T16:00:00Z', memberConfirmation: 'Disputed', disputeReason: 'ما كنتش موجود' }],
+  'GET /training/plan-templates': [TEMPLATE],
+});
 const GYMS: Record<string, () => Record<string, unknown>> = {
   'a working gym': arabicGym,
+  'a busy desk': busyDesk,
   'a new gym with nothing in it': () => Object.fromEntries(Object.entries(arabicGym()).map(([key, reply]) => [key, isNothing(key) ? [] : reply])),
   'a server that refuses in English': () =>
     Object.fromEntries(Object.entries(arabicGym()).map(([key, reply]) => [key, isNothing(key) ? new ApiFailure(500, { errors: [{ code: 'X', message: 'Something went wrong' }] }) : reply])),
@@ -55,6 +68,7 @@ for (const file of pagesIn(app)) {
     const html = await drawPage(Page, { params: place.params ?? {}, searchParams: {} }, { user: OWNER, ...place });
     const english = wordsOn(html).filter((words) => /[A-Za-z]{2,}/.test(words.replace(SAME, ' ')));
     expect(english).toEqual([]);
+    expect(joinedWords(html), 'words drawn as one').toEqual([]);
     expect(wordsOn(html).some((words) => /[\u0600-\u06FF]/.test(words)), 'the page has words').toBe(true);
   });
 }

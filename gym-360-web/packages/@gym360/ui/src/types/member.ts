@@ -1,4 +1,5 @@
-export type MemberStatus = 'active' | 'inactive' | 'frozen' | 'expired';
+/** `deleted`: the person deleted their account; they stay listed while they have sessions or money with the gym. */
+export type MemberStatus = 'active' | 'inactive' | 'frozen' | 'expired' | 'deleted';
 
 export type MembershipType = 'monthly' | 'quarterly' | 'semi_annual' | 'annual' | 'session_package';
 

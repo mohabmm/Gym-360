@@ -7,12 +7,13 @@ import { useKeepSession, useReverseSession, useSessionsForReview } from '@/lib/h
 import { useMembers } from '@/lib/hooks/useMembers';
 import { useTrainers } from '@/lib/hooks/useTrainers';
 import { usePtText } from '@/lib/pt-text';
-import { PtCell, PtState, PtTable } from '@/components/pt/PtTable';
+import { PtList } from '@/components/pt/PtList';
+import { PtActions, PtCell, PtRow } from '@/components/pt/PtTable';
 
 /** pt.dual_session_logging — sessions the trainee disputed; the desk reverses them or keeps them. */
 export default function DisputedSessionsPage() {
   const t = usePtText();
-  const { data: sessions = [], isLoading, isLoadingError: isError } = useSessionsForReview();
+  const { data: sessions = [], ...read } = useSessionsForReview();
   const { data: members = [] } = useMembers();
   const { data: trainers = [] } = useTrainers();
   const reverse = useReverseSession();
@@ -35,28 +36,24 @@ export default function DisputedSessionsPage() {
   return (
     <div className="space-y-6">
       <PageHeader title={t.reviewTitle} description={t.reviewDescription} />
-      <ReviewState isLoading={isLoading} isError={isError} isEmpty={sessions.length === 0} />
-      {sessions.length > 0 && (
-        <PtTable head={[t.member, t.coach, t.sessionDate, t.disputeReason, '']}>
-          {sessions.map((s) => (
-            <DisputedRow
-              key={s.id}
-              member={memberName.get(s.memberId)}
-              coach={trainerName.get(s.trainerId)}
-              scheduledAt={s.scheduledAt}
-              reason={s.disputeReason}
-              onKeep={() => setTarget({ id: s.id, happened: true })}
-              onReverse={() => setTarget({ id: s.id, happened: false })}
-            />
-          ))}
-        </PtTable>
-      )}
+      <PtList read={read} items={sessions} words={{ failed: t.loadError, empty: t.reviewEmpty }} head={[t.member, t.coach, t.sessionDate, t.disputeReason, '']}>
+        {(s) => (
+          <DisputedRow
+            key={s.id}
+            member={memberName.get(s.memberId)}
+            coach={trainerName.get(s.trainerId)}
+            scheduledAt={s.scheduledAt}
+            reason={s.disputeReason}
+            onKeep={() => setTarget({ id: s.id, happened: true })}
+            onReverse={() => setTarget({ id: s.id, happened: false })}
+          />
+        )}
+      </PtList>
       <AnswerModal happened={target?.happened ?? null} onClose={() => !answer.isPending && setTarget(null)} onConfirm={confirm} />
     </div>
   );
 }
 
-/** Loading, error or "nothing to review" line; nothing once there are rows. */
 /** Asks once more before the desk's answer to a dispute counts; null while no session is picked. */
 function AnswerModal({ happened, ...actions }: { happened: boolean | null; onClose: () => void; onConfirm: () => void }) {
   const t = usePtText();
@@ -64,13 +61,6 @@ function AnswerModal({ happened, ...actions }: { happened: boolean | null; onClo
     ? { title: t.keepConfirmTitle, description: t.keepConfirmBody, confirmLabel: t.keep, variant: 'info' as const }
     : { title: t.reverseConfirmTitle, description: t.reverseConfirmBody, confirmLabel: t.reverse, variant: 'danger' as const };
   return <ConfirmModal open={happened !== null} {...words} {...actions} />;
-}
-
-function ReviewState({ isLoading, isError, isEmpty }: { isLoading: boolean; isError: boolean; isEmpty: boolean }) {
-  const t = usePtText();
-  if (isLoading) return <PtState text="…" />;
-  if (isError) return <PtState text={t.loadError} />;
-  return isEmpty ? <PtState text={t.reviewEmpty} /> : null;
 }
 
 function DisputedRow({ member, coach, scheduledAt, reason, onKeep, onReverse }: {
@@ -83,12 +73,12 @@ function DisputedRow({ member, coach, scheduledAt, reason, onKeep, onReverse }: 
 }) {
   const t = usePtText();
   return (
-    <tr>
+    <PtRow>
       <PtCell className="font-medium">{member ?? '—'}</PtCell>
       <PtCell>{coach ?? '—'}</PtCell>
       <PtCell>{formatDateTime(scheduledAt)}</PtCell>
       <PtCell>{reason?.trim() || '—'}</PtCell>
-      <PtCell className="space-x-2 text-end rtl:space-x-reverse">
+      <PtActions>
         <button
           onClick={onKeep}
           className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
@@ -101,7 +91,7 @@ function DisputedRow({ member, coach, scheduledAt, reason, onKeep, onReverse }: 
         >
           {t.reverse}
         </button>
-      </PtCell>
-    </tr>
+      </PtActions>
+    </PtRow>
   );
 }

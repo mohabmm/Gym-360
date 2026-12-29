@@ -5,7 +5,7 @@ import { KpiCard, PageHeader, FEATURE_FLAG_KEYS as K } from '@gym360/ui';
 import { Gift, CheckCircle2, Percent, Tag } from 'lucide-react';
 import { emptyRow, usePtDashboard, type PtCoachRow } from '@/lib/hooks/usePt';
 import { usePtText, type PtText } from '@/lib/pt-text';
-import { PtCell, PtState, PtTable } from '@/components/pt/PtTable';
+import { PtCell, PtRow, PtState, PtTable } from '@/components/pt/PtTable';
 import { PlanSummarySection } from '@/components/pt/plans/PlanSummarySection';
 import { useStaffFlags } from '@/lib/feature-flags';
 
@@ -61,7 +61,7 @@ export default function PtDashboardPage() {
       {coaches.length > 0 && (
         <PtTable head={[t.coach, t.packagesSold, t.newPackages, t.renewals, t.trialsFinished, t.trialsConverted, t.conversion, t.sessionsLogged]}>
           {coaches.map((c) => (
-            <tr key={c.trainerId}>
+            <PtRow key={c.trainerId}>
               <PtCell className="font-medium">{c.trainerName}</PtCell>
               <PtCell className="font-semibold">{sold(c)}</PtCell>
               <PtCell>{c.newPaidPackages}</PtCell>
@@ -70,7 +70,7 @@ export default function PtDashboardPage() {
               <PtCell>{c.trialsConverted}</PtCell>
               <PtCell>{percent(c.conversionRate)}</PtCell>
               <PtCell>{c.sessionsLogged}</PtCell>
-            </tr>
+            </PtRow>
           ))}
         </PtTable>
       )}

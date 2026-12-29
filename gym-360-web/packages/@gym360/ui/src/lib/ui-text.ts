@@ -3,10 +3,10 @@ import type { DAY_NAMES } from './utils';
 import { words } from './words';
 
 /** The server's words for a state or a job, as people read them. */
-const STATES_EN: Record<string, string> = {};
+const STATES_EN: Record<string, string> = { deleted: 'account deleted' };
 
 const STATES_AR: Record<string, string> = {
-  active: 'نشط', inactive: 'غير نشط', suspended: 'موقوف', terminated: 'مقفول', pending: 'في الانتظار', pending_approval: 'مستني موافقة',
+  active: 'نشط', inactive: 'غير نشط', suspended: 'موقوف', terminated: 'مقفول', deleted: 'الحساب اتمسح', pending: 'في الانتظار', pending_approval: 'مستني موافقة',
   completed: 'تمت', cancelled: 'ملغية', no_show: 'ما تمتش: غياب', confirmed: 'متأكدة', cancelled_by_trainer: 'لغاها المدرب', cancelled_by_member: 'لغاها العضو', late_cancelled: 'إلغاء متأخر', late_cancel: 'إلغاء متأخر', in_progress: 'شغالة', scheduled: 'مواعيدها محددة',
   overdue: 'متأخر', warning: 'تنبيه', current: 'مدفوع', voided: 'ملغية', failed: 'ما تمتش', approved: 'مقبول', rejected: 'مرفوض', expired: 'منتهي',
   frozen: 'مجمد', exhausted: 'خلصت', grace_period: 'فترة سماح', past_due: 'متأخر', refunded: 'مرتجع', full: 'كامل العدد', trial: 'تجربة', paid: 'مدفوع', unpaid: 'مش مدفوع',

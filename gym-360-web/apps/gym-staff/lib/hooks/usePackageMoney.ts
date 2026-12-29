@@ -44,10 +44,9 @@ export function useReceivePackageMoney(packageId: string) {
   return useMutation({
     mutationFn: ({ paidBefore, ...money }: MoneyTyped & { paidBefore: number }) =>
       postData(accountUrl(packageId), { paymentId: numbers.numberFor({ packageId, ...money }), ...money, paidBefore }),
-    onSuccess: () => {
-      numbers.recorded();
-      refreshMoney();
-    },
+    onSuccess: () => numbers.recorded(),
+    // Also after a refusal: money the other person at the desk wrote down has to be seen at once.
+    onSettled: refreshMoney,
   });
 }
 
@@ -61,9 +60,7 @@ export function useCorrectPackagePayment(packageId: string) {
         reason,
         ...(instead ? { ...instead, paymentId: numbers.numberFor({ paymentId, ...instead }) } : {}),
       }),
-    onSuccess: () => {
-      numbers.recorded();
-      refreshMoney();
-    },
+    onSuccess: () => numbers.recorded(),
+    onSettled: refreshMoney,
   });
 }

@@ -134,7 +134,7 @@ export function PackageTemplates({ templates }: { templates: SessionPackageTempl
     <section>
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-sm font-semibold">{t.templates(templates.length)}</h3>
-        <button onClick={() => setForm(formOf())} className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-primary/90">
+        <button onClick={() => setForm(formOf())} className="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium hover:bg-muted">
           <Plus className="h-3.5 w-3.5" /> {t.newTemplate}
         </button>
       </div>

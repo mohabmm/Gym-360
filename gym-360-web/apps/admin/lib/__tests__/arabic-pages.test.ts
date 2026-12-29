@@ -4,6 +4,7 @@ import { test, expect } from '@playwright/test';
 import { apiClient } from '@gym360/ui/lib/api-client';
 import { GOLD, goldHousePage, quietPlatform } from '../../../../flows/support/admin-data';
 import { drawPage, wordsOn, type OnScreen } from '../../../../test-support/page';
+import { joinedWords } from '../../../../test-support/joined-words';
 import { summarizeGymPlan } from '../gym-detail';
 import { ApiFailure, fakeNetwork } from './support';
 
@@ -80,6 +81,7 @@ for (const [file, name, props = {}, screen = {}] of SEEN) {
     const html = await drawPage(Part, { onClose: nothing, onDone: nothing, ...props }, { user: HEAD, ...screen });
     const words = wordsOn(html);
     expect(words.filter((said) => /[A-Za-z]{2,}/.test(said.replace(SAME, ' ')))).toEqual([]);
+    expect(joinedWords(html), 'words drawn as one').toEqual([]);
     expect(words.some((said) => /[\u0600-\u06FF]/.test(said)), 'there are words').toBe(true);
   });
 }

@@ -66,7 +66,9 @@ export interface OnScreen {
   stillLoading?: boolean;
 }
 
-const router = { push: () => {}, replace: () => {}, refresh: () => {}, back: () => {}, forward: () => {}, prefetch: () => Promise.resolve() };
+/** Where the pages drawn so far sent the person instead of the address they were on, the latest last. */
+export const movedTo: string[] = [];
+const router = { push: () => {}, replace: (address: string) => void movedTo.push(address), refresh: () => {}, back: () => {}, forward: () => {}, prefetch: () => Promise.resolve() };
 
 function around(element: ReactElement, client: QueryClient, { lang = 'ar', user = DESK, path = '/', search = '', params = {} }: OnScreen) {
   const layers: [ComponentType<never>, object][] = [

@@ -2,16 +2,17 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { PageHeader, DataTable, StatusBadge, formatDate, FEATURE_FLAG_KEYS as K } from '@gym360/ui';
 import { Plus, Filter, Upload } from 'lucide-react';
-import { AddMemberModal } from '@/components/members/AddMemberModal';
+import { AddMemberModal, type NewMember } from '@/components/members/AddMemberModal';
 import { LoginDetailsModal } from '@/components/login/LoginDetailsModal';
 import { memberColumns } from '@/components/members/member-columns';
 import { downloadMembers } from '@/lib/member-export';
-import { useWholeRoster } from '@/lib/hooks/useMembers';
-import { PAGE_SIZE, useMembersList, type MembersList } from '@/lib/hooks/useMembersList';
+import { samePersonAgain } from '@/lib/deleted-account';
+import { useMember, useWholeRoster } from '@/lib/hooks/useMembers';
+import { PAGE_SIZE, addressOf, useMembersList, type MembersList } from '@/lib/hooks/useMembersList';
 import { useStaffFlags } from '@/lib/feature-flags';
 import { useRunsTheGym } from '@/lib/hooks/query-helpers';
 import type { LoginDetails } from '@/lib/login-details';
@@ -82,13 +83,39 @@ function useExport(list: MembersList) {
   };
 }
 
+interface Adding {
+  start?: NewMember;
+}
+
+/** The "Add member" window: empty, or filled in for somebody who deleted their account and comes back (?again=). */
+function useAddWindow() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const again = useSearchParams()?.get('again') ?? '';
+  const { data: former } = useMember(again);
+  const [pressed, setPressed] = useState(false);
+  const adding: Adding | null = former ? { start: samePersonAgain(former) } : pressed ? {} : null;
+  const close = () => {
+    setPressed(false);
+    if (again) router.replace(pathname);
+  };
+  return { adding, open: () => setPressed(true), close };
+}
+
+/** Nobody yet is not "nobody matches". */
+function useNobody(list: MembersList): string {
+  const t = useMemberText();
+  return addressOf({ ...list.place, page: 1 }) ? t.empty : t.noneYet;
+}
+
 export default function MembersPage() {
   const t = useMemberText();
   const router = useRouter();
   const list = useMembersList();
   const exportAll = useExport(list);
   const showsStatus = useShowsStatus();
-  const [showAddMember, setShowAddMember] = useState(false);
+  const { adding, open, close } = useAddWindow();
+  const nobody = useNobody(list);
   const [login, setLogin] = useState<LoginDetails | null>(null);
   const columns = useMemo(
     () => memberColumns(t, { training: list.withTraining ? list.training : null, status: showsStatus ? (m) => <StatusBadge variant={m.status} dot /> : null, date: formatDate }),
@@ -97,7 +124,7 @@ export default function MembersPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t.title} description={t.count(list.totalCount)} actions={<PageActions onAdd={() => setShowAddMember(true)} />} />
+      <PageHeader title={t.title} description={t.count(list.totalCount)} actions={<PageActions onAdd={open} />} />
 
       <MemberFilters list={list} />
 
@@ -107,7 +134,7 @@ export default function MembersPage() {
         data={list.members}
         columns={columns}
         searchPlaceholder={t.searchHint}
-        emptyMessage={t.empty}
+        emptyMessage={nobody}
         onSearchChange={list.setTyped}
         searchValue={list.typed}
         serverSidePagination={!list.byTraining}
@@ -122,7 +149,7 @@ export default function MembersPage() {
         onRowClick={(member) => router.push(`/members/${member.id}`)}
       />
 
-      <AddMemberModal open={showAddMember} onClose={() => setShowAddMember(false)} onLogin={setLogin} />
+      {adding && <AddMemberModal start={adding.start} onClose={close} onLogin={setLogin} />}
       <LoginDetailsModal title={t.memberAdded} details={login} onClose={() => setLogin(null)} />
     </div>
   );

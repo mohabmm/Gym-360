@@ -9,14 +9,17 @@ import { correctionsOf, type PackageCorrections } from '@/lib/package-correction
 import type { LinkedPerson } from '@/lib/login-details';
 import { typedName } from '@/lib/person-name';
 
+const STATUSES: MemberListItem['status'][] = ['active', 'inactive', 'frozen', 'deleted'];
+
+/** What the desk goes by. A frozen member who deleted the account is gone, not frozen; a word nobody knows lets nobody in. */
+function statusOf({ status, isFrozen }: { status?: string | null; isFrozen?: boolean }): MemberListItem['status'] {
+  const said = String(status).toLowerCase();
+  if (isFrozen && said !== 'deleted') return 'frozen';
+  return STATUSES.find((known) => known === said) ?? 'inactive';
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function normaliseMember(m: any): MemberListItem {
-  const statusMap: Record<string, MemberListItem['status']> = {
-    active: 'active',
-    inactive: 'inactive',
-    frozen: 'frozen',
-  };
-  const rawStatus = m.isFrozen ? 'frozen' : (m.status ?? '').toLowerCase();
   return {
     id: m.memberId ?? m.id ?? '',
     name: m.name ?? ([m.firstName, m.lastName].filter(Boolean).join(' ') || ''),
@@ -25,7 +28,7 @@ function normaliseMember(m: any): MemberListItem {
     nameAr: m.nameAr ?? '',
     email: m.email ?? '',
     phone: m.phoneNumber ?? m.phone ?? '',
-    status: statusMap[rawStatus] ?? 'inactive',
+    status: statusOf(m),
     membershipType: m.membershipType ?? undefined,
     joinDate: m.joinedAt ?? m.joinDate ?? '',
     expiryDate: m.expiryDate ?? '',
@@ -181,7 +184,8 @@ export function useCreateMember() {
       const { initialPassword = null, memberNumber = null } = userRes.data.data;
       return { userId, initialPassword, memberNumber } as CreatedMember;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['members', gymId] }),
+    // Also after a failure: when only the answer was lost, the member was added.
+    onSettled: () => qc.invalidateQueries({ queryKey: ['members', gymId] }),
   });
 }
 

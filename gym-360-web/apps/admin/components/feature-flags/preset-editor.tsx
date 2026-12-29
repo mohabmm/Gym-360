@@ -73,7 +73,7 @@ function PresetCard({ preset, catalog }: { preset: FeaturePreset; catalog: Featu
         {catalog.map((feature) => (
           <li key={feature.key} className="flex items-center gap-3 px-4 py-2.5">
             <div className="flex-1">
-              <span className="text-sm font-medium">{flagName(feature)}</span>
+              <span className="text-sm font-medium">{flagName(feature)}</span>{' '}
               <span className="ms-2 text-[11px] uppercase text-muted-foreground">{moduleName(feature.module)}</span>
             </div>
             <Toggle

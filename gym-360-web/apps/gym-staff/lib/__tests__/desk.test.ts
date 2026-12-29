@@ -14,7 +14,7 @@ test('disputed sessions are listed, and giving one back refreshes the list and t
   expect((await runQuery(() => useSessionsForReview())).data).toEqual([{ id: 's1', memberId: 'm1' }]);
   const { refreshed } = await runMutation(useReverseSession, 's1');
   expect(sent[1]).toEqual({ method: 'POST', url: '/scheduling/sessions/s1/reverse' });
-  expect(refreshed).toEqual([['pt-review'], ['packages']]);
+  expect(refreshed).toEqual([['pt-review'], ['packages'], ['member-sessions']]);
 });
 
 test('a disputed session that did happen can be kept, so it leaves the list', async () => {
