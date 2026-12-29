@@ -85,9 +85,9 @@ internal static class PtNotificationTexts
     /// <summary>The answer to the member's objection: without it they never knew what became of it.</summary>
     public static NotificationText SessionReversedForMember() => new(
         "الحصة اتلغت",
-        "الحصة اللي قلت إنك ماحضرتهاش اتلغت ورجعت لباقتك.",
+        "الحصة اللي قلت إنك ماحضرتهاش اترجّعت، ومش محسوبة من باقتك.",
         "Session taken back",
-        "The session you said you did not attend was taken back and returned to your package.");
+        "The session you said you did not attend was taken back and does not count in your package.");
 
     /// <summary>The desk asked and the session did happen. Said kindly: the member may simply have forgotten it.</summary>
     public static NotificationText SessionKeptForMember() => new(
@@ -109,15 +109,18 @@ internal static class PtNotificationTexts
         "Session taken back",
         $"Reception checked the objection of {memberName} and took the session back: it does not count.");
 
-    /// <summary>A session recorded by mistake: said to the member with its day and who corrected it.</summary>
+    /// <summary>
+    /// A session recorded by mistake: said to the member with its day and who corrected it. "Does not count" and
+    /// not "is back": the rest of its package may have been cancelled, and then nothing goes back to it.
+    /// </summary>
     public static NotificationText SessionTakenBackForMember(string coachName, SessionTakenBack back)
     {
         var (byAr, byEn) = back.ByCoach ? ($"كابتن {coachName}", $"Coach {coachName}") : ("الاستقبال", "the front desk");
         return new(
-            "حصة رجعت لباقتك",
-            $"اتلغت حصة {DayText.Arabic(back.Day)} مع كابتن {coachName}، ورجعت لباقتك. التعديل من {byAr}.",
-            "A session is back in your package",
-            $"Your session on {DayText.English(back.Day)} with Coach {coachName} was removed and returned to your package by {byEn}.");
+            "حصة اترجّعت",
+            $"حصة {DayText.Arabic(back.Day)} مع كابتن {coachName} اترجّعت، ومش محسوبة من باقتك. التعديل من {byAr}.",
+            "A session was taken back",
+            $"Your session on {DayText.English(back.Day)} with Coach {coachName} was taken back by {byEn} and does not count in your package.");
     }
 
     /// <summary>The desk took back a session the coach recorded.</summary>
@@ -125,8 +128,8 @@ internal static class PtNotificationTexts
     {
         var hasReason = !string.IsNullOrWhiteSpace(back.Reason);
         return new(
-            "حصة اتلغت",
-            $"الاستقبال لغى حصة {memberName} يوم {DayText.Arabic(back.Day)}، ورجعت للباقة.{(hasReason ? $" السبب: {back.Reason}" : "")}",
+            "حصة اترجّعت",
+            $"الاستقبال رجّع حصة {memberName} يوم {DayText.Arabic(back.Day)}، فهي مش محسوبة.{(hasReason ? $" السبب: {back.Reason}" : "")}",
             "Session taken back",
             $"Reception took back {memberName}'s session on {DayText.English(back.Day)}: it does not count.{(hasReason ? $" Reason: {back.Reason}" : "")}");
     }

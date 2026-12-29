@@ -37,6 +37,23 @@ void refreshPackageMoney(ProviderContainer container, SessionPackageModel packag
   refreshDeskNumbers(container, package.memberId);
 }
 
+/// A session taken back reaches its package a few seconds later: the card went on saying "8 left" right
+/// after the question had said 9. Reads [before] again until its count moves, then every number once.
+Future<void> refreshOnceCounted(ProviderContainer container, SessionPackageModel before) async {
+  const every = Duration(seconds: 2);
+  const tries = 8;
+  for (var i = 0; i < tries; i++) {
+    await Future<void>.delayed(every);
+    try {
+      final packages = await container.refresh(memberAllPackagesProvider(before.memberId).future);
+      final now = packages.where((p) => p.id == before.id).firstOrNull;
+      if (now == null || now.takenSessions != before.takenSessions) return refreshDeskNumbers(container, before.memberId);
+    } catch (_) {
+      return; // No connection, or the app is closed: the page reads itself again every minute.
+    }
+  }
+}
+
 List<ProviderOrFamily> _deskNumbers(String? memberId) => [
       ptDashboardProvider,
       dashboardProvider,

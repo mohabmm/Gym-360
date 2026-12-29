@@ -27,6 +27,24 @@ public sealed class NoticesAreForMenAndWomenTests
     private static MealPlanAssignedIntegrationEvent Diet(bool isEdit) =>
         new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "تنشيف", 1800, isEdit);
 
+    // The rest of its package may have been cancelled: then no session goes back to it.
+    [Fact]
+    public void A_session_taken_back_is_said_not_to_count_never_to_be_back_in_a_package()
+    {
+        var notices = new[]
+        {
+            PtNotificationTexts.SessionReversedForMember(),
+            PtNotificationTexts.SessionTakenBackForMember(Coach, TakenBackByTheDesk),
+            PtNotificationTexts.SessionTakenBackForCoach(Member, TakenBackByTheDesk),
+        };
+
+        notices.Should().AllSatisfy(n =>
+        {
+            n.BodyAr.Should().Contain("مش محسوبة").And.NotContain("رجعت ل");
+            n.BodyEn.Should().Contain("does not count").And.NotContain("returned");
+        });
+    }
+
     public static IEnumerable<object[]> Notices() => new NotificationText[]
     {
         MemberLeftTexts.ForDesk(Member, ("3 حصص", "3 sessions")),

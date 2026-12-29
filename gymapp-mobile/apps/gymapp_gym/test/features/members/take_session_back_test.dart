@@ -84,6 +84,21 @@ void main() {
     });
   }
 
+  testWidgets('the package card moves by itself once the session is off its count', (tester) async {
+    final server = _server(packages: [_package()])..accepts(_reverse);
+    await server.open(tester, const MemberDetailScreen(memberId: 'm-1'));
+    await _tap(tester, find.byKey(const ValueKey('take-back-s-2')));
+    await _tap(tester, find.text('اليوم غلط'));
+    await _tap(tester, _confirm);
+    expect(find.text('باقي 7 حصص من 10'), findsWidgets, reason: 'the server counts it a moment later');
+
+    server.api.adapter.instead(ApiEndpoints.sessionPackages).get([_package(left: 8)]);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+
+    expect(find.text('باقي 8 حصص من 10'), findsWidgets);
+  });
+
   for (final (role, sees) in [('receptionist', findsNothing), ('manager', findsOneWidget)]) {
     testWidgets('where the gym keeps it for the manager: the button for a $role', (tester) async {
       await _server().open(tester, const MemberDetailScreen(memberId: 'm-1'),

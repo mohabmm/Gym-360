@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -42,12 +44,14 @@ class _TakeBackDialogState extends ConsumerState<_TakeBackDialog> with SavesOnce
     final messenger = ScaffoldMessenger.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
     final done = _t('الحصة اترجّعت ومابقتش محسوبة', 'The session was taken back and no longer counts');
+    final package = _package(ref.read);
     setState(() => _error = null);
     try {
       await ref
           .read(apiClientProvider)
           .postVoid(ApiEndpoints.sessionReverse(widget.session.id), data: {'reason': _reason.text.trim()});
       refreshDeskNumbers(container, widget.session.memberId);
+      if (package != null) unawaited(refreshOnceCounted(container, package));
       closeSelf();
       messenger.showSnackBar(SnackBar(content: Text(done)));
     } catch (e) {
@@ -56,15 +60,14 @@ class _TakeBackDialogState extends ConsumerState<_TakeBackDialog> with SavesOnce
   }
 
   /// The package that counted it, when the server says which.
-  SessionPackageModel? get _package => ref
-      .watch(memberAllPackagesProvider(widget.session.memberId))
+  SessionPackageModel? _package(T Function<T>(ProviderListenable<T>) read) => read(memberAllPackagesProvider(widget.session.memberId))
       .valueOrNull
       ?.where((p) => p.id == widget.session.packageId)
       .firstOrNull;
 
   /// «هترجع لباقة 10 حصص: باقي 7 حصص، وهيبقى 8 حصص.»
   String get _whatWillHappen {
-    final package = _package;
+    final package = _package(ref.watch);
     if (package == null) return _t('هترجع لباقة العضو، ومش هتتحسب للكابتن.', "It goes back to the member's package and stops counting for the coach.");
     if (package.isCancelled) {
       return _t('مش هتتحسب على العضو ولا للكابتن. الباقة نفسها اتلغى باقيها، فمفيش حصة هترجع لها.',
@@ -86,7 +89,7 @@ class _TakeBackDialogState extends ConsumerState<_TakeBackDialog> with SavesOnce
   @override
   Widget build(BuildContext context) => staysWhileSaving(AlertDialog(
         scrollable: true,
-        title: Text(_t('ترجّع الحصة دي للباقة؟', 'Take this session back?')),
+        title: Text(_t('ترجّع الحصة دي؟', 'Take this session back?')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -117,7 +120,7 @@ class _TakeBackDialogState extends ConsumerState<_TakeBackDialog> with SavesOnce
           FilledButton(
             key: const ValueKey('take-back-confirm'),
             onPressed: isSaving || _reason.text.trim().isEmpty ? null : () => saveOnce(_send),
-            child: Text(_t('رجّعها للباقة', 'Take back')),
+            child: Text(_t('رجّعها', 'Take back')),
           ),
         ],
       ));

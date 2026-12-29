@@ -76,6 +76,7 @@ function useWhatWillHappen(session: MemberSession, memberId: string): string {
 
 function TakeBackModal({ session, memberId, onClose }: { session: MemberSession; memberId: string; onClose: () => void }) {
   const t = usePtText();
+  const c = useCorrectionText();
   const whatWillHappen = useWhatWillHappen(session, memberId);
   const takeBack = useTakeSessionBack();
   const [reason, setReason] = useState('');
@@ -94,7 +95,7 @@ function TakeBackModal({ session, memberId, onClose }: { session: MemberSession;
     <Modal
       open
       onClose={() => !pending && onClose()}
-      title={t.takeBackTitle}
+      title={c.takeBackTitle}
       size="sm"
       footer={
         <>
@@ -106,7 +107,7 @@ function TakeBackModal({ session, memberId, onClose }: { session: MemberSession;
             disabled={pending || !reason.trim()}
             className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
           >
-            {t.takeBack}
+            {c.takeBackYes}
           </button>
         </>
       }

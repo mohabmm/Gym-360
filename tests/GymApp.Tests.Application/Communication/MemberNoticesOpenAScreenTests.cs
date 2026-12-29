@@ -70,7 +70,7 @@ public class MemberNoticesOpenAScreenTests
         await new SessionReversedIntegrationEventHandler(_flags, _notifier)
             .Handle(new SessionReversedIntegrationEvent(Guid.NewGuid(), Coach, Member, Gym), default);
 
-        _received.Single(n => n.UserId == Member).Body.Should().Contain("رجعت لباقتك");
+        _received.Single(n => n.UserId == Member).Body.Should().Contain("مش محسوبة من باقتك");
         _received.Single(n => n.UserId == Coach).Body.Should().Contain("مش محسوبة");
         OpensFor(Member).Should().Be("/schedule");
         OpensFor(Coach).Should().BeNull();
@@ -85,7 +85,7 @@ public class MemberNoticesOpenAScreenTests
                 new SessionTakenBack(ByCoach: false, new DateOnly(2026, 12, 27), "العميل كان مسافر")), default);
 
         _received.Single(n => n.UserId == Member).Body.Should()
-            .Contain("الأحد 27 ديسمبر").And.Contain("رجعت لباقتك").And.Contain("الاستقبال").And.NotContain("مسافر");
+            .Contain("الأحد 27 ديسمبر").And.Contain("مش محسوبة من باقتك").And.Contain("الاستقبال").And.NotContain("مسافر");
         _received.Single(n => n.UserId == Coach).Body.Should().Contain("الأحد 27 ديسمبر").And.Contain("العميل كان مسافر");
         OpensFor(Member).Should().Be("/schedule");
     }
