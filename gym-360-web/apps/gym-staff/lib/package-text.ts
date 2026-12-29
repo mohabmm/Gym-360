@@ -1,6 +1,6 @@
 'use client';
 
-import { useDocumentLocale, type Locale } from '@gym360/ui';
+import { arabicCount, useDocumentLocale, type Locale } from '@gym360/ui';
 
 /** Arabic + English words of the Packages page and of a package's money. */
 const TEXT = {
@@ -153,7 +153,7 @@ const TEXT = {
     allOfIt: 'المبلغ كله',
     badReceived: 'المدفوع لازم يكون أكبر من صفر ومش أكبر من السعر.',
     notPaidYet: 'لسه ما اتدفعش',
-    freeQuestion: (n: number) => `من غير سعر: ${n} حصة هتبقى مجانية. نكمّل؟`,
+    freeQuestion: (n: number) => `من غير سعر: ${arabicCount(n, ['حصة واحدة', 'حصتين', 'حصص', 'حصة'])} هتبقى مجانية. نكمّل؟`,
     giveFree: 'أيوه، مجانية',
     templates: (n: number) => `أسعار الباقات (${n})`,
     newTemplate: 'باقة جديدة',
@@ -163,7 +163,7 @@ const TEXT = {
     perSession: 'سعر الحصة',
     total: 'السعر',
     valid: 'الصلاحية',
-    validDays: (n: number) => `${n} يوم`,
+    validDays: (n: number) => arabicCount(n, ['يوم واحد', 'يومين', 'أيام', 'يوم']),
     noLimit: 'من غير حد',
     edit: 'تعديل',
     hide: 'إخفاء',

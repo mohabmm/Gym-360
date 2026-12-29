@@ -65,7 +65,7 @@ function Logo() {
 /** A full load of the sign-in page, so nothing the last person read stays in the tab. */
 async function leave() {
   await signOutFully(() => signOut({ redirect: false }), () => getSession());
-  window.location.assign('/login');
+  window.location.replace('/login');
 }
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {

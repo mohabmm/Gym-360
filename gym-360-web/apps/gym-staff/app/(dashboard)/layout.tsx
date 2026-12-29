@@ -42,7 +42,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const handleSignOut = async () => {
     getFeatureFlagService().clear();
     await signOutFully(() => signOut({ redirect: false }), () => getSession());
-    router.push('/login');
+    // A full load: nothing the last person read stays in the tab, also behind the Back button.
+    window.location.replace('/login');
   };
 
   return (

@@ -114,7 +114,7 @@ const TEXT = {
     reversed: 'الحصة اتلغت ورجعت للباقة.',
     dashTitle: 'أرقام التدريب الشخصي',
     dashDescription: 'كل كابتن باع كام باقة، وكام واحد اشترى بعد التجربة، والتجديدات والحصص المتسجلة.',
-    period: (d: number) => `آخر ${d} يوم`,
+    period: (d: number) => `آخر ${arabicCount(d, ['يوم', 'يومين', 'أيام', 'يوم'])}`,
     conversion: 'اشتروا بعد التجربة',
     trialsFinished: 'تجارب خلصت',
     trialsConverted: 'اشتروا',
