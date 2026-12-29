@@ -19,89 +19,133 @@ class LatestSessionCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isArabic = _isArabic(context);
     final journey = ref.watch(journeySnapshotProvider(isArabic));
-    final session = journey?.latestSession;
-    final highlights = journey?.latestHighlights;
-    if (journey == null || session == null || highlights == null) return const SizedBox.shrink();
-
-    final s = JourneyStrings(isArabic);
-    final theme = Theme.of(context);
-    final text = theme.textTheme;
-    final accent = theme.colorScheme.primary;
-    final recap = highlights.recap;
-    final coachRecap = session.coachRecap;
-    final coach = ref.watch(coachOfSessionProvider(session.sessionId));
-    final topSet = s.topSet(highlights);
-
-    return AppCard(
-      key: const Key('latest_session_card'),
-      padding: const EdgeInsets.all(16),
-      onTap: () => context.push(AppRoutes.exerciseProgressSession.replaceFirst(':sessionId', session.sessionId)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(color: accent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
-                child: Icon(Icons.bolt_rounded, color: accent),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(s.latestSession(journey), style: text.labelMedium?.copyWith(color: context.mutedText)),
-                    Text(s.sessionTitle(session),
-                        key: const Key('latest_session_title'),
-                        style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_right, color: AppColors.grey400),
-            ],
+    if (journey == null) return const SizedBox.shrink();
+    return switch ((journey.latestSession, journey.latestHighlights)) {
+      (final session?, final highlights?) => AppCard(
+          key: const Key('latest_session_card'),
+          padding: const EdgeInsets.all(16),
+          onTap: () => context.push(AppRoutes.exerciseProgressSession.replaceFirst(':sessionId', session.sessionId)),
+          child: _Story(
+            session: session,
+            highlights: highlights,
+            when: JourneyStrings(isArabic).latestSession(journey),
+            coach: ref.watch(coachOfSessionProvider(session.sessionId)),
           ),
-          if (recap.personalBests > 0 || recap.improved > 0 || topSet != null) ...[
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                if (recap.personalBests > 0)
-                  _Pill(icon: Icons.emoji_events_rounded, text: s.records(recap), color: AppColors.accentGold)
-                else if (recap.improved > 0)
-                  _Pill(icon: TrendIcons.upRounded, text: s.improved(recap), color: AppColors.success),
-                if (topSet != null) _Pill(icon: Icons.fitness_center_rounded, text: topSet, color: context.chipText),
-              ],
-            ),
-          ],
-          if (coachRecap?.feedback case final feedback?) ...[
-            const SizedBox(height: 12),
-            _CoachSaid(coach: s.coachSaid(coach), words: feedback),
-          ],
-          if (coachRecap != null && coachRecap.hasFocus) ...[
-            const SizedBox(height: 10),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.flag_rounded, size: 18, color: context.accentText),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(s.nextFocus(coachRecap),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.bodyMedium?.copyWith(color: context.accentText, fontWeight: FontWeight.w600)),
-                ),
-              ],
-            ),
-          ],
-          const SizedBox(height: 10),
-          Text(s.seeRecap, style: text.labelLarge?.copyWith(color: context.accentText, fontWeight: FontWeight.w700)),
+        ),
+      _ => const SizedBox.shrink(),
+    };
+  }
+}
+
+class _Story extends StatelessWidget {
+  final SessionSummaryModel session;
+  final SessionHighlights highlights;
+  final String when;
+  final String? coach;
+
+  const _Story({required this.session, required this.highlights, required this.when, required this.coach});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = JourneyStrings(_isArabic(context));
+    final text = Theme.of(context).textTheme;
+    final recap = session.coachRecap;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _Head(when: when, title: s.sessionTitle(session)),
+        _Wins(highlights),
+        if (recap?.feedback case final feedback?) ...[
+          const SizedBox(height: 12),
+          _CoachSaid(coach: s.coachSaid(coach), words: feedback),
         ],
-      ),
+        if (recap != null && recap.hasFocus) ...[const SizedBox(height: 10), _NextFocus(s.nextFocus(recap))],
+        const SizedBox(height: 10),
+        Text(s.seeRecap, style: text.labelLarge?.copyWith(color: context.accentText, fontWeight: FontWeight.w700)),
+      ],
     );
   }
+}
+
+class _Head extends StatelessWidget {
+  final String when;
+  final String title;
+
+  const _Head({required this.when, required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final accent = Theme.of(context).colorScheme.primary;
+    return Row(
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(color: accent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+          child: Icon(Icons.bolt_rounded, color: accent),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(when, style: text.labelMedium?.copyWith(color: context.mutedText)),
+              Text(title,
+                  key: const Key('latest_session_title'), style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+            ],
+          ),
+        ),
+        const Icon(Icons.chevron_right, color: AppColors.grey400),
+      ],
+    );
+  }
+}
+
+/// Records, or else what went up, and the heaviest set; nothing for a session without any.
+class _Wins extends StatelessWidget {
+  final SessionHighlights highlights;
+
+  const _Wins(this.highlights);
+
+  @override
+  Widget build(BuildContext context) {
+    final s = JourneyStrings(_isArabic(context));
+    final recap = highlights.recap;
+    final pills = [
+      if (recap.personalBests > 0)
+        _Pill(icon: Icons.emoji_events_rounded, text: s.records(recap), color: AppColors.accentGold)
+      else if (recap.improved > 0)
+        _Pill(icon: TrendIcons.upRounded, text: s.improved(recap), color: AppColors.success),
+      if (s.topSet(highlights) case final top?) _Pill(icon: Icons.fitness_center_rounded, text: top, color: context.chipText),
+    ];
+    if (pills.isEmpty) return const SizedBox.shrink();
+    return Padding(padding: const EdgeInsets.only(top: 12), child: Wrap(spacing: 8, runSpacing: 8, children: pills));
+  }
+}
+
+class _NextFocus extends StatelessWidget {
+  final String text;
+
+  const _NextFocus(this.text);
+
+  @override
+  Widget build(BuildContext context) => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.flag_rounded, size: 18, color: context.accentText),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(text,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium
+                    ?.copyWith(color: context.accentText, fontWeight: FontWeight.w600)),
+          ),
+        ],
+      );
 }
 
 /// What the coach wrote after the session, in their own words.
