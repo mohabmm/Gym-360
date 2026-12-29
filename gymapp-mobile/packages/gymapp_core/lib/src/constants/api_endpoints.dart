@@ -192,6 +192,7 @@ class ApiEndpoints {
   static const String pendingSuccessStories = '$basePrefix/progress/stories/pending';
   static String successStory(String id) => '$basePrefix/progress/stories/$id';
   static String approveSuccessStory(String id) => '$basePrefix/progress/stories/$id/approve';
+  static String takeDownSuccessStory(String id) => '$basePrefix/progress/stories/$id/take-down';
   static String rejectSuccessStory(String id) => '$basePrefix/progress/stories/$id/reject';
 
   static const String progressDashboard = '$basePrefix/progress/dashboard';

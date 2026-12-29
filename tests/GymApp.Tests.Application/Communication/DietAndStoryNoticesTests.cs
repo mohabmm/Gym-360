@@ -32,25 +32,50 @@ public sealed class DietAndStoryNoticesTests : NoticesTest
     }
 
     [Fact]
-    public async Task A_story_to_look_at_goes_to_theDeskList_and_an_approved_one_to_its_member()
+    public async Task A_story_to_look_at_goes_to_the_owner_who_has_the_page_and_an_approved_one_to_its_member()
     {
         await SubmitStory();
         await ApproveStory();
 
         Received.Select(n => (n.UserId, n.Data["type"], n.Data["storyId"], n.Data["gymId"])).Should().Equal(
-            (Desk, "success_story_review", Item.ToString(), Gym.ToString()),
+            (Owner, "success_story_review", Item.ToString(), Gym.ToString()),
             (Member, "success_story_approved", Item.ToString(), Gym.ToString()));
         Received[0].Body.Should().StartWith("Ahmed Ali");
         Received[0].Data.Should().NotContainKey("route", "the desk's app has no page of the member's");
         Received[1].Data["route"].Should().Be("/progress/share-story");
     }
 
+    // Refused in silence: they went on waiting for it to show.
+    [Fact]
+    public async Task A_story_the_gym_will_not_show_is_told_to_its_member_and_opens_it()
+    {
+        await new SuccessStoryApprovedIntegrationEventHandler(Flags, Notifier)
+            .Handle(new SuccessStoryRejectedIntegrationEvent(Item, Gym, Member), default);
+
+        var notice = Received.Should().ContainSingle().Which;
+        (notice.UserId, notice.Data["route"]).Should().Be((Member, "/progress/share-story"));
+        notice.Body.Should().Contain("صورك لسه ليك لوحدك");
+    }
+
+    [Fact]
+    public async Task What_the_gym_wrote_with_its_no_reaches_the_member_and_so_does_a_story_taken_down()
+    {
+        var handler = new SuccessStoryApprovedIntegrationEventHandler(Flags, Notifier);
+        await handler.Handle(new SuccessStoryRejectedIntegrationEvent(Item, Gym, Member, " الصورة مش واضحة "), default);
+        await handler.Handle(new SuccessStoryTakenDownIntegrationEvent(Item, Gym, Member), default);
+
+        Received.Select(n => n.UserId).Should().Equal(Member, Member);
+        Received[0].Body.Should().Contain("كتبوا لك: «الصورة مش واضحة».");
+        Received[1].Title.Should().Be("قصتك مابقتش ظاهرة للأعضاء");
+        Received[1].Body.Should().NotContain("كتبوا لك");
+    }
+
     [Fact]
     public async Task With_nobody_at_theDeskList_or_the_feature_off_nothing_is_sent()
     {
-        DeskList.GetDeskUserIdsAsync(Gym, Arg.Any<CancellationToken>()).Returns(Array.Empty<Guid>());
+        DeskList.GetDecidersAsync(Gym, Arg.Any<CancellationToken>()).Returns(Array.Empty<Guid>());
         await SubmitStory();
-        DeskList.GetDeskUserIdsAsync(Gym, Arg.Any<CancellationToken>()).Returns(new[] { Desk });
+        DeskList.GetDecidersAsync(Gym, Arg.Any<CancellationToken>()).Returns(new[] { Owner });
         Flags.IsEnabledAsync(Gym, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(false);
         await SubmitStory();
         await ApproveStory();

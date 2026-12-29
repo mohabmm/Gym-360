@@ -62,6 +62,17 @@ class SuccessStoryStrings {
   String get reject => _t('رفض', 'Reject');
   String get approved => _t('اتوافق عليها', 'Approved');
   String get rejected => _t('اترفضت', 'Rejected');
+  String get rejectQuestion => _t('مش هننشر القصة دي؟', "Don't show this story?");
+  String get rejectExplained => _t('مش هتظهر للأعضاء، وصاحب القصة هيوصله إشعار بكده.',
+      'Members will not see it, and whoever shared it is told.');
+  String get shownNow => _t('ظاهرة للأعضاء دلوقتي', 'Members see these now');
+  String get shownNotLoaded => _t('ماقدرناش نحمّل القصص الظاهرة', 'Could not load the stories members see');
+  String get takeDown => _t('شيلها من العرض', 'Take down');
+  String get takeDownQuestion => _t('نشيل القصة دي من العرض؟', 'Take this story down?');
+  String get takeDownExplained => _t('الأعضاء مش هيشوفوها من دلوقتي، وصاحب القصة هيوصله إشعار بكده.',
+      'Members stop seeing it at once, and whoever shared it is told.');
+  String get takenDown => _t('القصة اتشالت من العرض', 'The story was taken down');
+  String get reasonLabel => _t('السبب (اختياري، وهيتقري عند صاحب القصة)', 'Reason (optional, they will read it)');
   String get reviewHint => _t('اتأكد إن الصور لائقة ومفيهاش حد تاني قبل الموافقة.',
       'Check the photos are appropriate and show only the member before approving.');
 

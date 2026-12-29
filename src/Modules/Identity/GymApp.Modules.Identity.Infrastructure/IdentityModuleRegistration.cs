@@ -60,6 +60,7 @@ public static class IdentityModuleRegistration
         services.AddScoped<IUserAccessGuard>(sp => sp.GetRequiredService<UserAccessGuard>());
         services.AddScoped<Application.Abstractions.IUserLockoutCache>(sp => sp.GetRequiredService<UserAccessGuard>());
         services.AddScoped<IGymJobs, GymJobs>();
+        services.AddScoped<IGymOwnerLookup, GymOwnerLookup>();
         services.AddScoped<Application.Abstractions.IUserDataPurger, UserDataPurger>();
         services.AddScoped<Application.Queries.GetProfile.AssignedTrainerResolver>();
         services.AddScoped<Application.Commands.Login.LoginUserResponseBuilder>();
