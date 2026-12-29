@@ -5,6 +5,8 @@ import apiClient from '@/lib/api-client';
 export interface GymProfile {
   id: string;
   name: string;
+  /** The server's word: Active, Suspended, Terminated… */
+  status: string;
   description?: string;
   phone?: string;
   email?: string;
@@ -52,6 +54,7 @@ function normaliseGym(g: any): GymProfile {
   return {
     id: g.id ?? g.gymId ?? '',
     name: g.name ?? '',
+    status: g.status ?? '',
     description: g.description ?? '',
     amenities: g.amenities ?? [],
     ...normaliseContact(g),
@@ -98,6 +101,15 @@ export function useGym() {
     },
   });
 }
+
+export type GymStanding = 'running' | 'suspended' | 'closed';
+
+const STANDINGS: Record<string, GymStanding> = { suspended: 'suspended', terminated: 'closed' };
+
+/** Whether the gym may work now. Until the server says otherwise it may: a slow answer must not shut the desk out. */
+export const standingOf = (gym: Pick<GymProfile, 'status'> | null | undefined): GymStanding => STANDINGS[gym?.status.toLowerCase() ?? ''] ?? 'running';
+
+export const useGymStanding = () => standingOf(useGym().data);
 
 export function useUpdateGym() {
   const { data: session } = useSession();
