@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Modal } from '@gym360/ui';
+import { useCheckInText } from '@/lib/check-in-text';
 
 const REGION_ID = 'check-in-qr-reader';
 
@@ -21,6 +22,8 @@ async function startCamera(onCode: (code: string) => Promise<unknown>) {
 
 /** The computer's camera, waiting for a member's code. `onCode` records the visit and answers why it was refused, or null. */
 export function QrScannerModal({ onClose, onCode }: { onClose: () => void; onCode: OnCode }) {
+  const t = useCheckInText();
+  const { noCamera } = t;
   const [error, setError] = useState<string | null>(null);
   const latest = useRef(onCode);
   latest.current = onCode;
@@ -28,20 +31,20 @@ export function QrScannerModal({ onClose, onCode }: { onClose: () => void; onCod
   useEffect(() => {
     // A camera that never started has nothing to stop: asking it to stop broke the whole page.
     const camera = startCamera(async (code) => setError(await latest.current(code.trim())));
-    camera.catch((err: unknown) => setError(err instanceof Error ? err.message : `Camera unavailable. ${err}`));
+    camera.catch(() => setError(noCamera));
     return () => {
       camera.then((stop) => stop()).catch(() => undefined);
     };
-  }, []);
+  }, [noCamera]);
 
   return (
-    <Modal open onClose={onClose} title="Scan Member QR" size="md">
+    <Modal open onClose={onClose} title={t.scanTitle} size="md">
       <div className="flex flex-col items-center justify-center py-2">
         <div id={REGION_ID} className="w-full max-w-sm rounded-xl overflow-hidden border border-border bg-black" />
         {error && (
           <p className="mt-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</p>
         )}
-        <p className="mt-4 text-sm text-muted-foreground text-center">Hold the code in the member&apos;s app in front of the camera.</p>
+        <p className="mt-4 text-sm text-muted-foreground text-center">{t.holdCode}</p>
       </div>
     </Modal>
   );
