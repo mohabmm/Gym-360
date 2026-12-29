@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using GymApp.Common.Application.Tenancy;
 using GymApp.Common.Infrastructure.Tenancy.Registry;
 using GymApp.Modules.Billing.Application.Abstractions;
@@ -13,6 +14,7 @@ using GymApp.Modules.Communication.Domain.Enums;
 using GymApp.Modules.Communication.Domain.ValueObjects;
 using GymApp.Modules.Communication.Infrastructure.Data;
 using GymApp.Modules.Identity.Application.Abstractions;
+using GymApp.Modules.Identity.Application.Contracts;
 using GymApp.Modules.Identity.Domain.Entities;
 using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Modules.Identity.Domain.Repositories;
@@ -60,6 +62,48 @@ public sealed class AdminUserManagementIntegrationTests : BaseIntegrationTest
         await scope.ServiceProvider.GetRequiredService<IUserRepository>().AddAsync(user);
         await scope.ServiceProvider.GetRequiredService<IIdentityUnitOfWork>().SaveChangesAsync();
         return user;
+    }
+
+    // The users' list said "Never" next to everybody, also to somebody who signed in a minute ago.
+    [Fact]
+    public async Task The_users_list_says_when_somebody_last_signed_in()
+    {
+        var email = $"signs-in-{Guid.NewGuid():N}@test.com";
+        var user = await SignsInAsync(email, "Their-0wn-Text");
+        (await LastLoginAsync(user.Id)).Should().BeNull("they did not sign in yet");
+
+        await HttpClient.PostAsync("api/v1/identity/login", new { email, password = "Their-0wn-Text" }).ShouldBeAsync(HttpStatusCode.OK);
+
+        (await LastLoginAsync(user.Id)).Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
+    }
+
+    private async Task<User> SignsInAsync(string email, string password)
+    {
+        using var scope = Factory.Services.CreateScope();
+        var user = User.Create(
+            new NewUserDetails
+            {
+                Email = Email.Create(email).Value,
+                PhoneNumber = PhoneNumber.Create($"+2010{Random.Shared.Next(10_000_000, 99_999_999)}").Value,
+                PasswordHash = scope.ServiceProvider.GetRequiredService<IPasswordHasher>().Hash(password),
+                FirstName = "Hany",
+                LastName = "Samir",
+                Gender = Gender.Male
+            },
+            UserRole.GymOwner);
+        user.Activate();
+        await scope.ServiceProvider.GetRequiredService<IUserRepository>().AddAsync(user);
+        await scope.ServiceProvider.GetRequiredService<IIdentityUnitOfWork>().SaveChangesAsync();
+        return user;
+    }
+
+    /// <summary>As the list of users and the user's own page both say it.</summary>
+    private async Task<DateTime?> LastLoginAsync(Guid userId)
+    {
+        var listed = (await (await CreateAdminClient().GetAsync("api/v1/admin/users")).DataAsync()).EnumerateArray().Single(u => u.GetProperty("id").GetGuid() == userId);
+        var single = await (await CreateAdminClient().GetAsync(UserUrl(userId))).DataAsync();
+        single.GetProperty("lastLoginAt").ToString().Should().Be(listed.GetProperty("lastLoginAt").ToString());
+        return listed.GetProperty("lastLoginAt").ValueKind == JsonValueKind.Null ? null : listed.GetProperty("lastLoginAt").GetDateTime().ToUniversalTime();
     }
 
     private async Task SeedPersonalAndFinancialDataAsync(Guid userId, Guid gymId)
