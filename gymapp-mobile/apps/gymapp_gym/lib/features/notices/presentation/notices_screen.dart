@@ -106,6 +106,7 @@ class _NoticeTile extends ConsumerWidget {
         'session_disputed' => Icons.rule,
         'trial_finished' => Icons.flag_outlined,
         'package_finished' => Icons.autorenew,
+        'account_deleted' => Icons.person_off_outlined,
         'success_story_review' => Icons.auto_awesome_outlined,
         _ => Icons.notifications_outlined,
       };

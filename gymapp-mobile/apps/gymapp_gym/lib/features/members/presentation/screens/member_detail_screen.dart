@@ -85,7 +85,7 @@ class MemberDetailScreen extends ConsumerWidget {
           if (m.hasDeletedAccount) DeletedAccountCard(member: m, canAdd: _may(ref, StaffPermission.addMember)),
           MembershipCard(m),
           const SizedBox(height: 12),
-          ..._training(ref, isArabic),
+          ..._training(ref, m),
           if (!m.hasDeletedAccount) ..._actions(context, ref, m),
           const SizedBox(height: 20),
           // Payments and freeze belong to modules PT gyms keep off: not built, not fetched.
@@ -104,7 +104,8 @@ class MemberDetailScreen extends ConsumerWidget {
   }
 
   /// The coach, the packages and the sessions.
-  List<Widget> _training(WidgetRef ref, bool isArabic) {
+  List<Widget> _training(WidgetRef ref, UserModel m) {
+    final isArabic = Localizations.localeOf(ref.context).languageCode == 'ar';
     final mayAssign = _may(ref, StaffPermission.assignPackage);
     // One coach at a time: while the member has sessions left, the page says with whom.
     final withCoach = mayAssign ? ref.watch(memberCurrentCoachProvider(memberId)).valueOrNull : null;
@@ -116,7 +117,7 @@ class MemberDetailScreen extends ConsumerWidget {
       if (mayAssign) MemberPackagesCard(memberId: memberId),
       if (mayAssign && _has(ref, FeatureFlagKeys.ptDualSessionLogging)) MemberSessionsCard(memberId: memberId),
       // pt.starter_plan: the desk opens the coach's monthly programs for this member.
-      if (_has(ref, FeatureFlagKeys.ptStarterPlan)) ...[
+      if (_has(ref, FeatureFlagKeys.ptStarterPlan) && !m.hasDeletedAccount) ...[
         MonthlyProgramsCard(memberId: memberId, isArabic: isArabic),
         const SizedBox(height: 8),
       ],

@@ -29,6 +29,7 @@ const _places = <(Map<String, String>, String)>[
   ({'type': 'trial_finished', 'memberId': kMemberId}, RoutePaths.ptTrials),
   ({'type': 'package_finished', 'memberId': kMemberId}, RoutePaths.ptFinished),
   ({'type': 'success_story_review', 'storyId': 'story-1'}, RoutePaths.moderateStories),
+  ({'type': 'account_deleted', 'memberId': kMemberId}, '/members/$kMemberId'),
   ({'type': 'renewal_1', 'memberId': kMemberId}, '/members/$kMemberId'),
 ];
 
