@@ -8,23 +8,54 @@ import '../providers/client_providers.dart';
 import 'client_session_sheet.dart';
 import 'session_status_look.dart';
 
+/// The session a tapped notice is about: opened once, not again when the coach comes back to the tab.
+class SessionToOpen {
+  String? _id;
+
+  SessionToOpen(this._id);
+
+  SessionModel? takeFrom(List<SessionModel> sessions) {
+    final found = sessions.where((s) => s.id == _id).firstOrNull;
+    if (found != null) _id = null;
+    return found;
+  }
+}
+
 /// The client's sessions, the ones booked ahead first; a tap opens one.
-class ClientSessionsTab extends StatelessWidget {
+class ClientSessionsTab extends StatefulWidget {
   final ClientDetailData data;
   final bool isArabic;
+  final SessionToOpen toOpen;
 
-  const ClientSessionsTab({super.key, required this.data, required this.isArabic});
+  const ClientSessionsTab({super.key, required this.data, required this.isArabic, required this.toOpen});
+
+  @override
+  State<ClientSessionsTab> createState() => _ClientSessionsTabState();
+}
+
+class _ClientSessionsTabState extends State<ClientSessionsTab> {
+  bool get isArabic => widget.isArabic;
+
+  @override
+  void initState() {
+    super.initState();
+    final session = widget.toOpen.takeFrom(widget.data.sessions);
+    if (session == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) showClientSessionSheet(context, session);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    if (data.sessions.isEmpty) {
+    if (widget.data.sessions.isEmpty) {
       return EmptyState(
         icon: Icons.event_outlined,
         title: isArabic ? 'لا توجد حصص بعد' : 'No sessions yet',
       );
     }
     final now = DateTime.now();
-    final newestFirst = [...data.sessions]..sort((a, b) => b.scheduledAt.compareTo(a.scheduledAt));
+    final newestFirst = [...widget.data.sessions]..sort((a, b) => b.scheduledAt.compareTo(a.scheduledAt));
     final upcoming = newestFirst.where((s) => s.scheduledAt.isAfter(now)).toList().reversed.toList();
     final past = newestFirst.where((s) => !s.scheduledAt.isAfter(now)).toList();
     return ListView(

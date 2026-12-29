@@ -19,21 +19,21 @@ late TestApiClient t;
 late Set<String> _read;
 late List<Map<String, dynamic>> Function() _inbox;
 
-Map<String, dynamic> _alert(String id, String type, String title, {Map<String, String> data = const {}, String? body}) => {
+/// A notice of the server: its number and [about] it, its type and title at least.
+Map<String, dynamic> _alert(String id, Map<String, Object> about) => {
       'id': id,
       'userId': kTrainerId,
       'gymId': kGymId,
-      'title': title,
-      'body': body ?? 'تفاصيل $id',
-      'type': type,
-      'data': data,
+      'body': 'تفاصيل $id',
+      'data': const <String, String>{},
       'isRead': _read.contains(id),
       'createdAt': '2026-12-20T10:00:00',
+      ...about,
     };
 
 List<Map<String, dynamic>> _twoAlerts() => [
-      _alert('low', 'PackageLow', 'باقي حصة واحدة لمنى', data: {'memberId': 'mona'}),
-      _alert('news', 'Announcement', 'الجيم إجازة بكرة'),
+      _alert('low', {'type': 'PackageLow', 'title': 'باقي حصة واحدة لمنى', 'data': {'memberId': 'mona'}}),
+      _alert('news', {'type': 'Announcement', 'title': 'الجيم إجازة بكرة'}),
     ];
 
 Future<void> _open(WidgetTester tester) async {
@@ -85,13 +85,26 @@ void main() {
     const text = 'الاستقبال عمل لك كلمة مرور جديدة يوم 28/12/2026 الساعة 11:37 م. تغييرها متاح في أي وقت من الإعدادات. '
         'ولو مش إنت اللي طلبتها، الاستقبال موجود.';
     _inbox = () => [
-          _alert('news', 'Account', 'كلمة مرور جديدة', body: text, data: {'type': 'new_password', 'route': '/more/settings'}),
+          _alert('news', {'type': 'Account', 'title': 'كلمة مرور جديدة', 'body': text, 'data': {'type': 'new_password', 'route': '/more/settings'}}),
         ];
     await _openInbox(tester);
     expect(tester.renderObject<RenderParagraph>(find.text(text)).didExceedMaxLines, isFalse, reason: 'cut in the middle');
 
     await tapAndSettle(tester, find.text(text));
     expect(find.text('settings'), findsOneWidget);
+  });
+
+  // "Written on the session" sent him looking: the words themselves are what he needs before the next session.
+  testWidgets("a member's note is read in the notice itself", (tester) async {
+    _inbox = () => [
+          _alert('news', {
+            'type': 'MemberNews',
+            'title': 'ملاحظة من منى بعد الحصة',
+            'data': {'type': 'session_note', 'memberId': 'mona', 'sessionId': 's-1', 'note': 'ركبتي وجعتني'},
+          }),
+        ];
+    await _openInbox(tester);
+    expect(find.text('«ركبتي وجعتني»'), findsOneWidget);
   });
 
   testWidgets('the bell counts what is not read yet', (tester) async {

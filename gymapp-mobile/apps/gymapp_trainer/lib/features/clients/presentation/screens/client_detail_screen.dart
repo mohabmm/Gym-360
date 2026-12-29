@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -27,13 +29,18 @@ import '../../../nutrition/diet/client_diet_tab.dart';
 class ClientDetailScreen extends ConsumerStatefulWidget {
   final String clientId;
 
-  const ClientDetailScreen({super.key, required this.clientId});
+  /// A notice about one session opens the page on that session.
+  final String? openSession;
+
+  const ClientDetailScreen({super.key, required this.clientId, this.openSession});
 
   @override
   ConsumerState<ClientDetailScreen> createState() => _ClientDetailScreenState();
 }
 
 class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
+  late final _sessionToOpen = SessionToOpen(widget.openSession);
+
   TabBar _tabBar(List<String> names) => TabBar(
         isScrollable: true,
         // From the screen edge: the last tab shows enough of itself to be noticed.
@@ -55,6 +62,15 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
         'Overview',
         (d) => _OverviewTab(data: d, isArabic: isArabic)
       ),
+      // Second, so it shows without pulling the tabs: what the member said after a session is there.
+      if (on(FeatureFlagKeys.ptDualSessionLogging))
+        (
+          'الحصص',
+          'Sessions',
+          (d) => d.sessionsFailed
+              ? _PartFailed(clientId: widget.clientId)
+              : ClientSessionsTab(data: d, isArabic: isArabic, toOpen: _sessionToOpen)
+        ),
       // pt.plan_assignment off: plans are the coach's library only, members get none.
       if (on(FeatureFlagKeys.ptTrainingPlan) && on(FeatureFlagKeys.ptPlanAssignment))
         (
@@ -79,12 +95,6 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
           'تقدم التمارين',
           'Exercises',
           (d) => ClientExerciseProgressTab(clientId: widget.clientId, sessions: d.sessions, isArabic: isArabic)
-        ),
-      if (on(FeatureFlagKeys.ptDualSessionLogging))
-        (
-          'الحصص',
-          'Sessions',
-          (d) => d.sessionsFailed ? _PartFailed(clientId: widget.clientId) : ClientSessionsTab(data: d, isArabic: isArabic)
         ),
       if (on(FeatureFlagKeys.trainingWorkouts))
         (
@@ -123,6 +133,7 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
     return DefaultTabController(
       key: ValueKey(tabs.length),
       length: tabs.length,
+      initialIndex: widget.openSession == null ? 0 : max(0, tabs.indexWhere((t) => t.$2 == 'Sessions')),
       child: Scaffold(
         bottomNavigationBar: TabletBar(child: _PtActionBar(clientId: widget.clientId)),
         appBar: AppBar(

@@ -296,6 +296,8 @@ void _answeredSessionTests() {
     });
   }
 
+  _noteTests();
+
   testWidgets('one the desk took back says who, when and why', (tester) async {
     t.adapter.onGet(ApiEndpoints.sessions,
         respond: (_) => t.adapter.ok({
@@ -312,6 +314,47 @@ void _answeredSessionTests() {
 
     expect(find.text('Taken back · the front desk · 29 Dec 2020'), findsOneWidget);
     expect(find.text('Reason: Wrong day'), findsOneWidget);
+  });
+}
+
+/// The member wrote "my knee hurt" after a session: the coach must meet it, not search for it.
+void _noteTests() {
+  void sessions() => t.adapter.onGet(ApiEndpoints.sessions,
+      respond: (_) => t.adapter.ok({
+            'items': [
+              for (final day in [3, 5])
+                {..._session(DateTime(2026, 12, day, 18, 30), 'Completed'), 'id': 's-$day', 'memberNote': 'note of day $day'},
+            ],
+          }));
+
+  testWidgets('the notice opens that session on the sessions tab, once', (tester) async {
+    sessions();
+    final app = await openCoachApp(tester, t);
+    app.push.tapped({'type': 'session_note', 'memberId': kClientId, 'sessionId': 's-3'});
+    await tester.pumpAndSettle();
+
+    final sheet = find.byType(BottomSheet);
+    expect(find.descendant(of: sheet, matching: find.textContaining('note of day 3')), findsOneWidget);
+    await app.back();
+    expect(find.textContaining('note of day 5'), findsOneWidget, reason: 'the sessions tab is under it');
+
+    await _openTab(tester, 'Overview');
+    await _openTab(tester, 'Sessions');
+    expect(sheet, findsNothing);
+  });
+
+  testWidgets('the sessions tab is on screen without pulling the tabs, 390 wide', (tester) async {
+    sessions();
+    await _open(tester, features: {
+      FeatureFlagKeys.ptTrainingPlan,
+      FeatureFlagKeys.ptPlanAssignment,
+      FeatureFlagKeys.nutrition,
+      FeatureFlagKeys.ptProgressMeasurements,
+      FeatureFlagKeys.ptExerciseProgress,
+    });
+    tester.view.physicalSize = Size(390 * tester.view.devicePixelRatio, 844 * tester.view.devicePixelRatio);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(_tab('Sessions')).right, lessThan(390));
   });
 }
 
