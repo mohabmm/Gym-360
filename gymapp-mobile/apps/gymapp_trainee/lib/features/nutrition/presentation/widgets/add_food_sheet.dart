@@ -18,11 +18,10 @@ class AddFoodSheet extends ConsumerStatefulWidget {
   ConsumerState<AddFoodSheet> createState() => _AddFoodSheetState();
 }
 
-class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
+class _AddFoodSheetState extends ConsumerState<AddFoodSheet> with SavesOnce {
   FoodItemModel? _selectedFood;
   String _mealType = 'breakfast';
   final _quantityController = TextEditingController(text: '100');
-  bool _isAdding = false;
 
   /// Why it is not saved, said right above the button that tries again.
   String? _problem;
@@ -40,7 +39,7 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
   Widget build(BuildContext context) {
     // Scrollable so the Add button stays reachable above the keyboard on
     // small phones once a food is picked.
-    return SingleChildScrollView(
+    return staysWhileSaving(SingleChildScrollView(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom, left: 16, right: 16, top: 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -59,7 +58,7 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
           const SizedBox(height: 16),
         ],
       ),
-    );
+    ));
   }
 
   Widget _searchField() => TextField(
@@ -96,8 +95,8 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
       SizedBox(
         width: double.infinity,
         child: FilledButton(
-          onPressed: _isAdding ? null : _addFood,
-          child: _isAdding
+          onPressed: isSaving ? null : _addFood,
+          child: isSaving
               ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
               : Text(widget.isArabic ? 'إضافة' : 'Add'),
         ),
@@ -172,7 +171,7 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
     setState(() => _problem = grams > 0 ? null : _amountMissing);
     if (grams <= 0) return;
     if (grams > _mostInAMeal && !await _isSure(food, grams)) return;
-    if (mounted) await _save(food, grams);
+    if (mounted) await saveOnce(() => _save(food, grams));
   }
 
   String get _amountMissing => widget.isArabic ? 'الكمية لازم تكون أكبر من صفر' : 'Enter a quantity greater than zero';
@@ -187,16 +186,13 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
   }
 
   Future<void> _save(FoodItemModel food, double grams) async {
-    setState(() => _isAdding = true);
     final app = appOf(context);
     try {
       await ref.read(nutritionRepositoryProvider).addFoodEntry(_entry(food, grams));
       app.invalidate(foodLogProvider);
-      if (mounted) Navigator.pop(context);
+      closeSelf();
     } catch (e) {
       if (mounted) setState(() => _problem = friendlyError(e, isArabic: widget.isArabic));
-    } finally {
-      if (mounted) setState(() => _isAdding = false);
     }
   }
 

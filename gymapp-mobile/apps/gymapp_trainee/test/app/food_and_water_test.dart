@@ -50,7 +50,7 @@ void _leavingTests() {
     expect(find.text('0.75 لتر'), findsOneWidget);
   });
 
-  memberTest('a food is in the day once the member closes the sheet without waiting', (tester, app) async {
+  memberTest('a food is in the day once saved, also when the member touches beside the sheet meanwhile', (tester, app) async {
     app.server.answers[ApiEndpoints.foodDatabase] = [Samples.foodItem()];
     await app.open(tester, language: 'en');
     await app.go(tester, AppRoutes.nutrition);
@@ -62,6 +62,7 @@ void _leavingTests() {
     await app.tap(tester, find.widgetWithText(FilledButton, 'Add'));
     await tester.tapAt(const Offset(300, 20));
     await MemberApp.settle(tester);
+    expect(find.byType(TextField), findsWidgets, reason: 'it waits for its answer, and says so if it is refused');
 
     _ate(app, ['Rice']);
     answer();
