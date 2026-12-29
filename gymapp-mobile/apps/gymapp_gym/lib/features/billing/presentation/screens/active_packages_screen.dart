@@ -163,7 +163,7 @@ class PackageCard extends StatelessWidget {
               details,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(color: AppColors.grey500),
+              style: theme.textTheme.bodySmall?.copyWith(color: context.mutedText),
             ),
           ],
           const SizedBox(height: 10),
@@ -190,7 +190,7 @@ class _SessionsLeft extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(
         sessionsLeftText(package, isArabic: isArabic),
-        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: color, fontWeight: FontWeight.w700),
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: context.wordsIn(color), fontWeight: FontWeight.w700),
       ),
       const SizedBox(height: 8),
       ClipRRect(

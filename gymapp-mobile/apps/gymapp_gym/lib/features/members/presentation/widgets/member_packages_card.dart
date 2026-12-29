@@ -75,7 +75,7 @@ class MemberPackageRow extends StatelessWidget {
       if (!package.isCancelled)
         Text(
           packageStateText(package, isArabic: isArabic),
-          style: theme.textTheme.bodyMedium?.copyWith(color: running ? sessionsLeftColor(package) : AppColors.grey500),
+          style: theme.textTheme.bodyMedium?.copyWith(color: running ? context.wordsIn(sessionsLeftColor(package)) : context.mutedText),
         ),
       PackageCorrectionLines(package),
       const SizedBox(height: 4),

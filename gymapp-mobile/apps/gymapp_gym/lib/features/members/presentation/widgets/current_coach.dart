@@ -107,7 +107,7 @@ class CurrentCoachCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final coach = (package.trainerName ?? '').trim();
-    final color = sessionsLeftColor(package);
+    final color = context.wordsIn(sessionsLeftColor(package));
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -122,7 +122,7 @@ class CurrentCoachCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(isArabic ? 'المدرب الحالي' : 'Current coach',
-                        style: theme.textTheme.bodySmall?.copyWith(color: AppColors.grey500)),
+                        style: theme.textTheme.bodySmall?.copyWith(color: context.mutedText)),
                     Text(coach.isEmpty ? (isArabic ? 'مدرب' : 'Coach') : coach,
                         style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                   ],
@@ -136,7 +136,7 @@ class CurrentCoachCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             package.coachLeft ? coachLeftText(isArabic: isArabic) : _oneCoachAtATime,
-            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.grey500),
+            style: theme.textTheme.bodySmall?.copyWith(color: context.mutedText),
           ),
         ],
       ),

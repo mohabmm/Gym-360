@@ -123,7 +123,7 @@ class _CoachRow extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-            if (coach.phone != null) PhoneText(coach.phone!, style: text.bodySmall?.copyWith(color: AppColors.grey500)),
+            if (coach.phone != null) PhoneText(coach.phone!, style: text.bodySmall?.copyWith(color: context.mutedText)),
             // The server lists who asked to join along with the gym's own coaches.
             if (coach.status?.toLowerCase() == 'pending') ...[
               const SizedBox(height: 6),

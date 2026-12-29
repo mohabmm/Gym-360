@@ -255,7 +255,7 @@ class _DisputedCard extends ConsumerWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(_memberName(ref), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
-                Text(_coachAndTime(ref), style: theme.textTheme.bodySmall?.copyWith(color: AppColors.grey500)),
+                Text(_coachAndTime(ref), style: theme.textTheme.bodySmall?.copyWith(color: context.mutedText)),
                 if (focus.isNotEmpty) Text(focus, style: theme.textTheme.bodySmall),
                 if (reason.isNotEmpty) ...[
                   const SizedBox(height: 6),

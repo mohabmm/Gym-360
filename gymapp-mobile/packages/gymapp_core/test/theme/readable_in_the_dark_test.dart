@@ -30,6 +30,8 @@ void main() {
         board: board, session: board.sessions.last, strings: strings, coachName: 'كريم', forMember: true),
     'the list of sessions': SessionFeed(
         board: board, month: const ProgressMonth(2026, 11), strings: strings, onOpenSession: (_) {}, now: DateTime(2026, 11, 30)),
+    'the month in colours': ConsistencyHeatmap(
+        heatmap: HeatmapMonth.of(board, const ProgressMonth(2026, 11), firstWeekday: DateTime.saturday), strings: strings),
     'the coach\'s voice report': CoachVoiceNoteCard(note: note, coachName: 'كريم', loadAudio: () async => throw StateError('no')),
     _buttons: DefaultTabController(
       length: 2,

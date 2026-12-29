@@ -156,7 +156,7 @@ class _PaymentRow extends StatelessWidget {
               givenBackText(payment.amount, isArabic: isArabic),
               style: theme.textTheme.titleSmall?.copyWith(decoration: cancelled ? TextDecoration.lineThrough : null),
             ),
-            Text(details, style: theme.textTheme.bodySmall?.copyWith(color: AppColors.grey500)),
+            Text(details, style: theme.textTheme.bodySmall?.copyWith(color: context.mutedText)),
             if (cancelled)
               Text(
                 isArabic ? 'اتلغت: ${payment.cancelReason ?? ''}' : 'Cancelled: ${payment.cancelReason ?? ''}',

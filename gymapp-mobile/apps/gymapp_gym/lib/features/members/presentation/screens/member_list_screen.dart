@@ -281,7 +281,7 @@ class _MemberCard extends StatelessWidget {
                   style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 if (member.phone != null)
-                  PhoneText(member.phone!, style: theme.textTheme.bodySmall?.copyWith(color: AppColors.grey500)),
+                  PhoneText(member.phone!, style: theme.textTheme.bodySmall?.copyWith(color: context.mutedText)),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 6,
@@ -310,7 +310,7 @@ class _MemberCard extends StatelessWidget {
           ),
           if (member.memberNumber != null) ...[
             const SizedBox(width: 8),
-            PhoneText('#${member.memberNumber}', style: theme.textTheme.labelMedium?.copyWith(color: AppColors.grey500)),
+            PhoneText('#${member.memberNumber}', style: theme.textTheme.labelMedium?.copyWith(color: context.mutedText)),
           ],
         ],
       ),

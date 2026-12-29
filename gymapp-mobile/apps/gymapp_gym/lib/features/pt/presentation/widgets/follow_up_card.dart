@@ -42,7 +42,7 @@ class FollowUpCard extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
-              Text(details, style: theme.textTheme.bodySmall?.copyWith(color: AppColors.grey500)),
+              Text(details, style: theme.textTheme.bodySmall?.copyWith(color: context.mutedText)),
               if (mark case final sign?) ...[const SizedBox(height: 8), sign],
             ]),
           ),

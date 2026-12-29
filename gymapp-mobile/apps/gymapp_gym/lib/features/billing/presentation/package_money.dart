@@ -76,7 +76,7 @@ class PackageMoneyLine extends StatelessWidget {
     if (text == null) return const SizedBox.shrink();
     return package.isOpen
         ? DeskPill(text, color: AppColors.warning, icon: Icons.payments_outlined)
-        : Text(text, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.grey500));
+        : Text(text, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: context.mutedText));
   }
 }
 

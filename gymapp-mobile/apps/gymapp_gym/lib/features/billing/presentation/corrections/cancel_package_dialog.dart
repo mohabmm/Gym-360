@@ -101,7 +101,7 @@ class _CancelPackageDialogState extends ConsumerState<_CancelPackageDialog> with
         TextButton(onPressed: isSaving ? null : closeSelf, child: Text(_t('رجوع', 'Back'))),
         FilledButton(
           key: const ValueKey('cancel-package-confirm'),
-          style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
+          style: FilledButton.styleFrom(backgroundColor: AppColors.error, foregroundColor: AppColors.white),
           onPressed: isSaving ? null : _press,
           child: Text(_t('الغي الباقي', 'Cancel the rest')),
         ),

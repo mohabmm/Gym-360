@@ -140,7 +140,7 @@ class _LeadTile extends ConsumerWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(_name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
-                Text(_details(), style: theme.textTheme.bodySmall?.copyWith(color: AppColors.grey500)),
+                Text(_details(), style: theme.textTheme.bodySmall?.copyWith(color: context.mutedText)),
               ]),
             ),
             const SizedBox(width: 8),

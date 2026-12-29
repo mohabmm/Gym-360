@@ -146,9 +146,9 @@ class _ActionTile extends StatelessWidget {
       this.primary = false});
 
   /// Text and chevron colors: white on the dark card, the usual greys on a light one.
-  ({Color? title, Color subtitle, Color chevron}) get _colors => primary
+  ({Color? title, Color subtitle, Color chevron}) _colors(BuildContext context) => primary
       ? (title: Colors.white, subtitle: Colors.white.withValues(alpha: 0.75), chevron: Colors.white70)
-      : (title: null, subtitle: AppColors.grey500, chevron: AppColors.grey400);
+      : (title: null, subtitle: context.mutedText, chevron: AppColors.grey400);
 
   bool get _notLoaded => waiting != null && waiting!.hasError && !waiting!.hasValue;
 
@@ -162,7 +162,7 @@ class _ActionTile extends StatelessWidget {
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
     final count = waiting?.valueOrNull?.length ?? 0;
-    final colors = _colors;
+    final colors = _colors(context);
     return AppCard(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 10, 14),

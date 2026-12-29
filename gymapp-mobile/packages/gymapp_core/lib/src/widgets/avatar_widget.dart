@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../network/api_base_url.dart';
 import '../theme/app_colors.dart';
+import '../theme/surface_tones.dart';
 import '../utils/extensions.dart';
 
 bool _isValidImageUrl(String url) {
@@ -124,7 +125,7 @@ class _InitialsAvatar extends StatelessWidget {
       child: Text(
         initials,
         style: TextStyle(
-          color: theme.colorScheme.primary,
+          color: context.accentText,
           fontSize: size * 0.35,
           fontWeight: FontWeight.w600,
         ),

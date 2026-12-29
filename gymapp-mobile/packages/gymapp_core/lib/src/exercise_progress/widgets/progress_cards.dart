@@ -10,8 +10,22 @@ import '../progress_counts.dart';
 
 /// The month as coloured squares: rest days grey, training days crimson by how hard they were.
 class ConsistencyHeatmap extends StatelessWidget {
-  static const levels = [Color(0xFFEEF1F5), Color(0xFFF6C9D1), Color(0xFFE2798C), AppColors.primary];
-  static const _labels = [Color(0xFF94A3B8), AppColors.primaryDark, Colors.white, Colors.white];
+  /// A day's square and its number, from rest to hard: on the dark look the easier days are the
+  /// darker ones, so a rest day is quiet there too.
+  static const _onLight = [
+    (Color(0xFFEEF1F5), Color(0xFF64748B)),
+    (Color(0xFFF6C9D1), AppColors.primaryDark),
+    (Color(0xFFD9566D), Colors.white),
+    (AppColors.primary, Colors.white),
+  ];
+  static const _onDark = [
+    (Color(0xFF2B384C), AppColors.grey300),
+    (Color(0xFF5B2438), Colors.white),
+    (Color(0xFF8F2039), Colors.white),
+    (AppColors.primary, Colors.white),
+  ];
+
+  static List<(Color, Color)> _levels(BuildContext context) => context.isDarkMode ? _onDark : _onLight;
 
   final HeatmapMonth heatmap;
   final ExerciseProgressStrings strings;
@@ -76,12 +90,13 @@ class _Day extends StatelessWidget {
   Widget build(BuildContext context) {
     final date = day.date;
     if (date == null) return const SizedBox.shrink();
+    final (square, number) = ConsistencyHeatmap._levels(context)[day.level];
     return Container(
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: ConsistencyHeatmap.levels[day.level], borderRadius: BorderRadius.circular(8)),
+      decoration: BoxDecoration(color: square, borderRadius: BorderRadius.circular(8)),
       child: Text(
         '${date.day}',
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(color: ConsistencyHeatmap._labels[day.level], fontWeight: FontWeight.w600),
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(color: number, fontWeight: FontWeight.w600),
       ),
     );
   }
@@ -99,12 +114,12 @@ class _Legend extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
         Flexible(child: Text(strings.rest, maxLines: 1, overflow: TextOverflow.ellipsis, style: style)),
-        for (final c in ConsistencyHeatmap.levels)
+        for (final (square, _) in ConsistencyHeatmap._levels(context))
           Container(
             width: 12,
             height: 12,
             margin: const EdgeInsets.symmetric(horizontal: 2),
-            decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3)),
+            decoration: BoxDecoration(color: square, borderRadius: BorderRadius.circular(3)),
           ),
         Flexible(child: Text(strings.hard, maxLines: 1, overflow: TextOverflow.ellipsis, style: style)),
       ],
@@ -238,7 +253,7 @@ class _MuscleBar extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: top == 0 ? 0 : group.value / top,
                 minHeight: 10,
-                backgroundColor: const Color(0xFFEEF1F5),
+                backgroundColor: context.barTrack,
                 color: lagging ? AppColors.warning : AppColors.primary,
               ),
             ),

@@ -87,7 +87,7 @@ class _NumberTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final small = theme.textTheme.bodySmall?.copyWith(color: AppColors.grey500);
+    final small = theme.textTheme.bodySmall?.copyWith(color: context.mutedText);
     return AppCard(
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -174,7 +174,7 @@ class _SoldCount extends StatelessWidget {
           key: const ValueKey('coach-packages-sold'),
           style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, color: color, height: 1)),
       const SizedBox(height: 2),
-      Text(say('باقات اتباعت', 'Packages sold'), style: theme.textTheme.bodySmall?.copyWith(color: AppColors.grey500)),
+      Text(say('باقات اتباعت', 'Packages sold'), style: theme.textTheme.bodySmall?.copyWith(color: context.mutedText)),
     ]);
   }
 }

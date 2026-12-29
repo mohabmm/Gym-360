@@ -134,7 +134,7 @@ class TemplateCard extends StatelessWidget {
                 Text(_name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 4),
                 Text(_summary,
-                    style: theme.textTheme.bodySmall?.copyWith(color: AppColors.grey500)),
+                    style: theme.textTheme.bodySmall?.copyWith(color: context.mutedText)),
               ],
             ),
           ),
@@ -184,7 +184,7 @@ class StepHint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Text(text, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.grey500));
+      Text(text, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: context.mutedText));
 }
 
 /// Who and how much, for the confirm dialog of a package sale.

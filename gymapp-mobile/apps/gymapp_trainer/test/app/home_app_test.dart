@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainer/core/router.dart';
@@ -67,6 +68,18 @@ void _ptGymTests() {
       expect(_onHome(missing), findsNothing, reason: missing);
     }
     expect(find.byTooltip('Messages'), findsNothing);
+  });
+
+  testWidgets('with big letters his name is still whole', (tester) async {
+    t.adapter.onGet(ApiEndpoints.profile,
+        respond: (_) => t.adapter.ok({...Samples.trainerUser(), 'firstName': 'عبدالرحمن', 'lastName': 'عبدالعزيز الشرقاوي'}));
+    await openCoachApp(tester, t);
+    tester.view.physicalSize = const Size(360, 740) * tester.view.devicePixelRatio;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    final name = tester.renderObject<RenderParagraph>(_onHome('Coach عبدالرحمن عبدالعزيز الشرقاوي'));
+    expect(name.didExceedMaxLines, isFalse);
   });
 
   testWidgets('a gym with chat only gets no "Quick actions" of one tile: chat is on the top bar and in a card', (tester) async {

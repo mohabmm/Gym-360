@@ -66,7 +66,7 @@ class _PtDashboardScreenState extends ConsumerState<PtDashboardScreen> {
                       isArabic
                           ? 'كل باقة مدفوعة، جديدة أو تجديد، بتتحسب للمدرب اللي متسجلة باسمه. الحصص المجانية مش محسوبة.'
                           : 'Every paid package, new or renewal, counts for the coach it is under. Free sessions are not counted.',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.grey500),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: context.mutedText),
                     ),
                   ],
                 ],

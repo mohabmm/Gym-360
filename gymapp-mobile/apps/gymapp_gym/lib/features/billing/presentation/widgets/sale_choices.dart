@@ -32,7 +32,7 @@ class OtherSaleCard extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
             if (hint case final text?)
-              Text(text, style: theme.textTheme.bodySmall?.copyWith(color: AppColors.grey500)),
+              Text(text, style: theme.textTheme.bodySmall?.copyWith(color: context.mutedText)),
           ]),
         ),
       ]),
