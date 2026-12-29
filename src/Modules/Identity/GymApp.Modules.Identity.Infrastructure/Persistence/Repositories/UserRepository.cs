@@ -61,6 +61,9 @@ internal sealed class UserRepository : IUserRepository
             .FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
     }
 
+    public Task<bool> IsPhotoOfAnotherAsync(string address, Guid userId, CancellationToken cancellationToken = default) =>
+        _dbContext.Users.AsNoTracking().AnyAsync(u => u.Id != userId && u.ProfilePhotoUrl == address, cancellationToken);
+
     public async Task<bool> ExistsAsync(Email email, CancellationToken cancellationToken = default)
     {
         return await _dbContext.Users

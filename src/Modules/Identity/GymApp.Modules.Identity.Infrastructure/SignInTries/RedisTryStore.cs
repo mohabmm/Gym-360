@@ -29,7 +29,8 @@ internal sealed class RedisTryStore : ITryStore
         return count;
     }
 
-    public Task WaitAsync(string account, TimeSpan duration) => Db.StringSetAsync(Wait(account), "1", duration);
+    public Task WaitAsync(string account, TimeSpan duration) => 
+        Db.StringSetAsync(Wait(account), "1", duration, When.NotExists);
 
     public Task ForgetAsync(string account) => Db.KeyDeleteAsync([Tries(account), Wait(account), Turn(account)]);
 }

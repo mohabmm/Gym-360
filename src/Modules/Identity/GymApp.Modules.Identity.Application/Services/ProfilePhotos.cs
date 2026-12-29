@@ -17,6 +17,13 @@ public static class ProfilePhotos
         return $"{Route}/{parts[0]}/{parts[^1]}";
     }
 
+    /// <summary>
+    /// The address the profile form sends back. Apps not updated yet send all they read, so an address of ours
+    /// only says "the picture stays": a new one is uploaded. Anybody else's is not taken either.
+    /// </summary>
+    public static string? Kept(string? current, string? sent) =>
+        sent is null || sent.Contains(Route + "/", StringComparison.OrdinalIgnoreCase) ? current : sent;
+
     public static string KeyOf(string gym, string file) => $"{gym}/{Category}/{file}";
 
     /// <summary>The key behind an address this class made; null for a picture kept somewhere else.</summary>

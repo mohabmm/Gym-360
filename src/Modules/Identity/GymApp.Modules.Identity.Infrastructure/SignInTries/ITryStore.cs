@@ -16,6 +16,7 @@ internal interface ITryStore
     /// <summary>One more; returns how many there are.</summary>
     Task<long> AddAsync(string account);
 
+    /// <summary>Starts a wait; one that is running goes on as it was.</summary>
     Task WaitAsync(string account, TimeSpan duration);
 
     Task ForgetAsync(string account);

@@ -9,7 +9,8 @@ public static class SignInWait
     /// <summary>Tries are forgotten when none is made for this long.</summary>
     public static readonly TimeSpan Remembered = TimeSpan.FromHours(1);
 
-    private static readonly int[] Minutes = [1, 2, 5, 15];
+    /// <summary>Never longer than five minutes: a member who forgot it is standing at the desk.</summary>
+    private static readonly int[] Minutes = [1, 2, 5];
 
     /// <summary>Null while there are free tries left; then a minute, and longer each time.</summary>
     public static TimeSpan? After(long wrongTries) =>

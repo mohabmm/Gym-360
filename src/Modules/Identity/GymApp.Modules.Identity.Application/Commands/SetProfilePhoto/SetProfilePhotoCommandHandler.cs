@@ -32,7 +32,7 @@ internal sealed class SetProfilePhotoCommandHandler : ICommandHandler<SetProfile
         if (stored.IsFailure)
             return Result.Failure<string>(stored.Error);
 
-        var before = ProfilePhotos.KeyBehind(user.ProfilePhotoUrl);
+        var before = await _users.OwnPhotoKeyAsync(user, cancellationToken);
         var address = ProfilePhotos.AddressOf(stored.Value);
         user.UpdateProfile(new UserProfile(user.FirstName, user.LastName, address, user.DateOfBirth, user.Language));
         await _unitOfWork.SaveChangesAsync(cancellationToken);

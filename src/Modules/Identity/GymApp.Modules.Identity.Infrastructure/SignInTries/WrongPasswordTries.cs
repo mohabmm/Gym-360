@@ -33,6 +33,10 @@ internal sealed class WrongPasswordTries : ISignInTries
         InAsync(async store =>
         {
             var account = NameOf(email);
+            // Looked at before the wait began, and wrong after it: it neither counts nor starts the wait again.
+            if (await store.WaitLeftAsync(account) is not null)
+                return true;
+
             if (SignInWait.After(await store.AddAsync(account)) is { } wait)
                 await store.WaitAsync(account, wait);
             return true;

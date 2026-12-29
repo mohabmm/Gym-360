@@ -52,7 +52,7 @@ internal sealed class MemoryTryStore : ITryStore
     {
         var until = DateTime.UtcNow + duration;
         _accounts.AddOrUpdate(
-            account, _ => Unknown with { LastTry = DateTime.UtcNow, WaitUntil = until }, (_, known) => known with { WaitUntil = until });
+            account, _ => Unknown with { LastTry = DateTime.UtcNow, WaitUntil = until }, (_, known) => known.WaitUntil > DateTime.UtcNow ? known : known with { WaitUntil = until });
         return Task.CompletedTask;
     }
 

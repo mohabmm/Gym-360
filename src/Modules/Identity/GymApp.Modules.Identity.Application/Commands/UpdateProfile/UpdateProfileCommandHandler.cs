@@ -1,6 +1,7 @@
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Identity.Application.Common;
+using GymApp.Modules.Identity.Application.Services;
 using GymApp.Modules.Identity.Domain.Entities;
 using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Modules.Identity.Domain.Errors;
@@ -53,7 +54,7 @@ internal sealed class UpdateProfileCommandHandler : ICommandHandler<UpdateProfil
     private static UserProfile EditedProfile(User user, UpdateProfileCommand request) => new(
         request.FirstName ?? user.FirstName,
         request.LastName ?? user.LastName,
-        request.ProfilePhotoUrl ?? user.ProfilePhotoUrl,
+        ProfilePhotos.Kept(user.ProfilePhotoUrl, request.ProfilePhotoUrl),
         ParseDateOfBirthOr(request.DateOfBirth, user.DateOfBirth),
         ParseLanguageOr(request.Language, user.Language));
 
