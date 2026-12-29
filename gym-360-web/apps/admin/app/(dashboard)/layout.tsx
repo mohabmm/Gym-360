@@ -9,6 +9,7 @@ import {
   BookOpen, Settings, UserPlus, FileBarChart, ToggleRight,
 } from 'lucide-react';
 import { BackupBanner } from '@/components/backup-banner';
+import { useAdminText, type AdminText } from '@/lib/admin-text';
 import { useFlagsText } from '@/lib/feature-flags-text';
 import { canOpen } from '@/lib/page-access';
 import { usePendingGyms } from '@/lib/hooks';
@@ -16,46 +17,56 @@ import { signOutFully } from '@gym360/ui/lib/sign-out';
 import { getSession, signOut, useSession } from 'next-auth/react';
 
 /** Every page of the site, by section. */
-function buildNav(pendingCount: number, flagsLabel: string): NavSection[] {
+function buildNav(pendingCount: number, flagsLabel: string, t: AdminText['menu']): NavSection[] {
   return [
     {
-      label: 'Main',
+      label: t.main,
       items: [
-        { label: 'Dashboard', href: '/', icon: <LayoutDashboard className="h-4 w-4" /> },
-        { label: 'Gyms', href: '/gyms', icon: <Building2 className="h-4 w-4" /> },
-        { label: 'Gym Onboarding', href: '/gyms/onboarding', icon: <UserPlus className="h-4 w-4" />, badge: pendingCount || undefined },
-        { label: 'Users', href: '/users', icon: <Users className="h-4 w-4" /> },
-        { label: 'Subscriptions', href: '/subscriptions', icon: <CreditCard className="h-4 w-4" /> },
-        { label: 'Plans & Features', href: '/plans', icon: <Layers className="h-4 w-4" /> },
+        { label: t.dashboard, href: '/', icon: <LayoutDashboard className="h-4 w-4" /> },
+        { label: t.gyms, href: '/gyms', icon: <Building2 className="h-4 w-4" /> },
+        { label: t.onboarding, href: '/gyms/onboarding', icon: <UserPlus className="h-4 w-4" />, badge: pendingCount || undefined },
+        { label: t.users, href: '/users', icon: <Users className="h-4 w-4" /> },
+        { label: t.subscriptions, href: '/subscriptions', icon: <CreditCard className="h-4 w-4" /> },
+        { label: t.plans, href: '/plans', icon: <Layers className="h-4 w-4" /> },
         { label: flagsLabel, href: '/feature-flags', icon: <ToggleRight className="h-4 w-4" /> },
       ],
     },
     {
-      label: 'Analytics',
+      label: t.analytics,
       items: [
-        { label: 'Platform Analytics', href: '/analytics', icon: <BarChart3 className="h-4 w-4" /> },
-        { label: 'Churn Analytics', href: '/analytics/churn', icon: <TrendingDown className="h-4 w-4" /> },
+        { label: t.platform, href: '/analytics', icon: <BarChart3 className="h-4 w-4" /> },
+        { label: t.churn, href: '/analytics/churn', icon: <TrendingDown className="h-4 w-4" /> },
       ],
     },
     {
-      label: 'Operations',
+      label: t.operations,
       items: [
-        { label: 'Content', href: '/content', icon: <BookOpen className="h-4 w-4" /> },
-        { label: 'Reports', href: '/reports', icon: <FileBarChart className="h-4 w-4" /> },
-        { label: 'Settings', href: '/settings', icon: <Settings className="h-4 w-4" /> },
+        { label: t.content, href: '/content', icon: <BookOpen className="h-4 w-4" /> },
+        { label: t.reports, href: '/reports', icon: <FileBarChart className="h-4 w-4" /> },
+        { label: t.settings, href: '/settings', icon: <Settings className="h-4 w-4" /> },
       ],
     },
   ];
 }
 
+/** The logo is dark: on the dark menu it needs a white plate to be seen. */
+function LogoPlate() {
+  return (
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white p-1">
+      <Image src="/logo.svg" alt="Gym 360" width={28} height={28} priority className="h-full w-full object-contain" />
+    </span>
+  );
+}
+
 function Logo() {
+  const t = useAdminText();
   return (
     <div className="flex items-center gap-2">
-      <Image src="/logo.svg" alt="Gym 360" width={28} height={28} priority className="h-7 w-7 shrink-0" />
+      <LogoPlate />
       <div className="flex items-center gap-2">
         <span className="font-heading font-bold text-white">Gym 360</span>
         <span className="text-[10px] font-medium bg-emerald-500/20 text-emerald-400 px-1.5 py-0.5 rounded">
-          Admin
+          {t.badge}
         </span>
       </div>
     </div>
@@ -73,10 +84,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const { data: pendingData } = usePendingGyms();
   const { data: session } = useSession();
   const { t: flagsText } = useFlagsText();
+  const t = useAdminText();
   const user = session?.user;
   const [menuOpen, setMenuOpen] = useState(false);
   const adminRole = user?.adminRole ?? 'analyst';
-  const navSections = buildNav(pendingData?.data.length ?? 0, flagsText.navLabel)
+  const navSections = buildNav(pendingData?.data.length ?? 0, flagsText.navLabel, t.menu)
     .map((section) => ({ ...section, items: section.items.filter((item) => canOpen(adminRole, item.href)) }))
     .filter((section) => section.items.length > 0);
 
@@ -86,7 +98,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         sections={navSections}
         variant="admin"
         logo={<Logo />}
-        logoCollapsed={<Image src="/logo.svg" alt="Gym 360" width={28} height={28} priority className="h-7 w-7" />}
+        logoCollapsed={<LogoPlate />}
         userName={user?.name}
         userRole={user?.adminRole}
         onSignOut={() => {

@@ -13,6 +13,7 @@ import {
 import type { AdminUser } from '@gym360/ui';
 import { errorMessage } from '@/lib/gym-detail';
 import { showFor } from '@/lib/show-for';
+import { usePlatformText } from '@/lib/platform-text';
 
 export type AdminRole = 'super_admin' | 'admin' | 'support' | 'analyst';
 
@@ -54,6 +55,7 @@ interface ReleaseSettings {
 
 /** The switch for publishing the Android apps to Play Internal testing on every merge. Nothing to switch before it has loaded. */
 export function useReleaseSettings({ flash, flashError }: Toasts) {
+  const t = usePlatformText();
   const { invalidate } = useInvalidateQueries();
   const { data, isError } = useApiQuery<ReleaseSettings>(['release-settings'], ADMIN.RELEASE_SETTINGS);
   const saved = data?.data;
@@ -62,10 +64,10 @@ export function useReleaseSettings({ flash, flashError }: Toasts) {
     const next = !saved?.androidInternalAutoPublish;
     try {
       await apiPatch(ADMIN.RELEASE_SETTINGS, { androidInternalAutoPublish: next });
-      flash(`Android auto-publish ${next ? 'enabled' : 'disabled'}`);
+      flash(next ? t.autoPublishOn : t.autoPublishOff);
       invalidate(['release-settings']);
     } catch (err) {
-      flashError(errorMessage(err, 'Failed to update Android auto-publish'));
+      flashError(errorMessage(err, t.autoPublishFailed));
     }
   };
 
@@ -89,6 +91,7 @@ export function usePlatformConfig() {
 
 /** Platform config + admin-team mutations sharing one busy flag. */
 export function useSettingsActions({ flash, flashError }: Toasts) {
+  const t = usePlatformText();
   const { invalidate } = useInvalidateQueries();
   const [busy, setBusy] = useState(false);
   const [showAddAdmin, setShowAddAdmin] = useState(false);
@@ -115,8 +118,8 @@ export function useSettingsActions({ flash, flashError }: Toasts) {
         await apiPatch(ADMIN.PLATFORM_CONFIG, changes);
         invalidate(['platform-config']);
       },
-      'Platform config saved',
-      'Failed to save platform config',
+      t.configSaved,
+      t.configNotSaved,
     );
 
   const removeAdmin = async () => {
@@ -125,7 +128,7 @@ export function useSettingsActions({ flash, flashError }: Toasts) {
       await apiDelete(IDENTITY.ADMIN_USER(deleteAdmin.id));
       invalidate(['admin-users']);
       setDeleteAdmin(null);
-    }, 'Admin user removed', 'Failed to remove admin user');
+    }, t.adminRemoved, t.adminNotRemoved);
   };
 
   const addAdmin = async () => {
@@ -135,7 +138,7 @@ export function useSettingsActions({ flash, flashError }: Toasts) {
       invalidate(['admin-users']);
       setShowAddAdmin(false);
       setAddAdminForm(EMPTY_ADD_ADMIN_FORM);
-    }, 'Admin user added', 'Failed to add admin user');
+    }, t.adminAdded, t.adminNotAdded);
   };
 
   return {

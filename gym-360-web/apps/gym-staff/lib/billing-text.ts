@@ -60,8 +60,8 @@ export const billingWords = words(
     onlyLeft: (money: string) => `Only ${money} is left to pay for this package.`,
     // Which package it is for
     memberFirst: 'Select the member first.',
-    packagesFailed: 'Could not load this member’s packages, so the payment cannot be recorded yet.',
-    packagesLoading: 'Loading this member’s packages…',
+    packagesFailed: 'Could not load this member\'s packages, so the payment cannot be recorded yet.',
+    packagesLoading: 'Loading this member\'s packages…',
     noPackage: 'This member has no package. Sell one from Packages → Assign to member; the payment is recorded with it.',
     forPackage: 'For package',
     pickPackage: 'Select package...',

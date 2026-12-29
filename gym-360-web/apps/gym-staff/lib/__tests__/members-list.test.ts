@@ -42,6 +42,6 @@ test('a name is found however it is spelled, a phone also in Arabic digits', () 
 test('the exported list has every member, their coach and what they still owe', () => {
   const [head, first, second] = memberSheet([person('m1'), person('m3')], training, memberWords.en);
   expect(head).toHaveLength(first.length);
-  expect(first.slice(0, 7)).toEqual(['Member m1', '01001234567', 'm1@x.com', 'Men’s', 'Karim', 2, 1500]);
+  expect(first.slice(0, 7)).toEqual(['Member m1', '01001234567', 'm1@x.com', "Men's", 'Karim', 2, 1500]);
   expect(second.slice(4, 7)).toEqual(['', 0, 0]);
 });

@@ -62,6 +62,8 @@ export interface OnScreen {
   path?: string;
   search?: string;
   params?: Record<string, string>;
+  /** What is seen before any answer has come. */
+  stillLoading?: boolean;
 }
 
 const router = { push: () => {}, replace: () => {}, refresh: () => {}, back: () => {}, forward: () => {}, prefetch: () => Promise.resolve() };
@@ -78,14 +80,17 @@ function around(element: ReactElement, client: QueryClient, { lang = 'ar', user 
   return layers.reduce((inside, [Layer, props]) => createElement(Layer, props as never, inside), signedInAs(user, element));
 }
 
+/** Not answered yet; what starts from something remembered (a gym's features) is asked for as well. */
+const isWaiting = ({ status, dataUpdatedAt }: { status: string; dataUpdatedAt: number }) => status === 'pending' || (status === 'success' && dataUpdatedAt === 0);
+
 /** The page's HTML once everything it asked for has come (or failed). */
 export async function drawPage<P extends object>(Page: ComponentType<P>, props: P, screen: OnScreen = {}): Promise<string> {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryOnMount: false, staleTime: Infinity } } });
   const draw = () => onPage(screen.lang ?? 'ar', () => renderToString(around(createElement(drawable(Page as unknown as Part), props as never), client, screen)));
   let html = draw();
   // An answer can make the page ask for more.
-  for (let round = 0; round < 3; round += 1) {
-    const waiting = client.getQueryCache().getAll().filter((q) => q.state.status === 'pending' && (q.options as { enabled?: boolean }).enabled !== false);
+  for (let round = 0; round < (screen.stillLoading ? 0 : 3); round += 1) {
+    const waiting = client.getQueryCache().getAll().filter((q) => isWaiting(q.state) && (q.options as { enabled?: boolean }).enabled !== false);
     if (waiting.length === 0) break;
     await Promise.allSettled(waiting.map((q) => q.fetch()));
     html = draw();

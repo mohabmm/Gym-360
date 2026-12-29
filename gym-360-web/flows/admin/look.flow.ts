@@ -1,4 +1,5 @@
 import { expect, test } from '../support/admin';
+import { goldHousePage } from '../support/admin-data';
 import { button } from '../support/page';
 
 const DARK = /(^| )dark( |$)/;
@@ -46,4 +47,25 @@ test('signing out goes to the sign-in page', async ({ page, enter }) => {
   await page.locator('aside').getByRole('button').last().click();
   await expect(page).toHaveURL(/\/login/);
   await expect(button(page, /Sign In/i)).toBeVisible();
+});
+
+test('on a phone the menu is a drawer: it opens over the page and goes away with the choice', async ({ page, enter }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await enter('/users');
+  const menu = page.locator('aside');
+  await expect(menu).toBeHidden();
+  await button(page, 'Open the menu').click();
+  await menu.getByRole('link', { name: 'Reports', exact: true }).click();
+  await expect(page).toHaveURL(/\/reports$/);
+  await expect(menu).toBeHidden();
+});
+
+test('in Arabic the menu, the gyms and a gym read in Arabic', async ({ page, room, enter }) => {
+  await room.answers(goldHousePage());
+  await enter('/gyms', 'super_admin', 'ar');
+  await expect(page.getByRole('heading', { level: 1, name: 'كل الجيمات' })).toBeVisible();
+  await expect(page.locator('aside').getByRole('link', { name: 'المستخدمين' })).toBeVisible();
+  await page.getByRole('row').filter({ hasText: 'Gold House' }).click();
+  await button(page, 'الاشتراك والمميزات').click();
+  await expect(page.getByText('212/من غير حد')).toBeVisible();
 });

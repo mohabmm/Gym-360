@@ -24,7 +24,9 @@ test('support reads a gym and is offered no change to it', async ({ page, room, 
   for (const change of [/^Edit/, /Suspend/, /Delete/]) await expect(button(page, change)).toHaveCount(0);
 
   await button(page, 'Subscription & Features').click();
-  await expect(page.getByRole('switch')).toBeDisabled();
+  await expect(page.getByText("Only the super admin sees and changes this gym's features.")).toBeVisible();
+  await expect(page.getByRole('switch')).toHaveCount(0);
+  expect(await room.calls('GET /admin/feature-flags/gyms/g1')).toEqual([]);
   await expect(button(page, 'Change Plan')).toHaveCount(0);
 
   await button(page, 'Staff').click();
@@ -179,6 +181,22 @@ test('a manager is created for the gym', async ({ page, room, enter }) => {
   for (const text of ['huda@x.com', 'first-pass']) await expect(login).toContainText(text);
   await button(login, 'Done').click();
   expect(await room.bodySent('POST /admin/gyms/g1/staff/create')).toMatchObject({ firstName: 'Huda', lastName: 'Samir', email: 'huda@x.com', staffSubRole: 'Manager' });
+});
+
+test("its limits are the ones that count now, not its plan's", async ({ page, enter }) => {
+  await enter('/gyms/g1');
+  await button(page, 'Subscription & Features').click();
+  await expect(page.getByText('212/Unlimited')).toBeVisible();
+  await expect(page.getByText('9/20')).toBeVisible();
+  await expect(page.getByText(/Its features set gives it other limits than its plan/)).toBeVisible();
+});
+
+test('a gym that does not write its money down here says so, and nothing failed', async ({ page, room, enter }) => {
+  await room.refuses('GET /billing/payments', 'This feature is off', 403, 'FEATURE_DISABLED:gym.finance');
+  await enter('/gyms/g1');
+  await button(page, 'Revenue').click();
+  await expect(page.getByText('Money is switched off for this gym')).toBeVisible();
+  await expect(page.getByText('Failed to load revenue data.')).toHaveCount(0);
 });
 
 test('its revenue counts completed payments only', async ({ page, room, enter }) => {

@@ -1,3 +1,4 @@
+import { logoWords } from '@/lib/logo-words';
 import { useSettingsText } from '@/lib/settings-text';
 import { SettingsCard } from './SettingsCard';
 
@@ -12,17 +13,9 @@ interface Props extends Colors {
   onAccentColorChange: (color: string) => void;
 }
 
-// Two-line wordmark from the gym name: first word on top, the rest below (6 chars max each).
-function logoWords(gymName: string) {
-  const words = (gymName || 'Gym').trim().split(/\s+/).filter(Boolean);
-  return {
-    top: (words[0] ?? 'GYM').toUpperCase().slice(0, 6),
-    bottom: (words.slice(1).join(' ') || '').toUpperCase().slice(0, 6),
-  };
-}
-
 function LogoPreview({ gymName, primaryColor, accentColor }: Colors & { gymName: string }) {
-  const { top, bottom } = logoWords(gymName);
+  const { yourGym } = useSettingsText();
+  const { top, bottom } = logoWords(gymName || yourGym);
   return (
     <div
       className="flex flex-col items-center justify-center rounded-xl text-white font-heading font-extrabold leading-none p-4"

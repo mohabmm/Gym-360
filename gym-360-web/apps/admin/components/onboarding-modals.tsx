@@ -1,17 +1,18 @@
 'use client';
 
 import { useState } from 'react';
-import { Modal, extractApiErrors, type PendingGym, type SubscriptionPlan } from '@gym360/ui';
+import { Modal, extractApiErrors, formatCurrency, type PendingGym, type SubscriptionPlan } from '@gym360/ui';
 import { useApproveGym, useChangePlan, usePlans, useRejectGym } from '@/lib/hooks';
 import { plansOnOffer } from '@/lib/plans';
+import { useAdminText } from '@/lib/admin-text';
+import { useGymText, type GymText } from '@/lib/gyms-text';
 
 /** How a decision ended, for the page to say once the window has closed. */
 export type Outcome = string | null;
 
-const alreadyDecided = (gym: PendingGym) => `"${gym.name}" is no longer pending: it was already approved or rejected.`;
-
 /** Runs a decision; a refusal stays in the window, unless somebody else decided first. */
 function useDecision(gym: PendingGym, onDone: (outcome: Outcome) => void) {
+  const t = useGymText();
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
 
@@ -22,7 +23,7 @@ function useDecision(gym: PendingGym, onDone: (outcome: Outcome) => void) {
       onDone(await work());
     } catch (err) {
       const [error] = extractApiErrors(err);
-      if (error.code === 'Gyms.NotPendingApproval') onDone(alreadyDecided(gym));
+      if (error.code === 'Gyms.NotPendingApproval') onDone(t.alreadyDecided(gym.name));
       else setRefusal(error.message);
     } finally {
       setBusy(false);
@@ -47,9 +48,10 @@ interface FooterProps {
 }
 
 function Footer({ onCancel, onConfirm, disabled, label, tone }: FooterProps) {
+  const { cancel } = useAdminText();
   return (
     <>
-      <button onClick={onCancel} className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted">Cancel</button>
+      <button onClick={onCancel} className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted">{cancel}</button>
       <button onClick={onConfirm} disabled={disabled} className={`rounded-lg px-4 py-2 text-sm font-medium text-white disabled:opacity-50 ${tone}`}>{label}</button>
     </>
   );
@@ -70,6 +72,7 @@ function usePlanChoice() {
 
 /** Approves the gym, then puts it on the plan the admin chose. */
 function useApproval(gym: PendingGym) {
+  const t = useGymText();
   const approve = useApproveGym();
   const changePlan = useChangePlan();
 
@@ -79,7 +82,7 @@ function useApproval(gym: PendingGym) {
       await changePlan.mutateAsync({ gymId: gym.id, planId: id, reason: 'Onboarding approval' });
       return null;
     } catch (err) {
-      return `${gym.name} is approved, but its plan was not set (${extractApiErrors(err)[0].message}). Set it on the gym's page, under Subscription & Features.`;
+      return t.planNotSet(gym.name, extractApiErrors(err)[0].message);
     }
   };
 
@@ -89,16 +92,16 @@ function useApproval(gym: PendingGym) {
   };
 }
 
-const priceOf = (plan: SubscriptionPlan) => (plan.monthlyPriceEgp === 0 ? 'Free' : `EGP ${plan.monthlyPriceEgp}/mo`);
+const priceOf = (plan: SubscriptionPlan, t: GymText) => (plan.monthlyPriceEgp === 0 ? t.freePlan : t.perMonth(formatCurrency(plan.monthlyPriceEgp)));
 
 /** Nobody is mailed, so the admin is given who to call. */
-const TellTheOwner = ({ gym }: { gym: PendingGym }) => (
-  <p className="text-sm text-muted-foreground">
-    No email is sent. Tell {gym.ownerName || 'the owner'} yourself that the gym is open{gym.ownerPhone && `: ${gym.ownerPhone}`}.
-  </p>
-);
+function TellTheOwner({ gym }: { gym: PendingGym }) {
+  const t = useGymText();
+  return <p className="text-sm text-muted-foreground">{t.tellOwner(gym.ownerName, gym.ownerPhone)}</p>;
+}
 
 export function ApproveGymWindow({ gym, onClose, onDone }: DecisionWindowProps) {
+  const t = useGymText();
   const { plans, notLoaded, planId, pick } = usePlanChoice();
   const approveOn = useApproval(gym);
   const { busy, refusal, decide } = useDecision(gym, onDone);
@@ -107,28 +110,29 @@ export function ApproveGymWindow({ gym, onClose, onDone }: DecisionWindowProps) 
     <Modal
       open
       onClose={onClose}
-      title={`Approve ${gym.name}`}
-      footer={<Footer onCancel={onClose} onConfirm={() => decide(() => approveOn(planId))} disabled={busy || !planId} label={busy ? 'Approving...' : 'Approve & Create'} tone="bg-emerald-600 hover:bg-emerald-700" />}
+      title={t.approveTitle(gym.name)}
+      footer={<Footer onCancel={onClose} onConfirm={() => decide(() => approveOn(planId))} disabled={busy || !planId} label={busy ? t.approving : t.approveAndCreate} tone="bg-emerald-600 hover:bg-emerald-700" />}
     >
       <div className="space-y-4">
         <div>
-          <label className="block text-sm font-medium mb-1.5">Assign Plan</label>
+          <label className="block text-sm font-medium mb-1.5">{t.assignPlan}</label>
           <select value={planId} onChange={(e) => pick(e.target.value)} className="w-full h-9 rounded-lg border border-input bg-background px-3 text-sm">
             {plans.map((plan) => (
               <option key={plan.id} value={plan.id}>
-                {plan.name} - {priceOf(plan)}
+                {plan.name} - {priceOf(plan, t)}
               </option>
             ))}
           </select>
         </div>
         <TellTheOwner gym={gym} />
-        <Refusal text={notLoaded ? 'The plans could not be loaded. Close this window and try again.' : refusal} />
+        <Refusal text={notLoaded ? t.plansFailed : refusal} />
       </div>
     </Modal>
   );
 }
 
 export function RejectGymWindow({ gym, onClose, onDone }: DecisionWindowProps) {
+  const t = useGymText();
   const [reason, setReason] = useState('');
   const reject = useRejectGym();
   const { busy, refusal, decide } = useDecision(gym, onDone);
@@ -143,14 +147,14 @@ export function RejectGymWindow({ gym, onClose, onDone }: DecisionWindowProps) {
     <Modal
       open
       onClose={onClose}
-      title={`Reject ${gym.name}`}
-      footer={<Footer onCancel={onClose} onConfirm={confirm} disabled={busy || !reason.trim()} label={busy ? 'Rejecting...' : 'Reject Application'} tone="bg-red-600 hover:bg-red-700" />}
+      title={t.rejectTitle(gym.name)}
+      footer={<Footer onCancel={onClose} onConfirm={confirm} disabled={busy || !reason.trim()} label={busy ? t.rejecting : t.rejectApplication} tone="bg-red-600 hover:bg-red-700" />}
     >
-      <label className="block text-sm font-medium mb-1.5">Reason for rejection</label>
+      <label className="block text-sm font-medium mb-1.5">{t.rejectReason}</label>
       <textarea
         value={reason}
         onChange={(e) => setReason(e.target.value)}
-        placeholder="Explain why this application is being rejected..."
+        placeholder={t.rejectHint}
         rows={4}
         className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm resize-none"
       />

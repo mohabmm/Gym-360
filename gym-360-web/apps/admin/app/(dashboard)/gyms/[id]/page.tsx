@@ -22,6 +22,7 @@ import {
 import { LoadErrorBanner } from '@/components/plans/load-error-banner';
 import { AddStaffModal } from '@/components/gym-detail/add-staff-modal';
 import { useGymDetailActions, type GymDetailActions } from '@/components/gym-detail/use-gym-detail-actions';
+import { useGymText, type GymText } from '@/lib/gyms-text';
 
 interface GymTabContentProps {
   activeTab: GymDetailTab;
@@ -85,11 +86,10 @@ function GymDetailModals({ openModal, gymId, gym, actions, plans, currentPlanId,
   );
 }
 
-function gymDescription(gym: Gym, ownerName: string): string {
-  return `${gym.address?.city ?? gym.gymCode} | Code: ${gym.gymCode} | Owner: ${ownerName}`;
-}
+const gymDescription = (gym: Gym, ownerName: string, t: GymText) => t.line(gym.address?.city ?? gym.gymCode, gym.gymCode, ownerName);
 
 export default function GymDetailPage() {
+  const t = useGymText();
   const params = useParams();
   const gymId = params.id as string;
   const [activeTab, setActiveTab] = useState<GymDetailTab>('Overview');
@@ -101,7 +101,7 @@ export default function GymDetailPage() {
   const subscription = useGymSubscription(gymId);
 
   const gym = gymData?.data;
-  if (isError) return <LoadErrorBanner message="Could not load this gym." onRetry={() => void refetch()} />;
+  if (isError) return <LoadErrorBanner message={t.oneFailed} onRetry={() => void refetch()} />;
   if (!gym || subscription.isLoading) return <PageSkeleton />;
 
   // The gym itself comes without its plan; the subscription has it.
@@ -112,8 +112,8 @@ export default function GymDetailPage() {
       <ActionErrorBanner message={actions.actionError} onDismiss={actions.clearActionError} />
       <PageHeader
         title={gym.name}
-        description={gymDescription(gym, summary.ownerName)}
-        breadcrumbs={[{ label: 'Gyms', href: '/gyms' }, { label: gym.name }]}
+        description={gymDescription(gym, summary.ownerName, t)}
+        breadcrumbs={[{ label: t.gyms, href: '/gyms' }, { label: gym.name }]}
         actions={
           <ChangesOnly>
             <GymHeaderActions

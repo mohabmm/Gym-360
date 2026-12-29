@@ -10,7 +10,7 @@ export const trainerWords = words(
     added: (name: string) => `${name} added.`,
     trainerAdded: 'Trainer added',
     addFailed: 'Failed to add trainer.',
-    listFailed: 'Failed to put the coach on the gym’s list.',
+    listFailed: 'Failed to put the coach on the gym\'s list.',
     loading: 'Loading trainers…',
     empty: 'No trainers yet. Add the first one, so sessions can be sold with them.',
     needsName: 'Name is required.',

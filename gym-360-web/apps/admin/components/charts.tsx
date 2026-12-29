@@ -1,5 +1,6 @@
 import { ChartContainer } from '@gym360/ui';
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
+import { useAdminText } from '@/lib/admin-text';
 
 // Charts are direct children of ChartContainer's ResponsiveContainer (it sizes
 // its child by cloning it), so these are whole cards rather than bare charts.
@@ -15,10 +16,11 @@ export const measured = (change: number) => change || undefined;
 
 /** What a chart says while there is nothing to draw: an empty frame looks broken. */
 function NothingYet({ title }: { title: string }) {
+  const t = useAdminText();
   return (
     <div className="rounded-xl border bg-card p-6 shadow-sm">
       <h3 className="text-sm font-semibold">{title}</h3>
-      <p className="py-16 text-center text-sm text-muted-foreground">Not measured yet.</p>
+      <p className="py-16 text-center text-sm text-muted-foreground">{t.notMeasured}</p>
     </div>
   );
 }

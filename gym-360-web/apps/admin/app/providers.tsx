@@ -6,6 +6,7 @@ import { SessionProvider, useSession, signOut } from 'next-auth/react';
 import { configureApiClient, ServerLocale, type Locale } from '@gym360/ui';
 import { FRESH_QUERIES } from '@gym360/ui/lib/fresh-queries';
 import { currentAccessToken, keepSession } from '@gym360/ui/lib/session-now';
+import { useAdminText } from '@/lib/admin-text';
 
 type SessionStatus = ReturnType<typeof useSession>['status'];
 
@@ -38,6 +39,7 @@ function useApiClientRegistration(
 }
 
 function ApiClientConfigurator({ children }: { children: ReactNode }) {
+  const t = useAdminText();
   const { data: session, status } = useSession();
   const tokenRef = useRef<string | null>(null);
   const sessionReadyRef = useRef(false);
@@ -72,7 +74,7 @@ function ApiClientConfigurator({ children }: { children: ReactNode }) {
   if (!sessionReadyRef.current) {
     return (
       <div className="min-h-screen flex items-center justify-center text-sm text-muted-foreground">
-        Loading…
+        {t.loading}
       </div>
     );
   }

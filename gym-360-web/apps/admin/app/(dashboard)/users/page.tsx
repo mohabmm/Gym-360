@@ -7,18 +7,21 @@ import { useAdminUsers } from '@/lib/hooks';
 import { useUserActions } from '@/components/users/use-user-actions';
 import { UserActionModals } from '@/components/users/user-action-modals';
 import { AddGymOwnerModal } from '@/components/users/add-gym-owner-modal';
+import { LoadErrorBanner } from '@/components/plans/load-error-banner';
 import { ChangesOnly } from '@/components/changes-only';
 import { buildUserColumns } from '@/components/users/user-columns';
 import { TableSkeleton } from '@gym360/ui';
 import type { AdminUser } from '@gym360/ui';
+import { useUserText } from '@/lib/users-text';
 
 export default function UsersPage() {
+  const t = useUserText();
   const [roleFilter, setRoleFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const userActions = useUserActions();
 
   const [showOwnerModal, setShowOwnerModal] = useState(false);
-  const columns = buildUserColumns(userActions);
+  const columns = buildUserColumns(userActions, t);
 
   const { data: usersData, isLoading, isError } = useAdminUsers();
   const allUsers = usersData?.data ?? [];
@@ -31,8 +34,8 @@ export default function UsersPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Users"
-        description={usersData ? `${allUsers.length} users across all roles` : undefined}
+        title={t.title}
+        description={usersData ? t.count(allUsers.length) : undefined}
         actions={
           <ChangesOnly>
             <button
@@ -40,7 +43,7 @@ export default function UsersPage() {
               className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
             >
               <UserPlus className="h-4 w-4" />
-              Add Gym Owner
+              {t.addOwner}
             </button>
           </ChangesOnly>
         }
@@ -50,38 +53,17 @@ export default function UsersPage() {
 
       <UserActionModals actions={userActions} />
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Filter className="h-4 w-4 text-muted-foreground" />
-        <select
-          value={roleFilter}
-          onChange={(e) => setRoleFilter(e.target.value)}
-          className="h-9 rounded-lg border border-input bg-background px-3 text-sm"
-        >
-          <option value="all">All Roles</option>
-          <option value="platform_admin">Platform Admin</option>
-          <option value="gym_owner">Gym Owner</option>
-          <option value="gym_staff">Gym Staff</option>
-          <option value="trainer">Trainer</option>
-          <option value="trainee">Trainee</option>
-        </select>
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="h-9 rounded-lg border border-input bg-background px-3 text-sm"
-        >
-          <option value="all">All Statuses</option>
-          <option value="active">Active</option>
-          <option value="inactive">Inactive</option>
-          <option value="suspended">Suspended</option>
-          <option value="pending">Pending</option>
-        </select>
+        <FilterSelect value={roleFilter} onChange={setRoleFilter} all={t.allRoles} names={t.roles} />
+        <FilterSelect value={statusFilter} onChange={setStatusFilter} all={t.allStatuses} names={t.statuses} />
       </div>
 
       <UsersTable isError={isError} isLoading={isLoading}>
         <DataTable
           data={filteredUsers}
           columns={columns}
-          searchPlaceholder="Search users by name or email..."
+          searchPlaceholder={t.search}
           enableExport
         />
       </UsersTable>
@@ -92,6 +74,15 @@ export default function UsersPage() {
 }
 
 const matchesFilter = (filter: string, value: string) => filter === 'all' || value === filter;
+
+function FilterSelect({ value, onChange, all, names }: { value: string; onChange: (value: string) => void; all: string; names: Record<string, string> }) {
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)} className="h-9 rounded-lg border border-input bg-background px-3 text-sm">
+      <option value="all">{all}</option>
+      {Object.entries(names).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+    </select>
+  );
+}
 
 function ActionErrorBanner({ message, onDismiss }: { message: string | null; onDismiss: () => void }) {
   if (!message) return null;
@@ -105,14 +96,8 @@ function ActionErrorBanner({ message, onDismiss }: { message: string | null; onD
 }
 
 function UsersTable({ isError, isLoading, children }: { isError: boolean; isLoading: boolean; children: React.ReactNode }) {
-  if (isError) {
-    return (
-      <div className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-4 dark:border-red-800 dark:bg-red-950/20">
-        <AlertCircle className="h-5 w-5 text-red-500 shrink-0" />
-        <p className="text-sm text-red-700 dark:text-red-400">Failed to load users. Please refresh the page.</p>
-      </div>
-    );
-  }
+  const t = useUserText();
+  if (isError) return <LoadErrorBanner message={t.listFailed} />;
   if (isLoading) return <TableSkeleton rows={8} columns={6} />;
   return <>{children}</>;
 }

@@ -35,7 +35,7 @@ export const memberWords = words(
     inactive: 'Inactive',
     frozen: 'Frozen',
     allFloors: 'All Floors',
-    floors: { Mens: 'Men’s', Womens: 'Ladies', Mixed: 'Mixed' } as Record<string, string>,
+    floors: { Mens: 'Men\'s', Womens: 'Ladies', Mixed: 'Mixed' } as Record<string, string>,
     training: {
       all: 'Everybody', finishing: 'Finishing soon', training: 'With sessions left', none: 'No sessions left', owes: 'Still owe',
     },
