@@ -92,7 +92,7 @@ class _GymFormState extends ConsumerState<_GymForm> {
       };
 
   Future<void> _save() async {
-    if (!_form.currentState!.validate()) return;
+    if (!_form.currentState!.validateInView()) return;
     final container = ProviderScope.containerOf(context, listen: false);
     final gym = ApiEndpoints.gymById(GymId(ref.read(currentGymIdProvider)));
     setState(() {

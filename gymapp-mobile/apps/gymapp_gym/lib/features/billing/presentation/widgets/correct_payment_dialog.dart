@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/desk_refresh.dart';
 import '../../../../core/desk_ui.dart';
@@ -50,7 +51,7 @@ class _CorrectPaymentDialogState extends ConsumerState<_CorrectPaymentDialog> {
       _neverPaid ? null : _sent = MoneyTyped.keep(_sent, PackageNumbers.price(_amount.text)!, _method);
 
   Future<void> _save() async {
-    if (_busy || !_form.currentState!.validate()) return;
+    if (_busy || !_form.currentState!.validateInView()) return;
     final desk = ProviderScope.containerOf(context, listen: false);
     final isArabic = _isArabic;
     setState(() {

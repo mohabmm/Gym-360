@@ -112,7 +112,7 @@ class _NewPasswordDialogState extends ConsumerState<_NewPasswordDialog> with Sav
   }
 
   Future<void> _save() async {
-    if (_form.currentState!.validate()) await saveOnce(_send);
+    if (_form.currentState!.validateInView()) await saveOnce(_send);
   }
 
   Future<void> _send() async {

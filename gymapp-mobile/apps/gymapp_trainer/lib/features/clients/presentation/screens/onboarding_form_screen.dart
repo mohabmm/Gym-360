@@ -92,7 +92,7 @@ class _OnboardingFormScreenState extends ConsumerState<OnboardingFormScreen> {
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validateInView()) return;
     setState(() => _isSaving = true);
     try {
       final apiClient = ref.read(apiClientProvider);

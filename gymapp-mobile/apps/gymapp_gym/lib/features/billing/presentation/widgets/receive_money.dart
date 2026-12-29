@@ -60,7 +60,7 @@ class _ReceiveMoneyState extends ConsumerState<ReceiveMoney> with SavesOnce {
   }
 
   void _press() {
-    if (_form.currentState!.validate()) saveOnce(_send);
+    if (_form.currentState!.validateInView()) saveOnce(_send);
   }
 
   Future<void> _send() async {

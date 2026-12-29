@@ -98,7 +98,7 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validateInView()) return;
     setState(() => _loading = true);
     final coach = NewTrainer(
       firstName: _firstNameController.text.trim(),

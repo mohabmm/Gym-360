@@ -120,7 +120,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
 
   Future<void> _submit() async {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validateInView()) return;
     final missing = _missing(isArabic);
     if (missing != null) return _tell(missing);
     final amount = PackageNumbers.price(_amountController.text) ?? 0;

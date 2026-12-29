@@ -78,7 +78,7 @@ class _CancelPackageDialogState extends ConsumerState<_CancelPackageDialog> with
   }
 
   void _press() {
-    if (_form.currentState!.validate()) saveOnce(_cancel);
+    if (_form.currentState!.validateInView()) saveOnce(_cancel);
   }
 
   @override

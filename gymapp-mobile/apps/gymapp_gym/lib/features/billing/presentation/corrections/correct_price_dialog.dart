@@ -98,7 +98,7 @@ class _CorrectPriceDialogState extends ConsumerState<_CorrectPriceDialog> with S
           TextButton(onPressed: isSaving ? null : closeSelf, child: Text(_t('رجوع', 'Back'))),
           FilledButton(
             key: const ValueKey('save-price'),
-            onPressed: isSaving ? null : () => _form.currentState!.validate() ? saveOnce(_save) : null,
+            onPressed: isSaving ? null : () => _form.currentState!.validateInView() ? saveOnce(_save) : null,
             child: Text(_t('احفظ السعر', 'Save the price')),
           ),
         ],

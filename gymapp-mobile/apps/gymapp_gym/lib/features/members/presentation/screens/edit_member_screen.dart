@@ -47,7 +47,7 @@ class _EditMemberScreenState extends ConsumerState<EditMemberScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validateInView()) return;
     final container = ProviderScope.containerOf(context, listen: false);
     setState(() => _loading = true);
     try {

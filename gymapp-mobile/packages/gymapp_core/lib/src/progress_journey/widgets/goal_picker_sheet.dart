@@ -5,6 +5,7 @@ import '../measurement_form/measurement_rules.dart';
 import '../progress_journey_model.dart';
 import '../progress_journey_strings.dart';
 import '../progress_metric.dart';
+import '../../widgets/first_problem.dart';
 import 'goal_roadmap_fields.dart';
 
 export 'goal_roadmap_fields.dart' show GoalRoadmapMode, GoalRoadmapSelection, ExpectedRangeInput;
@@ -98,12 +99,23 @@ class _GoalPickerState extends State<_GoalPicker> {
   late final _draft = GoalRoadmapDraft(widget.current);
   String? _error;
   String? _roadmapError;
+  final _targetBox = GlobalKey();
+  final _roadmapProblem = GlobalKey();
 
   /// The goal and target already asked about: saving them again means they are meant.
   (ProgressGoalType, double)? _askedAbout;
 
   bool get _withRoadmap => widget.roadmap != GoalRoadmapMode.off;
   bool get _coach => widget.roadmap == GoalRoadmapMode.coach;
+
+  @override
+  void initState() {
+    super.initState();
+    // Picking the missing day, or no occasion at all, answers what stopped the save.
+    _draft.addListener(() {
+      if (_roadmapError != null) setState(() => _roadmapError = null);
+    });
+  }
 
   @override
   void dispose() {
@@ -121,6 +133,7 @@ class _GoalPickerState extends State<_GoalPicker> {
         _error = target.isValid ? null : widget.strings.invalidTarget;
         _roadmapError = roadmapError;
       });
+      showProblem(target.isValid ? _roadmapProblem : _targetBox);
       return;
     }
     if (_isAgainstTheGoal(target.kg)) return;
@@ -129,20 +142,27 @@ class _GoalPickerState extends State<_GoalPicker> {
 
   /// "Lose fat, 95 kg" for someone who weighs 88 is a slip more often than a wish: asked once.
   bool _isAgainstTheGoal(double? target) {
-    final weight = widget.currentWeight;
-    if (weight == null || target == null || _goal!.leads(from: weight, to: target)) return false;
-    if (_askedAbout == (_goal!, target)) return false;
+    final doubt = _doubtAbout(target);
+    if (doubt == null || _askedAbout == doubt) return false;
     setState(() {
-      _askedAbout = (_goal!, target);
-      _error = widget.strings.targetAgainstGoal(_goal!, weight);
+      _askedAbout = doubt;
+      _error = widget.strings.targetAgainstGoal(_goal!, widget.currentWeight!);
       _roadmapError = null;
     });
+    showProblem(_targetBox);
     return true;
+  }
+
+  /// The goal and the target when they pull in different ways.
+  (ProgressGoalType, double)? _doubtAbout(double? target) {
+    final weight = widget.currentWeight;
+    if (weight == null || target == null) return null;
+    return _goal!.leads(from: weight, to: target) ? null : (_goal!, target);
   }
 
   String _roadmapMessage() {
     final s = GoalRoadmapStrings(widget.strings.isArabic);
-    return _draft.eventType != null && _draft.eventDate == null ? s.eventDateRequired : s.invalidRange;
+    return _draft.needsDate ? s.eventDateRequired : s.invalidRange;
   }
 
   @override
@@ -179,6 +199,7 @@ class _GoalPickerState extends State<_GoalPicker> {
                     ),
                   const SizedBox(height: 8),
                   TextField(
+                    key: _targetBox,
                     controller: _target,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: InputDecoration(
@@ -195,7 +216,7 @@ class _GoalPickerState extends State<_GoalPicker> {
                       draft: _draft,
                       strings: GoalRoadmapStrings(s.isArabic),
                       coach: _coach,
-                      error: _roadmapError,
+                      problem: _roadmapError == null ? null : Text(_roadmapError!, key: _roadmapProblem),
                     ),
                   ],
                 ],

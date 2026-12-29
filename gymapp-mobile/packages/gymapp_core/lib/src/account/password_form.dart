@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../network/api_exceptions.dart';
 import '../network/connection_error_text.dart';
 import '../widgets/app_text_field.dart';
+import '../widgets/first_problem.dart';
 import 'password_change.dart';
 import 'password_helper.dart';
 
@@ -40,7 +41,7 @@ class PasswordForm extends ChangeNotifier {
 
   /// Sends what is typed with [save]. True once the server took it; otherwise the form says why.
   Future<bool> send(Future<void> Function(PasswordChange) save) async {
-    if (_isSaving || !_key.currentState!.validate()) return false;
+    if (_isSaving || !_key.currentState!.validateInView()) return false;
     _show(isSaving: true);
     try {
       await save(PasswordChange(current: _currentText, next: _next.text));

@@ -85,9 +85,12 @@ class GoalRoadmapDraft extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// An occasion was picked, its day was not.
+  bool get needsDate => eventType != null && eventDate == null;
+
   /// Null when invalid: an event without a date, or a bad range.
   GoalRoadmapSelection? build({required bool coach}) {
-    if (eventType != null && eventDate == null) return null;
+    if (needsDate) return null;
     final range = ExpectedRangeInput.parse(min.text, max.text);
     if (coach && !range.isValid) return null;
     final text = label.text.trim();
@@ -116,9 +119,11 @@ class GoalRoadmapFields extends StatelessWidget {
   final GoalRoadmapDraft draft;
   final GoalRoadmapStrings strings;
   final bool coach;
-  final String? error;
 
-  const GoalRoadmapFields({super.key, required this.draft, required this.strings, required this.coach, this.error});
+  /// What stopped the save: under the date while that is what is missing, otherwise at the end.
+  final Text? problem;
+
+  const GoalRoadmapFields({super.key, required this.draft, required this.strings, required this.coach, this.problem});
 
   @override
   Widget build(BuildContext context) {
@@ -136,6 +141,7 @@ class GoalRoadmapFields extends StatelessWidget {
           if (draft.eventType != null) ...[
             const SizedBox(height: 8),
             _DateButton(draft: draft, strings: strings),
+            if (draft.needsDate) ..._problemLine(context),
             const SizedBox(height: 8),
             TextField(
               key: const Key('goal_event_label'),
@@ -145,15 +151,19 @@ class GoalRoadmapFields extends StatelessWidget {
             ),
           ],
           if (coach) _RangeFields(draft: draft, strings: strings),
-          if (error != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-            ),
+          if (!draft.needsDate) ..._problemLine(context),
         ],
       ),
     );
   }
+
+  List<Widget> _problemLine(BuildContext context) => [
+    if (problem case final line?)
+      Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: DefaultTextStyle.merge(style: TextStyle(color: Theme.of(context).colorScheme.error), child: line),
+      ),
+  ];
 }
 
 class _EventChips extends StatelessWidget {

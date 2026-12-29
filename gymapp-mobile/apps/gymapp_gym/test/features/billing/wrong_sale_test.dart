@@ -45,11 +45,21 @@ Json _cancelled(GymWords w) => {
       'amountDue': 600,
     };
 
-DeskApp _desk(WidgetTester tester, {Json change = const {}, bool cancelled = false, String role = 'receptionist', GymWords words = GymWords.arabic}) {
-  final app = DeskApp(tester, role: role, words: words);
+/// The package as the server tells it, and who is at the desk.
+class _Case {
+  final Json change;
+  final bool cancelled;
+  final String role;
+  final GymWords words;
+
+  const _Case({this.change = const {}, this.cancelled = false, this.role = 'receptionist', this.words = GymWords.arabic});
+}
+
+DeskApp _desk(WidgetTester tester, [_Case at = const _Case()]) {
+  final app = DeskApp(tester, role: at.role, words: at.words);
   app.server
-    ..answersGet(ApiEndpoints.sessionPackages, [{...(cancelled ? _cancelled(words) : _sold(words)), ...change}])
-    ..answersGet(_payments, [{...packagePaymentJson(words), 'amount': 2000}])
+    ..answersGet(ApiEndpoints.sessionPackages, [{...(at.cancelled ? _cancelled(at.words) : _sold(at.words)), ...at.change}])
+    ..answersGet(_payments, [{...packagePaymentJson(at.words), 'amount': 2000}])
     ..accepts(_cancel)
     ..accepts(_price)
     ..accepts(_refunds);
@@ -94,12 +104,13 @@ void _cancelTests() {
     await app.close();
   });
   _givenBackTests();
+  _smallPhoneTests();
 
   testWidgets('one nobody trained on is cancelled whole; a free trial is asked nothing about money', (tester) async {
-    final app = _desk(tester, change: {
+    final app = _desk(tester, _Case(change: {
       'isTrial': true, 'totalPrice': 0, 'paidAmount': 0, 'amountDue': 0, 'takenValue': 0, 'moneyState': 'Free',
       'totalSessions': 2, 'remainingSessions': 2,
-    });
+    }));
     await app.open(_profile);
     await app.tap(_button);
 
@@ -109,11 +120,31 @@ void _cancelTests() {
   });
 
   testWidgets('starts from the list of running packages too, in English', (tester) async {
-    final app = _desk(tester, words: GymWords.english);
+    final app = _desk(tester, _Case(words: GymWords.english));
     await app.openCancel(RoutePaths.activePackages);
     expect(find.text('7 sessions will be cancelled. The 3 already taken stay counted.'), findsOneWidget);
     await app.close();
   });
+}
+
+/// Nothing may look dead because what stopped it is written below the edge of the window.
+void _smallPhoneTests() {
+  for (final (size, letters) in [(const Size(320, 568), 1.0), (const Size(390, 844), 1.6)]) {
+    testWidgets('without a reason the box and its line come into view, ${size.width} wide, letters x$letters', (tester) async {
+      final app = _desk(tester);
+      await app.openCancel();
+      tester.view.physicalSize = size;
+      tester.platformDispatcher.textScaleFactorTestValue = letters;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+
+      await tester.tap(_confirm);
+      await tester.pumpAndSettle();
+      expect(find.text('اكتب السبب').hitTestable(), findsOneWidget);
+      expect(_reason.hitTestable(), findsOneWidget);
+      await app.close();
+    });
+  }
 }
 
 void _givenBackTests() {
@@ -162,7 +193,7 @@ void _givenBackTests() {
 
 void _afterTests() {
   testWidgets('the package says what was cancelled, what went back, who did it and why', (tester) async {
-    final app = _desk(tester, cancelled: true);
+    final app = _desk(tester, _Case(cancelled: true));
     await app.open(_profile);
     for (final line in [
       'اتلغى الباقي · 7 حصص · 29 ديسمبر 2020',
@@ -179,7 +210,7 @@ void _afterTests() {
   });
 
   testWidgets('the packages page keeps the cancelled ones under their own button', (tester) async {
-    final app = _desk(tester, cancelled: true);
+    final app = _desk(tester, _Case(cancelled: true));
     await app.open(RoutePaths.activePackages);
     await app.tap(find.byKey(const ValueKey('packages-cancelled')));
 
@@ -189,7 +220,7 @@ void _afterTests() {
   });
 
   testWidgets('money still with the gym is given back from the payments', (tester) async {
-    final app = _desk(tester, cancelled: true, change: {'givenBackAmount': 1000, 'paidAmount': 1000});
+    final app = _desk(tester, _Case(cancelled: true, change: {'givenBackAmount': 1000, 'paidAmount': 1000}));
     app.server.api.adapter.instead(_payments).get([
       {...packagePaymentJson(app.words), 'amount': 2000},
       {...packagePaymentJson(app.words), 'id': 'back', 'amount': -1000, 'isGivenBack': true},
@@ -228,9 +259,9 @@ void _priceTests() {
   });
 
   testWidgets('stays written on the package with the first price', (tester) async {
-    final app = _desk(tester, change: {
+    final app = _desk(tester, _Case(change: {
       'priceBefore': 2400, 'priceCorrectedByName': 'نهى سمير', 'priceCorrectionReason': 'اتكتب غلط', 'priceCorrectedAt': '2020-12-29T12:00:00Z',
-    });
+    }));
     await app.open(_profile);
     expect(find.text('السعر اتصلّح: كان 2,400 ج.م وبقى 2,000 ج.م · \u2068نهى سمير\u2069 · 29 ديسمبر 2020 · السبب: اتكتب غلط'), findsOneWidget);
     await app.close();
@@ -249,7 +280,7 @@ void _priceTests() {
 void _whoTests() {
   testWidgets('the reception, unless the gym keeps it for the manager', (tester) async {
     for (final (role, sees) in [('receptionist', false), ('manager', true)]) {
-      final app = _desk(tester, role: role)..features = ({...everyDeskFeature}..remove(FeatureFlagKeys.ptDeskCorrections));
+      final app = _desk(tester, _Case(role: role))..features = ({...everyDeskFeature}..remove(FeatureFlagKeys.ptDeskCorrections));
       app.server.answersGet(ApiEndpoints.featureFlagsMe, {
         'preset': 'business',
         'flags': {for (final f in everyDeskFeature) f: f != FeatureFlagKeys.ptDeskCorrections},
@@ -261,7 +292,7 @@ void _whoTests() {
   });
 
   testWidgets('nobody on a server that cannot do it yet', (tester) async {
-    final app = _desk(tester, change: {'amountDue': null});
+    final app = _desk(tester, _Case(change: {'amountDue': null}));
     await app.open(_profile);
     expect(_button, findsNothing);
     await app.close();

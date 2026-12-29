@@ -203,7 +203,7 @@ class _AssignTrainerDialogState extends ConsumerState<_AssignTrainerDialog> {
   }
 
   Future<void> _assign() async {
-    if (_busy || !_formKey.currentState!.validate()) return;
+    if (_busy || !_formKey.currentState!.validateInView()) return;
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     if (_draft.isGift && !await confirmGift(context)) return;
     if (!mounted) return;

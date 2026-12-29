@@ -109,7 +109,7 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
       });
 
   Future<void> _confirmAndSubmit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validateInView()) return;
     if (_draft.isGift && !await confirmGift(context)) return;
     if (!mounted) return;
     final summary = assignSummary(
