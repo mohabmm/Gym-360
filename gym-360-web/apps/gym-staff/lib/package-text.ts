@@ -1,5 +1,6 @@
 'use client';
 
+import type { Count, Money, Name } from '@gym360/ui/lib/said';
 import { arabicCount, useDocumentLocale, type Locale } from '@gym360/ui';
 
 /** Arabic + English words of the Packages page and of a package's money. */
@@ -26,7 +27,7 @@ const TEXT = {
     received: 'Received the money',
     payments: 'Payments',
     // The money of one package
-    moneyTitle: (member: string) => `Money of ${member}’s package`,
+    moneyTitle: (member: Name) => `Money of ${member}’s package`,
     price: 'Price',
     paidSoFar: 'Paid',
     left: 'Still to pay',
@@ -39,7 +40,7 @@ const TEXT = {
     badAmount: 'Type an amount above zero, not more than what is still to pay.',
     history: 'Written down so far',
     noHistory: 'Nothing written down yet.',
-    by: (name: string) => `by ${name}`,
+    by: (name: Name) => `by ${name}`,
     correct: 'Correct',
     cancelled: 'Cancelled',
     correctTitle: 'Correct this payment',
@@ -53,18 +54,18 @@ const TEXT = {
     purposes: { membership: 'Membership', session_package: 'Session Package', product: 'Product' } as Record<string, string>,
     free: 'Free',
     paidInFull: 'Paid in full',
-    paidPart: (paid: string, price: string) => `Paid ${paid} of ${price}`,
-    paidNothing: (price: string) => `Not paid yet (${price})`,
+    paidPart: (paid: Money, price: Money) => `Paid ${paid} of ${price}`,
+    paidNothing: (price: Money) => `Not paid yet (${price})`,
     notRecorded: 'No payment recorded',
     // The sale
     receivedNow: 'Received now (EGP)',
     allOfIt: 'All of it',
     badReceived: 'What was received must be above zero and not more than the price.',
     notPaidYet: 'Not paid yet',
-    freeQuestion: (n: number) => `No price: ${n} sessions will be free. Go on?`,
+    freeQuestion: (n: Count) => `No price: ${n} sessions will be free. Go on?`,
     giveFree: 'Yes, free',
     // Price templates
-    templates: (n: number) => `Price templates (${n})`,
+    templates: (n: Count) => `Price templates (${n})`,
     newTemplate: 'New template',
     editTemplate: 'Edit template',
     hidden: 'Hidden from members',
@@ -72,13 +73,13 @@ const TEXT = {
     perSession: 'Per session',
     total: 'Total',
     valid: 'Valid',
-    validDays: (n: number) => `${n} days`,
+    validDays: (n: Count) => `${n} days`,
     noLimit: 'No limit',
     edit: 'Edit',
     hide: 'Hide',
     show: 'Show to members',
     remove: 'Delete',
-    removeQuestion: (name: string) => `Delete “${name}” for good? This is for packages nobody bought; one that was sold can only be hidden.`,
+    removeQuestion: (name: Name) => `Delete “${name}” for good? This is for packages nobody bought; one that was sold can only be hidden.`,
     removed: 'Deleted.',
     alreadySold: 'Members already bought this package. You can hide it instead of deleting it.',
     name: 'Name',
@@ -95,8 +96,8 @@ const TEXT = {
     finishedEmpty: 'Nobody to follow up.',
     finishedOn: 'Used up',
     // Removing a member
-    sessionsLeft: (n: number) => `${n} session${n === 1 ? ' is' : 's are'} still left.`,
-    owesWhenRemoved: (money: string) => `${money} is still to be paid. It stays under “Still to pay” after this.`,
+    sessionsLeft: (n: Count) => `${n} session${n === 1 ? ' is' : 's are'} still left.`,
+    owesWhenRemoved: (money: Money) => `${money} is still to be paid. It stays under “Still to pay” after this.`,
     comesBack: 'Added again with the same phone, their packages come back.',
   },
   ar: {
@@ -119,7 +120,7 @@ const TEXT = {
     noLongerMember: 'مبقاش في الأعضاء',
     received: 'استلمت الفلوس',
     payments: 'المدفوعات',
-    moneyTitle: (member: string) => `فلوس باقة ${member}`,
+    moneyTitle: (member: Name) => `فلوس باقة ${member}`,
     price: 'السعر',
     paidSoFar: 'المدفوع',
     left: 'الباقي',
@@ -132,7 +133,7 @@ const TEXT = {
     badAmount: 'اكتب مبلغ أكبر من صفر ومش أكبر من الباقي.',
     history: 'اللي اتسجّل لحد دلوقتي',
     noHistory: 'لسه مفيش حاجة متسجلة.',
-    by: (name: string) => `سجّلها ${name}`,
+    by: (name: Name) => `سجّلها ${name}`,
     correct: 'تصحيح',
     cancelled: 'ملغية',
     correctTitle: 'تصحيح الدفعة',
@@ -146,16 +147,16 @@ const TEXT = {
     purposes: { membership: 'اشتراك الجيم', session_package: 'باقة حصص', product: 'منتج' } as Record<string, string>,
     free: 'مجانية',
     paidInFull: 'مدفوعة بالكامل',
-    paidPart: (paid: string, price: string) => `مدفوع ${paid} من ${price}`,
-    paidNothing: (price: string) => `لسه ما اتدفعش (${price})`,
+    paidPart: (paid: Money, price: Money) => `مدفوع ${paid} من ${price}`,
+    paidNothing: (price: Money) => `لسه ما اتدفعش (${price})`,
     notRecorded: 'مفيش دفعة متسجلة',
     receivedNow: 'المدفوع دلوقتي (جنيه)',
     allOfIt: 'المبلغ كله',
     badReceived: 'المدفوع لازم يكون أكبر من صفر ومش أكبر من السعر.',
     notPaidYet: 'لسه ما اتدفعش',
-    freeQuestion: (n: number) => `من غير سعر: ${arabicCount(n, ['حصة واحدة', 'حصتين', 'حصص', 'حصة'])} هتبقى مجانية. نكمّل؟`,
+    freeQuestion: (n: Count) => `من غير سعر: ${arabicCount(n, ['حصة واحدة', 'حصتين', 'حصص', 'حصة'])} هتبقى مجانية. نكمّل؟`,
     giveFree: 'أيوه، مجانية',
-    templates: (n: number) => `أسعار الباقات (${n})`,
+    templates: (n: Count) => `أسعار الباقات (${n})`,
     newTemplate: 'باقة جديدة',
     editTemplate: 'تعديل الباقة',
     hidden: 'مخفية عن الأعضاء',
@@ -163,13 +164,13 @@ const TEXT = {
     perSession: 'سعر الحصة',
     total: 'السعر',
     valid: 'الصلاحية',
-    validDays: (n: number) => arabicCount(n, ['يوم واحد', 'يومين', 'أيام', 'يوم']),
+    validDays: (n: Count) => arabicCount(n, ['يوم واحد', 'يومين', 'أيام', 'يوم']),
     noLimit: 'من غير حد',
     edit: 'تعديل',
     hide: 'إخفاء',
     show: 'إظهار للأعضاء',
     remove: 'مسح',
-    removeQuestion: (name: string) => `تمسح «${name}» خالص؟ ده للباقات اللي محدش اشتراها؛ اللي اتباعت قبل كده تتخفي بس.`,
+    removeQuestion: (name: Name) => `تمسح «${name}» خالص؟ ده للباقات اللي محدش اشتراها؛ اللي اتباعت قبل كده تتخفي بس.`,
     removed: 'اتمسحت.',
     alreadySold: 'الباقة دي اتباعت لأعضاء قبل كده. تقدر تخفيها بدل ما تمسحها.',
     name: 'اسم الباقة',
@@ -184,8 +185,8 @@ const TEXT = {
     finishedDescription: 'باقتهم المدفوعة خلصت ولسه مفيش باقة جديدة.',
     finishedEmpty: 'لا أحد في القائمة.',
     finishedOn: 'خلصت',
-    sessionsLeft: (n: number) => `لسه باقي ${n === 1 ? 'حصة واحدة' : n === 2 ? 'حصتين' : n <= 10 ? `${n} حصص` : `${n} حصة`}.`,
-    owesWhenRemoved: (money: string) => `لسه باقي ${money} ماتدفعوش. هيفضلوا في «عليهم فلوس» بعد الحذف.`,
+    sessionsLeft: (n: Count) => `لسه باقي ${n === 1 ? 'حصة واحدة' : n === 2 ? 'حصتين' : n <= 10 ? `${n} حصص` : `${n} حصة`}.`,
+    owesWhenRemoved: (money: Money) => `لسه باقي ${money} ماتدفعوش. هيفضلوا في «عليهم فلوس» بعد الحذف.`,
     comesBack: 'لو نفس الرقم اتضاف تاني، الباقات بترجع معاه.',
   },
 } as const;
@@ -197,7 +198,7 @@ export const payChoices = (t: PackageText) => Object.entries(t.methods).map(([id
 
 /** A way to pay in words, whichever way the server or a page writes it (BankTransfer, bank_transfer). */
 export function payChoiceName(method: string | undefined, t: PackageText): string {
-  const plain = (id: string) => id.replace(/_/g, '').toLowerCase();
+  const plain = (id: Name) => id.replace(/_/g, '').toLowerCase();
   return payChoices(t).find((m) => plain(m.id) === plain(method ?? ''))?.name ?? method ?? '';
 }
 

@@ -1,6 +1,7 @@
+import type { Name } from '@gym360/ui/lib/said';
 import { words } from '@gym360/ui/lib/words';
 
-const spaced = (name: string) => name.replace(/([a-z])([A-Z])/g, '$1 $2');
+const spaced = (name: Name) => name.replace(/([a-z])([A-Z])/g, '$1 $2');
 
 /** Muscles, equipment and kinds of exercise, by the server's own words. */
 const NAMES_AR: Record<string, string> = {
@@ -31,7 +32,7 @@ export const exerciseWords = words(
     noOwn: 'No custom exercises yet. Create one to get started.',
     searchOwn: 'Search custom exercises...',
     needsName: 'Exercise name is required.',
-    added: (name: string) => `${name} added.`,
+    added: (name: Name) => `${name} added.`,
     saveFailed: 'Could not save the exercise. Try again.',
     add: 'Add Exercise',
     nameEn: 'Name (English)',
@@ -57,12 +58,12 @@ export const exerciseWords = words(
     noOwn: 'لسه مفيش تمارين خاصة بالجيم. ضيف أول واحد.',
     searchOwn: 'دوّر في تمارين الجيم…',
     needsName: 'اكتب اسم التمرين.',
-    added: (name: string) => `اتضاف «${name}».`,
+    added: (name: Name) => `اتضاف «${name}».`,
     saveFailed: 'التمرين ما اتحفظش. جرّب تاني.',
     add: 'إضافة التمرين',
     nameEn: 'الاسم بالإنجليزي',
     nameAr: 'الاسم بالعربي',
-    called: (name: string) => NAMES_AR[name] ?? spaced(name),
+    called: (name: Name) => NAMES_AR[name] ?? spaced(name),
   },
 );
 

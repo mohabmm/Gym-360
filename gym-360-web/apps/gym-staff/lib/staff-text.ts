@@ -1,3 +1,4 @@
+import type { Count, Name } from '@gym360/ui/lib/said';
 import { arabicCount } from '@gym360/ui/lib/utils';
 import { words } from '@gym360/ui/lib/words';
 
@@ -5,7 +6,7 @@ import { words } from '@gym360/ui/lib/words';
 export const staffWords = words(
   {
     title: 'Staff',
-    count: (n: number, gym: string) => `${n} staff member${n === 1 ? '' : 's'} at ${gym}`,
+    count: (n: Count, gym: Name) => `${n} staff member${n === 1 ? '' : 's'} at ${gym}`,
     add: 'Add Staff',
     addTitle: 'Add Staff Member',
     added: 'Staff member added',
@@ -31,7 +32,7 @@ export const staffWords = words(
   },
   {
     title: 'الموظفين',
-    count: (n: number, gym: string) => `${arabicCount(n, ['موظف واحد', 'موظفين اتنين', 'موظفين', 'موظف'])} في ${gym}`,
+    count: (n: Count, gym: Name) => `${arabicCount(n, ['موظف واحد', 'موظفين اتنين', 'موظفين', 'موظف'])} في ${gym}`,
     add: 'إضافة موظف',
     addTitle: 'إضافة موظف',
     added: 'تمت إضافة الموظف',

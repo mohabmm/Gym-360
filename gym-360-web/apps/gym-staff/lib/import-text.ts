@@ -1,3 +1,4 @@
+import type { Count, Name, When } from '@gym360/ui/lib/said';
 import { words } from '@gym360/ui/lib/words';
 
 /** Bringing a gym's old data in from a workbook. */
@@ -19,8 +20,8 @@ export const importWords = words(
     loading: 'Loading…',
     empty: 'No imports yet. Upload your first workbook above.',
     jobs: 'Recent import jobs',
-    uploaded: (source: string, kb: string, when: string) => `${source} · ${kb} KB · uploaded ${when}`,
-    counts: (ok: number, failed: number) => `${ok} OK · ${failed} failed`,
+    uploaded: (source: Name, kb: Name, when: When) => `${source} · ${kb} KB · uploaded ${when}`,
+    counts: (ok: Count, failed: Count) => `${ok} OK · ${failed} failed`,
     errors: 'errors.csv',
     states: { Completed: 'Completed', CompletedWithErrors: 'Completed with errors', Failed: 'Failed', Processing: 'Processing', Pending: 'Pending' } as Record<string, string>,
   },
@@ -41,8 +42,8 @@ export const importWords = words(
     loading: 'لحظة…',
     empty: 'لسه ما اترفعش أي ملف.',
     jobs: 'الملفات اللي اترفعت',
-    uploaded: (source: string, kb: string, when: string) => `${source} · ${kb} كيلوبايت · اترفع ${when}`,
-    counts: (ok: number, failed: number) => `${ok} تمام · ${failed} فيهم مشكلة`,
+    uploaded: (source: Name, kb: Name, when: When) => `${source} · ${kb} كيلوبايت · اترفع ${when}`,
+    counts: (ok: Count, failed: Count) => `${ok} تمام · ${failed} فيهم مشكلة`,
     errors: 'ملف المشاكل',
     states: { Completed: 'خلص', CompletedWithErrors: 'خلص وفيه مشاكل', Failed: 'ما تمّش', Processing: 'شغال', Pending: 'في الانتظار' } as Record<string, string>,
   },

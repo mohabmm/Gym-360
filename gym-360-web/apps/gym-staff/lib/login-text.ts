@@ -1,3 +1,4 @@
+import type { Name } from '@gym360/ui/lib/said';
 import { words } from '@gym360/ui/lib/words';
 import type { LoginApp } from '@/lib/login-details';
 
@@ -31,10 +32,10 @@ export const loginWords = words(
     keepsOwn: 'A trainer who already has an account keeps their own password.',
     fromStaffPage: 'the owner can make a new one on the Staff page.',
     fromTheirPage: 'make a new one from their page.',
-    theySignIn: (app: string) => `They sign in to the ${app} with:`,
+    theySignIn: (app: Name) => `They sign in to the ${app} with:`,
     emailShort: 'Email',
-    lost: (where: string) => `Copy it or send it now. If it is lost, ${where}`,
-    current: (where: string) => `Their current password. If they forgot it, ${where}`,
+    lost: (where: Name) => `Copy it or send it now. If it is lost, ${where}`,
+    current: (where: Name) => `Their current password. If they forgot it, ${where}`,
     memberNumber: 'Member number',
     copy: 'Copy',
     copied: 'Login details copied.',
@@ -43,7 +44,7 @@ export const loginWords = words(
     done: 'Done',
     // Another password
     newPassword: 'New password',
-    newPasswordFor: (name: string) => `New password for ${name}`,
+    newPasswordFor: (name: Name) => `New password for ${name}`,
     needsEmail: 'A valid email is required: they sign in with it.',
     makeFailed: 'Failed to make a new password. Please try again.',
     make: 'Make a password',
@@ -77,10 +78,10 @@ export const loginWords = words(
     keepsOwn: 'اللي عنده حساب مدرب قبل كده بيدخل بنفس كلمة المرور القديمة.',
     fromStaffPage: 'المالك يقدر يعمل واحدة جديدة من صفحة الموظفين.',
     fromTheirPage: 'اعمل واحدة جديدة من صفحة البيانات.',
-    theySignIn: (app: string) => `الدخول على ${app} بالبيانات دي:`,
+    theySignIn: (app: Name) => `الدخول على ${app} بالبيانات دي:`,
     emailShort: 'الإيميل',
-    lost: (where: string) => `انسخها أو ابعتها دلوقتي. لو ضاعت، ${where}`,
-    current: (where: string) => `كلمة المرور الحالية زي ما هي. لو اتنست، ${where}`,
+    lost: (where: Name) => `انسخها أو ابعتها دلوقتي. لو ضاعت، ${where}`,
+    current: (where: Name) => `كلمة المرور الحالية زي ما هي. لو اتنست، ${where}`,
     memberNumber: 'رقم العضوية',
     copy: 'نسخ',
     copied: 'بيانات الدخول اتنسخت.',
@@ -88,7 +89,7 @@ export const loginWords = words(
     sendWhatsApp: 'ابعت على واتساب',
     done: 'تمام',
     newPassword: 'كلمة مرور جديدة',
-    newPasswordFor: (name: string) => `كلمة مرور جديدة لـ ${name}`,
+    newPasswordFor: (name: Name) => `كلمة مرور جديدة لـ ${name}`,
     needsEmail: 'اكتب إيميل صحيح: الدخول بيبقى بيه.',
     makeFailed: 'كلمة المرور ما اتعملتش. جرّب تاني.',
     make: 'اعمل كلمة مرور',

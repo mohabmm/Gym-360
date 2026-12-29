@@ -1,10 +1,11 @@
+import type { Name } from '@gym360/ui/lib/said';
 import { words } from '@gym360/ui/lib/words';
 
 /** The analytics page. */
 export const analyticsWords = words(
   {
     title: 'Analytics',
-    description: (gym: string) => `${gym} performance insights`,
+    description: (gym: Name) => `${gym} performance insights`,
     members: 'Active Members',
     revenue: 'Revenue',
     checkIns: 'Daily Check-ins',
@@ -21,7 +22,7 @@ export const analyticsWords = words(
   },
   {
     title: 'التحليلات',
-    description: (gym: string) => `${gym} ماشي إزاي`,
+    description: (gym: Name) => `${gym} ماشي إزاي`,
     members: 'الأعضاء النشطين',
     revenue: 'الدخل',
     checkIns: 'حضور النهارده',

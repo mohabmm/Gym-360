@@ -1,3 +1,4 @@
+import type { Count, Name } from '@gym360/ui/lib/said';
 import { useDocumentLocale } from '@gym360/ui';
 
 /** mem.first_month_challenge copy for staff web, Arabic first. */
@@ -16,7 +17,7 @@ const TEXT = {
     reachedOn: 'Reached',
     reward: 'Reward',
     deliveredCol: 'Delivered',
-    deliveredBy: (name: string) => `by ${name}`,
+    deliveredBy: (name: Name) => `by ${name}`,
     saveError: 'Could not save. Try again.',
     loadError: 'Could not load this right now. Try again in a moment.',
     // settings card
@@ -37,7 +38,7 @@ const TEXT = {
     workoutsThisMonth: 'Plan workouts this month',
     membersTraining: 'Members training this month',
     challengeReached: 'Reached the first-month challenge',
-    awaiting: (n: number) => `${n} still to hand over`,
+    awaiting: (n: Count) => `${n} still to hand over`,
   },
   ar: {
     isArabic: true,
@@ -53,7 +54,7 @@ const TEXT = {
     reachedOn: 'وصل للهدف',
     reward: 'المكافأة',
     deliveredCol: 'اتسلمت',
-    deliveredBy: (name: string) => `بواسطة ${name}`,
+    deliveredBy: (name: Name) => `بواسطة ${name}`,
     saveError: 'تعذّر الحفظ، حاول مرة أخرى.',
     loadError: 'تعذّر التحميل دلوقتي، حاول تاني بعد شوية.',
     settingsTitle: 'تحدي الشهر الأول',
@@ -72,7 +73,7 @@ const TEXT = {
     workoutsThisMonth: 'تمارين الخطة الشهر ده',
     membersTraining: 'أعضاء اتمرنوا الشهر ده',
     challengeReached: 'وصلوا لهدف الشهر الأول',
-    awaiting: (n: number) => `${n} لسه ما استلموش`,
+    awaiting: (n: Count) => `${n} لسه ما استلموش`,
   },
 };
 

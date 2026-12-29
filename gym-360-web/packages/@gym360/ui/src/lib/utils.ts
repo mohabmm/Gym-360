@@ -1,6 +1,7 @@
 import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { pageLocale } from './locale';
+import type { Count, Name, Phone, Pounds } from './said';
 
 export function cn(...inputs: ClassValue[]): string {
   return twMerge(clsx(inputs));
@@ -10,19 +11,19 @@ export function cn(...inputs: ClassValue[]): string {
 type CurrencyCode = string;
 
 /** Pounds are written «جنيه» on an Arabic page. */
-function money(amount: number, currency: CurrencyCode, digits: number): string {
+function money(amount: Pounds, currency: CurrencyCode, digits: Count): string {
   const rounded = { minimumFractionDigits: digits, maximumFractionDigits: digits };
   if (pageLocale() === 'ar' && currency === 'EGP') return `${new Intl.NumberFormat('en-EG', rounded).format(amount)} جنيه`;
   return new Intl.NumberFormat('en-EG', { style: 'currency', currency, ...rounded }).format(amount);
 }
 
 /** A round sum, for totals. */
-export const formatCurrency = (amount: number, currency: CurrencyCode = 'EGP') => money(amount, currency, 0);
+export const formatCurrency = (amount: Pounds, currency: CurrencyCode = 'EGP') => money(amount, currency, 0);
 
 /** A price to the piaster: 4500.50 is EGP 4,500.50, not 4,501. */
-export const formatPrice = (amount: number) => money(amount, 'EGP', Number.isInteger(amount) ? 0 : 2);
+export const formatPrice = (amount: Pounds) => money(amount, 'EGP', Number.isInteger(amount) ? 0 : 2);
 
-export function formatNumber(value: number): string {
+export function formatNumber(value: Count): string {
   if (value >= 1_000_000) {
     return `${(value / 1_000_000).toFixed(1)}M`;
   }
@@ -36,6 +37,9 @@ export function formatNumber(value: number): string {
 // these as '' or null. `new Date('')` is an Invalid Date, which toLocaleString
 // renders as the literal "Invalid Date" in tables — show an em dash instead.
 const EMPTY_DATE = '—';
+
+/** The time of a day as the API writes it: "18:30". */
+type ClockTime = string;
 
 /** An ISO-8601 date or date-time string as emitted by the API. */
 type IsoDateString = string;
@@ -74,11 +78,11 @@ export function formatDateTime(dateStr: IsoDateString, locale: LocaleTag = pageT
 
 /** `YYYY-MM-DD` of the day on the user's own clock. `toISOString()` gives the UTC day: yesterday, in Egypt after midnight. */
 export function toIsoDay(date: Date): string {
-  const two = (n: number) => String(n).padStart(2, '0');
+  const two = (n: Count) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
 }
 
-export function formatTime(timeStr: string): string {
+export function formatTime(timeStr: ClockTime): string {
   const [hours, minutes] = timeStr.split(':');
   const h = parseInt(hours ?? '0', 10);
   const m = minutes ?? '00';
@@ -94,14 +98,14 @@ export const westernDigits = (text: string) => text.replace(/[٠-٩۰-۹]/g, (d)
 /**
  * wa.me link for an Egyptian number: digits only, local 01x… becomes 201x…. Null without a usable number.
  */
-export function whatsAppLink(phone: string | null | undefined, message?: string): string | null {
+export function whatsAppLink(phone: Phone | null | undefined, message?: Name): string | null {
   const digits = westernDigits(phone ?? '').replace(/\D/g, '').replace(/^00/, '');
   if (digits.length < 10) return null;
   const number = digits.startsWith('0') ? `2${digits}` : digits.length === 10 ? `20${digits}` : digits;
   return `https://wa.me/${number}${message ? `?text=${encodeURIComponent(message)}` : ''}`;
 }
 
-export function getInitials(name: string): string {
+export function getInitials(name: Name): string {
   return name
     .split(' ')
     .map((n) => n[0])
@@ -112,12 +116,12 @@ export function getInitials(name: string): string {
 }
 
 const AGO = {
-  en: { now: 'Just now', minutes: (n: number) => `${n}m ago`, hours: (n: number) => `${n}h ago`, days: (n: number) => `${n}d ago` },
+  en: { now: 'Just now', minutes: (n: Count) => `${n}m ago`, hours: (n: Count) => `${n}h ago`, days: (n: Count) => `${n}d ago` },
   ar: {
     now: 'دلوقتي',
-    minutes: (n: number) => `من ${arabicCount(n, ['دقيقة', 'دقيقتين', 'دقايق', 'دقيقة'])}`,
-    hours: (n: number) => `من ${arabicCount(n, ['ساعة', 'ساعتين', 'ساعات', 'ساعة'])}`,
-    days: (n: number) => `من ${arabicCount(n, ['يوم', 'يومين', 'أيام', 'يوم'])}`,
+    minutes: (n: Count) => `من ${arabicCount(n, ['دقيقة', 'دقيقتين', 'دقايق', 'دقيقة'])}`,
+    hours: (n: Count) => `من ${arabicCount(n, ['ساعة', 'ساعتين', 'ساعات', 'ساعة'])}`,
+    days: (n: Count) => `من ${arabicCount(n, ['يوم', 'يومين', 'أيام', 'يوم'])}`,
   },
 };
 
@@ -125,7 +129,7 @@ const AGO = {
 export type ArabicForms = readonly [one: string, two: string, few: string, many: string];
 
 /** حصة واحدة, حصتين, 3 حصص, 11 حصة. */
-export function arabicCount(n: number, [one, two, few, many]: ArabicForms): string {
+export function arabicCount(n: Count, [one, two, few, many]: ArabicForms): string {
   if (n === 1) return one;
   if (n === 2) return two;
   return `${n} ${n >= 3 && n <= 10 ? few : many}`;

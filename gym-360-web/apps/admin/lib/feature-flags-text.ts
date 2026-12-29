@@ -1,9 +1,10 @@
 'use client';
 
+import type { Count, Name } from '@gym360/ui/lib/said';
 import { arabicCount, useDocumentLocale, type Locale } from '@gym360/ui';
 
-const gymsIn = (n: number) => arabicCount(n, ['جيم واحد', 'جيمين', 'جيمات', 'جيم']);
-const changesIn = (n: number) => arabicCount(n, ['تغيير واحد', 'تغييرين', 'تغييرات', 'تغيير']);
+const gymsIn = (n: Count) => arabicCount(n, ['جيم واحد', 'جيمين', 'جيمات', 'جيم']);
+const changesIn = (n: Count) => arabicCount(n, ['تغيير واحد', 'تغييرين', 'تغييرات', 'تغيير']);
 
 /**
  * Arabic + English labels for the Feature Flags section. Arabic is the default locale
@@ -27,9 +28,9 @@ const TEXT = {
     status: 'Status',
     preset: 'Preset',
     overrides: 'Overrides',
-    selected: (n: number) => `${n} selected`,
+    selected: (n: Count) => `${n} selected`,
     applyPreset: 'Apply preset',
-    applyPresetTo: (n: number) => `Apply a preset to ${n} gym(s)`,
+    applyPresetTo: (n: Count) => `Apply a preset to ${n} gym(s)`,
     choosePreset: 'Choose a preset',
     flag: 'Flag',
     effective: 'Effective',
@@ -47,18 +48,18 @@ const TEXT = {
     cancel: 'Cancel',
     save: 'Save',
     confirmPresetTitle: 'Change preset?',
-    confirmPresetBody: (gyms: number, preset: string) =>
+    confirmPresetBody: (gyms: Count, preset: Name) =>
       `${gyms} gym(s) will switch to “${preset}”. Their overrides are kept.`,
     confirmOverrideTitle: 'Change this flag for this gym?',
-    confirmOverrideBody: (flag: string, on: boolean, gym: string) =>
+    confirmOverrideBody: (flag: Name, on: boolean, gym: Name) =>
       `“${flag}” will be turned ${on ? 'ON' : 'OFF'} for ${gym} only. Other gyms are not affected.`,
     confirmResetTitle: 'Reset to preset?',
-    confirmResetBody: (flag: string) => `The override on “${flag}” is removed and the preset value applies again.`,
+    confirmResetBody: (flag: Name) => `The override on “${flag}” is removed and the preset value applies again.`,
     confirmPresetEditTitle: 'Save preset changes?',
-    confirmPresetEditBody: (changes: number, gyms: number) =>
+    confirmPresetEditBody: (changes: Count, gyms: Count) =>
       `${changes} flag change(s) will apply to ${gyms} gym(s) on this preset.`,
-    affectsGyms: (gyms: number) => `Warning: ${gyms} gym(s) use this preset and will be affected.`,
-    unsaved: (n: number) => `${n} unsaved change(s)`,
+    affectsGyms: (gyms: Count) => `Warning: ${gyms} gym(s) use this preset and will be affected.`,
+    unsaved: (n: Count) => `${n} unsaved change(s)`,
     saved: 'Saved.',
     savedPropagation: 'Saved. The API applies it immediately; apps pick it up within 5 minutes or when reopened.',
     propagationNote:
@@ -104,9 +105,9 @@ const TEXT = {
     status: 'الحالة',
     preset: 'المجموعة',
     overrides: 'متغيّر لوحده',
-    selected: (n: number) => `اخترت ${n}`,
+    selected: (n: Count) => `اخترت ${n}`,
     applyPreset: 'تغيير المجموعة',
-    applyPresetTo: (n: number) => `تغيير المجموعة لـ ${gymsIn(n)}`,
+    applyPresetTo: (n: Count) => `تغيير المجموعة لـ ${gymsIn(n)}`,
     choosePreset: 'اختار مجموعة',
     flag: 'الميزة',
     effective: 'دلوقتي',
@@ -124,15 +125,15 @@ const TEXT = {
     cancel: 'إلغاء',
     save: 'حفظ',
     confirmPresetTitle: 'نغيّر المجموعة؟',
-    confirmPresetBody: (gyms: number, preset: string) => `${gymsIn(gyms)} على «${preset}» من دلوقتي. اللي متغيّر لوحده هيفضل زي ما هو.`,
+    confirmPresetBody: (gyms: Count, preset: Name) => `${gymsIn(gyms)} على «${preset}» من دلوقتي. اللي متغيّر لوحده هيفضل زي ما هو.`,
     confirmOverrideTitle: 'نغيّر الميزة دي للجيم ده؟',
-    confirmOverrideBody: (flag: string, on: boolean, gym: string) => `«${flag}» هتبقى ${on ? 'مفتوحة' : 'مقفولة'} في ${gym} بس. باقي الجيمات زي ما هي.`,
+    confirmOverrideBody: (flag: Name, on: boolean, gym: Name) => `«${flag}» هتبقى ${on ? 'مفتوحة' : 'مقفولة'} في ${gym} بس. باقي الجيمات زي ما هي.`,
     confirmResetTitle: 'نرجّعها زي المجموعة؟',
-    confirmResetBody: (flag: string) => `«${flag}» هترجع زي ما هي في المجموعة.`,
+    confirmResetBody: (flag: Name) => `«${flag}» هترجع زي ما هي في المجموعة.`,
     confirmPresetEditTitle: 'نحفظ تغييرات المجموعة؟',
-    confirmPresetEditBody: (changes: number, gyms: number) => `هيتغيّر ${changesIn(changes)} في ${gymsIn(gyms)} على المجموعة دي.`,
-    affectsGyms: (gyms: number) => `خد بالك: المجموعة دي عليها ${gymsIn(gyms)}، والتغيير هيمشي عليهم.`,
-    unsaved: (n: number) => `${changesIn(n)} لسه ما اتحفظش`,
+    confirmPresetEditBody: (changes: Count, gyms: Count) => `هيتغيّر ${changesIn(changes)} في ${gymsIn(gyms)} على المجموعة دي.`,
+    affectsGyms: (gyms: Count) => `خد بالك: المجموعة دي عليها ${gymsIn(gyms)}، والتغيير هيمشي عليهم.`,
+    unsaved: (n: Count) => `${changesIn(n)} لسه ما اتحفظش`,
     saved: 'اتحفظ.',
     savedPropagation: 'اتحفظ. شغال من دلوقتي، والتطبيقات بتشوفه خلال 5 دقايق أو أول ما تتفتح.',
     propagationNote: 'التغيير بيشتغل على السيرفر على طول. التطبيقات وموقع الموظفين بيشوفوه لما يتفتحوا، وكل 5 دقايق وهما مفتوحين. مش محتاج نسخة جديدة من التطبيق.',
@@ -178,9 +179,9 @@ export function useFlagsText() {
     flagName: (f: { nameEn: string; nameAr: string }) => (locale === 'ar' ? f.nameAr : f.nameEn),
     flagDescription: (f: { descriptionEn: string; descriptionAr: string }) =>
       locale === 'ar' ? f.descriptionAr : f.descriptionEn,
-    presetName: (p: { nameEn: string; nameAr: string } | undefined, code: string) =>
+    presetName: (p: { nameEn: string; nameAr: string } | undefined, code: Name) =>
       p ? (locale === 'ar' ? p.nameAr : p.nameEn) : code,
-    moduleName: (module: string) => t.modules[module] ?? module,
-    changeType: (type: string) => t.changeTypes[type] ?? type,
+    moduleName: (module: Name) => t.modules[module] ?? module,
+    changeType: (type: Name) => t.changeTypes[type] ?? type,
   };
 }

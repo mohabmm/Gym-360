@@ -1,3 +1,4 @@
+import type { Count } from '@gym360/ui/lib/said';
 import { words } from '@gym360/ui/lib/words';
 
 const FEATURES_EN: Record<string, string> = {
@@ -38,7 +39,7 @@ export const subscriptionWords = words(
     trainerLimit: 'Trainer Limit',
     staffLimit: 'Staff Limit',
     features: 'Plan Features',
-    enabled: (n: number) => `${n} feature${n === 1 ? '' : 's'} enabled on this plan`,
+    enabled: (n: Count) => `${n} feature${n === 1 ? '' : 's'} enabled on this plan`,
     noFeatures: 'No premium features on the current plan.',
     featureNames: FEATURES_EN,
   },
@@ -60,7 +61,7 @@ export const subscriptionWords = words(
     trainerLimit: 'أقصى عدد مدربين',
     staffLimit: 'أقصى عدد موظفين',
     features: 'مميزات الاشتراك',
-    enabled: (n: number) => `عدد المميزات الشغالة: ${n}`,
+    enabled: (n: Count) => `عدد المميزات الشغالة: ${n}`,
     noFeatures: 'مفيش مميزات إضافية في الاشتراك ده.',
     featureNames: FEATURES_AR,
   },

@@ -1,3 +1,4 @@
+import type { Name, When } from '@gym360/ui/lib/said';
 import { words } from '@gym360/ui/lib/words';
 
 /** What the gym tells everybody: the list and the window that writes one. */
@@ -11,14 +12,14 @@ export const announcementWords = words(
     saveFailed: 'Could not save the announcement. Try again.',
     deleteFailed: 'Could not delete the announcement. Try again.',
     deleteTitle: 'Delete Announcement',
-    deleteQuestion: (title: string) => `Delete "${title}"? This cannot be undone.`,
+    deleteQuestion: (title: Name) => `Delete "${title}"? This cannot be undone.`,
     published: 'Published',
     draft: 'Draft',
     publish: 'Publish',
     unpublish: 'Unpublish',
     saveAndPublish: 'Save & Publish',
     saveDraft: 'Save as draft',
-    expires: (date: string) => `Expires ${date}`,
+    expires: (date: When) => `Expires ${date}`,
     heading: 'Title',
     text: 'Text',
     audience: 'Target Audience',
@@ -33,14 +34,14 @@ export const announcementWords = words(
     saveFailed: 'الإعلان ما اتحفظش. جرّب تاني.',
     deleteFailed: 'الإعلان ما اتمسحش. جرّب تاني.',
     deleteTitle: 'مسح الإعلان',
-    deleteQuestion: (title: string) => `نمسح «${title}»؟ مش هينفع يرجع.`,
+    deleteQuestion: (title: Name) => `نمسح «${title}»؟ مش هينفع يرجع.`,
     published: 'منشور',
     draft: 'لسه ما اتنشرش',
     publish: 'نشر',
     unpublish: 'شيله من عند الأعضاء',
     saveAndPublish: 'حفظ ونشر',
     saveDraft: 'حفظ من غير نشر',
-    expires: (date: string) => `لحد ${date}`,
+    expires: (date: When) => `لحد ${date}`,
     heading: 'العنوان',
     text: 'الكلام',
     audience: 'يوصل لمين',

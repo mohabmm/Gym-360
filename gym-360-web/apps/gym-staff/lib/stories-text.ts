@@ -1,3 +1,4 @@
+import type { Count } from '@gym360/ui/lib/said';
 import { arabicCount } from '@gym360/ui/lib/utils';
 import { words } from '@gym360/ui/lib/words';
 
@@ -14,10 +15,10 @@ export const storyWords = words(
     after: 'After',
     noPicture: 'The picture could not be loaded.',
     hiddenName: 'Name hidden, as they asked',
-    weeks: (n: number) => `${n} week${n === 1 ? '' : 's'} between the two`,
+    weeks: (n: Count) => `${n} week${n === 1 ? '' : 's'} between the two`,
     goals: { LoseFat: 'Losing fat', BuildMuscle: 'Building muscle', GeneralFitness: 'General fitness' } as Record<string, string>,
-    lost: (kg: number) => `${kg} kg down`,
-    gained: (kg: number) => `${kg} kg up`,
+    lost: (kg: Count) => `${kg} kg down`,
+    gained: (kg: Count) => `${kg} kg up`,
     approve: 'Approve',
     refuse: 'Refuse',
     refuseTitle: 'Refuse this story?',
@@ -42,10 +43,10 @@ export const storyWords = words(
     after: 'بعد',
     noPicture: 'الصورة ما اتحمّلتش.',
     hiddenName: 'الاسم مخفي بناءً على طلب صاحب القصة',
-    weeks: (n: number) => `${arabicCount(n, ['أسبوع واحد', 'أسبوعين', 'أسابيع', 'أسبوع'])} بين الصورتين`,
+    weeks: (n: Count) => `${arabicCount(n, ['أسبوع واحد', 'أسبوعين', 'أسابيع', 'أسبوع'])} بين الصورتين`,
     goals: { LoseFat: 'حرق دهون', BuildMuscle: 'بناء عضل', GeneralFitness: 'لياقة عامة' } as Record<string, string>,
-    lost: (kg: number) => `نزول ${kg} كجم`,
-    gained: (kg: number) => `زيادة ${kg} كجم`,
+    lost: (kg: Count) => `نزول ${kg} كجم`,
+    gained: (kg: Count) => `زيادة ${kg} كجم`,
     approve: 'موافقة',
     refuse: 'رفض',
     refuseTitle: 'نرفض القصة دي؟',

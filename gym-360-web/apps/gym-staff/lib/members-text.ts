@@ -1,14 +1,15 @@
+import type { Count, Name, When } from '@gym360/ui/lib/said';
 import { arabicCount } from '@gym360/ui/lib/utils';
 import { words } from '@gym360/ui/lib/words';
 
-export const arSessions = (n: number) => arabicCount(n, ['حصة واحدة', 'حصتين', 'حصص', 'حصة']);
-export const enSessions = (n: number) => `${n} session${n === 1 ? '' : 's'}`;
+export const arSessions = (n: Count) => arabicCount(n, ['حصة واحدة', 'حصتين', 'حصص', 'حصة']);
+export const enSessions = (n: Count) => `${n} session${n === 1 ? '' : 's'}`;
 
 /** The members' list, their page, and the windows that add, change and remove them. */
 export const memberWords = words(
   {
     title: 'Members',
-    count: (n: number) => `${n} member${n === 1 ? '' : 's'}`,
+    count: (n: Count) => `${n} member${n === 1 ? '' : 's'}`,
     searchHint: 'Search by name, phone, email or member #...',
     add: 'Add Member',
     bulkImport: 'Bulk Import',
@@ -47,13 +48,13 @@ export const memberWords = words(
     needsEmail: 'A valid email is required: the member signs in with it.',
     needsNationalId: 'National ID must be exactly 14 digits.',
     addFailed: 'Failed to add member.',
-    added: (name: string) => `Member ${name} added.`,
+    added: (name: Name) => `Member ${name} added.`,
     memberAdded: 'Member added',
-    alreadyRegistered: (name: string) => `${name} is already registered`,
+    alreadyRegistered: (name: Name) => `${name} is already registered`,
     alreadyHere: 'This person is already a member of your gym.',
     addThem: 'Add this existing member to your gym instead of creating a duplicate?',
     addExisting: 'Add existing member',
-    addedToGym: (name: string) => `${name} added to your gym.`,
+    addedToGym: (name: Name) => `${name} added to your gym.`,
     addExistingFailed: 'Failed to add existing member.',
     otherPhone: 'They were registered with another phone. After adding them, change it from “Edit” on their page.',
     // Their page
@@ -68,7 +69,7 @@ export const memberWords = words(
     removeFailed: 'Failed to remove member.',
     editTitle: 'Edit Profile',
     removeTitle: 'Remove Member',
-    removeQuestion: (name: string) => `Remove ${name} from this gym? They can no longer open it in the app.`,
+    removeQuestion: (name: Name) => `Remove ${name} from this gym? They can no longer open it in the app.`,
     removing: 'Removing…',
     tabs: { Profile: 'Profile', Payments: 'Payments', Sessions: 'Sessions' },
     personal: 'Personal Information',
@@ -80,17 +81,17 @@ export const memberWords = words(
     noPackages: 'No package yet. Use “Sell sessions” to start one.',
     coachLine: 'Trainer:',
     coachLeft: 'This coach left the gym. Sell with another coach: the sessions left will move to them.',
-    started: (date: string) => `Started ${date}`,
-    expires: (date: string) => `Expires ${date}`,
-    used: (used: number, total: number, left: number) => `${used}/${total} used · ${left} left`,
+    started: (date: When) => `Started ${date}`,
+    expires: (date: When) => `Expires ${date}`,
+    used: (used: Count, total: Count, left: Count) => `${used}/${total} used · ${left} left`,
     packageStates: { Active: 'Active', Exhausted: 'All used', Expired: 'Expired', Cancelled: 'Cancelled' } as Record<string, string>,
-    customPackage: (n: number) => enSessions(n),
-    trialPackage: (n: number) => `Free trial: ${enSessions(n)}`,
-    freePackage: (n: number) => `Free: ${enSessions(n)}`,
+    customPackage: (n: Count) => enSessions(n),
+    trialPackage: (n: Count) => `Free trial: ${enSessions(n)}`,
+    freePackage: (n: Count) => `Free: ${enSessions(n)}`,
   },
   {
     title: 'الأعضاء',
-    count: (n: number) => arabicCount(n, ['عضو واحد', 'عضوين', 'أعضاء', 'عضو']),
+    count: (n: Count) => arabicCount(n, ['عضو واحد', 'عضوين', 'أعضاء', 'عضو']),
     searchHint: 'دوّر بالاسم أو الموبايل أو الإيميل أو رقم العضوية…',
     add: 'إضافة عضو',
     bulkImport: 'استيراد من ملف',
@@ -124,13 +125,13 @@ export const memberWords = words(
     needsEmail: 'اكتب إيميل صحيح: الدخول على التطبيق بيبقى بيه.',
     needsNationalId: 'الرقم القومي لازم يكون 14 رقم.',
     addFailed: 'العضو ما اتضافش. جرّب تاني.',
-    added: (name: string) => `تمت إضافة ${name}.`,
+    added: (name: Name) => `تمت إضافة ${name}.`,
     memberAdded: 'تمت إضافة العضو',
-    alreadyRegistered: (name: string) => `${name} متسجل قبل كده`,
+    alreadyRegistered: (name: Name) => `${name} متسجل قبل كده`,
     alreadyHere: 'الشخص ده عضو في الجيم بالفعل.',
     addThem: 'نضيف الحساب الموجود للجيم بدل ما نعمل حساب تاني؟',
     addExisting: 'إضافة بالحساب الموجود',
-    addedToGym: (name: string) => `تمت إضافة ${name} للجيم.`,
+    addedToGym: (name: Name) => `تمت إضافة ${name} للجيم.`,
     addExistingFailed: 'ما اتضافش. جرّب تاني.',
     otherPhone: 'الحساب متسجل برقم موبايل تاني. بعد الإضافة غيّر الرقم من «تعديل» في صفحة العضو.',
     loading: 'لحظة…',
@@ -144,7 +145,7 @@ export const memberWords = words(
     removeFailed: 'العضو ما اتحذفش. جرّب تاني.',
     editTitle: 'تعديل البيانات',
     removeTitle: 'حذف العضو',
-    removeQuestion: (name: string) => `تحذف ${name} من الجيم؟ التطبيق مش هيفتح الجيم ده بعد كده.`,
+    removeQuestion: (name: Name) => `تحذف ${name} من الجيم؟ التطبيق مش هيفتح الجيم ده بعد كده.`,
     removing: 'بيتحذف…',
     tabs: { Profile: 'البيانات', Payments: 'المدفوعات', Sessions: 'الحصص' },
     personal: 'البيانات الشخصية',
@@ -156,13 +157,13 @@ export const memberWords = words(
     noPackages: 'لسه مفيش باقة. اضغط «بيع حصص» عشان تبدأ.',
     coachLine: 'المدرب:',
     coachLeft: 'المدرب ده ساب الجيم. بيع مع مدرب تاني، والحصص الباقية هتتنقل معاه.',
-    started: (date: string) => `بدأت ${date}`,
-    expires: (date: string) => `تنتهي ${date}`,
-    used: (used: number, total: number, left: number) => `اتاخد ${used} من ${total} · باقي ${left}`,
+    started: (date: When) => `بدأت ${date}`,
+    expires: (date: When) => `تنتهي ${date}`,
+    used: (used: Count, total: Count, left: Count) => `اتاخد ${used} من ${total} · باقي ${left}`,
     packageStates: { Active: 'شغالة', Exhausted: 'خلصت', Expired: 'مدتها انتهت', Cancelled: 'ملغية' } as Record<string, string>,
-    customPackage: (n: number) => arSessions(n),
-    trialPackage: (n: number) => `تجربة مجانية: ${arSessions(n)}`,
-    freePackage: (n: number) => `مجانية: ${arSessions(n)}`,
+    customPackage: (n: Count) => arSessions(n),
+    trialPackage: (n: Count) => `تجربة مجانية: ${arSessions(n)}`,
+    freePackage: (n: Count) => `مجانية: ${arSessions(n)}`,
   },
 );
 
@@ -176,7 +177,7 @@ const NAMED_BY_SERVER: [RegExp, 'customPackage' | 'trialPackage' | 'freePackage'
 ];
 
 /** A package's name: the gym's own, or, for one sold without a price list, the server's English words in the page's language. */
-export function packageName(name: string, t: MemberText): string {
+export function packageName(name: Name, t: MemberText): string {
   for (const [pattern, say] of NAMED_BY_SERVER) {
     const found = pattern.exec(name);
     if (found) return t[say](Number(found[1]));

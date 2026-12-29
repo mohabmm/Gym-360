@@ -1,7 +1,8 @@
+import type { Count, Name } from '@gym360/ui/lib/said';
 import { arabicCount } from '@gym360/ui/lib/utils';
 import { words } from '@gym360/ui/lib/words';
 
-const arGyms = (n: number) => arabicCount(n, ['جيم واحد', 'جيمين', 'جيمات', 'جيم']);
+const arGyms = (n: Count) => arabicCount(n, ['جيم واحد', 'جيمين', 'جيمات', 'جيم']);
 
 /** The frame of the super admin site: menu, sign-in, home page, and what is the same everywhere. */
 export const adminWords = words(
@@ -41,25 +42,25 @@ export const adminWords = words(
     // The home page
     overview: 'Platform overview and key metrics',
     homeFailed: 'Could not load the dashboard. Its numbers are not shown rather than shown as zero.',
-    gyms: (n: number) => `${n} gym${n === 1 ? '' : 's'}`,
-    suspendedNow: (n: number) => `Suspended ${n} gym${n === 1 ? '' : 's'}.`,
-    notSuspended: (n: number) => `${n} failed: they are still open.`,
+    gyms: (n: Count) => `${n} gym${n === 1 ? '' : 's'}`,
+    suspendedNow: (n: Count) => `Suspended ${n} gym${n === 1 ? '' : 's'}.`,
+    notSuspended: (n: Count) => `${n} failed: they are still open.`,
     totalGyms: 'Total Gyms',
     totalMembers: 'Total Members',
     planPrices: 'Plan Prices per Month',
     totalTrainers: 'Total Trainers',
     bulkTitle: 'Bulk Suspend Overdue Gyms',
-    bulkQuestion: (n: number) => `Suspend ${n} gym${n === 1 ? '' : 's'} whose payment is overdue? They lose access at once. No message is sent: tell the owners yourself.`,
+    bulkQuestion: (n: Count) => `Suspend ${n} gym${n === 1 ? '' : 's'} whose payment is overdue? They lose access at once. No message is sent: tell the owners yourself.`,
     bulkYes: 'Suspend all overdue',
     revenueTrend: 'Revenue Trend',
     revenueHint: 'Monthly recurring revenue (EGP)',
     growth: 'Gym Growth',
     growthHint: 'Total active gyms per month',
-    withPaymentIssues: (n: number) => `${n} gym${n === 1 ? '' : 's'} with payment issues`,
+    withPaymentIssues: (n: Count) => `${n} gym${n === 1 ? '' : 's'} with payment issues`,
     listed: ', ',
-    overdue: (n: number) => `${n} overdue`,
-    inWarning: (n: number) => `${n} in warning`,
-    bulkButton: (n: number) => `Bulk Suspend Overdue (${n})`,
+    overdue: (n: Count) => `${n} overdue`,
+    inWarning: (n: Count) => `${n} in warning`,
+    bulkButton: (n: Count) => `Bulk Suspend Overdue (${n})`,
     viewAll: 'View All',
     recent: 'Recent Registrations',
     atRisk: 'At-Risk Gyms',
@@ -112,24 +113,24 @@ export const adminWords = words(
     overview: 'المنصة في نظرة سريعة',
     homeFailed: 'ما قدرناش نحمّل الأرقام، فمش هنعرضها بدل ما تظهر صفر.',
     gyms: arGyms,
-    suspendedNow: (n: number) => `اتوقف ${arGyms(n)}.`,
-    notSuspended: (n: number) => `${arGyms(n)} ما اتوقفش ولسه شغال.`,
+    suspendedNow: (n: Count) => `اتوقف ${arGyms(n)}.`,
+    notSuspended: (n: Count) => `${arGyms(n)} ما اتوقفش ولسه شغال.`,
     totalGyms: 'عدد الجيمات',
     totalMembers: 'عدد الأعضاء',
     planPrices: 'اشتراكات الجيمات في الشهر',
     totalTrainers: 'عدد المدربين',
     bulkTitle: 'إيقاف الجيمات المتأخرة في الدفع',
-    bulkQuestion: (n: number) => `نوقف ${arGyms(n)} متأخر في الدفع؟ مش هيقدروا يدخلوا من دلوقتي. مفيش رسالة بتتبعت: كلّم أصحابهم بنفسك.`,
+    bulkQuestion: (n: Count) => `نوقف ${arGyms(n)} متأخر في الدفع؟ مش هيقدروا يدخلوا من دلوقتي. مفيش رسالة بتتبعت: كلّم أصحابهم بنفسك.`,
     bulkYes: 'وقّف كل المتأخرين',
     revenueTrend: 'الدخل',
     revenueHint: 'اشتراكات الجيمات كل شهر (جنيه)',
     growth: 'زيادة الجيمات',
     growthHint: 'عدد الجيمات الشغالة كل شهر',
-    withPaymentIssues: (n: number) => `${arGyms(n)} عندهم مشكلة في الدفع`,
+    withPaymentIssues: (n: Count) => `${arGyms(n)} عندهم مشكلة في الدفع`,
     listed: '، ',
-    overdue: (n: number) => `متأخر: ${n}`,
-    inWarning: (n: number) => `قرّب ميعاده: ${n}`,
-    bulkButton: (n: number) => `وقّف المتأخرين (${n})`,
+    overdue: (n: Count) => `متأخر: ${n}`,
+    inWarning: (n: Count) => `قرّب ميعاده: ${n}`,
+    bulkButton: (n: Count) => `وقّف المتأخرين (${n})`,
     viewAll: 'شوف الكل',
     recent: 'آخر الجيمات اللي انضمت',
     atRisk: 'جيمات محتاجة متابعة',
@@ -154,4 +155,4 @@ export type AdminText = typeof adminWords.en;
 export const useAdminText = adminWords.use;
 
 /** A plan's name; "no plan" and "could not be read" in words. */
-export const planNameIn = (name: string, t: AdminText) => ({ '': t.noPlan, 'No Plan': t.noPlan, Unknown: t.unknownPlan })[name] ?? name;
+export const planNameIn = (name: Name, t: AdminText) => ({ '': t.noPlan, 'No Plan': t.noPlan, Unknown: t.unknownPlan })[name] ?? name;

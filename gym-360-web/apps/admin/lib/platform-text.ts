@@ -1,3 +1,4 @@
+import type { Name, When } from '@gym360/ui/lib/said';
 import { words } from '@gym360/ui/lib/words';
 
 /** The settings of the whole platform: its details, its admins, first passwords, app releases. */
@@ -31,9 +32,9 @@ export const platformWords = words(
     email: 'Email',
     password: 'Password (8 letters or more: tell it to them yourself)',
     roles: { super_admin: 'Super Admin', admin: 'Admin', support: 'Support', analyst: 'Analyst' },
-    removeWho: (name: string) => `Remove ${name}`,
+    removeWho: (name: Name) => `Remove ${name}`,
     removeTitle: 'Remove Admin User',
-    removeHint: (name: string) => `Remove ${name} from the admin team? They will immediately lose access to the admin dashboard.`,
+    removeHint: (name: Name) => `Remove ${name} from the admin team? They will immediately lose access to the admin dashboard.`,
     adminAdded: 'Admin user added',
     adminNotAdded: 'Failed to add admin user',
     adminRemoved: 'Admin user removed',
@@ -61,7 +62,7 @@ export const platformWords = words(
     autoPublish: 'Auto-publish Android to Google Play Internal testing',
     autoPublishHint: 'Every merge to develop builds the Staff, Member and Trainer Android apps and uploads them to the Internal testing track. Production is never touched.',
     autoPublishSwitch: 'Toggle Android auto-publish to internal testing',
-    lastChanged: (when: string) => `Last changed ${when}`,
+    lastChanged: (when: When) => `Last changed ${when}`,
     neverChanged: 'On by default — never changed.',
     iosNote: 'iOS TestFlight uploads are not affected by this switch.',
     autoPublishOn: 'Android auto-publish enabled',
@@ -95,9 +96,9 @@ export const platformWords = words(
     email: 'البريد الإلكتروني',
     password: 'كلمة المرور (8 حروف أو أكتر، وقولها له بنفسك)',
     roles: { super_admin: 'سوبر أدمن', admin: 'أدمن', support: 'دعم', analyst: 'محلل' },
-    removeWho: (name: string) => `حذف ${name}`,
+    removeWho: (name: Name) => `حذف ${name}`,
     removeTitle: 'حذف أدمن',
-    removeHint: (name: string) => `نشيل ${name} من فريق الإدارة؟ مش هيقدر يدخل لوحة الإدارة من دلوقتي.`,
+    removeHint: (name: Name) => `نشيل ${name} من فريق الإدارة؟ مش هيقدر يدخل لوحة الإدارة من دلوقتي.`,
     adminAdded: 'تمت الإضافة',
     adminNotAdded: 'الأدمن ما اتضافش. جرّب تاني.',
     adminRemoved: 'تم الحذف',
@@ -123,7 +124,7 @@ export const platformWords = words(
     autoPublish: 'نشر أندرويد لوحده على الاختبار الداخلي في جوجل بلاي',
     autoPublishHint: 'كل تعديل بيدخل الكود بيبني تطبيقات أندرويد التلاتة ويرفعها على الاختبار الداخلي. المتجر نفسه مش بيتلمس.',
     autoPublishSwitch: 'تشغيل أو قفل نشر أندرويد لوحده',
-    lastChanged: (when: string) => `آخر تغيير ${when}`,
+    lastChanged: (when: When) => `آخر تغيير ${when}`,
     neverChanged: 'مفتوح من الأول وما اتغيّرش.',
     iosNote: 'نسخ الآيفون مالهاش دعوة بالمفتاح ده.',
     autoPublishOn: 'نشر أندرويد لوحده اتفتح',

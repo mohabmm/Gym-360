@@ -1,5 +1,6 @@
 'use client';
 
+import type { Count } from '@gym360/ui/lib/said';
 import { arabicCount, useDocumentLocale, type Locale } from '@gym360/ui';
 
 /** A package's sessions: what is left, out of what was bought. */
@@ -23,7 +24,7 @@ const TEXT = {
     member: 'Trainee',
     coach: 'Coach',
     finishedOn: 'Finished',
-    daysAgo: (n: number) => `${n} day${n === 1 ? '' : 's'} ago`,
+    daysAgo: (n: Count) => `${n} day${n === 1 ? '' : 's'} ago`,
     windowClosed: 'Past 14-day window',
     windowOpen: 'Within 14 days',
     openProfile: 'Open profile',
@@ -49,7 +50,7 @@ const TEXT = {
     cancel: 'Cancel',
     dashTitle: 'PT dashboard',
     dashDescription: 'Packages sold per coach, trial-to-paid conversion, renewals and sessions logged.',
-    period: (d: number) => `Last ${d} days`,
+    period: (d: Count) => `Last ${d} days`,
     conversion: 'Trial conversion',
     trialsFinished: 'Trials finished',
     trialsConverted: 'Converted',
@@ -80,8 +81,8 @@ const TEXT = {
     request: 'Request',
     sourceAfterTrial: 'After trial',
     sourceRenewal: 'Renewal',
-    sessionsCount: (n: number) => `${n} sessions`,
-    wantsPackage: (n: number, name?: string | null) => `Wants ${n} sessions${name ? ` (${name})` : ''}`,
+    sessionsCount: (n: Count) => `${n} sessions`,
+    wantsPackage: (n: Count, name?: string | null) => `Wants ${n} sessions${name ? ` (${name})` : ''}`,
     call: 'Call',
     whatsapp: 'WhatsApp',
     sell: 'Sell',
@@ -102,7 +103,7 @@ const TEXT = {
     member: 'العضو',
     coach: 'الكابتن',
     finishedOn: 'خلصت',
-    daysAgo: (n: number) => (n === 0 ? 'النهارده' : `من ${arabicCount(n, ['يوم', 'يومين', 'أيام', 'يوم'])}`),
+    daysAgo: (n: Count) => (n === 0 ? 'النهارده' : `من ${arabicCount(n, ['يوم', 'يومين', 'أيام', 'يوم'])}`),
     windowClosed: 'عدّى 14 يوم',
     windowOpen: 'لسه جوه الـ14 يوم',
     openProfile: 'افتح الملف',
@@ -128,7 +129,7 @@ const TEXT = {
     cancel: 'إلغاء',
     dashTitle: 'أرقام التدريب الشخصي',
     dashDescription: 'كل كابتن باع كام باقة، وكام واحد اشترى بعد التجربة، والتجديدات والحصص المتسجلة.',
-    period: (d: number) => `آخر ${arabicCount(d, ['يوم', 'يومين', 'أيام', 'يوم'])}`,
+    period: (d: Count) => `آخر ${arabicCount(d, ['يوم', 'يومين', 'أيام', 'يوم'])}`,
     conversion: 'اشتروا بعد التجربة',
     trialsFinished: 'تجارب خلصت',
     trialsConverted: 'اشتروا',
@@ -159,8 +160,8 @@ const TEXT = {
     request: 'الطلب',
     sourceAfterTrial: 'بعد التجربة',
     sourceRenewal: 'تجديد',
-    sessionsCount: (n: number) => arabicCount(n, ['حصة واحدة', 'حصتين', 'حصص', 'حصة']),
-    wantsPackage: (n: number, name?: string | null) => `الطلب: ${arabicCount(n, ['حصة واحدة', 'حصتين', 'حصص', 'حصة'])}${name ? ` (${name})` : ''}`,
+    sessionsCount: (n: Count) => arabicCount(n, ['حصة واحدة', 'حصتين', 'حصص', 'حصة']),
+    wantsPackage: (n: Count, name?: string | null) => `الطلب: ${arabicCount(n, ['حصة واحدة', 'حصتين', 'حصص', 'حصة'])}${name ? ` (${name})` : ''}`,
     call: 'اتصال',
     whatsapp: 'واتساب',
     sell: 'بيع',

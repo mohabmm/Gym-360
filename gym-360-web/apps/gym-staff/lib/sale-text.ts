@@ -1,3 +1,4 @@
+import type { Count, Money, Name } from '@gym360/ui/lib/said';
 import { words } from '@gym360/ui/lib/words';
 import { arSessions, enSessions } from '@/lib/members-text';
 
@@ -10,12 +11,12 @@ export const saleWords = words(
     noTrainers: 'No trainers approved at this gym yet.',
     needsTrainer: 'Pick a trainer first.',
     what: 'Package',
-    offer: (name: string, sessions: number, price: string) => `${name} — ${enSessions(sessions)}, ${price}`,
+    offer: (name: Name, sessions: Count, price: Money) => `${name} — ${enSessions(sessions)}, ${price}`,
     otherNumber: 'Another number of sessions',
     freeTrial: 'Free trial',
-    asked: (what: string) => `Asked for: ${what}`,
+    asked: (what: Name) => `Asked for: ${what}`,
     sessions: 'Sessions',
-    badSessions: (most: number) => `Sessions must be a whole number from 1 to ${most}.`,
+    badSessions: (most: Count) => `Sessions must be a whole number from 1 to ${most}.`,
     trialHint: 'One free trial per member (1–20 sessions). The coach and desk are alerted at the last session.',
     price: 'Total price (EGP)',
     pricePlaceholder: '0 (no payment)',
@@ -26,8 +27,8 @@ export const saleWords = words(
     sell: 'Sell',
     give: 'Give the trial',
     selling: 'Saving…',
-    sold: (n: number) => `Sold: ${enSessions(n)}.`,
-    given: (n: number) => `Free trial given: ${enSessions(n)}.`,
+    sold: (n: Count) => `Sold: ${enSessions(n)}.`,
+    given: (n: Count) => `Free trial given: ${enSessions(n)}.`,
     failed: 'The sale did not go through. Try again.',
   },
   {
@@ -37,12 +38,12 @@ export const saleWords = words(
     noTrainers: 'لسه مفيش مدربين في الجيم.',
     needsTrainer: 'اختار المدرب الأول.',
     what: 'الباقة',
-    offer: (name: string, sessions: number, price: string) => `${name} — ${arSessions(sessions)}، ${price}`,
+    offer: (name: Name, sessions: Count, price: Money) => `${name} — ${arSessions(sessions)}، ${price}`,
     otherNumber: 'عدد حصص تاني',
     freeTrial: 'حصص تجريبية مجانية',
-    asked: (what: string) => `الطلب: ${what}`,
+    asked: (what: Name) => `الطلب: ${what}`,
     sessions: 'عدد الحصص',
-    badSessions: (most: number) => `عدد الحصص رقم صحيح من 1 لـ ${most}.`,
+    badSessions: (most: Count) => `عدد الحصص رقم صحيح من 1 لـ ${most}.`,
     trialHint: 'تجربة مجانية مرة واحدة لكل عضو (من حصة لـ 20 حصة). عند آخر حصة بيوصل تنبيه للمدرب والاستقبال.',
     price: 'السعر كله (جنيه)',
     pricePlaceholder: '0 (من غير فلوس)',
@@ -53,8 +54,8 @@ export const saleWords = words(
     sell: 'بيع',
     give: 'ابدأ التجربة',
     selling: 'بيتسجّل…',
-    sold: (n: number) => `تم البيع: ${arSessions(n)}.`,
-    given: (n: number) => `بدأت التجربة المجانية: ${arSessions(n)}.`,
+    sold: (n: Count) => `تم البيع: ${arSessions(n)}.`,
+    given: (n: Count) => `بدأت التجربة المجانية: ${arSessions(n)}.`,
     failed: 'البيع ما تمّش. جرّب تاني.',
   },
 );

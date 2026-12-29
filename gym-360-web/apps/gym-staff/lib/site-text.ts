@@ -1,3 +1,4 @@
+import type { Name } from '@gym360/ui/lib/said';
 import { words } from '@gym360/ui/lib/words';
 
 /** Words of the frame around every page: the menu, the sign-in, what is said when the site or the gym is away. */
@@ -51,7 +52,7 @@ export const siteWords = words(
     suspendedBody: 'Nothing can be opened or written down for now. Everything you had here is kept, and comes back as soon as the gym is running again.',
     suspendedCall: 'To get it running again, talk to the Gym 360 team:',
     suspendedWhatsApp: 'Write on WhatsApp',
-    suspendedMessage: (gym: string) => `Hello, our gym “${gym}” is suspended on Gym 360. What should we do?`,
+    suspendedMessage: (gym: Name) => `Hello, our gym “${gym}” is suspended on Gym 360. What should we do?`,
     suspendedLook: 'Look again',
     closedTitle: 'This gym is closed',
   },
@@ -100,7 +101,7 @@ export const siteWords = words(
     suspendedBody: 'مش هينفع تفتح أو تسجّل حاجة دلوقتي. كل بيانات الجيم محفوظة، وهترجع زي ما هي أول ما الجيم يشتغل تاني.',
     suspendedCall: 'عشان الجيم يشتغل تاني كلّم فريق جيم 360:',
     suspendedWhatsApp: 'ابعت على واتساب',
-    suspendedMessage: (gym: string) => `أهلاً، جيم «${gym}» موقوف على جيم 360. نعمل إيه؟`,
+    suspendedMessage: (gym: Name) => `أهلاً، جيم «${gym}» موقوف على جيم 360. نعمل إيه؟`,
     suspendedLook: 'شوف تاني',
     closedTitle: 'الجيم ده مقفول',
   },

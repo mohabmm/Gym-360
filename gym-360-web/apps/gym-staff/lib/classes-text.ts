@@ -1,3 +1,4 @@
+import type { Count, Name } from '@gym360/ui/lib/said';
 import { arabicCount } from '@gym360/ui/lib/utils';
 import { words } from '@gym360/ui/lib/words';
 
@@ -5,7 +6,7 @@ import { words } from '@gym360/ui/lib/words';
 export const classWords = words(
   {
     title: 'Classes',
-    count: (n: number, gym: string) => `${n} weekly classes at ${gym}`,
+    count: (n: Count, gym: Name) => `${n} weekly classes at ${gym}`,
     create: 'Create Class',
     addFirst: 'Add your first class',
     loading: 'Loading classes…',
@@ -16,7 +17,7 @@ export const classWords = words(
     deleted: 'Class deleted.',
     deleteFailed: 'Failed to delete class.',
     deleteTitle: 'Delete Class',
-    deleteQuestion: (name: string) => `Delete "${name}"? Enrolled members will be notified.`,
+    deleteQuestion: (name: Name) => `Delete "${name}"? Enrolled members will be notified.`,
     edit: 'Edit Class',
     name: 'Name',
     nameHint: 'e.g., Morning Yoga',
@@ -30,7 +31,7 @@ export const classWords = words(
   },
   {
     title: 'الكلاسات',
-    count: (n: number, gym: string) => `${arabicCount(n, ['كلاس واحد', 'كلاسين', 'كلاسات', 'كلاس'])} في الأسبوع في ${gym}`,
+    count: (n: Count, gym: Name) => `${arabicCount(n, ['كلاس واحد', 'كلاسين', 'كلاسات', 'كلاس'])} في الأسبوع في ${gym}`,
     create: 'كلاس جديد',
     addFirst: 'ضيف أول كلاس',
     loading: 'بنحمّل الكلاسات…',
@@ -41,7 +42,7 @@ export const classWords = words(
     deleted: 'الكلاس اتمسح.',
     deleteFailed: 'الكلاس ما اتمسحش. جرّب تاني.',
     deleteTitle: 'مسح الكلاس',
-    deleteQuestion: (name: string) => `نمسح «${name}»؟ المشتركين فيه هيوصلهم إشعار.`,
+    deleteQuestion: (name: Name) => `نمسح «${name}»؟ المشتركين فيه هيوصلهم إشعار.`,
     edit: 'تعديل الكلاس',
     name: 'الاسم',
     nameHint: 'مثلاً: يوجا الصبح',
