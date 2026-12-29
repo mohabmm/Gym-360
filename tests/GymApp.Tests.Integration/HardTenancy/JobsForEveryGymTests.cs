@@ -133,7 +133,7 @@ public sealed class JobsForEveryGymTests : HardTenancyTest
         (await Factory.LoadPackageAsync(gym, package.Id)).RemainingSessions.Should().Be(9);
         using var scope = Factory.ScopeFor(gym);
         (await scope.ServiceProvider.GetRequiredService<CommunicationDbContext>().Notifications.Select(n => n.UserId).ToListAsync())
-            .Should().BeEquivalentTo(new[] { package.MemberId, package.TrainerId }, "each hears of the session once");
+            .Should().Equal(new[] { package.MemberId }, "the member hears of it once; the coach wrote it down and hears nothing (C-25)");
     }
 
     // A payment that cannot be saved stayed in memory and was saved again with whatever came next,
