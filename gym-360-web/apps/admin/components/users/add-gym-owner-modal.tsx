@@ -3,7 +3,9 @@
 import { useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { Modal, extractApiErrors } from '@gym360/ui';
+import { useAdminText } from '@/lib/admin-text';
 import { useCreateGymOwner, type CreateGymOwnerPayload } from '@/lib/hooks';
+import { useUserText } from '@/lib/users-text';
 
 const EMPTY_OWNER_FORM: CreateGymOwnerPayload = {
   email: '',
@@ -17,11 +19,13 @@ const EMPTY_OWNER_FORM: CreateGymOwnerPayload = {
   dashboardMode: 'Both',
 };
 
-/** "Add Gym Owner" dialog: creates User + Owner + Contract in one call. */
+/** t.addOwner dialog: creates User + Owner + Contract in one call. */
 export function AddGymOwnerModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const t = useUserText();
   const [ownerForm, setOwnerForm] = useState<CreateGymOwnerPayload>(EMPTY_OWNER_FORM);
   const [ownerError, setOwnerError] = useState<string | null>(null);
   const createOwnerMutation = useCreateGymOwner();
+  const { cancel } = useAdminText();
 
   const updateOwnerField = <K extends keyof CreateGymOwnerPayload>(key: K, value: CreateGymOwnerPayload[K]) => {
     setOwnerForm((prev) => ({ ...prev, [key]: value }));
@@ -39,7 +43,7 @@ export function AddGymOwnerModal({ open, onClose }: { open: boolean; onClose: ()
       setOwnerForm(EMPTY_OWNER_FORM);
     } catch (err) {
       const apiErrors = extractApiErrors(err);
-      setOwnerError(apiErrors[0]?.message ?? 'Failed to create gym owner.');
+      setOwnerError(apiErrors[0]?.message ?? t.ownerFailed);
     }
   };
 
@@ -54,8 +58,8 @@ export function AddGymOwnerModal({ open, onClose }: { open: boolean; onClose: ()
     <Modal
       open={open}
       onClose={handleCloseOwnerModal}
-      title="Add Gym Owner"
-      description="The owner can sign in immediately. Their first gym is made for them, named after the brand below, and shows on the Gyms page within a minute: don't add it there again."
+      title={t.addOwner}
+      description={t.ownerHint}
       size="lg"
       footer={
         <>
@@ -65,7 +69,7 @@ export function AddGymOwnerModal({ open, onClose }: { open: boolean; onClose: ()
             disabled={createOwnerMutation.isPending}
             className="rounded-lg border border-input bg-background px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50"
           >
-            Cancel
+            {cancel}
           </button>
           <button
             type="submit"
@@ -73,7 +77,7 @@ export function AddGymOwnerModal({ open, onClose }: { open: boolean; onClose: ()
             disabled={createOwnerMutation.isPending}
             className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
           >
-            {createOwnerMutation.isPending ? 'Creating...' : 'Create Owner'}
+            {createOwnerMutation.isPending ? t.creating : t.createOwner}
           </button>
         </>
       }
@@ -95,10 +99,11 @@ export function AddGymOwnerModal({ open, onClose }: { open: boolean; onClose: ()
 type OwnerFieldUpdater = <K extends keyof CreateGymOwnerPayload>(key: K, value: CreateGymOwnerPayload[K]) => void;
 
 function OwnerFormFields({ form: ownerForm, onChange: updateOwnerField }: { form: CreateGymOwnerPayload; onChange: OwnerFieldUpdater }) {
+  const t = useUserText();
   return (
     <>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="First Name" required>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Field label={t.firstName} required>
           <input
             value={ownerForm.firstName}
             onChange={(e) => updateOwnerField('firstName', e.target.value)}
@@ -107,7 +112,7 @@ function OwnerFormFields({ form: ownerForm, onChange: updateOwnerField }: { form
             className={inputClass}
           />
         </Field>
-        <Field label="Last Name" required>
+        <Field label={t.lastName} required>
           <input
             value={ownerForm.lastName}
             onChange={(e) => updateOwnerField('lastName', e.target.value)}
@@ -118,9 +123,10 @@ function OwnerFormFields({ form: ownerForm, onChange: updateOwnerField }: { form
         </Field>
       </div>
 
-      <Field label="Login Email" required>
+      <Field label={t.loginEmail} required>
         <input
           type="email"
+          dir="ltr"
           value={ownerForm.email}
           onChange={(e) => updateOwnerField('email', e.target.value)}
           required
@@ -128,9 +134,10 @@ function OwnerFormFields({ form: ownerForm, onChange: updateOwnerField }: { form
         />
       </Field>
 
-      <Field label="Password" required hint="Min 8 characters. Owner can change after first login.">
+      <Field label={t.password} required hint={t.passwordRule}>
         <input
           type="password"
+          dir="ltr"
           value={ownerForm.password}
           onChange={(e) => updateOwnerField('password', e.target.value)}
           required
@@ -139,9 +146,10 @@ function OwnerFormFields({ form: ownerForm, onChange: updateOwnerField }: { form
         />
       </Field>
 
-      <Field label="Phone" hint="Optional. Egyptian local (01XXXXXXXXX) or E.164 (+20...).">
+      <Field label={t.phone} hint={t.phoneHint}>
         <input
           type="tel"
+          dir="ltr"
           value={ownerForm.phone ?? ''}
           onChange={(e) => updateOwnerField('phone', e.target.value)}
           className={inputClass}
@@ -150,7 +158,7 @@ function OwnerFormFields({ form: ownerForm, onChange: updateOwnerField }: { form
 
       <hr className="border-border" />
 
-      <Field label="Company / Brand Name" required hint="Also the name of their first gym. You can change it on the gym's page.">
+      <Field label={t.brand} required hint={t.brandHint}>
         <input
           value={ownerForm.companyName}
           onChange={(e) => updateOwnerField('companyName', e.target.value)}
@@ -160,9 +168,10 @@ function OwnerFormFields({ form: ownerForm, onChange: updateOwnerField }: { form
         />
       </Field>
 
-      <Field label="Billing Email" required>
+      <Field label={t.billingEmail} required>
         <input
           type="email"
+          dir="ltr"
           value={ownerForm.billingEmail}
           onChange={(e) => updateOwnerField('billingEmail', e.target.value)}
           required
@@ -170,34 +179,31 @@ function OwnerFormFields({ form: ownerForm, onChange: updateOwnerField }: { form
         />
       </Field>
 
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Plan Tier" required>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Field label={t.planTier} required>
           <select
             value={ownerForm.planTier}
             onChange={(e) => updateOwnerField('planTier', e.target.value as CreateGymOwnerPayload['planTier'])}
             className={inputClass}
           >
-            <option value="Free">Free</option>
-            <option value="Starter">Starter</option>
-            <option value="Pro">Pro</option>
-            <option value="Business">Business</option>
+            <Choices names={t.tiers} />
           </select>
         </Field>
-        <Field label="Dashboard Mode" required>
+        <Field label={t.dashboardMode} required>
           <select
             value={ownerForm.dashboardMode}
             onChange={(e) => updateOwnerField('dashboardMode', e.target.value as CreateGymOwnerPayload['dashboardMode'])}
             className={inputClass}
           >
-            <option value="Unified">Unified</option>
-            <option value="PerGym">Per-Gym</option>
-            <option value="Both">Both</option>
+            <Choices names={t.modes} />
           </select>
         </Field>
       </div>
     </>
   );
 }
+
+const Choices = ({ names }: { names: Record<string, string> }) => <>{Object.entries(names).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</>;
 
 const inputClass = 'h-9 w-full rounded-lg border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30';
 

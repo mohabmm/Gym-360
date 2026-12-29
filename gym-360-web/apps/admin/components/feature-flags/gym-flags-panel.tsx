@@ -51,7 +51,7 @@ export function GymFlags({ gymId }: { gymId: string }) {
 }
 
 function GymFlagsBody({ detail }: { detail: GymFlagDetail }) {
-  const { t, flagName, presetName } = useFlagsText();
+  const { t, flagName, moduleName, presetName } = useFlagsText();
   const { data: presetsData } = useFlagPresets();
   const presets = presetsData?.data ?? [];
   const setPreset = useSetGymPreset();
@@ -96,7 +96,7 @@ function GymFlagsBody({ detail }: { detail: GymFlagDetail }) {
       {groups.map(([module, rows]) => (
         <section key={module} className="overflow-hidden rounded-xl border border-border bg-card">
           <h3 className="border-b border-border bg-muted/40 px-4 py-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-            {module}
+            {moduleName(module)}
           </h3>
           <ul className="divide-y divide-border">
             {rows.map((row) => (

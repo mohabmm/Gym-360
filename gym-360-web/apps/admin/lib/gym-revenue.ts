@@ -1,3 +1,4 @@
+import { pageLocale } from '@gym360/ui/lib/locale';
 import { toIsoDay } from '@gym360/ui';
 
 export type RevenueRange = '6m' | '12m' | 'ytd';
@@ -46,13 +47,14 @@ export const humanize = (v?: string | null): string =>
     .replace(/_/g, ' ')
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2');
 
+/** A method or a purpose as people say it; one the site does not know, by the server's word. */
+export const wordFor = (words: Record<string, string>, name: string) => words[name] ?? humanize(name);
+
 export const METHOD_COLORS: Record<string, string> = {
-  cash: '#10B981',
-  card: '#3B82F6',
-  vodafone_cash: '#EF4444',
-  instapay: '#8B5CF6',
-  fawry: '#F59E0B',
-  bank_transfer: '#6366F1',
+  Cash: '#10B981',
+  Card: '#3B82F6',
+  Online: '#8B5CF6',
+  BankTransfer: '#6366F1',
 };
 
 function firstOfMonth(d: Date) {
@@ -64,7 +66,7 @@ function subMonths(d: Date, n: number) {
 }
 
 function labelForMonth(d: Date) {
-  return d.toLocaleDateString(undefined, { month: 'short' });
+  return d.toLocaleDateString(pageLocale() === 'ar' ? 'ar-EG' : 'en-US', { month: 'short' });
 }
 
 function monthKey(d: Date) {

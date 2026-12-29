@@ -18,11 +18,12 @@ import { PlanBadge } from '@/components/plan-badge';
 import { ChangesOnly } from '@/components/changes-only';
 import type { GymListItem } from '@gym360/ui';
 import { TableSkeleton } from '@gym360/ui';
+import { useGymText, type GymText } from '@/lib/gyms-text';
 
-const columns: ColumnDef<GymListItem, unknown>[] = [
+const gymColumns = (t: GymText): ColumnDef<GymListItem, unknown>[] => [
   {
     accessorKey: 'name',
-    header: 'Gym Name',
+    header: t.name,
     cell: ({ row }) => (
       <div>
         <p className="font-medium">{row.original.name}</p>
@@ -30,59 +31,17 @@ const columns: ColumnDef<GymListItem, unknown>[] = [
       </div>
     ),
   },
-  {
-    accessorKey: 'city',
-    header: 'City',
-  },
-  {
-    accessorKey: 'ownerName',
-    header: 'Owner',
-  },
-  {
-    accessorKey: 'planName',
-    header: 'Plan',
-    cell: ({ row }) => <PlanBadge name={row.original.planName} />,
-  },
-  {
-    accessorKey: 'activeMemberCount',
-    header: 'Members',
-    cell: ({ row }) => <span className="font-medium">{row.original.activeMemberCount}</span>,
-  },
-  {
-    accessorKey: 'activeTrainerCount',
-    header: 'Trainers',
-  },
-  {
-    accessorKey: 'monthlyRevenue',
-    header: 'Plan Price',
-    cell: ({ row }) => <span className="font-medium">{formatCurrency(row.original.monthlyRevenue)}</span>,
-  },
-  {
-    accessorKey: 'status',
-    header: 'Status',
-    cell: ({ row }) => <StatusBadge variant={row.original.status} dot />,
-  },
-  {
-    accessorKey: 'paymentStatus',
-    header: 'Payment',
-    cell: ({ row }) => <StatusBadge variant={row.original.paymentStatus} />,
-  },
+  { accessorKey: 'city', header: t.city },
+  { accessorKey: 'ownerName', header: t.owner },
+  { accessorKey: 'planName', header: t.plan, cell: ({ row }) => <PlanBadge name={row.original.planName} /> },
+  { accessorKey: 'activeMemberCount', header: t.members, cell: ({ row }) => <span className="font-medium">{row.original.activeMemberCount}</span> },
+  { accessorKey: 'activeTrainerCount', header: t.trainers },
+  { accessorKey: 'monthlyRevenue', header: t.planPrice, cell: ({ row }) => <span className="font-medium">{formatCurrency(row.original.monthlyRevenue)}</span> },
+  { accessorKey: 'status', header: t.status, cell: ({ row }) => <StatusBadge variant={row.original.status} dot /> },
+  { accessorKey: 'paymentStatus', header: t.payment, cell: ({ row }) => <StatusBadge variant={row.original.paymentStatus} /> },
 ];
 
-const STATUS_OPTIONS = [
-  { value: 'active', label: 'Active' },
-  { value: 'suspended', label: 'Suspended' },
-  { value: 'pending', label: 'Pending' },
-  { value: 'grace_period', label: 'Grace Period' },
-  { value: 'terminated', label: 'Terminated' },
-];
-
-const PAYMENT_OPTIONS = [
-  { value: 'paid', label: 'Paid' },
-  { value: 'warning', label: 'In warning' },
-  { value: 'overdue', label: 'Overdue' },
-  { value: 'suspended', label: 'Suspended' },
-];
+const optionsFrom = (names: Record<string, string>) => Object.entries(names).map(([value, label]) => ({ value, label }));
 
 type DateRange = { from: Date; to: Date };
 
@@ -137,14 +96,15 @@ interface GymFilterBarProps {
 }
 
 function GymFilterBar({ filters, onChange, gyms }: GymFilterBarProps) {
+  const t = useGymText();
   const optionsOf = (pick: (gym: GymListItem) => string) => uniqueSorted(gyms.map(pick)).map((value) => ({ value, label: value }));
   return (
     <div className="flex items-center gap-3 flex-wrap">
       <Filter className="h-4 w-4 text-muted-foreground" />
-      <FilterSelect value={filters.status} onChange={(status) => onChange({ status })} allLabel="All Statuses" options={STATUS_OPTIONS} />
-      <FilterSelect value={filters.city} onChange={(city) => onChange({ city })} allLabel="All Cities" options={optionsOf((g) => g.city)} />
-      <FilterSelect value={filters.plan} onChange={(plan) => onChange({ plan })} allLabel="All Plans" options={optionsOf((g) => g.planName)} />
-      <FilterSelect value={filters.payment} onChange={(payment) => onChange({ payment })} allLabel="All Payments" options={PAYMENT_OPTIONS} />
+      <FilterSelect value={filters.status} onChange={(status) => onChange({ status })} allLabel={t.allStatuses} options={optionsFrom(t.statuses)} />
+      <FilterSelect value={filters.city} onChange={(city) => onChange({ city })} allLabel={t.allCities} options={optionsOf((g) => g.city)} />
+      <FilterSelect value={filters.plan} onChange={(plan) => onChange({ plan })} allLabel={t.allPlans} options={optionsOf((g) => g.planName)} />
+      <FilterSelect value={filters.payment} onChange={(payment) => onChange({ payment })} allLabel={t.allPayments} options={optionsFrom(t.payments)} />
       <DateRangePicker
         value={filters.dateRange ?? undefined}
         onChange={(dateRange) => onChange({ dateRange })}
@@ -155,7 +115,7 @@ function GymFilterBar({ filters, onChange, gyms }: GymFilterBarProps) {
           onClick={() => onChange({ dateRange: null })}
           className="text-xs text-muted-foreground hover:text-foreground underline"
         >
-          Clear date
+          {t.clearDate}
         </button>
       )}
     </div>
@@ -168,13 +128,14 @@ function GymsTableArea({ isError, isLoading, gyms, onRowClick }: {
   gyms: GymListItem[];
   onRowClick: (gym: GymListItem) => void;
 }) {
-  if (isError) return <LoadErrorBanner message="Failed to load gyms. Please refresh the page." />;
+  const t = useGymText();
+  if (isError) return <LoadErrorBanner message={t.listFailed} />;
   if (isLoading) return <TableSkeleton rows={8} columns={9} />;
   return (
     <DataTable
       data={gyms}
-      columns={columns}
-      searchPlaceholder="Search gyms..."
+      columns={gymColumns(t)}
+      searchPlaceholder={t.search}
       searchColumn="name"
       enableExport
       onRowClick={onRowClick}
@@ -183,6 +144,7 @@ function GymsTableArea({ isError, isLoading, gyms, onRowClick }: {
 }
 
 export default function GymsPage() {
+  const t = useGymText();
   const router = useRouter();
   // The dashboard's payment warning opens this page on the gyms it speaks of.
   const paymentAsked = useSearchParams().get('paymentStatus') ?? 'all';
@@ -203,8 +165,8 @@ export default function GymsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="All Gyms"
-        description={gymsData ? `${allGyms.length} gyms across Egypt` : undefined}
+        title={t.title}
+        description={gymsData ? t.count(allGyms.length) : undefined}
         actions={
           <ChangesOnly>
             <button
@@ -212,7 +174,7 @@ export default function GymsPage() {
               className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90"
             >
               <Plus className="h-4 w-4" />
-              Add Gym
+              {t.add}
             </button>
           </ChangesOnly>
         }

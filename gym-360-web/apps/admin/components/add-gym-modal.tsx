@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Modal, apiPost, GYMS as GYMS_ENDPOINTS, useInvalidateQueries } from '@gym360/ui';
+import { useAdminText } from '@/lib/admin-text';
+import { useGymText, type GymText } from '@/lib/gyms-text';
 
 interface Owner {
   id: string;
@@ -32,8 +34,8 @@ function toCreateGymRequest(gym: typeof EMPTY_GYM) {
   };
 }
 
-function errorMessage(err: unknown) {
-  return err instanceof Error ? err.message : 'Failed to create gym';
+function errorMessage(err: unknown, t: GymText) {
+  return err instanceof Error ? err.message : t.createFailed;
 }
 
 interface FooterProps {
@@ -44,20 +46,22 @@ interface FooterProps {
 }
 
 function AddGymFooter({ submitting, canSubmit, onCancel, onSubmit }: FooterProps) {
+  const common = useAdminText();
+  const t = useGymText();
   return (
     <>
       <button
         onClick={onCancel}
         className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted"
       >
-        Cancel
+        {common.cancel}
       </button>
       <button
         onClick={onSubmit}
         disabled={submitting || !canSubmit}
         className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
       >
-        {submitting ? 'Creating...' : 'Create Gym'}
+        {submitting ? t.creating : t.create}
       </button>
     </>
   );
@@ -71,15 +75,15 @@ interface OwnerSelectProps {
 }
 
 /** Accounts that could not be read are not "none": the admin would create an owner twice. */
-const noOwners = (notLoaded: boolean) =>
-  notLoaded ? 'The gym owners could not be loaded. Refresh the page and try again.' : 'No gym owner accounts found. Create an owner account first.';
+const noOwners = (notLoaded: boolean, t: GymText) => (notLoaded ? t.ownersFailed : t.noOwners);
 
 function OwnerSelect({ value, owners, notLoaded, onChange }: OwnerSelectProps) {
+  const t = useGymText();
   return (
     <div>
-      <label className="block text-sm font-medium mb-1.5">Owner</label>
+      <label className="block text-sm font-medium mb-1.5">{t.owner}</label>
       <select value={value} onChange={(e) => onChange(e.target.value)} className={INPUT_CLASS}>
-        <option value="">Select an owner...</option>
+        <option value="">{t.pickOwner}</option>
         {owners.map((o) => (
           <option key={o.id} value={o.id}>
             {o.firstName} {o.lastName} ({o.email})
@@ -87,7 +91,7 @@ function OwnerSelect({ value, owners, notLoaded, onChange }: OwnerSelectProps) {
         ))}
       </select>
       {owners.length === 0 && (
-        <p className="text-xs text-muted-foreground mt-1">{noOwners(notLoaded)}</p>
+        <p className="text-xs text-muted-foreground mt-1">{noOwners(notLoaded, t)}</p>
       )}
     </div>
   );
@@ -101,6 +105,7 @@ interface Props {
 }
 
 export function AddGymModal({ open, owners, ownersNotLoaded, onClose }: Props) {
+  const t = useGymText();
   const [newGym, setNewGym] = useState(EMPTY_GYM);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -122,7 +127,7 @@ export function AddGymModal({ open, owners, ownersNotLoaded, onClose }: Props) {
       onClose();
       setNewGym(EMPTY_GYM);
     } catch (err: unknown) {
-      setSubmitError(errorMessage(err));
+      setSubmitError(errorMessage(err, t));
     } finally {
       setSubmitting(false);
     }
@@ -137,7 +142,7 @@ export function AddGymModal({ open, owners, ownersNotLoaded, onClose }: Props) {
     <Modal
       open={open}
       onClose={close}
-      title="Add Gym"
+      title={t.add}
       size="md"
       footer={
         <AddGymFooter
@@ -155,7 +160,7 @@ export function AddGymModal({ open, owners, ownersNotLoaded, onClose }: Props) {
           </div>
         )}
         <div>
-          <label className="block text-sm font-medium mb-1.5">Gym Name</label>
+          <label className="block text-sm font-medium mb-1.5">{t.name}</label>
           <input
             type="text"
             value={newGym.name}
@@ -164,7 +169,7 @@ export function AddGymModal({ open, owners, ownersNotLoaded, onClose }: Props) {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium mb-1.5">City</label>
+          <label className="block text-sm font-medium mb-1.5">{t.city}</label>
           <input
             type="text"
             value={newGym.city}

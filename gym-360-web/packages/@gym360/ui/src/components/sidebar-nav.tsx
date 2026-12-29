@@ -147,7 +147,7 @@ interface NavSectionsProps {
 }
 
 function NavSections({ sections, collapsed, theme }: NavSectionsProps) {
-  const active = activeHref(usePathname(), sections);
+  const active = activeHref(usePathname() ?? '', sections);
   return (
     <nav className="flex-1 overflow-y-auto py-4 px-2">
       {sections.map((section) => (
