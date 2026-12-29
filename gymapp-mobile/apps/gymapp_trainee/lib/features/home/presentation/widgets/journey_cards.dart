@@ -700,23 +700,7 @@ class LatestSessionCard extends ConsumerWidget {
           ],
           if (coachRecap?.feedback case final feedback?) ...[
             const SizedBox(height: 12),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: context.softFill, borderRadius: BorderRadius.circular(14)),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(s.coachSaid(coach), style: text.labelSmall?.copyWith(color: context.mutedText, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 2),
-                  Text('«$feedback»',
-                      key: const Key('latest_session_feedback'),
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.bodyMedium?.copyWith(height: 1.4)),
-                ],
-              ),
-            ),
+            _CoachSaid(coach: s.coachSaid(coach), words: feedback),
           ],
           if (coachRecap != null && coachRecap.hasFocus) ...[
             const SizedBox(height: 10),
@@ -736,6 +720,36 @@ class LatestSessionCard extends ConsumerWidget {
           ],
           const SizedBox(height: 10),
           Text(s.seeRecap, style: text.labelLarge?.copyWith(color: context.accentText, fontWeight: FontWeight.w700)),
+        ],
+      ),
+    );
+  }
+}
+
+/// What the coach wrote after the session, in their own words.
+class _CoachSaid extends StatelessWidget {
+  final String coach;
+  final String words;
+
+  const _CoachSaid({required this.coach, required this.words});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: context.softFill, borderRadius: BorderRadius.circular(14)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(coach, style: text.labelSmall?.copyWith(color: context.mutedText, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 2),
+          Text('«$words»',
+              key: const Key('latest_session_feedback'),
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: text.bodyMedium?.copyWith(height: 1.4)),
         ],
       ),
     );

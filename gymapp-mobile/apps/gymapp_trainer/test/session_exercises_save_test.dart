@@ -86,7 +86,28 @@ void main() {
     expect(find.text('ضغط صدر'), findsOneWidget);
     expect(tester.widget<FilledButton>(_save).onPressed, isNotNull);
   });
+  _tappedTwiceTests();
 
+  testWidgets('what is already recorded could not load: no empty form that would be saved over it', (tester) async {
+    var online = false;
+    t = buildTestApiClient();
+    t.adapter.onGet(_board, respond: (_) => online ? t.adapter.ok(trialBoardJson()) : t.adapter.error(500));
+    await _open(tester);
+
+    expect(_save, findsNothing);
+    expect(find.byType(AppErrorWidget), findsOneWidget);
+
+    online = true;
+    await _tap(tester, find.descendant(of: find.byType(AppErrorWidget), matching: find.bySubtype<ButtonStyleButton>()));
+    expect(find.text('ضغط صدر'), findsOneWidget, reason: 'the recorded exercises, ready to edit');
+    expect(_save, findsOneWidget);
+  });
+
+  _writtenByHandTests();
+  _leavingTests();
+}
+
+void _tappedTwiceTests() {
   testWidgets('two quick taps on Save send the exercises once', (tester) async {
     t.adapter.onPost(_logs, respond: (_) => t.adapter.ok(null));
     await _open(tester);
@@ -111,24 +132,6 @@ void main() {
     expect(_saves(), hasLength(1));
     expect(find.text('the client'), findsOneWidget);
   });
-
-  testWidgets('what is already recorded could not load: no empty form that would be saved over it', (tester) async {
-    var online = false;
-    t = buildTestApiClient();
-    t.adapter.onGet(_board, respond: (_) => online ? t.adapter.ok(trialBoardJson()) : t.adapter.error(500));
-    await _open(tester);
-
-    expect(_save, findsNothing);
-    expect(find.byType(AppErrorWidget), findsOneWidget);
-
-    online = true;
-    await _tap(tester, find.descendant(of: find.byType(AppErrorWidget), matching: find.bySubtype<ButtonStyleButton>()));
-    expect(find.text('ضغط صدر'), findsOneWidget, reason: 'the recorded exercises, ready to edit');
-    expect(_save, findsOneWidget);
-  });
-
-  _writtenByHandTests();
-  _leavingTests();
 }
 
 Future<void> _type(WidgetTester tester, String label, String text) async {

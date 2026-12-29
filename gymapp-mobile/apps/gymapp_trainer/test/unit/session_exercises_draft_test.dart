@@ -9,6 +9,12 @@ List<String> _reps(ExerciseRowDraft row) => row.sets.map((s) => s.reps).toList()
 List<double?> _kg(ExerciseRowDraft row) => row.sets.map((s) => s.weight).toList();
 
 void main() {
+  _pickADayTests();
+  _setsTests();
+  _savingTests();
+}
+
+void _pickADayTests() {
   test('repeating a day the client trained fills last time, using the coach target when set', () {
     final draft = SessionExercisesDraft();
 
@@ -44,7 +50,25 @@ void main() {
     expect(draft.pickDay(trialBoard(), 'Leg Day'), DayPick.cleared, reason: 'Pull Day rows go, Leg Day starts fresh');
     expect((draft.dayLabel, draft.rows.single.isUntouched), ('Leg Day', true));
   });
+  _keptEditsTests();
 
+  test("the coach's own named days are offered again, most recent first", () {
+    final board = ExerciseProgressModel(
+      summary: trialBoard().summary,
+      days: [
+        TrainingDayModel(label: 'Arms', lastTrained: DateTime(2026, 11, 1)),
+        const TrainingDayModel(label: 'Push Day'),
+        TrainingDayModel(label: 'Glutes & core', lastTrained: DateTime(2026, 11, 9)),
+        const TrainingDayModel(),
+      ],
+      exercises: const [],
+    );
+    expect(SessionExercisesDraft.pastCustomDays(board), ['Glutes & core', 'Arms']);
+    expect(SessionExercisesDraft.pastCustomDays(null), isEmpty);
+  });
+}
+
+void _keptEditsTests() {
   test('no day: an untouched template is cleared; the coach\'s edits are kept', () {
     final draft = SessionExercisesDraft()..pickDay(trialBoard(), 'Push Day');
     expect(draft.clearDay(), isTrue);
@@ -68,22 +92,9 @@ void main() {
     draft.restore(before);
     expect((draft.dayLabel, draft.rows.single.name, draft.isUnchangedPrefill), ('Push Day', 'Bench press', true));
   });
+}
 
-  test("the coach's own named days are offered again, most recent first", () {
-    final board = ExerciseProgressModel(
-      summary: trialBoard().summary,
-      days: [
-        TrainingDayModel(label: 'Arms', lastTrained: DateTime(2026, 11, 1)),
-        const TrainingDayModel(label: 'Push Day'),
-        TrainingDayModel(label: 'Glutes & core', lastTrained: DateTime(2026, 11, 9)),
-        const TrainingDayModel(),
-      ],
-      exercises: const [],
-    );
-    expect(SessionExercisesDraft.pastCustomDays(board), ['Glutes & core', 'Arms']);
-    expect(SessionExercisesDraft.pastCustomDays(null), isEmpty);
-  });
-
+void _setsTests() {
   test('payload sends each set with its own weight, the summary and the target', () {
     final press = ExerciseRowDraft(
       name: ' Leg press ',
@@ -138,7 +149,10 @@ void main() {
     }
     expect([SetDraft.formatSeconds(45), SetDraft.formatSeconds(90)], ['45', '1:30']);
   });
+  _oneByOneTests();
+}
 
+void _oneByOneTests() {
   test('adding a set repeats the last one (reps and kg); dropping keeps the first ones', () {
     final row = ExerciseRowDraft(sets: [SetDraft(reps: '12', weight: 60), SetDraft(reps: '10', weight: 70)]);
 
@@ -164,6 +178,16 @@ void main() {
     }
   });
 
+  test('a new set repeats the last numbers but starts without a note', () {
+    final row = ExerciseRowDraft(sets: [SetDraft(reps: '8', weight: 80, note: 'Assisted')])..setCount = 2;
+
+    expect(row.sets.last.reps, '8');
+    expect(row.sets.last.weight, 80);
+    expect(row.sets.last.note, isEmpty);
+  });
+}
+
+void _savingTests() {
   test('missing reps or time name the sets that block saving', () {
     final squat = ExerciseRowDraft(name: 'Squat', sets: [SetDraft(reps: '5'), SetDraft(), SetDraft(reps: '5')]);
     final plank = ExerciseRowDraft(name: 'Plank', measure: ExerciseMeasure.time, sets: [SetDraft(time: '30'), SetDraft(reps: '30')]);
@@ -182,14 +206,6 @@ void main() {
 
     expect(draft.filled, hasLength(2));
     expect((draft.firstInvalid?.issue, draft.canSave), (ExerciseRowIssue.missingName, false));
-  });
-
-  test('a new set repeats the last numbers but starts without a note', () {
-    final row = ExerciseRowDraft(sets: [SetDraft(reps: '8', weight: 80, note: 'Assisted')])..setCount = 2;
-
-    expect(row.sets.last.reps, '8');
-    expect(row.sets.last.weight, 80);
-    expect(row.sets.last.note, isEmpty);
   });
 
   test('a note alone keeps the exercise from being skipped as untouched', () {

@@ -114,7 +114,16 @@ void main() {
       await tester.pumpAndSettle();
     }
   });
+  _changedStoriesTests();
 
+  testWidgets('Arabic renders without layout errors', (tester) async {
+    await _pump(tester, _FakeStories([_story('s1')]), locale: 'ar');
+    expect(find.text('موافقة'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+void _changedStoriesTests() {
   testWidgets('a story its member took back meanwhile leaves the list instead of failing for ever', (tester) async {
     await _pump(tester, _FakeStories([_story('s1'), _story('s2')])..takenBack.add('s1'), locale: 'ar');
 
@@ -144,11 +153,5 @@ void main() {
     expect(api.shown, isEmpty);
     expect(api.reasons, ['']);
     expect(find.text('القصة اتشالت من العرض'), findsOneWidget);
-  });
-
-  testWidgets('Arabic renders without layout errors', (tester) async {
-    await _pump(tester, _FakeStories([_story('s1')]), locale: 'ar');
-    expect(find.text('موافقة'), findsOneWidget);
-    expect(tester.takeException(), isNull);
   });
 }

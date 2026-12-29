@@ -59,7 +59,41 @@ void main() {
     }
     await gym.desk.close();
   });
+  _coachLeavesTests();
 
+  testWidgets('reception does not let anybody go', (tester) async {
+    final gym = _Gym(tester, role: 'receptionist');
+    await gym.desk.open('/trainers/$kCoachId');
+    expect(find.byKey(const ValueKey('open-coach-leaves')), findsNothing);
+    await gym.desk.close();
+  });
+  _staffLeavesTests();
+
+  testWidgets('a coach who signed up is added with his phone alone (D-35)', (tester) async {
+    final gym = _Gym(tester);
+    const add = ApiEndpoints.identityStaffAddRegisteredTrainer;
+    final api = gym.desk.server.api;
+    var isKnown = false;
+    api.adapter.onPost(add, respond: (_) => isKnown
+        ? api.adapter.ok({'userId': kCoachId, 'firstName': 'عمر', 'lastName': 'سعيد'})
+        : api.adapter.error(404, code: 'User.RegisteredCoachNotFound', message: 'x'));
+    await gym.desk.open(RoutePaths.pendingTrainers);
+    expect(find.textContaining('تمت معالجتها'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), '٠١٠٠٠٠٠٠٠٠١');
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-registered-coach')));
+    expect(gym.desk.server.lastSent, {'contact': '01000000001'});
+    expect(find.textContaining('مفيش مدرب سجّل بالرقم أو الإيميل ده'), findsOneWidget);
+
+    isKnown = true;
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-registered-coach')));
+    await settle(tester);
+    expect(gym.desk.address, '/trainers/$kCoachId');
+    await gym.desk.close();
+  });
+}
+
+void _coachLeavesTests() {
   testWidgets('a coach leaves: everybody goes on with one coach, or a client with one of their own (D-14)', (tester) async {
     final gym = _Gym(tester);
     gym.coaches.add({...coachJson(GymWords.arabic), 'trainerId': 'coach-3', 'firstName': 'كريم'});
@@ -117,14 +151,9 @@ void main() {
     expect(find.text('هنا'), findsOneWidget);
     await gym.desk.close();
   });
+}
 
-  testWidgets('reception does not let anybody go', (tester) async {
-    final gym = _Gym(tester, role: 'receptionist');
-    await gym.desk.open('/trainers/$kCoachId');
-    expect(find.byKey(const ValueKey('open-coach-leaves')), findsNothing);
-    await gym.desk.close();
-  });
-
+void _staffLeavesTests() {
   group('staff', () {
     Json person(String id, String name, String role) => {
           'id': 'row-$id', 'gymId': kGymId, 'userId': id, 'role': role, 'firstName': name, 'lastName': 'علي',
@@ -167,28 +196,5 @@ void main() {
       expect(find.byIcon(Icons.security), findsNothing);
       await desk.close();
     });
-  });
-
-  testWidgets('a coach who signed up is added with his phone alone (D-35)', (tester) async {
-    final gym = _Gym(tester);
-    const add = ApiEndpoints.identityStaffAddRegisteredTrainer;
-    final api = gym.desk.server.api;
-    var isKnown = false;
-    api.adapter.onPost(add, respond: (_) => isKnown
-        ? api.adapter.ok({'userId': kCoachId, 'firstName': 'عمر', 'lastName': 'سعيد'})
-        : api.adapter.error(404, code: 'User.RegisteredCoachNotFound', message: 'x'));
-    await gym.desk.open(RoutePaths.pendingTrainers);
-    expect(find.textContaining('تمت معالجتها'), findsNothing);
-
-    await tester.enterText(find.byType(TextField), '٠١٠٠٠٠٠٠٠٠١');
-    await tapAndSettle(tester, find.byKey(const ValueKey('add-registered-coach')));
-    expect(gym.desk.server.lastSent, {'contact': '01000000001'});
-    expect(find.textContaining('مفيش مدرب سجّل بالرقم أو الإيميل ده'), findsOneWidget);
-
-    isKnown = true;
-    await tapAndSettle(tester, find.byKey(const ValueKey('add-registered-coach')));
-    await settle(tester);
-    expect(gym.desk.address, '/trainers/$kCoachId');
-    await gym.desk.close();
   });
 }

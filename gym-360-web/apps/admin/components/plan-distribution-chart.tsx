@@ -46,12 +46,7 @@ export function PlanDistributionChart({
     <div className={cn('rounded-xl border bg-card p-6 shadow-sm', className)}>
       <h3 className="text-sm font-semibold mb-4">{t.planShare}</h3>
       {slices.length === 0 ? (
-        <div
-          className="flex items-center justify-center text-sm text-muted-foreground"
-          style={{ height }}
-        >
-          {t.noPlanData}
-        </div>
+        <div className="flex items-center justify-center text-sm text-muted-foreground" style={{ height }}>{t.noPlanData}</div>
       ) : (
         <div className="flex items-center gap-6" style={{ minHeight: height }}>
           <div style={{ width: height, height }} className="shrink-0">

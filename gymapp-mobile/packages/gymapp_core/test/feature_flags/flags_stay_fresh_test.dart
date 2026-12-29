@@ -31,11 +31,11 @@ class _Server implements FeatureFlagService {
   void dispose() {}
 }
 
-void main() {
-  late _Server server;
-  late FeatureFlagsController flags;
-  bool shown() => flags.state.isEnabled(FeatureFlagKeys.nutrition);
+late _Server server;
+late FeatureFlagsController flags;
+bool shown() => flags.state.isEnabled(FeatureFlagKeys.nutrition);
 
+void main() {
   setUp(() {
     server = _Server();
     flags = FeatureFlagsController(server);
@@ -59,31 +59,7 @@ void main() {
     expect(shown(), isFalse);
     flags.dispose();
   });
-
-  testWidgets('asking again every five minutes says nothing to the app while nothing changed', (tester) async {
-    await flags.start();
-    await flags.refresh();
-    var told = -1; // the listener is told the current value once when it is added
-    final stop = flags.addListener((_) => told++);
-
-    await tester.pump(FeatureFlagsController.interval * 3);
-    expect(told, 0, reason: 'telling it rebuilt the navigation and threw open pages away');
-
-    server.nutrition = true;
-    await tester.pump(FeatureFlagsController.interval);
-    expect(told, 1);
-    stop();
-    flags.dispose();
-  });
-
-  testWidgets('starting twice does not ask the server twice as often', (tester) async {
-    await flags.start();
-    await flags.start();
-    await flags.refresh();
-    await tester.pump(FeatureFlagsController.interval);
-    expect(server.refreshes, 2);
-    flags.dispose();
-  });
+  _askingAgainTests();
 
   testWidgets("signing out forgets this gym's features; after the screen is gone nothing is asked", (tester) async {
     server.nutrition = true;
@@ -110,5 +86,32 @@ void main() {
     );
     expect(one.allEnabled(const [FeatureFlagKeys.ptPackages, FeatureFlagKeys.nutrition]), isFalse);
     expect(one.allEnabled(const [FeatureFlagKeys.ptPackages]), isTrue);
+  });
+}
+
+void _askingAgainTests() {
+  testWidgets('asking again every five minutes says nothing to the app while nothing changed', (tester) async {
+    await flags.start();
+    await flags.refresh();
+    var told = -1; // the listener is told the current value once when it is added
+    final stop = flags.addListener((_) => told++);
+
+    await tester.pump(FeatureFlagsController.interval * 3);
+    expect(told, 0, reason: 'telling it rebuilt the navigation and threw open pages away');
+
+    server.nutrition = true;
+    await tester.pump(FeatureFlagsController.interval);
+    expect(told, 1);
+    stop();
+    flags.dispose();
+  });
+
+  testWidgets('starting twice does not ask the server twice as often', (tester) async {
+    await flags.start();
+    await flags.start();
+    await flags.refresh();
+    await tester.pump(FeatureFlagsController.interval);
+    expect(server.refreshes, 2);
+    flags.dispose();
   });
 }

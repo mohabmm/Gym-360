@@ -106,9 +106,8 @@ export function AddStaffModal({ gymId, gymName, open, onClose }: AddStaffModalPr
   const [login, setLogin] = useState<PersonLogin | null>(null);
   const isPending = createStaffMutation.isPending;
 
-  const updateStaffField = <K extends keyof CreateGymStaffPayload>(key: K, value: CreateGymStaffPayload[K]) => {
+  const updateStaffField = <K extends keyof CreateGymStaffPayload>(key: K, value: CreateGymStaffPayload[K]) =>
     setStaffForm((prev) => ({ ...prev, [key]: value }));
-  };
 
   const handleSubmitStaff = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -119,8 +118,7 @@ export function AddStaffModal({ gymId, gymName, open, onClose }: AddStaffModalPr
       onClose();
       setStaffForm(EMPTY_STAFF_FORM);
     } catch (err) {
-      const apiErrors = extractApiErrors(err);
-      setStaffError(apiErrors[0]?.message ?? t.staffFailed);
+      setStaffError(extractApiErrors(err)[0]?.message ?? t.staffFailed);
     }
   };
 

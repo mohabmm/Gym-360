@@ -164,7 +164,23 @@ void _existingTests() {
     expect(app.server.writes, ['POST $_create']);
     await app.close();
   });
+  _newMemberSaleTests();
 
+  testWidgets('a phone of a member of another gym: added only after a yes, with the sessions picked', (tester) async {
+    final app = await takenPhone(tester, alreadyHere: false);
+    await app.tapText('إلغاء');
+    expect(app.server.writes, ['POST $_create'], reason: 'they said no');
+
+    await app.addMember();
+    await app.tap(find.widgetWithText(FilledButton, 'إضافة'));
+    expect(app.sent('POST', ApiEndpoints.identityStaffLinkExisting), [{'phone': '01012345678'}]);
+    expect(app.sent('POST', _sell).single!['memberId'], kMemberId);
+    expect(find.text('77'), findsOneWidget);
+    await app.close();
+  });
+}
+
+void _newMemberSaleTests() {
   // The server made the member and the answer was lost: pressing again said "already a member" for
   // ever, and the coach, the sessions and the 960 in the form were never saved.
   testWidgets('the member was made but the answer was lost: pressing again goes on with the sale', (tester) async {
@@ -227,19 +243,6 @@ void _existingTests() {
     await app.addMember();
     await app.tap(find.byKey(const ValueKey('confirm-gift')));
     expect(app.sent('POST', _sell).single!.keys, isNot(contains('totalPrice')));
-    await app.close();
-  });
-
-  testWidgets('a phone of a member of another gym: added only after a yes, with the sessions picked', (tester) async {
-    final app = await takenPhone(tester, alreadyHere: false);
-    await app.tapText('إلغاء');
-    expect(app.server.writes, ['POST $_create'], reason: 'they said no');
-
-    await app.addMember();
-    await app.tap(find.widgetWithText(FilledButton, 'إضافة'));
-    expect(app.sent('POST', ApiEndpoints.identityStaffLinkExisting), [{'phone': '01012345678'}]);
-    expect(app.sent('POST', _sell).single!['memberId'], kMemberId);
-    expect(find.text('77'), findsOneWidget);
     await app.close();
   });
 }

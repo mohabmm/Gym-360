@@ -93,10 +93,7 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={t.menu.dashboard}
-        description={t.overview}
-      />
+      <PageHeader title={t.menu.dashboard} description={t.overview} />
 
       <PaymentAlertsBar
         overdueCount={overdueCount}

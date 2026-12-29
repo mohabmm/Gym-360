@@ -70,22 +70,25 @@ class _WhatWasWrong extends StatelessWidget {
               style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
         ),
         _choice(context, _Wrong.package, Icons.cancel_outlined,
-            isArabic ? 'الباقة نفسها غلط: إلغاء الباقي' : 'The package itself: cancel the rest', package.cancelQuestion(isArabic: isArabic)),
-        _choice(context, _Wrong.price, Icons.sell_outlined, isArabic ? 'السعر بس غلط' : 'Only the price',
-            isArabic ? 'السعر المكتوب $price. الباقة والحصص زي ما هي.' : 'The price written is $price. The package goes on.'),
+            (isArabic ? 'الباقة نفسها غلط: إلغاء الباقي' : 'The package itself: cancel the rest', package.cancelQuestion(isArabic: isArabic))),
+        _choice(context, _Wrong.price, Icons.sell_outlined, (
+          isArabic ? 'السعر بس غلط' : 'Only the price',
+          isArabic ? 'السعر المكتوب $price. الباقة والحصص زي ما هي.' : 'The price written is $price. The package goes on.',
+        )),
         if (package.hasAccount)
-          _choice(context, _Wrong.payment, Icons.payments_outlined,
-              isArabic ? 'الدفعة غلط: المبلغ أو الطريقة' : 'The payment: how much or how',
-              isArabic ? 'هتفتح المدفوعات، وتصلّح الدفعة من هناك.' : 'Opens the payments, where each one can be corrected.'),
+          _choice(context, _Wrong.payment, Icons.payments_outlined, (
+            isArabic ? 'الدفعة غلط: المبلغ أو الطريقة' : 'The payment: how much or how',
+            isArabic ? 'هتفتح المدفوعات، وتصلّح الدفعة من هناك.' : 'Opens the payments, where each one can be corrected.',
+          )),
       ]),
     );
   }
 
-  Widget _choice(BuildContext context, _Wrong what, IconData icon, String title, String about) => ListTile(
+  Widget _choice(BuildContext context, _Wrong what, IconData icon, (String, String) titleAndAbout) => ListTile(
         key: ValueKey('wrong-${what.name}'),
         leading: Icon(icon),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text(about),
+        title: Text(titleAndAbout.$1, style: const TextStyle(fontWeight: FontWeight.w600)),
+        subtitle: Text(titleAndAbout.$2),
         onTap: () => Navigator.of(context).pop(what),
       );
 }

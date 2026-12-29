@@ -106,7 +106,10 @@ void main() {
       expect(find.byKey(const ValueKey('take-back-s-2')), sees);
     });
   }
+  _windowTests();
+}
 
+void _windowTests() {
   testWidgets('a usual reason is one tap; a refusal is said in the window, which stays', (tester) async {
     final server = _server()..refusesPost(_reverse, 409, 'Scheduling.SessionNotRecorded.Conflict');
     await server.open(tester, const MemberDetailScreen(memberId: 'm-1'));

@@ -179,7 +179,21 @@ void _lengthTests() {
       expect(sentDays(t, 'POST'), hasLength(days));
     });
   }
+  _fourWeeksTests();
+  _templatesTests();
 
+  testWidgets('a gym with one plan length does not ask which', (tester) async {
+    _serverHas(lengths: ['OneWeek']);
+    await _open(tester);
+
+    await tapAndSettle(tester, find.text('Give a plan'));
+
+    expect(find.text('Plan length'), findsNothing);
+    expect(find.text('Push pull legs'), findsOneWidget);
+  });
+}
+
+void _fourWeeksTests() {
   /// K-1, X-4: «أسبوع» stood chosen at the top, so a program marked «4 أسابيع» ended after 7 days.
   group('a 4-week program, in a gym that gives 4 weeks', () {
     setUp(() {
@@ -225,7 +239,9 @@ void _lengthTests() {
 
     expect(find.textContaining('Its first week is used'), findsOneWidget);
   });
+}
 
+void _templatesTests() {
   testWidgets("the coach's own templates stand above the ready programs, and can be deleted", (tester) async {
     _templates = [_template('gym-1', 'Gym basics', ofGym: true), _template('mine-1', 'A')];
     _serverHas(lengths: ['OneWeek']);
@@ -248,16 +264,6 @@ void _lengthTests() {
 
     expect(find.text('A'), findsNothing);
     expect(find.text('Gym basics'), findsOneWidget);
-  });
-
-  testWidgets('a gym with one plan length does not ask which', (tester) async {
-    _serverHas(lengths: ['OneWeek']);
-    await _open(tester);
-
-    await tapAndSettle(tester, find.text('Give a plan'));
-
-    expect(find.text('Plan length'), findsNothing);
-    expect(find.text('Push pull legs'), findsOneWidget);
   });
 
   testWidgets('plans that cannot load say so with a retry (it used to say the plan could not be saved)', (tester) async {

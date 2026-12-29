@@ -76,6 +76,7 @@ class _CoachLeavesScreenState extends ConsumerState<CoachLeavesScreen> {
       coaches.where((c) => c.id != _id && c.status?.toLowerCase() != 'pending').toList();
 
   Widget _form(List<CoachClient> clients, List<UserModel> others, bool isArabic) {
+    String t(String arabic, String english) => isArabic ? arabic : english;
     final plan = ClientsGoTo(everybody: _everybody, own: _own, mayWait: others.isEmpty);
     final mustPick = clients.isNotEmpty && others.isNotEmpty;
     final nothingToDo = widget.hasLeft && others.isEmpty;
@@ -91,7 +92,7 @@ class _CoachLeavesScreenState extends ConsumerState<CoachLeavesScreen> {
         const SizedBox(height: 16),
         _CoachPicker(
           key: const ValueKey('everybody-goes-to'),
-          label: isArabic ? 'مين هيكمل معاهم؟' : 'Who goes on with them?',
+          label: t('مين هيكمل معاهم؟', 'Who goes on with them?'),
           coaches: others,
           value: _everybody,
           onPicked: (id) => setState(() => _everybody = id),
@@ -103,7 +104,7 @@ class _CoachLeavesScreenState extends ConsumerState<CoachLeavesScreen> {
       if (!nothingToDo)
         AppButton(
           key: const ValueKey('coach-leaves'),
-          text: widget.hasLeft ? (isArabic ? 'انقل العملاء' : 'Hand them over') : (isArabic ? 'ساب الجيم' : 'Left the gym'),
+          text: widget.hasLeft ? t('انقل العملاء', 'Hand them over') : t('ساب الجيم', 'Left the gym'),
           backgroundColor: widget.hasLeft ? null : AppColors.error,
           isLoading: _busy,
           onPressed: _busy || !plan.covers(clients) ? null : () => _save(plan, _done(clients, isArabic)),

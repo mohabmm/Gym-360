@@ -233,44 +233,30 @@ class _NotificationTile extends StatelessWidget {
     return route is String && route.startsWith('/') ? route : null;
   }
 
-  IconData _iconFor(String type) {
-    switch (_canonicalType(type)) {
-      case NotificationType.newMessage:
-        return Icons.chat_bubble_outline;
-      case NotificationType.announcement:
-        return Icons.campaign_outlined;
-      case NotificationType.sessionReminder:
-      case NotificationType.sessionBooked:
-      case NotificationType.bookingAccepted:
-        return Icons.event_available_outlined;
-      case NotificationType.sessionCancelled:
-      case NotificationType.bookingRejected:
-        return Icons.event_busy_outlined;
-      case NotificationType.workoutAssigned:
-        return Icons.fitness_center_outlined;
-      case NotificationType.membershipExpiring:
-      case NotificationType.membershipExpired:
-      case NotificationType.packageLow:
-      case NotificationType.packageExhausted:
-        return Icons.card_membership_outlined;
-      case NotificationType.paymentRecorded:
-        return Icons.receipt_long_outlined;
-      case 'PackageOpened':
-      case 'TrialFollowUp':
-        return Icons.card_membership_outlined;
-      case 'SessionRecap':
-        return Icons.event_available_outlined;
-      case 'TrainingPlan':
-      case 'TrialRecap':
-        return Icons.fitness_center_outlined;
-      case 'MealPlan':
-        return Icons.restaurant_outlined;
-      case 'Account':
-        return Icons.lock_outline;
-      default:
-        return Icons.notifications_outlined;
-    }
-  }
+  static const _icons = <String, IconData>{
+    NotificationType.newMessage: Icons.chat_bubble_outline,
+    NotificationType.announcement: Icons.campaign_outlined,
+    NotificationType.sessionReminder: Icons.event_available_outlined,
+    NotificationType.sessionBooked: Icons.event_available_outlined,
+    NotificationType.bookingAccepted: Icons.event_available_outlined,
+    'SessionRecap': Icons.event_available_outlined,
+    NotificationType.sessionCancelled: Icons.event_busy_outlined,
+    NotificationType.bookingRejected: Icons.event_busy_outlined,
+    NotificationType.workoutAssigned: Icons.fitness_center_outlined,
+    'TrainingPlan': Icons.fitness_center_outlined,
+    'TrialRecap': Icons.fitness_center_outlined,
+    NotificationType.membershipExpiring: Icons.card_membership_outlined,
+    NotificationType.membershipExpired: Icons.card_membership_outlined,
+    NotificationType.packageLow: Icons.card_membership_outlined,
+    NotificationType.packageExhausted: Icons.card_membership_outlined,
+    'PackageOpened': Icons.card_membership_outlined,
+    'TrialFollowUp': Icons.card_membership_outlined,
+    NotificationType.paymentRecorded: Icons.receipt_long_outlined,
+    'MealPlan': Icons.restaurant_outlined,
+    'Account': Icons.lock_outline,
+  };
+
+  IconData _iconFor(String type) => _icons[_canonicalType(type)] ?? Icons.notifications_outlined;
 
   Color _iconColor(ThemeData theme) => theme.colorScheme.primary;
 }

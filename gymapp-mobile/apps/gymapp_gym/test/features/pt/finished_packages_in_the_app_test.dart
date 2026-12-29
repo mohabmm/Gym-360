@@ -66,7 +66,20 @@ void main() {
     expect(find.text('واتساب'), findsOneWidget);
     await app.close();
   });
+  _requestTests();
 
+  test('the WhatsApp link takes a local number', () {
+    expect(whatsAppUri('0100 123 4567').toString(), 'https://wa.me/201001234567');
+  });
+
+  // D-37: "7 days" went back to this hour a week ago, so it held 8 days, the first and last in part.
+  test('7 days are today and the six before it, from midnight', () {
+    expect(ptPeriodStart(7, DateTime(2026, 12, 28, 15, 30)), DateTime(2026, 12, 22));
+    expect(ptPeriodStart(ptToday, DateTime(2026, 12, 28, 15, 30)), DateTime(2026, 12, 28));
+  });
+}
+
+void _requestTests() {
   // D-26: the desk read what somebody wanted, then looked them up and picked it all again.
   testWidgets('«بيع» on a request opens the sale with the person already picked', (tester) async {
     final app = DeskApp(tester);
@@ -86,15 +99,5 @@ void main() {
     await app.tapText('رجوع');
     expect(app.server.writes, isEmpty);
     await app.close();
-  });
-
-  test('the WhatsApp link takes a local number', () {
-    expect(whatsAppUri('0100 123 4567').toString(), 'https://wa.me/201001234567');
-  });
-
-  // D-37: "7 days" went back to this hour a week ago, so it held 8 days, the first and last in part.
-  test('7 days are today and the six before it, from midnight', () {
-    expect(ptPeriodStart(7, DateTime(2026, 12, 28, 15, 30)), DateTime(2026, 12, 22));
-    expect(ptPeriodStart(ptToday, DateTime(2026, 12, 28, 15, 30)), DateTime(2026, 12, 28));
   });
 }

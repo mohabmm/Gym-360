@@ -40,26 +40,7 @@ public static class BillingModuleRegistration
 
         services.AddRepositories();
 
-        // Services
-        services.AddScoped<IGymPlanService, GymPlanService>();
-        services.AddScoped<GymApp.Modules.Billing.Application.Commands.SessionPackages.PackageSaleRules>();
-        services.AddScoped<GymApp.Modules.Billing.Application.Services.SaleBook>();
-        services.AddScoped<GymApp.Modules.Billing.Application.Services.CoachHandover>();
-        services.AddScoped<GymApp.Modules.Billing.Application.Services.PackageTill>();
-        services.AddScoped<GymApp.Modules.Billing.Application.Abstractions.ISessionReviewLookup, SessionReviewLookup>();
-        services.AddScoped<GymApp.Modules.Billing.Application.Services.PackageMoneyLookup>();
-        services.AddScoped<GymApp.Modules.Billing.Application.Queries.SessionPackages.DeskPackageView>();
-        services.AddScoped<IUserDataProvider, GymApp.Modules.Billing.Application.Services.UserDataProvider>();
-        services.AddScoped<IUserDataEraser, Services.BillingUserDataEraser>();
-        services.AddScoped<GymApp.Modules.Billing.Application.Queries.PlanFeatures.PlanFeatureCatalog>();
-        services.AddScoped<IPlanCatalogPublisher, PlanCatalogPublisher>();
-        services.AddScoped<IPlatformAnalyticsReader, PlatformAnalyticsReader>();
-        services.AddScoped<ITrainerAssignmentLookup, TrainerAssignmentLookup>();
-        services.AddScoped<ISessionsLeftLookup, SessionsLeftLookup>();
-        services.AddScoped<ITimeWithGymLookup, TimeWithGymLookup>();
-        services.AddScoped<ICoachClients, CoachClients>();
-        services.AddScoped<IPtProgressScopeLookup, PtProgressScopeLookup>();
-        services.AddScoped<IImportedMoneyCheck, ImportedMoneyCheck>();
+        services.AddBillingServices();
 
         services.AddMediatR(cfg =>
         {
@@ -92,6 +73,29 @@ public static class BillingModuleRegistration
         });
 
         return services;
+    }
+
+    private static void AddBillingServices(this IServiceCollection services)
+    {
+        services.AddScoped<IGymPlanService, GymPlanService>();
+        services.AddScoped<GymApp.Modules.Billing.Application.Commands.SessionPackages.PackageSaleRules>();
+        services.AddScoped<GymApp.Modules.Billing.Application.Services.SaleBook>();
+        services.AddScoped<GymApp.Modules.Billing.Application.Services.CoachHandover>();
+        services.AddScoped<GymApp.Modules.Billing.Application.Services.PackageTill>();
+        services.AddScoped<GymApp.Modules.Billing.Application.Abstractions.ISessionReviewLookup, SessionReviewLookup>();
+        services.AddScoped<GymApp.Modules.Billing.Application.Services.PackageMoneyLookup>();
+        services.AddScoped<GymApp.Modules.Billing.Application.Queries.SessionPackages.DeskPackageView>();
+        services.AddScoped<IUserDataProvider, GymApp.Modules.Billing.Application.Services.UserDataProvider>();
+        services.AddScoped<IUserDataEraser, Services.BillingUserDataEraser>();
+        services.AddScoped<GymApp.Modules.Billing.Application.Queries.PlanFeatures.PlanFeatureCatalog>();
+        services.AddScoped<IPlanCatalogPublisher, PlanCatalogPublisher>();
+        services.AddScoped<IPlatformAnalyticsReader, PlatformAnalyticsReader>();
+        services.AddScoped<ITrainerAssignmentLookup, TrainerAssignmentLookup>();
+        services.AddScoped<ISessionsLeftLookup, SessionsLeftLookup>();
+        services.AddScoped<ITimeWithGymLookup, TimeWithGymLookup>();
+        services.AddScoped<ICoachClients, CoachClients>();
+        services.AddScoped<IPtProgressScopeLookup, PtProgressScopeLookup>();
+        services.AddScoped<IImportedMoneyCheck, ImportedMoneyCheck>();
     }
 
     private static void AddRepositories(this IServiceCollection services)

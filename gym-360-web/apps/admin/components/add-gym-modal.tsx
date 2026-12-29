@@ -144,14 +144,7 @@ export function AddGymModal({ open, owners, ownersNotLoaded, onClose }: Props) {
       onClose={close}
       title={t.add}
       size="md"
-      footer={
-        <AddGymFooter
-          submitting={submitting}
-          canSubmit={canSubmit}
-          onCancel={close}
-          onSubmit={handleCreateGym}
-        />
-      }
+      footer={<AddGymFooter submitting={submitting} canSubmit={canSubmit} onCancel={close} onSubmit={handleCreateGym} />}
     >
       <div className="space-y-4">
         {submitError && (

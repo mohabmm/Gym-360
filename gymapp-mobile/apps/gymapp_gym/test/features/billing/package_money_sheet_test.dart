@@ -61,7 +61,26 @@ void _receiveTests() {
     expect(app.sent('POST', _payments).single!['amount'], 300.5);
     await app.close();
   });
+  _mistakeTests();
 
+  testWidgets('who still owes: the money is received from the list', (tester) async {
+    final app = _desk(tester);
+    await app.openAccount(RoutePaths.activePackages);
+    await app.receive();
+    expect(app.sent('POST', _payments), hasLength(1));
+    await app.close();
+  });
+
+  testWidgets('free sessions have no account and nothing to receive', (tester) async {
+    final app = _desk(tester, change: {'totalPrice': 0, 'paidAmount': 0, 'moneyState': 'Free'});
+    await app.open(_profile);
+    expect(find.text('من غير سعر (هدية)'), findsOneWidget);
+    expect(find.byKey(const ValueKey('package-money-pkg-1')), findsNothing);
+    await app.close();
+  });
+}
+
+void _mistakeTests() {
   testWidgets('more than what is left is a typing mistake: it is said at the box and nothing is sent', (tester) async {
     final app = _desk(tester);
     await app.openAccount();
@@ -98,22 +117,6 @@ void _receiveTests() {
 
     expect(find.textContaining('اتسجلت فلوس على الباقة دي من شوية'), findsOneWidget);
     expect(tester.widget<TextFormField>(find.byKey(const ValueKey('received-amount'))).controller!.text, '300');
-    await app.close();
-  });
-
-  testWidgets('who still owes: the money is received from the list', (tester) async {
-    final app = _desk(tester);
-    await app.openAccount(RoutePaths.activePackages);
-    await app.receive();
-    expect(app.sent('POST', _payments), hasLength(1));
-    await app.close();
-  });
-
-  testWidgets('free sessions have no account and nothing to receive', (tester) async {
-    final app = _desk(tester, change: {'totalPrice': 0, 'paidAmount': 0, 'moneyState': 'Free'});
-    await app.open(_profile);
-    expect(find.text('من غير سعر (هدية)'), findsOneWidget);
-    expect(find.byKey(const ValueKey('package-money-pkg-1')), findsNothing);
     await app.close();
   });
 }

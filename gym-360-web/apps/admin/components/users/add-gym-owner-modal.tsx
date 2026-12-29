@@ -19,7 +19,7 @@ const EMPTY_OWNER_FORM: CreateGymOwnerPayload = {
   dashboardMode: 'Both',
 };
 
-/** t.addOwner dialog: creates User + Owner + Contract in one call. */
+/** Add-an-owner dialog: creates User + Owner + Contract in one call. */
 export function AddGymOwnerModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useUserText();
   const [ownerForm, setOwnerForm] = useState<CreateGymOwnerPayload>(EMPTY_OWNER_FORM);
@@ -35,15 +35,11 @@ export function AddGymOwnerModal({ open, onClose }: { open: boolean; onClose: ()
     e.preventDefault();
     setOwnerError(null);
     try {
-      await createOwnerMutation.mutateAsync({
-        ...ownerForm,
-        phone: ownerForm.phone?.trim() ? ownerForm.phone.trim() : undefined,
-      });
+      await createOwnerMutation.mutateAsync({ ...ownerForm, phone: ownerForm.phone?.trim() || undefined });
       onClose();
       setOwnerForm(EMPTY_OWNER_FORM);
     } catch (err) {
-      const apiErrors = extractApiErrors(err);
-      setOwnerError(apiErrors[0]?.message ?? t.ownerFailed);
+      setOwnerError(extractApiErrors(err)[0]?.message ?? t.ownerFailed);
     }
   };
 

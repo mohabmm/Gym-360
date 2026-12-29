@@ -28,10 +28,29 @@ Map<String, dynamic> _package(String id, {String trainerId = kTrainerId, int tot
 
 Map<String, dynamic> _session(String id, String at) => {...Samples.session(id: id), 'scheduledAt': at};
 
-void main() {
-  late Directory dir;
-  late TestApiClient t;
+late Directory dir;
+late TestApiClient t;
 
+/// The app of the signed-in coach ([kTrainerId]).
+Future<ProviderContainer> signedIn() async {
+  final container = ProviderContainer(overrides: [
+    secureStorageProvider.overrideWithValue(t.storage),
+    apiClientProvider.overrideWithValue(t.apiClient),
+    featureFlagServiceProvider.overrideWithValue(PtFlags()),
+    clockProvider.overrideWithValue(() => DateTime(2026, 12, 26, 10)),
+  ]);
+  addTearDown(container.dispose);
+  container.read(authProvider);
+  for (var i = 0; i < 200 && container.read(authProvider).status == AuthStatus.initial; i++) {
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+  }
+  return container;
+}
+
+/// The client's page data.
+Future<ClientDetailData> load() async => (await signedIn()).read(clientDetailProvider(kClientId).future);
+
+void main() {
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('client_page_data');
     Hive.init(dir.path);
@@ -45,26 +64,11 @@ void main() {
     await Hive.close();
     await dir.delete(recursive: true);
   });
+  _activePackageTests();
+  _sessionsTabTests();
+}
 
-  /// The app of the signed-in coach ([kTrainerId]).
-  Future<ProviderContainer> signedIn() async {
-    final container = ProviderContainer(overrides: [
-      secureStorageProvider.overrideWithValue(t.storage),
-      apiClientProvider.overrideWithValue(t.apiClient),
-      featureFlagServiceProvider.overrideWithValue(PtFlags()),
-      clockProvider.overrideWithValue(() => DateTime(2026, 12, 26, 10)),
-    ]);
-    addTearDown(container.dispose);
-    container.read(authProvider);
-    for (var i = 0; i < 200 && container.read(authProvider).status == AuthStatus.initial; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 5));
-    }
-    return container;
-  }
-
-  /// The client's page data.
-  Future<ClientDetailData> load() async => (await signedIn()).read(clientDetailProvider(kClientId).future);
-
+void _activePackageTests() {
   group('the active package card', () {
     Future<CoachPackage?> loadWith(List<Map<String, dynamic>> packages) async {
       t.adapter.onGet(ApiEndpoints.myClientPackages, respond: (_) => t.adapter.ok(packages));
@@ -96,7 +100,9 @@ void main() {
       expect(running, isNull);
     });
   });
+}
 
+void _sessionsTabTests() {
   group('the sessions tab', () {
     test('asks for the whole history, not the one month the server answers by default', () async {
       t.adapter.onGet(ApiEndpoints.sessions, respond: (_) => t.adapter.ok(const <dynamic>[]));

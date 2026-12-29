@@ -110,7 +110,27 @@ void main() {
     await tester.pump(const Duration(seconds: 15));
     expect(app.sessionLoads, 3, reason: 'once more when the package is counted');
   });
+  _keptOnReturnTests();
 
+  test('a tap that also resumes the app reloads once, and again after the gap', () {
+    var now = DateTime(2026, 12, 26, 10);
+    var rounds = 0;
+    final refresher = MemberDataRefresher(
+      (provider) => provider == liveMemberProviders.first ? rounds++ : null,
+      now: () => now,
+    );
+
+    refresher.refresh();
+    refresher.refresh();
+    expect(rounds, 1);
+
+    now = now.add(const Duration(seconds: 4));
+    refresher.refresh();
+    expect(rounds, 2);
+  });
+}
+
+void _keptOnReturnTests() {
   // Each of these used to stay as it was when first loaded, for as long as the app was in memory.
   final kept = <String, ProviderOrFamily>{
     'the sessions': mySessionsAllProvider,
@@ -130,21 +150,4 @@ void main() {
       expect(reloaded, contains(provider));
     });
   }
-
-  test('a tap that also resumes the app reloads once, and again after the gap', () {
-    var now = DateTime(2026, 12, 26, 10);
-    var rounds = 0;
-    final refresher = MemberDataRefresher(
-      (provider) => provider == liveMemberProviders.first ? rounds++ : null,
-      now: () => now,
-    );
-
-    refresher.refresh();
-    refresher.refresh();
-    expect(rounds, 1);
-
-    now = now.add(const Duration(seconds: 4));
-    refresher.refresh();
-    expect(rounds, 2);
-  });
 }

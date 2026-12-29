@@ -18,6 +18,34 @@ class GymDashboardScreen extends StatelessWidget {
   Widget build(BuildContext context) => const _GymDashboard();
 }
 
+/// Zeros here would read as "an empty gym"; say what is actually wrong
+/// and point at Settings, where sign-out lives.
+class _NotLinked extends StatelessWidget {
+  final String gymName;
+  final bool isArabic;
+
+  const _NotLinked({required this.gymName, required this.isArabic});
+
+  @override
+  Widget build(BuildContext context) {
+    return RtlScaffold(
+      isArabic: isArabic,
+      appBar: AppBar(title: Text(gymName)),
+      body: EmptyState(
+        icon: Icons.store_mall_directory_outlined,
+        title: isArabic
+            ? 'هذا الحساب غير مرتبط بجيم'
+            : 'This account is not linked to a gym',
+        subtitle: isArabic
+            ? 'اطلب من مالك الجيم اضافتك كموظف ثم سجل الدخول مرة أخرى.'
+            : 'Ask the gym owner to add you as staff, then sign in again.',
+        actionLabel: isArabic ? 'الإعدادات' : 'Settings',
+        onAction: () => context.push(RoutePaths.gymProfile),
+      ),
+    );
+  }
+}
+
 class _GymDashboard extends ConsumerWidget {
   const _GymDashboard();
 
@@ -38,23 +66,7 @@ class _GymDashboard extends ConsumerWidget {
     final hasGym = ref.watch(currentGymIdProvider).isNotEmpty;
 
     if (!hasGym) {
-      // Zeros here would read as "an empty gym"; say what is actually wrong
-      // and point at Settings, where sign-out lives.
-      return RtlScaffold(
-        isArabic: isArabic,
-        appBar: AppBar(title: Text(gymName)),
-        body: EmptyState(
-          icon: Icons.store_mall_directory_outlined,
-          title: isArabic
-              ? 'هذا الحساب غير مرتبط بجيم'
-              : 'This account is not linked to a gym',
-          subtitle: isArabic
-              ? 'اطلب من مالك الجيم اضافتك كموظف ثم سجل الدخول مرة أخرى.'
-              : 'Ask the gym owner to add you as staff, then sign in again.',
-          actionLabel: isArabic ? 'الإعدادات' : 'Settings',
-          onAction: () => context.push(RoutePaths.gymProfile),
-        ),
-      );
+      return _NotLinked(gymName: gymName, isArabic: isArabic);
     }
 
     return RtlScaffold(

@@ -108,7 +108,7 @@ export default function CheckInsPage() {
   const [flash, setFlash] = useState<Flash | null>(null);
   const { record, busy } = useRecordVisit((text) => setFlash({ text, ok: true }));
 
-  // API serializes CheckInMethod as "QR" | "MemberNumber" | t.manual.
+  // The server says "QR", "MemberNumber" or "Manual".
   const countBy = (method: string) => checkIns.filter((c) => methodKey(c.method) === method).length.toString();
   const close = () => setWay(null);
 
@@ -176,8 +176,7 @@ export default function CheckInsPage() {
         <QrScannerModal onClose={close} onCode={(code) => recordAndClose({ method: 'QR', qrToken: code }, t.byCode)} />
       )}
       {way === 'numpad' && (
-        <NumpadModal busy={busy} onClose={close}
-          onCheckIn={(number) => recordAndClose({ method: 'MemberNumber', memberNumber: number }, t.byNumber(number))} />
+        <NumpadModal busy={busy} onClose={close} onCheckIn={(number) => recordAndClose({ method: 'MemberNumber', memberNumber: number }, t.byNumber(number))} />
       )}
     </div>
   );

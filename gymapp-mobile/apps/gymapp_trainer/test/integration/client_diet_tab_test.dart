@@ -85,7 +85,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('فول مدمس 150 جم'), findsNWidgets(3));
   });
+  _changeThePlanTests();
 
+  testWidgets('a client with no plan: one card with one button', (tester) async {
+    await _pump(tester, {'plan': null, 'lastWeek': []});
+
+    expect(find.text('لسه مفيش خطة أكل'), findsOneWidget);
+    expect(find.byKey(const Key('client-diet-give')), findsOneWidget);
+    expect(find.byKey(const Key('client-diet-week')), findsNothing);
+  });
+
+  for (final screen in _Screen.values) {
+    testWidgets('fits ${screen.width.toInt()} wide, text ×${screen.textScale}', (tester) async {
+      await _pump(tester, {'plan': _threeMeals(), 'lastWeek': _week([3, 2, 0, 3, 1, 3, 1])}, on: screen);
+      expect(tester.takeException(), isNull);
+    });
+  }
+}
+
+void _changeThePlanTests() {
   testWidgets('another plan can still be given in its place', (tester) async {
     await _pump(tester, {'plan': _threeMeals(), 'lastWeek': _week([3, 3, 3, 3, 3, 3, 3])});
 
@@ -121,19 +139,4 @@ void main() {
     expect(find.text('الخطة وقفت'), findsOneWidget);
     expect(find.byKey(const Key('client-diet-give')), findsOneWidget, reason: 'the client has no plan now');
   });
-
-  testWidgets('a client with no plan: one card with one button', (tester) async {
-    await _pump(tester, {'plan': null, 'lastWeek': []});
-
-    expect(find.text('لسه مفيش خطة أكل'), findsOneWidget);
-    expect(find.byKey(const Key('client-diet-give')), findsOneWidget);
-    expect(find.byKey(const Key('client-diet-week')), findsNothing);
-  });
-
-  for (final screen in _Screen.values) {
-    testWidgets('fits ${screen.width.toInt()} wide, text ×${screen.textScale}', (tester) async {
-      await _pump(tester, {'plan': _threeMeals(), 'lastWeek': _week([3, 2, 0, 3, 1, 3, 1])}, on: screen);
-      expect(tester.takeException(), isNull);
-    });
-  }
 }

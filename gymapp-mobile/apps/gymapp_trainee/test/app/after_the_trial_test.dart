@@ -6,24 +6,24 @@ import 'package:gymapp_trainee/core/router.dart';
 import '../exercise_progress_fixtures.dart';
 import 'member_app.dart';
 
+void trialOf(MemberApp app, int total, {int left = 0}) {
+  app.server.answers[ApiEndpoints.myPackages] = {
+    'items': [
+      {
+        ...trialPackageJson(),
+        'totalSessions': total,
+        'remainingSessions': left,
+        'status': left == 0 ? 'Exhausted' : 'Active',
+      },
+    ],
+  };
+  app.server.answers[ApiEndpoints.myExerciseProgress] = trialBoardJson();
+}
+
 /// The page that sells the first package: right numbers, right title, and the package on the
 /// screen is the one the desk was told.
 void main() {
   MemberApp.setUpPhone();
-
-  void trialOf(MemberApp app, int total, {int left = 0}) {
-    app.server.answers[ApiEndpoints.myPackages] = {
-      'items': [
-        {
-          ...trialPackageJson(),
-          'totalSessions': total,
-          'remainingSessions': left,
-          'status': left == 0 ? 'Exhausted' : 'Active',
-        },
-      ],
-    };
-    app.server.answers[ApiEndpoints.myExerciseProgress] = trialBoardJson();
-  }
 
   memberTest('sessions the coach recorded without exercises count in "your trial in numbers"', (tester, app) async {
     trialOf(app, 5);
@@ -43,7 +43,10 @@ void main() {
     expect(find.textContaining('خلصت التجربة'), findsNothing);
     expect(find.text('خطتك بعد التجربة'), findsOneWidget);
   });
+  _requestSentTests();
+}
 
+void _requestSentTests() {
   group('after the request was sent', () {
     const twenty = Key('trial_package_t20');
 

@@ -28,10 +28,10 @@ ExerciseHistoryModel _plank(List<int> bestHolds) => ExerciseHistoryModel(
       trend: const ExerciseTrendModel(),
     );
 
-void main() {
-  const en = ExerciseProgressStrings(false);
-  const ar = ExerciseProgressStrings(true);
+const en = ExerciseProgressStrings(false);
+const ar = ExerciseProgressStrings(true);
 
+void main() {
   test('parses the measure, each set and the timed numbers', () {
     final e = _entry({
       'measure': 'time',
@@ -89,29 +89,7 @@ void main() {
     expect(ar.entryLine(_entry({'reps': '12,10', 'weight': 47.5})), '\u206612×47.5\u2069 · \u206610×47.5\u2069 كجم',
         reason: 'the reps stay on the left of the kilos on an Arabic screen too');
   });
-
-  test('a timed exercise is followed by its longest hold whatever the goal', () {
-    final change = LeadChange.of(_plank([40, 60]), ExerciseLead.weight);
-
-    expect([change.first, change.latest], [40, 60], reason: 'the old reps-style row is skipped');
-    expect(change.isTimed, isTrue);
-    expect(en.change(change), '40s → 1:00 in 3 sessions (+50%)');
-  });
-
-  test('a longer hold counts as improved on the board', () {
-    final board = ExerciseProgressModel(
-      summary: const ExerciseProgressSummaryModel(),
-      days: const [],
-      exercises: [_plank([30, 45])],
-    );
-
-    final insight = BoardInsight.of(board, ProgressGoalType.loseFat);
-    expect([insight.improved, insight.comparable], [1, 1]);
-  });
-
-  test('a seconds target reads as a duration', () {
-    expect(en.target(const ExerciseTargetModel(sets: 3, seconds: 60)), '3 × 1:00');
-  });
+  _timedTests();
 
   test('lists the coach note of each set, skipping sets without one', () {
     final lift = _entry({
@@ -133,5 +111,30 @@ void main() {
     });
     expect(en.setNotes(plank), ['S1 (45s): Hips dropped']);
     expect(en.setNotes(_entry({'reps': '10,8,8', 'weight': 60})), isEmpty);
+  });
+}
+
+void _timedTests() {
+  test('a timed exercise is followed by its longest hold whatever the goal', () {
+    final change = LeadChange.of(_plank([40, 60]), ExerciseLead.weight);
+
+    expect([change.first, change.latest], [40, 60], reason: 'the old reps-style row is skipped');
+    expect(change.isTimed, isTrue);
+    expect(en.change(change), '40s → 1:00 in 3 sessions (+50%)');
+  });
+
+  test('a longer hold counts as improved on the board', () {
+    final board = ExerciseProgressModel(
+      summary: const ExerciseProgressSummaryModel(),
+      days: const [],
+      exercises: [_plank([30, 45])],
+    );
+
+    final insight = BoardInsight.of(board, ProgressGoalType.loseFat);
+    expect([insight.improved, insight.comparable], [1, 1]);
+  });
+
+  test('a seconds target reads as a duration', () {
+    expect(en.target(const ExerciseTargetModel(sets: 3, seconds: 60)), '3 × 1:00');
   });
 }

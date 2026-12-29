@@ -65,44 +65,7 @@ void main() {
     expect(find.byKey(const ValueKey('new-n2')), findsNothing);
     await app.close();
   });
-
-  for (final (data, page) in _places) {
-    testWidgets('a "${data['type']}" notice opens $page, from the list and from the phone', (tester) async {
-      final app = DeskApp(tester, role: 'owner')..server.acceptsPut(ApiEndpoints.notificationMarkRead(const NotificationId('n1')));
-      await app.start();
-      app.has([_notice('n1', data)]);
-      await app.push(RoutePaths.notices);
-
-      await app.tap(find.byKey(const ValueKey('notice-n1')));
-
-      expect(app.address, page);
-      expect(app.sent('PUT', ApiEndpoints.notificationMarkRead(const NotificationId('n1'))), hasLength(1));
-
-      await app.go(RoutePaths.dashboard);
-      app.pushes.tapNotice(data);
-      await settle(tester);
-      expect(app.address, page);
-      await app.close();
-    });
-  }
-
-  testWidgets('a notice about a page this gym does not have opens the member instead', (tester) async {
-    final app = DeskApp(tester, features: {FeatureFlagKeys.ptPackages});
-    await app.start();
-    app.pushes.tapNotice(_places.first.$1);
-    await settle(tester);
-    expect(app.address, '/members/$kMemberId');
-    await app.close();
-  });
-
-  testWidgets('a story to review leaves reception where it is: only the owner and the manager review stories', (tester) async {
-    final app = DeskApp(tester);
-    await app.open(RoutePaths.members);
-    app.pushes.tapNotice(const {'type': 'success_story_review', 'storyId': 'story-1'});
-    await settle(tester);
-    expect(app.address, RoutePaths.members);
-    await app.close();
-  });
+  _openedTests();
 
   testWidgets('a notice that comes while the app is open is not opened by itself, and the lists are read again', (tester) async {
     final app = DeskApp(tester);
@@ -140,6 +103,46 @@ void main() {
     await app.tapText('قريت الكل');
 
     expect(app.sent('PUT', ApiEndpoints.notificationsReadAll), hasLength(1));
+    await app.close();
+  });
+}
+
+void _openedTests() {
+  for (final (data, page) in _places) {
+    testWidgets('a "${data['type']}" notice opens $page, from the list and from the phone', (tester) async {
+      final app = DeskApp(tester, role: 'owner')..server.acceptsPut(ApiEndpoints.notificationMarkRead(const NotificationId('n1')));
+      await app.start();
+      app.has([_notice('n1', data)]);
+      await app.push(RoutePaths.notices);
+
+      await app.tap(find.byKey(const ValueKey('notice-n1')));
+
+      expect(app.address, page);
+      expect(app.sent('PUT', ApiEndpoints.notificationMarkRead(const NotificationId('n1'))), hasLength(1));
+
+      await app.go(RoutePaths.dashboard);
+      app.pushes.tapNotice(data);
+      await settle(tester);
+      expect(app.address, page);
+      await app.close();
+    });
+  }
+
+  testWidgets('a notice about a page this gym does not have opens the member instead', (tester) async {
+    final app = DeskApp(tester, features: {FeatureFlagKeys.ptPackages});
+    await app.start();
+    app.pushes.tapNotice(_places.first.$1);
+    await settle(tester);
+    expect(app.address, '/members/$kMemberId');
+    await app.close();
+  });
+
+  testWidgets('a story to review leaves reception where it is: only the owner and the manager review stories', (tester) async {
+    final app = DeskApp(tester);
+    await app.open(RoutePaths.members);
+    app.pushes.tapNotice(const {'type': 'success_story_review', 'storyId': 'story-1'});
+    await settle(tester);
+    expect(app.address, RoutePaths.members);
     await app.close();
   });
 }

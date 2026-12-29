@@ -21,11 +21,7 @@ export default function LoginPage() {
     setIsLoading(true);
     setError('');
 
-    const result = await signIn('credentials', {
-      email,
-      password,
-      redirect: false,
-    });
+    const result = await signIn('credentials', { email, password, redirect: false });
 
     if (result?.error) {
       // next-auth's own word for a wrong password or someone who is no admin; anything else is a reason lib/auth.ts gives.

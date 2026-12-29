@@ -31,38 +31,38 @@ void main() {
   group('ratings', _ratingTests);
 }
 
+/// The register page on a small phone, filled in as in [changes].
+Future<CoachApp> _filled(WidgetTester tester, {Map<String, String> changes = const {}}) async {
+  final app = await openCoachApp(tester, t, phone: const Size(375, 667));
+  await app.go(AppRoutes.register);
+  final fields = {
+    'First Name': 'Omar',
+    'Last Name': 'Hassan',
+    'Email': 'omar@test.local',
+    'Password': 'p@ss1234',
+    'Confirm Password': 'p@ss1234',
+    ...changes,
+  };
+  for (final MapEntry(key: label, value: text) in fields.entries) {
+    await _scrollTo(tester, find.text(label));
+    await fillFields(tester, {label: text});
+  }
+  return app;
+}
+
+final _registerButton = find.widgetWithText(AppButton, 'Register');
+
+Future<void> _pressRegister(WidgetTester tester) async {
+  await _scrollTo(tester, _registerButton);
+  await tapAndSettle(tester, _registerButton);
+}
+
 void _registerTests() {
   setUp(() => t.storage.clearAll());
 
-  /// The register page on a small phone, filled in as in [changes].
-  Future<CoachApp> fill(WidgetTester tester, {Map<String, String> changes = const {}}) async {
-    final app = await openCoachApp(tester, t, phone: const Size(375, 667));
-    await app.go(AppRoutes.register);
-    final fields = {
-      'First Name': 'Omar',
-      'Last Name': 'Hassan',
-      'Email': 'omar@test.local',
-      'Password': 'p@ss1234',
-      'Confirm Password': 'p@ss1234',
-      ...changes,
-    };
-    for (final MapEntry(key: label, value: text) in fields.entries) {
-      await _scrollTo(tester, find.text(label));
-      await fillFields(tester, {label: text});
-    }
-    return app;
-  }
-
-  final button = find.widgetWithText(AppButton, 'Register');
-
-  Future<void> press(WidgetTester tester) async {
-    await _scrollTo(tester, button);
-    await tapAndSettle(tester, button);
-  }
-
   testWidgets('what is missing is said where the coach is looking, and nothing is sent', (tester) async {
-    final app = await fill(tester);
-    await press(tester);
+    final app = await _filled(tester);
+    await _pressRegister(tester);
 
     expect(find.text('You must accept the data processing policy').hitTestable(), findsOneWidget);
     expect(app.sent('POST', ApiEndpoints.register), isEmpty);
@@ -70,14 +70,7 @@ void _registerTests() {
     await tapAndSettle(tester, find.byType(CheckboxListTile).first);
     expect(find.text('You must accept the data processing policy'), findsNothing, reason: 'it was just accepted');
   });
-
-  testWidgets('a wrong phone number is marked on its own field', (tester) async {
-    final app = await fill(tester, changes: {'Phone (optional)': '01012'});
-    await press(tester);
-
-    expect(find.text('This phone number is not right'), findsOneWidget);
-    expect(app.sent('POST', ApiEndpoints.register), isEmpty);
-  });
+  _wrongFieldTests();
 
   testWidgets('with everything in place the coach waits for a gym', (tester) async {
     t.adapter.onPost(ApiEndpoints.register,
@@ -85,19 +78,29 @@ void _registerTests() {
               ...Samples.authResponse(),
               'user': {...Samples.trainerUser(), 'gymId': null, 'gymMemberships': <Object>[]},
             }));
-    final app = await fill(tester);
+    final app = await _filled(tester);
     await _scrollTo(tester, find.byType(CheckboxListTile).first);
     await tapAndSettle(tester, find.byType(CheckboxListTile).first);
-    await press(tester);
+    await _pressRegister(tester);
 
     final sent = app.sent('POST', ApiEndpoints.register).single!;
     expect((sent['role'], sent['dataProcessingConsent'], sent['marketingConsent']), ('Trainer', true, false));
     expect(app.at, AppRoutes.pendingApproval);
   });
+}
+
+void _wrongFieldTests() {
+  testWidgets('a wrong phone number is marked on its own field', (tester) async {
+    final app = await _filled(tester, changes: {'Phone (optional)': '01012'});
+    await _pressRegister(tester);
+
+    expect(find.text('This phone number is not right'), findsOneWidget);
+    expect(app.sent('POST', ApiEndpoints.register), isEmpty);
+  });
 
   testWidgets('a short or different password and a wrong email are marked', (tester) async {
-    final app = await fill(tester, changes: {'Email': 'omar', 'Password': 'short', 'Confirm Password': 'other', 'Last Name': ''});
-    await press(tester);
+    final app = await _filled(tester, changes: {'Email': 'omar', 'Password': 'short', 'Confirm Password': 'other', 'Last Name': ''});
+    await _pressRegister(tester);
     for (final mark in ['Invalid email', 'At least 8 characters', 'Passwords do not match', 'Required']) {
       expect(find.text(mark), findsOneWidget);
     }

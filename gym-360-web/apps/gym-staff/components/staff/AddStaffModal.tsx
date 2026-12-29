@@ -71,9 +71,7 @@ export function AddStaffModal({ open, onClose }: { open: boolean; onClose: () =>
           setLogin({ name: fullName(newStaff), firstName: newStaff.firstName, email: newStaff.email, phone: newStaff.phone, password: initialPassword, app: 'staff' });
           close();
         },
-        onError: (err: unknown) => {
-          setFormError(apiErrorMessage(err, t.addFailed));
-        },
+        onError: (err: unknown) => setFormError(apiErrorMessage(err, t.addFailed)),
       },
     );
   };

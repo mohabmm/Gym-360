@@ -119,10 +119,7 @@ export default function KioskPinPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={t.title}
-        description={t.description}
-      />
+      <PageHeader title={t.title} description={t.description} />
 
       <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
         <div className="flex items-start gap-3">
@@ -135,9 +132,7 @@ export default function KioskPinPage() {
             ) : (
               <div className="flex items-start gap-2">
                 <AlertTriangle size={16} className="mt-0.5 text-amber-500" />
-                <p className="text-sm">
-                  {t.notSet}
-                </p>
+                <p className="text-sm">{t.notSet}</p>
               </div>
             )}
           </div>

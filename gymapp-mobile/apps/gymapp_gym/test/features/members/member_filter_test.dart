@@ -114,7 +114,10 @@ void main() {
     await list.search('sara');
     expect(find.byKey(ValueKey('active-package-${_owing.id}')), findsNothing, reason: 'a search is in all the members');
   });
+  _withStatusTests();
+}
 
+void _withStatusTests() {
   group('MemberFilter.withStatus', () {
     test('null clears an active status filter (the "All" chip)', () {
       const frozen = MemberFilter(

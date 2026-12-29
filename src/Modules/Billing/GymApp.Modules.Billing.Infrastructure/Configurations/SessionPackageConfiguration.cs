@@ -55,22 +55,7 @@ internal sealed class SessionPackageConfiguration : IEntityTypeConfiguration<Ses
 
         builder.Property(sp => sp.ExpiresAt);
 
-        builder.Property(sp => sp.IsTrial)
-            .HasDefaultValue(false)
-            .IsRequired();
-
-        builder.Property(sp => sp.ExhaustedAt);
-
-        builder.Property(sp => sp.MilestonesSent)
-            .HasDefaultValue(0)
-            .IsRequired();
-
-        builder.Property(sp => sp.RecapNote)
-            .HasMaxLength(500);
-
-        builder.Property(sp => sp.RecommendedSessions);
-
-        builder.Property(sp => sp.RecapSentAt);
+        TrialColumns(builder);
 
         builder.Property(sp => sp.NotPaidYet)
             .HasDefaultValue(false)
@@ -92,6 +77,26 @@ internal sealed class SessionPackageConfiguration : IEntityTypeConfiguration<Ses
         builder.HasIndex(sp => sp.GymId);
         builder.HasIndex(sp => sp.MemberId);
         builder.HasIndex(sp => sp.TrainerId);
+    }
+
+    /// <summary>A free trial, what was already said about it, and the plan its coach sent after it.</summary>
+    private static void TrialColumns(EntityTypeBuilder<SessionPackage> builder)
+    {
+        builder.Property(sp => sp.IsTrial)
+            .HasDefaultValue(false)
+            .IsRequired();
+
+        builder.Property(sp => sp.ExhaustedAt);
+
+        builder.Property(sp => sp.MilestonesSent)
+            .HasDefaultValue(0)
+            .IsRequired();
+
+        builder.Property(sp => sp.RecapNote)
+            .HasMaxLength(500);
+
+        builder.Property(sp => sp.RecommendedSessions);
+        builder.Property(sp => sp.RecapSentAt);
     }
 
     /// <summary>What was left cancelled, or the price put right, by the desk.</summary>

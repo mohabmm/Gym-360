@@ -181,13 +181,8 @@ export default function TrainerDetailPage() {
 
       <PageHeader
         title={trainer.name}
-        breadcrumbs={[
-          { label: t.title, href: '/trainers' },
-          { label: trainer.name },
-        ]}
-        actions={
-          <CoachHeaderActions trainer={trainer} onEdit={() => setEditProfileOpen(true)} />
-        }
+        breadcrumbs={[{ label: t.title, href: '/trainers' }, { label: trainer.name }]}
+        actions={<CoachHeaderActions trainer={trainer} onEdit={() => setEditProfileOpen(true)} />}
       />
 
       {/* Header Card */}

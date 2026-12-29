@@ -48,7 +48,36 @@ void main() {
     const renewed = SessionPackageModel(id: 'p9', memberId: 'm1', totalSessions: 12, remainingSessions: 12);
     expect(sessionsLeftFor([...all, renewed], 'm1'), ClientSessionsLeft.some);
   });
+  _cancelledRestTests();
 
+  testWidgets('finished package: the log button is off and says no sessions are left', (tester) async {
+    await _pump(tester, const QuickLogButton(memberId: 'm1'));
+
+    final button = tester.widget<FilledButton>(find.byKey(const ValueKey('log-session')));
+    expect(button.onPressed, isNull);
+    expect(find.text('مفيش حصص متبقية'), findsOneWidget);
+    expect(find.text('سجّل حصة'), findsNothing);
+  });
+
+  testWidgets('sessions left: the log button still records', (tester) async {
+    await _pump(tester, const QuickLogButton(memberId: 'm2'));
+
+    expect(tester.widget<FilledButton>(find.byKey(const ValueKey('log-session'))).onPressed, isNotNull);
+    expect(find.text('سجّل حصة'), findsOneWidget);
+  });
+  _noticeTests();
+
+  testWidgets('home lists paid clients whose package finished, not trials or active ones', (tester) async {
+    await _pump(tester, const FinishedPackagesPanel());
+
+    expect(find.text('باقات خلصت'), findsOneWidget);
+    expect(find.text('Mona Ali'), findsOneWidget);
+    expect(find.text('Omar Said'), findsNothing);
+    expect(find.text('Sara Adel'), findsNothing, reason: 'finished trials have their own card');
+  });
+}
+
+void _cancelledRestTests() {
   group('a package whose rest the desk cancelled', () {
     final cancelled = SessionPackageModel(
         id: 'c1', memberId: 'm1', totalSessions: 10, status: 'Cancelled', cancelledSessions: 7, cancelledAt: DateTime(2020, 12, 29));
@@ -84,23 +113,9 @@ void main() {
       expect(find.text('باقات خلصت'), findsNothing);
     });
   });
+}
 
-  testWidgets('finished package: the log button is off and says no sessions are left', (tester) async {
-    await _pump(tester, const QuickLogButton(memberId: 'm1'));
-
-    final button = tester.widget<FilledButton>(find.byKey(const ValueKey('log-session')));
-    expect(button.onPressed, isNull);
-    expect(find.text('مفيش حصص متبقية'), findsOneWidget);
-    expect(find.text('سجّل حصة'), findsNothing);
-  });
-
-  testWidgets('sessions left: the log button still records', (tester) async {
-    await _pump(tester, const QuickLogButton(memberId: 'm2'));
-
-    expect(tester.widget<FilledButton>(find.byKey(const ValueKey('log-session'))).onPressed, isNotNull);
-    expect(find.text('سجّل حصة'), findsOneWidget);
-  });
-
+void _noticeTests() {
   testWidgets('client page notice tells the coach to send the client to the desk', (tester) async {
     await _pump(tester, const PackageFinishedNotice(memberId: 'm1'));
     expect(find.text('الباقة خلصت، كلّم الاستقبال للتجديد'), findsOneWidget);
@@ -110,15 +125,6 @@ void main() {
 
     await _pump(tester, const PackageFinishedNotice(memberId: 'm2'));
     expect(find.byKey(const ValueKey('package-finished-notice')), findsNothing);
-  });
-
-  testWidgets('home lists paid clients whose package finished, not trials or active ones', (tester) async {
-    await _pump(tester, const FinishedPackagesPanel());
-
-    expect(find.text('باقات خلصت'), findsOneWidget);
-    expect(find.text('Mona Ali'), findsOneWidget);
-    expect(find.text('Omar Said'), findsNothing);
-    expect(find.text('Sara Adel'), findsNothing, reason: 'finished trials have their own card');
   });
 
   testWidgets('after the desk renews, Refresh on the notice brings the log button back', (tester) async {

@@ -25,6 +25,9 @@ internal sealed class StaffLookupMemberEndpoint : IEndpoint
         string Phone,
         bool IsAlreadyMemberOfThisGym);
 
+    /// <summary>What the desk typed of them, from the address.</summary>
+    private sealed record Person(string? Phone, string? Email);
+
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapGet("api/v1/identity/users/staff-lookup", HandleAsync)
@@ -38,8 +41,7 @@ internal sealed class StaffLookupMemberEndpoint : IEndpoint
     }
 
     private static async Task<IResult> HandleAsync(
-        string? phone,
-        string? email,
+        [AsParameters] Person asked,
         HttpContext http,
         ISender sender,
         IGymMembershipChecker membershipChecker)
@@ -48,7 +50,7 @@ internal sealed class StaffLookupMemberEndpoint : IEndpoint
         if (!StaffGymScope.TryGetGymId(http.User, out var gymId))
             return ApiResults.Problem(StaffGymScope.Missing);
 
-        var lookup = await sender.Send(new LookupTraineeByPhoneQuery(phone ?? "", email), ct);
+        var lookup = await sender.Send(new LookupTraineeByPhoneQuery(asked.Phone ?? "", asked.Email), ct);
         if (lookup.IsFailure)
             return ApiResults.Problem(lookup.Error);
 

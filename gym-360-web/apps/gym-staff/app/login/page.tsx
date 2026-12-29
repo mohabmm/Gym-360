@@ -61,11 +61,7 @@ export default function LoginPage() {
     setLoading(true);
     setError('');
 
-    const result = await signIn('credentials', {
-      email,
-      password,
-      redirect: false,
-    });
+    const result = await signIn('credentials', { email, password, redirect: false });
 
     if (result?.error) {
       setLoading(false);
@@ -134,12 +130,8 @@ export default function LoginPage() {
           </form>
         </div>
 
-        <p className="text-center text-xs text-muted-foreground mt-6">
-          {t.onlyStaff}
-        </p>
-        <p className="text-center text-xs text-muted-foreground mt-2">
-          {t.forgot}
-        </p>
+        <p className="text-center text-xs text-muted-foreground mt-6">{t.onlyStaff}</p>
+        <p className="text-center text-xs text-muted-foreground mt-2">{t.forgot}</p>
       </div>
     </div>
   );

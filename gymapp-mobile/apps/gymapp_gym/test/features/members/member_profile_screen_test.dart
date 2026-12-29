@@ -84,7 +84,12 @@ void main() {
     expect(find.descendant(of: find.byKey(const ValueKey('member-session-s2')), matching: find.text('«ركبتي وجعتني»')), findsOneWidget);
     expect(at('«ركبتي وجعتني»'), lessThan(at('«المدرب اتأخر»')));
   });
+  _switchedOffTests();
 
+  _freezeAndRemoveTests();
+}
+
+void _switchedOffTests() {
   testWidgets('a role that may not sell, edit or remove gets none of those buttons', (tester) async {
     await _server().open(tester, _screen, role: 'unknown');
 
@@ -111,8 +116,6 @@ void main() {
     expect(find.text('20/12/2026'), findsOneWidget);
     expect(find.text('مكتمل'), findsOneWidget);
   });
-
-  _freezeAndRemoveTests();
 }
 
 void _freezeAndRemoveTests() {

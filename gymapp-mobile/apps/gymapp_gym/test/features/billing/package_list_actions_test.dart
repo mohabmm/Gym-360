@@ -49,7 +49,11 @@ void main() {
     expect(find.descendant(of: find.byType(AlertDialog), matching: find.textContaining('حصلت مشكلة في السيرفر')), findsOneWidget);
     expect(tester.widget<TextField>(_field('package_form_price')).controller!.text, '2000');
   });
+  _removingTests();
+  _priceTests();
+}
 
+void _removingTests() {
   // D-3.
   testWidgets('a package nobody bought can be deleted, after one question', (tester) async {
     final shop = _Shop();
@@ -82,28 +86,6 @@ void main() {
     expect(find.descendant(of: find.byType(AlertDialog), matching: find.textContaining('تقدر تخفيها')), findsOneWidget);
   });
 
-  // D-22: «صالحة 30 يوم» was asked for and shown while nothing ever ended a package by its date.
-  testWidgets('while packages do not end by date, days are neither shown nor asked for, and the kept ones stay', (tester) async {
-    final shop = _Shop();
-    shop.package['validityDays'] = 30;
-    await shop.open(tester);
-    expect(find.textContaining('صالحة'), findsNothing);
-    await tester.tap(find.byKey(const Key('package_row_tpl-1')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('package_form_validity')), findsNothing);
-    await tester.tap(find.byKey(const Key('package_form_save')));
-    await tester.pumpAndSettle();
-    expect(shop.server.lastSent!.keys, isNot(anyOf(contains('validityDays'), contains('clearValidity'))));
-  });
-
-  // D-7: 1800.50 was shown as 1,801.
-  testWidgets('a price with piasters is shown as it is', (tester) async {
-    final shop = _Shop();
-    shop.package['totalPrice'] = 1800.5;
-    await shop.open(tester);
-    expect(find.text('1,800.50 ج.م'), findsOneWidget);
-  });
-
   testWidgets('hiding a package takes it off sale: the row says hidden and the desk is told', (tester) async {
     final shop = _Shop();
     await shop.open(tester);
@@ -126,6 +108,30 @@ void main() {
 
     expect(find.text('حصلت مشكلة في السيرفر. جرّب تاني بعد شوية.'), findsOneWidget);
     expect(tester.widget<Switch>(find.byKey(const Key('package_active_tpl-1'))).value, isTrue);
+  });
+}
+
+void _priceTests() {
+  // D-22: «صالحة 30 يوم» was asked for and shown while nothing ever ended a package by its date.
+  testWidgets('while packages do not end by date, days are neither shown nor asked for, and the kept ones stay', (tester) async {
+    final shop = _Shop();
+    shop.package['validityDays'] = 30;
+    await shop.open(tester);
+    expect(find.textContaining('صالحة'), findsNothing);
+    await tester.tap(find.byKey(const Key('package_row_tpl-1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('package_form_validity')), findsNothing);
+    await tester.tap(find.byKey(const Key('package_form_save')));
+    await tester.pumpAndSettle();
+    expect(shop.server.lastSent!.keys, isNot(anyOf(contains('validityDays'), contains('clearValidity'))));
+  });
+
+  // D-7: 1800.50 was shown as 1,801.
+  testWidgets('a price with piasters is shown as it is', (tester) async {
+    final shop = _Shop();
+    shop.package['totalPrice'] = 1800.5;
+    await shop.open(tester);
+    expect(find.text('1,800.50 ج.م'), findsOneWidget);
   });
 
   testWidgets('a new price shows on the list as soon as it is saved', (tester) async {

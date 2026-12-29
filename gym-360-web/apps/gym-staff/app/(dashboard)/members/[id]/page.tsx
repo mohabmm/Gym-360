@@ -92,10 +92,56 @@ function MemberHeaderActions({ member, canRemove, onAssign, onEdit, onRemove }: 
   );
 }
 
+/** The window that changes the member's name and phone. */
+function useEditing(memberId: string) {
+  const t = useMemberText();
+  const updateMember = useUpdateMember();
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState<EditMemberForm>({ firstName: '', lastName: '', phone: '' });
+
+  const start = (member: MemberListItem) => {
+    setForm({ firstName: member.firstName ?? member.name, lastName: member.lastName ?? '', phone: member.phone });
+    setOpen(true);
+  };
+  const onSave = () => {
+    // The server leaves an emptied name as it was, so "updated" was not true.
+    if (!form.firstName.trim() || !form.phone.trim()) {
+      toast.error(t.needsName);
+      return;
+    }
+    updateMember.mutate({ id: memberId, ...form }, {
+      onSuccess: () => {
+        toast.success(t.updated);
+        setOpen(false);
+      },
+      // The form stays open so nothing typed is lost.
+      onError: (e: unknown) => toast.error(apiErrorMessage(e, t.updateFailed)),
+    });
+  };
+  return { start, window: { open, onClose: () => setOpen(false), onSave, saving: updateMember.isPending, form, onChange: setForm } };
+}
+
+/** The question before the member is removed. */
+function useRemoving(memberId: string) {
+  const t = useMemberText();
+  const router = useRouter();
+  const deleteMember = useDeleteMember();
+  const [open, setOpen] = useState(false);
+  const onConfirm = () =>
+    deleteMember.mutate(memberId, {
+      onSuccess: () => {
+        toast.success(t.removed);
+        setOpen(false);
+        router.push('/members');
+      },
+      onError: (e: unknown) => toast.error(apiErrorMessage(e, t.removeFailed)),
+    });
+  return { ask: () => setOpen(true), window: { open, onClose: () => setOpen(false), onConfirm, pending: deleteMember.isPending } };
+}
+
 export default function MemberDetailPage() {
   const t = useMemberText();
   const params = useParams();
-  const router = useRouter();
   const { data: session } = useSession();
   const canRemove = isOwnerOrAdmin(session);
   const memberId = params.id as string;
@@ -103,46 +149,13 @@ export default function MemberDetailPage() {
   const { isEnabled } = useStaffFlags();
   const tabs = visibleMemberTabs(isEnabled);
   const { data: payments = [] } = useMemberPayments(memberId, isEnabled(K.GYM_FINANCE));
-  const updateMember = useUpdateMember();
-  const deleteMember = useDeleteMember();
   const { data: trainers = [] } = useTrainers();
   const { data: memberPackages = [], isLoading: packagesLoading } = useMemberPackages(memberId);
   const trainerNameById = new Map(trainers.map((coach) => [coach.id, coach.name] as const));
   const [activeTab, setActiveTab] = useState<MemberTab>('Profile');
-  const [showEditModal, setShowEditModal] = useState(false);
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const edit = useEditing(memberId);
+  const removal = useRemoving(memberId);
   const [showAssignModal, setShowAssignModal] = useState(false);
-  const [editForm, setEditForm] = useState<EditMemberForm>({ firstName: '', lastName: '', phone: '' });
-
-  const handleConfirmDelete = () => {
-    deleteMember.mutate(memberId, {
-      onSuccess: () => {
-        toast.success(t.removed);
-        setShowDeleteModal(false);
-        router.push('/members');
-      },
-      onError: (e: unknown) => toast.error(apiErrorMessage(e, t.removeFailed)),
-    });
-  };
-
-  const handleSaveEdit = () => {
-    // The server leaves an emptied name as it was, so "updated" was not true.
-    if (!editForm.firstName.trim() || !editForm.phone.trim()) {
-      toast.error(t.needsName);
-      return;
-    }
-    updateMember.mutate(
-      { id: memberId, ...editForm },
-      {
-        onSuccess: () => {
-          toast.success(t.updated);
-          setShowEditModal(false);
-        },
-        // The form stays open so nothing typed is lost.
-        onError: (e: unknown) => toast.error(apiErrorMessage(e, t.updateFailed)),
-      },
-    );
-  };
 
   if (memberLoading) return <MemberLoading />;
 
@@ -150,11 +163,6 @@ export default function MemberDetailPage() {
 
   // A tab whose feature was just turned off falls back to Profile.
   const shownTab: MemberTab = tabs.includes(activeTab) ? activeTab : 'Profile';
-
-  const openEdit = () => {
-    setEditForm({ firstName: member.firstName ?? member.name, lastName: member.lastName ?? '', phone: member.phone });
-    setShowEditModal(true);
-  };
 
   return (
     <div className="space-y-6">
@@ -166,8 +174,8 @@ export default function MemberDetailPage() {
             member={member}
             canRemove={canRemove}
             onAssign={() => setShowAssignModal(true)}
-            onEdit={openEdit}
-            onRemove={() => setShowDeleteModal(true)}
+            onEdit={() => edit.start(member)}
+            onRemove={removal.ask}
           />
         }
       />
@@ -197,23 +205,9 @@ export default function MemberDetailPage() {
         trainers={trainers}
       />
 
-      <RemoveMemberModal
-        open={showDeleteModal}
-        onClose={() => setShowDeleteModal(false)}
-        onConfirm={handleConfirmDelete}
-        pending={deleteMember.isPending}
-        memberName={member.name}
-        packages={memberPackages}
-      />
+      <RemoveMemberModal {...removal.window} memberName={member.name} packages={memberPackages} />
 
-      <EditMemberModal
-        open={showEditModal}
-        onClose={() => setShowEditModal(false)}
-        onSave={handleSaveEdit}
-        saving={updateMember.isPending}
-        form={editForm}
-        onChange={setEditForm}
-      />
+      <EditMemberModal {...edit.window} />
     </div>
   );
 }

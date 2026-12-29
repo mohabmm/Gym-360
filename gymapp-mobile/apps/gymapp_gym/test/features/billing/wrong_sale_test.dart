@@ -93,7 +93,30 @@ void _cancelTests() {
     expect(find.text('الباقي من الباقة اتلغى'), findsOneWidget);
     await app.close();
   });
+  _givenBackTests();
 
+  testWidgets('one nobody trained on is cancelled whole; a free trial is asked nothing about money', (tester) async {
+    final app = _desk(tester, change: {
+      'isTrial': true, 'totalPrice': 0, 'paidAmount': 0, 'amountDue': 0, 'takenValue': 0, 'moneyState': 'Free',
+      'totalSessions': 2, 'remainingSessions': 2,
+    });
+    await app.open(_profile);
+    await app.tap(_button);
+
+    expect(find.text('هيتلغي حصتين، يعني الباقة كلها. مفيش ولا حصة اتاخدت منها.'), findsOneWidget);
+    expect(_amount, findsNothing);
+    await app.close();
+  });
+
+  testWidgets('starts from the list of running packages too, in English', (tester) async {
+    final app = _desk(tester, words: GymWords.english);
+    await app.openCancel(RoutePaths.activePackages);
+    expect(find.text('7 sessions will be cancelled. The 3 already taken stay counted.'), findsOneWidget);
+    await app.close();
+  });
+}
+
+void _givenBackTests() {
   testWidgets('another amount says how the account stands; more than was paid is a typing mistake', (tester) async {
     final app = _desk(tester);
     await app.openCancel();
@@ -133,26 +156,6 @@ void _cancelTests() {
 
     final [first, second] = app.sent('POST', _cancel);
     expect(first!['paymentId'], second!['paymentId']);
-    await app.close();
-  });
-
-  testWidgets('one nobody trained on is cancelled whole; a free trial is asked nothing about money', (tester) async {
-    final app = _desk(tester, change: {
-      'isTrial': true, 'totalPrice': 0, 'paidAmount': 0, 'amountDue': 0, 'takenValue': 0, 'moneyState': 'Free',
-      'totalSessions': 2, 'remainingSessions': 2,
-    });
-    await app.open(_profile);
-    await app.tap(_button);
-
-    expect(find.text('هيتلغي حصتين، يعني الباقة كلها. مفيش ولا حصة اتاخدت منها.'), findsOneWidget);
-    expect(_amount, findsNothing);
-    await app.close();
-  });
-
-  testWidgets('starts from the list of running packages too, in English', (tester) async {
-    final app = _desk(tester, words: GymWords.english);
-    await app.openCancel(RoutePaths.activePackages);
-    expect(find.text('7 sessions will be cancelled. The 3 already taken stay counted.'), findsOneWidget);
     await app.close();
   });
 }

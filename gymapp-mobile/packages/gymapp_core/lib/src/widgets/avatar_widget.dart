@@ -39,7 +39,7 @@ class AvatarWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final initials = name.initials;
+    final initials = _InitialsAvatar(initials: name.initials, size: size, theme: theme);
     final photo = apiFileUrl(imageUrl);
 
     Widget avatar = Container(
@@ -61,22 +61,10 @@ class AvatarWidget extends StatelessWidget {
                 width: size,
                 height: size,
                 fit: BoxFit.cover,
-                placeholder: (_, __) => _InitialsAvatar(
-                  initials: initials,
-                  size: size,
-                  theme: theme,
-                ),
-                errorWidget: (_, __, ___) => _InitialsAvatar(
-                  initials: initials,
-                  size: size,
-                  theme: theme,
-                ),
+                placeholder: (_, __) => initials,
+                errorWidget: (_, __, ___) => initials,
               )
-            : _InitialsAvatar(
-                initials: initials,
-                size: size,
-                theme: theme,
-              ),
+            : initials,
       ),
     );
 

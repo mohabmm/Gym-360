@@ -42,7 +42,27 @@ public static class IdentityModuleRegistration
         services.AddScoped<IOtpCodeRepository, OtpCodeRepository>();
         services.AddScoped<IPlatformSettingsRepository, PlatformSettingsRepository>();
 
-        // Register services
+        services.AddIdentityServices();
+
+        // Register MediatR handlers from Application assembly.
+        // Pipeline behaviors are added per-module because MediatR's open behaviors only
+        // apply to handlers registered in the same AddMediatR call.
+        services.AddMediatR(cfg =>
+        {
+            cfg.RegisterServicesFromAssembly(typeof(Application.Contracts.IJwtTokenService).Assembly);
+            cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+        });
+
+        // Register FluentValidation validators from Application assembly
+        services.AddValidatorsFromAssembly(
+            typeof(Application.Contracts.IJwtTokenService).Assembly,
+            includeInternalTypes: true);
+
+        return services;
+    }
+
+    private static void AddIdentityServices(this IServiceCollection services)
+    {
         services.AddScoped<IPasswordHasher, PasswordHasher>();
         services.AddScoped<Application.Contracts.IJwtTokenService, IdentityJwtTokenService>();
         services.AddSingleton<SignInTries.RedisTryStore>();
@@ -75,21 +95,5 @@ public static class IdentityModuleRegistration
         services.AddScoped<Application.Services.PasswordReach>();
         services.AddScoped<Application.Services.SessionUserResponses>();
         services.AddScoped<Application.Contracts.ICoachGymStanding, CoachGymStanding>();
-
-        // Register MediatR handlers from Application assembly.
-        // Pipeline behaviors are added per-module because MediatR's open behaviors only
-        // apply to handlers registered in the same AddMediatR call.
-        services.AddMediatR(cfg =>
-        {
-            cfg.RegisterServicesFromAssembly(typeof(Application.Contracts.IJwtTokenService).Assembly);
-            cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
-        });
-
-        // Register FluentValidation validators from Application assembly
-        services.AddValidatorsFromAssembly(
-            typeof(Application.Contracts.IJwtTokenService).Assembly,
-            includeInternalTypes: true);
-
-        return services;
     }
 }

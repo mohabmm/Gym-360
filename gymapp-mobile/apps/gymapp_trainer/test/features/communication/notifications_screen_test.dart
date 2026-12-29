@@ -99,7 +99,18 @@ void main() {
 
     expect(find.text('2'), findsOneWidget);
   });
+  _tappedTests();
 
+  testWidgets('alerts that cannot load are never shown as "no notifications"', (tester) async {
+    t = buildTestApiClient();
+    await _openInbox(tester);
+
+    expect(find.text('لا توجد إشعارات'), findsNothing);
+    expect(find.byType(AppErrorWidget), findsOneWidget);
+  });
+}
+
+void _tappedTests() {
   testWidgets('tapping an alert about a client opens that client and marks it read', (tester) async {
     await _openInbox(tester);
 
@@ -128,13 +139,5 @@ void main() {
     expect(_read, {'low', 'news'});
     expect(router.canPop(), isFalse);
     expect(find.text('2'), findsNothing);
-  });
-
-  testWidgets('alerts that cannot load are never shown as "no notifications"', (tester) async {
-    t = buildTestApiClient();
-    await _openInbox(tester);
-
-    expect(find.text('لا توجد إشعارات'), findsNothing);
-    expect(find.byType(AppErrorWidget), findsOneWidget);
   });
 }

@@ -42,9 +42,9 @@ final _firstGymSheet = [
   _l('Mobile: 01272463444 - 01068857627 - 01559222286', 60, 1104),
 ];
 
-void main() {
-  const parser = PackageSheetParser();
+const parser = PackageSheetParser();
 
+void main() {
   test('reads the three PT packages off the First Gym sheet, ignoring the membership table', () {
     final rows = parser.parse(_firstGymSheet);
 
@@ -90,7 +90,10 @@ void main() {
     expect(parser.parse([_l('Mobile: 01272463444', 10, 10), _l('24 Hours', 10, 40)]), isEmpty);
     expect(parser.parse([_l('10 Sessions', 10, 10), _l('10 sessions', 10, 400)]).length, 1);
   });
+  _hardToReadTests();
+}
 
+void _hardToReadTests() {
   // The phone reads lines in its own order, and nobody holds it straight.
   // D-5: the second price for the same number of sessions was dropped without a word.
   test('two prices for the same number of sessions are two packages', () {

@@ -33,20 +33,7 @@ public static class GymsModuleRegistration
 
         services.AddScoped<IGymsUnitOfWork>(sp => sp.GetRequiredService<GymsDbContext>());
 
-        services.AddScoped<IGymRepository, GymRepository>();
-        services.AddScoped<IGymClassRepository, GymClassRepository>();
-        services.AddScoped<IAnnouncementRepository, AnnouncementRepository>();
-        services.AddScoped<ICheckInRepository, CheckInRepository>();
-        services.AddScoped<IStaffRoleRepository, StaffRoleRepository>();
-        services.AddScoped<IGymSessionPolicyRepository, GymSessionPolicyRepository>();
-        services.AddScoped<IGymSectionRepository, GymSectionRepository>();
-        services.AddScoped<IGymSeasonalHoursRepository, GymSeasonalHoursRepository>();
-        services.AddScoped<ITrainerRateRepository, TrainerRateRepository>();
-        services.AddScoped<IMemberNoteRepository, MemberNoteRepository>();
-        services.AddScoped<IMemberOnboardingRepository, MemberOnboardingRepository>();
-        services.AddScoped<IDataImportJobRepository, DataImportJobRepository>();
-        services.AddScoped<IGymTrainerRequestRepository, GymTrainerRequestRepository>();
-        services.AddScoped<IGymMemberRepository, GymMemberRepository>();
+        services.AddRepositories();
         services.AddDataImport();
 
         services.AddScoped<IGymQueryService, GymQueryService>();
@@ -92,6 +79,24 @@ public static class GymsModuleRegistration
         });
 
         return services;
+    }
+
+    private static void AddRepositories(this IServiceCollection services)
+    {
+        services.AddScoped<IGymRepository, GymRepository>();
+        services.AddScoped<IGymClassRepository, GymClassRepository>();
+        services.AddScoped<IAnnouncementRepository, AnnouncementRepository>();
+        services.AddScoped<ICheckInRepository, CheckInRepository>();
+        services.AddScoped<IStaffRoleRepository, StaffRoleRepository>();
+        services.AddScoped<IGymSessionPolicyRepository, GymSessionPolicyRepository>();
+        services.AddScoped<IGymSectionRepository, GymSectionRepository>();
+        services.AddScoped<IGymSeasonalHoursRepository, GymSeasonalHoursRepository>();
+        services.AddScoped<ITrainerRateRepository, TrainerRateRepository>();
+        services.AddScoped<IMemberNoteRepository, MemberNoteRepository>();
+        services.AddScoped<IMemberOnboardingRepository, MemberOnboardingRepository>();
+        services.AddScoped<IDataImportJobRepository, DataImportJobRepository>();
+        services.AddScoped<IGymTrainerRequestRepository, GymTrainerRequestRepository>();
+        services.AddScoped<IGymMemberRepository, GymMemberRepository>();
     }
 
     private static void AddDataImport(this IServiceCollection services)

@@ -17,6 +17,7 @@ class TrainerListScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final trainers = ref.watch(trainersProvider);
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    String t(String arabic, String english) => isArabic ? arabic : english;
     // Owner, manager and receptionist can all add a coach at the desk.
     final auth = ref.watch(authProvider).valueOrNull;
     final canAdd = auth?.hasPermission(StaffPermission.addTrainer) ?? false;
@@ -25,12 +26,12 @@ class TrainerListScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'المدربون' : 'Trainers'),
+        title: Text(t('المدربون', 'Trainers')),
         actions: [
           if (canApprove)
             TextButton(
               onPressed: () => context.push(RoutePaths.pendingTrainers),
-              child: Text(isArabic ? 'مدرب سجّل بنفسه' : 'Signed up'),
+              child: Text(t('مدرب سجّل بنفسه', 'Signed up')),
             ),
         ],
       ),
@@ -38,7 +39,7 @@ class TrainerListScreen extends ConsumerWidget {
           ? FloatingActionButton.extended(
               onPressed: () => context.push(RoutePaths.addTrainer),
               icon: const Icon(Icons.person_add_alt_1),
-              label: Text(isArabic ? 'إضافة مدرب' : 'Add Trainer'),
+              label: Text(t('إضافة مدرب', 'Add Trainer')),
             )
           : null,
       body: TabletBody(child: trainers.when(
@@ -47,9 +48,9 @@ class TrainerListScreen extends ConsumerWidget {
           if (items.isEmpty && nobodyLeft) {
             return EmptyState(
               icon: Icons.fitness_center_outlined,
-              title: isArabic ? 'لا يوجد مدربون' : 'No trainers',
-              subtitle: isArabic ? 'لا يوجد مدربون مسجلون في الجيم' : 'No trainers registered at your gym',
-              actionLabel: canAdd ? (isArabic ? 'إضافة مدرب' : 'Add Trainer') : null,
+              title: t('لا يوجد مدربون', 'No trainers'),
+              subtitle: t('لا يوجد مدربون مسجلون في الجيم', 'No trainers registered at your gym'),
+              actionLabel: canAdd ? t('إضافة مدرب', 'Add Trainer') : null,
               onAction: canAdd ? () => context.push(RoutePaths.addTrainer) : null,
             );
           }
@@ -68,7 +69,7 @@ class TrainerListScreen extends ConsumerWidget {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
-          message: isArabic ? 'خطأ في تحميل المدربين' : 'Error loading trainers',
+          message: t('خطأ في تحميل المدربين', 'Error loading trainers'),
           onRetry: () => ref.invalidate(trainersProvider),
         ),
       )),

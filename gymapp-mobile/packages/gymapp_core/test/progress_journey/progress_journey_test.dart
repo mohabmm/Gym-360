@@ -12,7 +12,26 @@ void main() {
     expect(journey.currentWeight, 92);
     expect(journey.wayToTarget!.left.amount, 2);
   });
+  _changeTests();
+  _goalColourTests();
+  _targetWeightTests();
 
+  test('timeline is newest first with changes since the previous check-in', () {
+    final j = journeyOf([
+      weighIn('2026-09-01', 95),
+      weighIn('2026-10-01', 93),
+      weighIn('2026-11-01', 90),
+    ]);
+
+    final timeline = j.timeline;
+    expect(timeline.map((c) => c.date.month), [11, 10, 9]);
+    expect(timeline.first.changes.single.delta, closeTo(-3, 1e-9));
+    expect((timeline.last.changes.length, timeline.last.isDayOne), (0, true));
+  });
+  _parsingTests();
+}
+
+void _changeTests() {
   group('day one baseline', () {
     test('is the first coach measurement, even after an earlier self-logged entry', () {
       final j = journeyOf([
@@ -57,7 +76,10 @@ void main() {
       expect(j.trackedGroups, [MetricGroup.weight, MetricGroup.waist]);
     });
   });
+  _metricChangeTests();
+}
 
+void _metricChangeTests() {
   group('per-metric change', () {
     test('uses the latest entry that has the metric', () {
       final j = journeyOf([
@@ -87,7 +109,9 @@ void main() {
       expect(j.daysSinceStart(DateTime(2026, 11, 13, 23, 59)), 34);
     });
   });
+}
 
+void _goalColourTests() {
   group('goal colors', () {
     final entries = [
       entry('2026-09-01', {ProgressMetric.weight: 95, ProgressMetric.waist: 104, ProgressMetric.leftArm: 34}),
@@ -120,7 +144,9 @@ void main() {
       expect(ProgressMetric.weight.toneFor(0.01, ProgressGoalType.loseFat), ChangeTone.neutral);
     });
   });
+}
 
+void _targetWeightTests() {
   group('target weight', () {
     test('progress is the share of the way from day one to the target', () {
       final j = journeyOf([
@@ -174,20 +200,9 @@ void main() {
       expect(wrongWay.targetProgress, 0.0);
     });
   });
+}
 
-  test('timeline is newest first with changes since the previous check-in', () {
-    final j = journeyOf([
-      weighIn('2026-09-01', 95),
-      weighIn('2026-10-01', 93),
-      weighIn('2026-11-01', 90),
-    ]);
-
-    final timeline = j.timeline;
-    expect(timeline.map((c) => c.date.month), [11, 10, 9]);
-    expect(timeline.first.changes.single.delta, closeTo(-3, 1e-9));
-    expect((timeline.last.changes.length, timeline.last.isDayOne), (0, true));
-  });
-
+void _parsingTests() {
   group('model parsing', () {
     test('parses the journey response with an unknown goal as no goal', () {
       final model = ProgressJourneyModel.fromJson({

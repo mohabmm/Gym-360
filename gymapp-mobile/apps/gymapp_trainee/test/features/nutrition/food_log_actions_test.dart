@@ -122,7 +122,23 @@ void _addTests() {
     final shown = DietFoodModel(name: saved, quantity: 100, unit: 'g');
     expect((shown.displayName(true), shown.displayName(false)), ('رز', "Ta'ameya (Falafel)"));
   });
+  _amountTests();
 
+  testWidgets('when it could not be saved, the button under the message works at once', (tester) async {
+    final log = _FoodLog()..refuses = true;
+    await log.open(tester);
+    await log.addRice(tester, '200');
+    expect(_inSheet('حصلت مشكلة. جرّب تاني بعد شوية.'), findsOneWidget);
+
+    log.refuses = false;
+    await log.pressAdd(tester);
+
+    expect(log.sent('POST'), hasLength(2));
+    expect(find.text('إضافة طعام'), findsNothing);
+  });
+}
+
+void _amountTests() {
   testWidgets('grams typed on an Arabic keyboard count too', (tester) async {
     final log = _FoodLog();
     await log.open(tester);
@@ -147,19 +163,6 @@ void _addTests() {
       expect(log.sent('POST'), hasLength(1), reason: 'what it says does not sit on the button');
     });
   }
-
-  testWidgets('when it could not be saved, the button under the message works at once', (tester) async {
-    final log = _FoodLog()..refuses = true;
-    await log.open(tester);
-    await log.addRice(tester, '200');
-    expect(_inSheet('حصلت مشكلة. جرّب تاني بعد شوية.'), findsOneWidget);
-
-    log.refuses = false;
-    await log.pressAdd(tester);
-
-    expect(log.sent('POST'), hasLength(2));
-    expect(find.text('إضافة طعام'), findsNothing);
-  });
 
   for (final (answer, saved) in [('أيوه، ضيفها', 1), ('لأ، أعدّلها', 0)]) {
     testWidgets('five kilos of rice is asked about, and «$answer» ${saved == 1 ? 'saves it' : 'does not'}', (tester) async {

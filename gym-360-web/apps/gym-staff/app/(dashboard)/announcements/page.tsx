@@ -39,18 +39,10 @@ export default function AnnouncementsPage() {
   }
 
   function save(publish: boolean) {
-    if (draft.id) {
-      updateAnn.mutate(
-        // "Save as draft" on one that is out takes it back from the members, as the button says.
-        { ...draft, id: draft.id, isActive: publish },
-        { onSuccess: () => setModalOpen(false), onError: showSaveError },
-      );
-    } else {
-      createAnn.mutate(
-        { ...draft, isActive: publish },
-        { onSuccess: () => setModalOpen(false), onError: showSaveError },
-      );
-    }
+    const then = { onSuccess: () => setModalOpen(false), onError: showSaveError };
+    // "Save as draft" on one that is out takes it back from the members, as the button says.
+    if (draft.id) updateAnn.mutate({ ...draft, id: draft.id, isActive: publish }, then);
+    else createAnn.mutate({ ...draft, isActive: publish }, then);
   }
 
   function togglePublish(a: Announcement) {

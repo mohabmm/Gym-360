@@ -114,9 +114,6 @@ class _TrialCompleteScreenState extends ConsumerState<TrialCompleteScreen> {
     final recap = ref.watch(trialRecapInPlayProvider);
     final coach = ref.watch(trialCoachNameProvider);
     final board = ref.watch(myExerciseProgressProvider).valueOrNull;
-    final templates = ref.watch(gymPackageTemplatesProvider);
-    final source = ref.watch(trialSourcePackageIdProvider);
-    final mine = ref.watch(myPackageInterestProvider).valueOrNull;
     final text = Theme.of(context).textTheme;
     // A member who already bought a package is renewing: nothing here says "trial" to them.
     final renewing = ref.watch(trialStageOverProvider);
@@ -150,47 +147,7 @@ class _TrialCompleteScreenState extends ConsumerState<TrialCompleteScreen> {
           Text(_t(context, 'اختار باقتك', 'Pick your package'),
               style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
-          templates.when(
-            loading: () =>
-                const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
-            error: (_, __) => AppErrorWidget(
-              message: "Couldn't load the packages",
-              messageAr: 'ماقدرناش نحمّل الباقات',
-              onRetry: () => ref.invalidate(gymPackageTemplatesProvider),
-            ),
-            data: (list) {
-              final active = list.where((t) => t.isActive).toList()
-                ..sort((a, b) => a.sessionCount.compareTo(b.sessionCount));
-              if (active.isEmpty) {
-                return _NoPackages(coach: coach, trialPackageId: source);
-              }
-              final pick = active.where((t) => t.sessionCount == recap?.recommendedSessions).firstOrNull;
-              final asked = mine?.pending == true ? matchingTemplate(active, mine!) : null;
-              final selected = _selected ?? asked?.id ?? pick?.id ?? active[active.length ~/ 2].id;
-              return Column(children: [
-                for (final t in active)
-                  GymPackageOption(
-                    keyPrefix: 'trial_package_',
-                    template: t,
-                    selected: t.id == selected,
-                    coachPick: identical(t, pick),
-                    onTap: () => setState(() => _selected = t.id),
-                  ),
-                const SizedBox(height: 8),
-                if (source != null)
-                  InterestButton(
-                    key: const Key('trial_continue'),
-                    packageId: source,
-                    templateId: selected,
-                    label: () {
-                      final base = _continueLabel(context, coach);
-                      final chosen = active.where((t) => t.id == selected).firstOrNull;
-                      return chosen == null ? base : '$base · ${packageDisplayName(chosen.name, isArabic)}';
-                    }(),
-                  ),
-              ]);
-            },
-          ),
+          _packages(context),
           const SizedBox(height: 4),
           _AskCoachFirst(coach: coach),
           const SizedBox(height: 16),
@@ -198,6 +155,55 @@ class _TrialCompleteScreenState extends ConsumerState<TrialCompleteScreen> {
         ],
       ),
     );
+  }
+
+  Widget _packages(BuildContext context) => ref.watch(gymPackageTemplatesProvider).when(
+        loading: () => const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
+        error: (_, __) => AppErrorWidget(
+          message: "Couldn't load the packages",
+          messageAr: 'ماقدرناش نحمّل الباقات',
+          onRetry: () => ref.invalidate(gymPackageTemplatesProvider),
+        ),
+        data: (list) => _choices(context, list),
+      );
+
+  String _label(BuildContext context, String? coach, SessionPackageTemplateModel? chosen) {
+    final base = _continueLabel(context, coach);
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    return chosen == null ? base : '$base · ${packageDisplayName(chosen.name, isArabic)}';
+  }
+
+  Widget _choices(BuildContext context, List<SessionPackageTemplateModel> list) {
+    final coach = ref.watch(trialCoachNameProvider);
+    final source = ref.watch(trialSourcePackageIdProvider);
+    final mine = ref.watch(myPackageInterestProvider).valueOrNull;
+    final recommended = ref.watch(trialRecapInPlayProvider)?.recommendedSessions;
+    final active = list.where((t) => t.isActive).toList()
+      ..sort((a, b) => a.sessionCount.compareTo(b.sessionCount));
+    if (active.isEmpty) {
+      return _NoPackages(coach: coach, trialPackageId: source);
+    }
+    final pick = active.where((t) => t.sessionCount == recommended).firstOrNull;
+    final asked = mine?.pending == true ? matchingTemplate(active, mine!) : null;
+    final selected = _selected ?? asked?.id ?? pick?.id ?? active[active.length ~/ 2].id;
+    return Column(children: [
+      for (final t in active)
+        GymPackageOption(
+          keyPrefix: 'trial_package_',
+          template: t,
+          selected: t.id == selected,
+          coachPick: identical(t, pick),
+          onTap: () => setState(() => _selected = t.id),
+        ),
+      const SizedBox(height: 8),
+      if (source != null)
+        InterestButton(
+          key: const Key('trial_continue'),
+          packageId: source,
+          templateId: selected,
+          label: _label(context, coach, active.where((t) => t.id == selected).firstOrNull),
+        ),
+    ]);
   }
 }
 
