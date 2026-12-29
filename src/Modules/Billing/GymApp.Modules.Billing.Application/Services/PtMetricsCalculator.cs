@@ -19,16 +19,29 @@ public enum PtPackageKind
 /// <summary>A package as the PT metrics see it.</summary>
 public sealed record PtPackageFact(
     Guid PackageId,
-    Guid MemberId,
-    Guid TrainerId,
+    PtPackagePeople People,
     bool IsTrial,
-    DateTime CreatedAtUtc,
-    DateTime? ExhaustedAtUtc,
-    PtPackageKind Kind = PtPackageKind.Sold)
+    PtPackageLife Life)
 {
+    public Guid MemberId => People.MemberId;
+
+    public Guid TrainerId => People.TrainerId;
+
+    public DateTime CreatedAtUtc => Life.CreatedAtUtc;
+
+    public DateTime? ExhaustedAtUtc => Life.ExhaustedAtUtc;
+
+    public PtPackageKind Kind { get; init; } = PtPackageKind.Sold;
+
     /// <summary>The desk cancelled what was left of it, untouched or after some sessions.</summary>
     public bool WasCancelled { get; init; }
 }
+
+/// <summary>Whose package it is, and the coach it was sold with.</summary>
+public sealed record PtPackagePeople(Guid MemberId, Guid TrainerId);
+
+/// <summary>When it was sold, and when its last session was taken.</summary>
+public sealed record PtPackageLife(DateTime CreatedAtUtc, DateTime? ExhaustedAtUtc);
 
 /// <summary>One counted (or reversed) session on a package.</summary>
 /// <param name="TrainerId">Who gave it; null: the coach of the package.</param>

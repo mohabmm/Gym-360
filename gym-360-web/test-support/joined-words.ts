@@ -6,20 +6,26 @@ interface Element { tag: string; classes: string[]; children: (Element | string)
 
 const VOID = /^(area|br|col|hr|img|input|link|meta|source)$/;
 
+const classesOf = (attributes: string) => (/class="([^"]*)"/.exec(attributes)?.[1] ?? '').split(' ');
+
+const staysOpen = (tag: string, attributes: string) => !VOID.test(tag) && !attributes.endsWith('/');
+
+/** Reads one piece of the page: text, the end of an element or the start of one. `open` holds the elements around it. */
+function readPiece(open: Element[], [piece, closing, tag, attributes]: RegExpMatchArray): void {
+  const { children } = open[open.length - 1];
+  if (!tag) return void children.push(piece);
+  if (closing) return void open.pop();
+
+  const element: Element = { tag, classes: classesOf(attributes), children: [] };
+  children.push(element);
+  if (staysOpen(tag, attributes)) open.push(element);
+}
+
 /** The page as a tree, well enough to know who stands beside whom. */
 function treeOf(html: string): Element {
   const root: Element = { tag: 'root', classes: [], children: [] };
   const open = [root];
-  for (const [piece, closing, tag, attributes] of html.matchAll(/<(\/?)([\w-]+)([^>]*)>|[^<]+/g)) {
-    const parent = open[open.length - 1];
-    if (!tag) parent.children.push(piece);
-    else if (closing) open.pop();
-    else {
-      const element = { tag, classes: (/class="([^"]*)"/.exec(attributes)?.[1] ?? '').split(' '), children: [] };
-      parent.children.push(element);
-      if (!VOID.test(tag) && !attributes.endsWith('/')) open.push(element);
-    }
-  }
+  for (const piece of html.matchAll(/<(\/?)([\w-]+)([^>]*)>|[^<]+/g)) readPiece(open, piece);
   return root;
 }
 

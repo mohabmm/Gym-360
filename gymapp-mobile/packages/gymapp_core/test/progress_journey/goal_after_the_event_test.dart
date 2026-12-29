@@ -28,7 +28,7 @@ Future<List<GoalSelection?>> _open(WidgetTester tester, {required int days}) asy
           onPressed: () async => chosen.add(await showGoalPicker(
             context,
             strings: const ProgressJourneyStrings(false),
-            current: current,
+            now: GoalNow(goal: current),
             roadmap: GoalRoadmapMode.coach,
           )),
           child: const Text('open'),

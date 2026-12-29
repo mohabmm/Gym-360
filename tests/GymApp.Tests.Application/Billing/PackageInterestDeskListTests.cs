@@ -29,7 +29,10 @@ public class PackageInterestDeskListTests
         _packages.GetByGymAsync(Gym, Arg.Any<CancellationToken>()).Returns(Array.Empty<SessionPackage>());
         _profiles.GetProfilesAsync(default!, default).ReturnsForAnyArgs(new Dictionary<Guid, UserProfileInfo>
         {
-            [Member] = new(Member, "a@x.com", "Ahmed", "Ali", "+201000000123", null, "Trainee", "Active"),
+            [Member] = new()
+            {
+                Id = Member, Email = "a@x.com", FirstName = "Ahmed", LastName = "Ali", PhoneNumber = "+201000000123", Role = "Trainee", Status = "Active",
+            },
         });
     }
 

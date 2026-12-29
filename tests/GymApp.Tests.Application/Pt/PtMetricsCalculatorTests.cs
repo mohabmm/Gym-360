@@ -11,10 +11,10 @@ public class PtMetricsCalculatorTests
     private static readonly Guid CoachB = Guid.NewGuid();
 
     private static PtPackageFact Trial(Guid member, Guid coach, DateTime start, DateTime? finished) =>
-        new(Guid.NewGuid(), member, coach, IsTrial: true, start, finished);
+        new(Guid.NewGuid(), new PtPackagePeople(member, coach), IsTrial: true, new PtPackageLife(start, finished));
 
     private static PtPackageFact Paid(Guid member, Guid coach, DateTime bought) =>
-        new(Guid.NewGuid(), member, coach, IsTrial: false, bought, null);
+        new(Guid.NewGuid(), new PtPackagePeople(member, coach), IsTrial: false, new PtPackageLife(bought, null));
 
     private static PtCoachMetrics For(IReadOnlyList<PtCoachMetrics> rows, Guid coach) => rows.Single(r => r.TrainerId == coach);
 

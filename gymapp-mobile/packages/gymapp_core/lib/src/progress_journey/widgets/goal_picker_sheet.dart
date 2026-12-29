@@ -56,21 +56,30 @@ class TargetWeightInput {
   bool get isValid => isEmpty || isInRange;
 }
 
+/// Where the member stands when the picker opens: the goal they have and their weight today.
+class GoalNow {
+  final ProgressGoalModel? goal;
+
+  /// Kilograms; lets the picker ask about a target on the wrong side of the goal.
+  final double? weight;
+
+  const GoalNow({this.goal, this.weight});
+}
+
 /// Bottom sheet: pick a goal and an optional target weight. Returns null when dismissed.
-/// [currentWeight] (kg) lets it ask about a target on the wrong side of the goal.
+/// [now] fills it with the goal they have.
 /// [roadmap] adds the date fields (member) and the expected range (coach), for pt.goal_roadmap.
 Future<GoalSelection?> showGoalPicker(
   BuildContext context, {
   required ProgressJourneyStrings strings,
-  ProgressGoalModel? current,
+  GoalNow now = const GoalNow(),
   GoalRoadmapMode roadmap = GoalRoadmapMode.off,
-  double? currentWeight,
 }) => showModalBottomSheet<GoalSelection>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
   showDragHandle: true,
-  builder: (_) => _GoalPicker(strings: strings, current: current, roadmap: roadmap, currentWeight: currentWeight),
+  builder: (_) => _GoalPicker(strings: strings, current: now.goal, roadmap: roadmap, currentWeight: now.weight),
 );
 
 class _GoalPicker extends StatefulWidget {

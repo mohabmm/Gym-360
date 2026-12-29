@@ -31,7 +31,7 @@ public sealed class WhoMayChatTests
     }
 
     private static UserProfileInfo Profile(Guid id, UserRole role) =>
-        new(id, "a@example.com", "A", "B", null, null, role.ToRoleClaim(), "active");
+        new() { Id = id, Email = "a@example.com", FirstName = "A", LastName = "B", Role = role.ToRoleClaim(), Status = "active" };
 
     [Fact]
     public async Task A_member_cannot_open_a_chat_with_another_member()

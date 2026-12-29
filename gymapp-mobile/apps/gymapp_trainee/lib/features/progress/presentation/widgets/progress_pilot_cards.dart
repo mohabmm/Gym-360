@@ -288,11 +288,10 @@ Future<void> editMyGoal(BuildContext context, WidgetRef ref, ProgressJourney jou
   final selection = await showGoalPicker(
     context,
     strings: ProgressJourneyStrings(isArabic),
-    current: journey.goal,
+    now: GoalNow(goal: journey.goal, weight: journey.currentWeight),
     roadmap: ref.read(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptGoalRoadmap)
         ? GoalRoadmapMode.member
         : GoalRoadmapMode.off,
-    currentWeight: journey.currentWeight,
   );
   final gymId = app.read(authProvider).valueOrNull?.currentGymId;
   if (selection == null || gymId == null) return;

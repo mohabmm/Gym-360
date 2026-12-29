@@ -86,7 +86,7 @@ public class UpdateMemberCommandHandlerTests
     {
         ProfileUpdateAnswers(UserProfileUpdateOutcome.Updated);
         _profiles.GetProfileAsync(MemberId, Arg.Any<CancellationToken>())
-            .Returns(new UserProfileInfo(MemberId, "m@test.com", "محمد أحمد", "الشناوي", null, null, "trainee", "active"));
+            .Returns(new UserProfileInfo { Id = MemberId, Email = "m@test.com", FirstName = "محمد أحمد", LastName = "الشناوي", Role = "trainee", Status = "active" });
 
         await Edit("محمد أحمد الشناوي", phone: null);
 

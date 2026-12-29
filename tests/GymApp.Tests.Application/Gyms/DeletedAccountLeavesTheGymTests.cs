@@ -36,7 +36,7 @@ public sealed class DeletedAccountLeavesTheGymTests
 
     private void TheirAccountIs(string status) =>
         _people.GetProfileAsync(_mona, Arg.Any<CancellationToken>())
-            .Returns(new UserProfileInfo(_mona, "mona@test.local", "Mona", "Adel", null, null, "trainee", status));
+            .Returns(new UserProfileInfo { Id = _mona, Email = "mona@test.local", FirstName = "Mona", LastName = "Adel", Role = "trainee", Status = status });
 
     private LastPackageOfDeletedAccountHandler AfterAChange =>
         new(new DeletedAccountOnTheRoster(_gyms, _accounts), _people, _unitOfWork);

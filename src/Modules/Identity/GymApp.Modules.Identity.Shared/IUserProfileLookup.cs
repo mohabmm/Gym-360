@@ -1,16 +1,25 @@
 namespace GymApp.Modules.Identity.Shared;
 
-public sealed record UserProfileInfo(
-    Guid Id,
-    string Email,
-    string FirstName,
-    string LastName,
-    string? PhoneNumber,
-    string? ProfilePhotoUrl,
-    string Role,
-    string Status,
-    string? NationalId = null)
+public sealed record UserProfileInfo
 {
+    public required Guid Id { get; init; }
+
+    public required string Email { get; init; }
+
+    public required string FirstName { get; init; }
+
+    public required string LastName { get; init; }
+
+    public string? PhoneNumber { get; init; }
+
+    public string? ProfilePhotoUrl { get; init; }
+
+    public required string Role { get; init; }
+
+    public required string Status { get; init; }
+
+    public string? NationalId { get; init; }
+
     /// <summary>They deleted the account from the app: nobody signs in with it any more.</summary>
     public bool IsDeleted => Status == ProfileStatuses.Deleted;
 }

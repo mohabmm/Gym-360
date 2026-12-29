@@ -481,11 +481,10 @@ class _ProgressTab extends ConsumerWidget {
     final selection = await showGoalPicker(
       context,
       strings: CoachJourneyStrings(isArabic),
-      current: journey.goal,
+      now: GoalNow(goal: journey.goal, weight: journey.currentWeight),
       roadmap: ref.read(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptGoalRoadmap)
           ? GoalRoadmapMode.coach
           : GoalRoadmapMode.off,
-      currentWeight: journey.currentWeight,
     );
     if (selection == null) return;
     try {

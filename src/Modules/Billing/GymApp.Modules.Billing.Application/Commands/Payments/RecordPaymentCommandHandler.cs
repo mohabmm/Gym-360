@@ -40,19 +40,14 @@ internal sealed class RecordPaymentCommandHandler : ICommandHandler<RecordPaymen
 
     private async Task<Result<Guid>> HandleOnceAsync(RecordPaymentCommand request, CancellationToken cancellationToken)
     {
-        bool isEnabled = await _gymPlanService.IsFeatureEnabledAsync(
-            request.GymId, "payment_recording", cancellationToken);
-
-        if (!isEnabled)
-        {
-            string currentPlan = await _gymPlanService.GetPlanCodeAsync(request.GymId, cancellationToken);
-            return Result.Failure<Guid>(PlanErrors.FeatureNotAvailable("payment_recording", currentPlan, "Starter"));
-        }
+        var plan = await CheckPlanAsync(request.GymId, cancellationToken);
+        if (plan.IsFailure)
+            return Result.Failure<Guid>(plan.Error);
 
         if (SaleBook.ReadMethod(request.PaymentMethod) is not { } method)
             return Result.Failure<Guid>(BillingErrors.InvalidPaymentMethod);
 
-        if (!Enum.TryParse<PaymentPurpose>(request.Purpose, true, out var purpose) || !Enum.IsDefined(purpose))
+        if (ReadPurpose(request.Purpose) is not { } purpose)
             return Result.Failure<Guid>(BillingErrors.InvalidPurpose);
 
         if (await AlreadyRecordedAsync(request, cancellationToken) is { } recorded)
@@ -69,6 +64,18 @@ internal sealed class RecordPaymentCommandHandler : ICommandHandler<RecordPaymen
             ? await RecordForPackageAsync(request, packageId, cancellationToken)
             : await RecordAsync(request, method, purpose, cancellationToken);
     }
+
+    private async Task<Result> CheckPlanAsync(Guid gymId, CancellationToken cancellationToken)
+    {
+        if (await _gymPlanService.IsFeatureEnabledAsync(gymId, "payment_recording", cancellationToken))
+            return Result.Success();
+
+        string currentPlan = await _gymPlanService.GetPlanCodeAsync(gymId, cancellationToken);
+        return Result.Failure(PlanErrors.FeatureNotAvailable("payment_recording", currentPlan, "Starter"));
+    }
+
+    private static PaymentPurpose? ReadPurpose(string text) =>
+        Enum.TryParse<PaymentPurpose>(text, true, out var purpose) && Enum.IsDefined(purpose) ? purpose : null;
 
     /// <summary>The same payment sent again because its answer never reached the desk.</summary>
     private async Task<Guid?> AlreadyRecordedAsync(RecordPaymentCommand request, CancellationToken cancellationToken) =>

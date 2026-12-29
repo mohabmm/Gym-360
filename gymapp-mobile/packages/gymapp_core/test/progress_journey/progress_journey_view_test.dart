@@ -349,7 +349,7 @@ void _goalAgainstTargetTests() {
       Builder(
         builder: (context) => TextButton(
           onPressed: () async => picked =
-              await showGoalPicker(context, strings: const ProgressJourneyStrings(true), currentWeight: 88),
+              await showGoalPicker(context, strings: const ProgressJourneyStrings(true), now: const GoalNow(weight: 88)),
           child: const Text('open'),
         ),
       ),
@@ -384,11 +384,13 @@ void _goalPickerPhoneTests() {
             onPressed: () async => picked = await showGoalPicker(
               context,
               strings: const ProgressJourneyStrings(false),
-              current: ProgressGoalModel(
-                goal: ProgressGoalType.loseFat,
-                targetWeight: 80,
-                eventType: GoalEventType.wedding,
-                eventDate: DateTime.now().add(const Duration(days: 60)),
+              now: GoalNow(
+                goal: ProgressGoalModel(
+                  goal: ProgressGoalType.loseFat,
+                  targetWeight: 80,
+                  eventType: GoalEventType.wedding,
+                  eventDate: DateTime.now().add(const Duration(days: 60)),
+                ),
               ),
               roadmap: GoalRoadmapMode.coach,
             ),

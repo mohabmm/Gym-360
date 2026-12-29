@@ -39,6 +39,15 @@ public sealed class TheDaysMoneyTests : DeskSalesTest
         (totals.GetProperty("moneyReceived").GetDecimal(), totals.GetProperty("moneyGivenBack").GetDecimal()).Should().Be(money);
     }
 
+    private async Task CancelAsync(Guid package, decimal? givenBack = null) => await Desk.PostAsync($"{Packages}/{package}/cancel",
+        new { reason = "اتباعت غلط", givenBack, paymentMethod = "Cash", paymentId = Guid.NewGuid() }).ShouldBeAsync(HttpStatusCode.OK);
+
+    private async Task TheRightOneSoldNowCountsAsRenewalsAsync(int renewals)
+    {
+        await SellAsync(paid: 1500m);
+        (await TotalsAsync(Midnight)).GetProperty("renewals").GetInt32().Should().Be(renewals);
+    }
+
     /// <summary>All that was written until now changed hands at this moment.</summary>
     private async Task PaidAtAsync(DateTime when)
     {
@@ -53,8 +62,7 @@ public sealed class TheDaysMoneyTests : DeskSalesTest
         await ShouldBeAsync(Midnight, (0m, 0m));
         var package = await SellAsync(paid: 500m);
         await Desk.CreateAsync($"{Packages}/{package}/payments", new { paymentId = Guid.NewGuid(), amount = 700m, paymentMethod = "Card" });
-        await Desk.PostAsync($"{Packages}/{package}/cancel",
-            new { reason = "اتباعت غلط", givenBack = 900m, paymentMethod = "Cash", paymentId = Guid.NewGuid() }).ShouldBeAsync(HttpStatusCode.OK);
+        await CancelAsync(package, givenBack: 900m);
 
         await ShouldBeAsync(Midnight, (1200m, 900m));
     }
@@ -95,10 +103,9 @@ public sealed class TheDaysMoneyTests : DeskSalesTest
     {
         var wrong = await SellAsync(paid: 2000m);
         await EditPackageAsync(wrong, p => p.UseSession(Guid.NewGuid()));
-        await Desk.PostAsync($"{Packages}/{wrong}/cancel", new { reason = "باقة غلط" }).ShouldBeAsync(HttpStatusCode.OK);
-        await SellAsync(paid: 1500m);
+        await CancelAsync(wrong);
 
-        (await TotalsAsync(Midnight)).GetProperty("renewals").GetInt32().Should().Be(0);
+        await TheRightOneSoldNowCountsAsRenewalsAsync(0);
     }
 
     [Fact]
@@ -108,9 +115,8 @@ public sealed class TheDaysMoneyTests : DeskSalesTest
         for (var i = 0; i < 10; i++)
             await EditPackageAsync(first, p => p.UseSession(Guid.NewGuid()));
         var wrong = await SellAsync(paid: 100m);
-        await Desk.PostAsync($"{Packages}/{wrong}/cancel", new { reason = "باقة غلط" }).ShouldBeAsync(HttpStatusCode.OK);
-        await SellAsync(paid: 1500m);
+        await CancelAsync(wrong);
 
-        (await TotalsAsync(Midnight)).GetProperty("renewals").GetInt32().Should().Be(1);
+        await TheRightOneSoldNowCountsAsRenewalsAsync(1);
     }
 }

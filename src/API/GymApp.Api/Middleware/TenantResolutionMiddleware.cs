@@ -38,28 +38,12 @@ public sealed class TenantResolutionMiddleware
 
         var request = new TenantRequest(context, accessor, TryGetRouteGymId(context));
 
-        if (context.User.Identity?.IsAuthenticated == true
-            && await ResolveAuthenticatedTenantAsync(request) == ResolutionOutcome.Rejected)
-        {
-            accessor.Reset();
-            return;
-        }
-
-        // Gym-scoped guard: if the route carries a gymId and tenant resolution failed,
-        // short-circuit with 404 rather than letting EF run a query against the default
-        // "gyms" schema (which has no tables in Hard mode and produces a 500).
-        if (request.RouteGymId.HasValue && !accessor.IsResolved)
-        {
-            await WriteErrorAsync(context, GymNotFound(request.RouteGymId.Value));
-            accessor.Reset();
-            return;
-        }
-
         try
         {
-            await _next(context);
+            if (await ResolveAsync(request) == ResolutionOutcome.Continue)
+                await _next(context);
         }
-        catch (Exception ex) when (!accessor.IsResolved && !context.Response.HasStarted && MissingGymTables.IsBehind(ex))
+        catch (Exception ex) when (AskedForAGymWithoutOne(request, ex))
         {
             await WriteErrorAsync(context, NoGym);
         }
@@ -69,10 +53,33 @@ public sealed class TenantResolutionMiddleware
         }
     }
 
+    private static async Task<ResolutionOutcome> ResolveAsync(TenantRequest request)
+    {
+        if (request.IsSignedIn && await ResolveAuthenticatedTenantAsync(request) == ResolutionOutcome.Rejected)
+            return ResolutionOutcome.Rejected;
+
+        // Gym-scoped guard: if the route carries a gymId and tenant resolution failed,
+        // short-circuit with 404 rather than letting EF run a query against the default
+        // "gyms" schema (which has no tables in Hard mode and produces a 500).
+        if (request.RouteGymId is not { } gymId || request.Accessor.IsResolved)
+            return ResolutionOutcome.Continue;
+
+        await WriteErrorAsync(request.Context, GymNotFound(gymId));
+        return ResolutionOutcome.Rejected;
+    }
+
+    private static bool AskedForAGymWithoutOne(TenantRequest request, Exception ex) =>
+        request.CanStillBeRefused && MissingGymTables.IsBehind(ex);
+
     /// <summary>Per-request state shared by the resolution steps.</summary>
     private sealed record TenantRequest(HttpContext Context, ITenantContextAccessor Accessor, Guid? RouteGymId)
     {
         public ClaimsPrincipal User => Context.User;
+
+        public bool IsSignedIn => User.Identity is { IsAuthenticated: true };
+
+        /// <summary>No gym was found for it, and no part of an answer has left yet.</summary>
+        public bool CanStillBeRefused => !Accessor.IsResolved && !Context.Response.HasStarted;
 
         public bool UsesSharedCatalog => Context.GetEndpoint()?.Metadata.GetMetadata<SharedCatalogMetadata>() is not null;
 
