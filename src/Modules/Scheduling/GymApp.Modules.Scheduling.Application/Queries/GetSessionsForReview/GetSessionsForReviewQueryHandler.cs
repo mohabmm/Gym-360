@@ -27,21 +27,7 @@ internal sealed class GetSessionsForReviewQueryHandler
         var sessions = await _sessions.GetByMemberConfirmationAsync(request.GymId, status, cancellationToken);
 
         IReadOnlyList<SessionDto> dtos = sessions
-            .Select(s => new SessionDto(
-                s.Id,
-                s.GymId,
-                s.TrainerId,
-                s.MemberId,
-                GymLocalTime.ToUtc(s.ScheduledDate, s.ScheduledTime),
-                s.DurationMinutes,
-                s.SessionType.ToString(),
-                s.Focus,
-                s.Status.ToString(),
-                s.IsRecurring,
-                s.CreatedAt,
-                s.MemberConfirmation.ToString(),
-                s.IsQuickLog,
-                s.DisputeReason))
+            .Select(s => SessionDto.Of(s) with { DisputeReason = s.DisputeReason })
             .ToList();
 
         return Result.Success(dtos);

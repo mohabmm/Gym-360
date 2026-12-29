@@ -110,21 +110,10 @@ internal sealed class GetSessionsQueryHandler
     }
 
     private static SessionDto MapToDto(Session session, GymDay today) =>
-        new(
-            session.Id,
-            session.GymId,
-            session.TrainerId,
-            session.MemberId,
-            GymLocalTime.ToUtc(session.ScheduledDate, session.ScheduledTime),
-            session.DurationMinutes,
-            session.SessionType.ToString(),
-            session.Focus,
-            session.Status.ToString(),
-            session.IsRecurring,
-            session.CreatedAt,
-            session.MemberConfirmation.ToString(),
-            session.IsQuickLog,
-            CanUndo: session.MayBeUndoneOn(today),
-            MemberExertion: session.MemberLog?.PerceivedExertion,
-            MemberNote: session.MemberLog?.PersonalNotes);
+        SessionDto.Of(session) with
+        {
+            CanUndo = session.MayBeUndoneOn(today),
+            MemberExertion = session.MemberLog?.PerceivedExertion,
+            MemberNote = session.MemberLog?.PersonalNotes,
+        };
 }

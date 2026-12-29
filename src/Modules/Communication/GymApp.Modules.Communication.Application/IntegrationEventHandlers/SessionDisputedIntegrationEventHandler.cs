@@ -27,13 +27,13 @@ internal sealed class SessionDisputedIntegrationEventHandler
 
     public Task Handle(SessionDisputedIntegrationEvent e, CancellationToken cancellationToken) =>
         TellAsync(
-            new Dispute(e.GymId, e.TrainerId, e.MemberId, e.SessionId, "session_disputed"),
-            PtNotificationTexts.SessionDisputed, PtNotificationTexts.SessionDisputedForCoach, cancellationToken);
+            new Dispute(e.GymId, "session_disputed") { TrainerId = e.TrainerId, MemberId = e.MemberId, SessionId = e.SessionId },
+            SessionObjectionTexts.SessionDisputed, SessionObjectionTexts.SessionDisputedForCoach, cancellationToken);
 
     public Task Handle(SessionDisputeTakenBackIntegrationEvent e, CancellationToken cancellationToken) =>
         TellAsync(
-            new Dispute(e.GymId, e.TrainerId, e.MemberId, e.SessionId, "session_dispute_taken_back"),
-            PtNotificationTexts.SessionDisputeTakenBack, PtNotificationTexts.SessionDisputeTakenBack, cancellationToken);
+            new Dispute(e.GymId, "session_dispute_taken_back") { TrainerId = e.TrainerId, MemberId = e.MemberId, SessionId = e.SessionId },
+            SessionObjectionTexts.SessionDisputeTakenBack, SessionObjectionTexts.SessionDisputeTakenBack, cancellationToken);
 
     private async Task TellAsync(
         Dispute about, Func<string, NotificationText> forDesk, Func<string, NotificationText> forCoach, CancellationToken cancellationToken)
@@ -53,8 +53,12 @@ internal sealed class SessionDisputedIntegrationEventHandler
             await _notifier.SendAsync(about.Notice(new[] { about.TrainerId }, forCoach(memberName)), cancellationToken);
     }
 
-    private sealed record Dispute(Guid GymId, Guid TrainerId, Guid MemberId, Guid SessionId, string Type)
+    private sealed record Dispute(Guid GymId, string Type)
     {
+        public required Guid TrainerId { get; init; }
+        public required Guid MemberId { get; init; }
+        public required Guid SessionId { get; init; }
+
         public PtNotification Notice(IReadOnlyCollection<Guid> to, NotificationText text) =>
             new(GymId, to, NotificationType.SessionDisputed, text, new Dictionary<string, string>
             {

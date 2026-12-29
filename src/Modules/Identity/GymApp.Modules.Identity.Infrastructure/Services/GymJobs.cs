@@ -26,7 +26,7 @@ internal sealed class GymJobs : IGymJobs
             return;
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
-        await _access.ForgetGymAsync(userId, gymId, cancellationToken);
+        await _access.ForgetGymAsync(job.Worker, cancellationToken);
     }
 
     private static UserRole[] RolesOf(GymJob job) =>

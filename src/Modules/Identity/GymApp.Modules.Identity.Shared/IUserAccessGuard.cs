@@ -14,5 +14,5 @@ public interface IUserAccessGuard
     /// Did this receptionist, manager or coach stop working at the gym their token is for? The token
     /// lives on for up to an hour after they left. Someone never known to the gym has not left it.
     /// </summary>
-    Task<bool> HasLeftGymAsync(Guid userId, Guid gymId, CancellationToken cancellationToken = default);
+    Task<bool> HasLeftGymAsync(WorkerAtGym worker, CancellationToken cancellationToken = default);
 }

@@ -11,6 +11,12 @@ internal static class PlainWords
 {
     private const int ShortestWithArticle = 4;
 
+    /// <summary>Letters people write in more than one way, and the one they are compared as.</summary>
+    private static readonly IReadOnlyDictionary<char, char> OneForm = new Dictionary<char, char>
+    {
+        ['أ'] = 'ا', ['إ'] = 'ا', ['آ'] = 'ا', ['ٱ'] = 'ا', ['ة'] = 'ه', ['ى'] = 'ي',
+    };
+
     public static IReadOnlyList<string> Of(string? text)
     {
         var plain = new StringBuilder();
@@ -29,15 +35,17 @@ internal static class PlainWords
     private static string WithoutArticle(string word) =>
         word.Length >= ShortestWithArticle && word.StartsWith("ال", StringComparison.Ordinal) ? word[2..] : word;
 
-    /// <summary>Null for what is written but not said: the harakat and the tatweel.</summary>
-    private static char? Plain(char letter) => letter switch
+    private static char? Plain(char letter)
     {
-        'أ' or 'إ' or 'آ' or 'ٱ' => 'ا',
-        'ة' => 'ه',
-        'ى' => 'ي',
-        'ـ' => null,
-        _ when char.IsLetterOrDigit(letter) => char.ToLowerInvariant(letter),
-        _ when char.GetUnicodeCategory(letter) == UnicodeCategory.NonSpacingMark => null,
-        _ => ' ',
-    };
+        if (IsNotSaid(letter))
+            return null;
+
+        return char.IsLetterOrDigit(letter)
+            ? OneForm.GetValueOrDefault(letter, char.ToLowerInvariant(letter))
+            : ' ';
+    }
+
+    /// <summary>What is written but not said: the harakat and the tatweel.</summary>
+    private static bool IsNotSaid(char letter) =>
+        letter == 'ـ' || char.GetUnicodeCategory(letter) == UnicodeCategory.NonSpacingMark;
 }

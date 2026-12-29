@@ -37,14 +37,22 @@ public sealed class GiveReadyDietTests
     private void MealPlansAre(bool on) =>
         _features.IsFeatureEnabledAsync(_coach.GymId, "meal_plans", Arg.Any<CancellationToken>()).Returns(on);
 
-    private Task<Result<MealPlanDetailDto>> Give(string diet = Diet, int calories = 2000, Guid? client = null) =>
-        _give.Handle(new GiveDietCommand(_coach, client ?? _client, diet, new DietTargetInput(calories, 150, 200, 60)), default);
+    /// <summary>What the coach picked; the usual one unless said otherwise.</summary>
+    private sealed record Picked(string Diet = Diet, int Calories = 2000);
 
-    private Task<Result<ReadyDietPreviewDto>> Preview(string diet = Diet, int calories = 2000) =>
-        _catalog.Handle(new PreviewReadyDietQuery(_coach.GymId, diet, calories), default);
+    /// <summary>80 kg, 180 cm, 30 years, trains a few days a week.</summary>
+    private static readonly BodyInput Body = new("Male", 30, 180, 80, "Moderate", "Maintain");
 
-    private Task<Result<DailyTargetDto>> Target(string activity = "Moderate", int age = 30) =>
-        _catalog.Handle(new CalculateCalorieTargetQuery(_coach.GymId, new BodyInput("Male", age, 180, 80, activity, "Maintain")), default);
+    private Task<Result<MealPlanDetailDto>> Give(Picked? picked = null) => GiveTo(_client, picked ?? new Picked());
+
+    private Task<Result<MealPlanDetailDto>> GiveTo(Guid client, Picked picked) =>
+        _give.Handle(new GiveDietCommand(_coach, client, picked.Diet, new DietTargetInput(picked.Calories, 150, 200, 60)), default);
+
+    private Task<Result<ReadyDietPreviewDto>> Preview(Picked? picked = null) =>
+        _catalog.Handle(new PreviewReadyDietQuery(_coach.GymId, (picked ?? new Picked()).Diet, (picked ?? new Picked()).Calories), default);
+
+    private Task<Result<DailyTargetDto>> Target(BodyInput body) =>
+        _catalog.Handle(new CalculateCalorieTargetQuery(_coach.GymId, body), default);
 
     [Fact]
     public async Task The_client_gets_the_same_week_the_coach_saw_and_is_told()
@@ -68,7 +76,7 @@ public sealed class GiveReadyDietTests
     [InlineData(Diet, 2000)]
     public async Task The_grams_the_client_aims_at_are_the_ones_in_the_food(string diet, int calories)
     {
-        var plan = (await Give(diet, calories)).Value;
+        var plan = (await Give(new Picked(diet, calories))).Value;
 
         plan.MacroTargets!.ProteinGrams.Should().BeApproximately(plan.Days.Average(d => d.PlannedMeals.Sum(m => m.TotalProtein)), 1);
         plan.MacroTargets.CarbsGrams.Should().BeApproximately(plan.Days.Average(d => d.PlannedMeals.Sum(m => m.TotalCarbs)), 1);
@@ -95,16 +103,16 @@ public sealed class GiveReadyDietTests
     [InlineData(5001, false)]
     public async Task Calories_are_1000_to_5000(int calories, bool accepted)
     {
-        (await Give(calories: calories)).IsSuccess.Should().Be(accepted);
-        (await Preview(calories: calories)).IsSuccess.Should().Be(accepted);
+        (await Give(new Picked(Calories: calories))).IsSuccess.Should().Be(accepted);
+        (await Preview(new Picked(Calories: calories))).IsSuccess.Should().Be(accepted);
     }
 
     [Fact]
     public async Task An_unknown_diet_or_another_coachs_client_saves_nothing()
     {
-        (await Give(diet: "nope")).Error.Code.Should().Be("Nutrition.Diet.NotFound");
-        (await Preview(diet: "nope")).Error.Code.Should().Be("Nutrition.Diet.NotFound");
-        (await Give(client: Guid.NewGuid())).Error.Code.Should().Be("Nutrition.Diet.Forbidden");
+        (await Give(new Picked("nope"))).Error.Code.Should().Be("Nutrition.Diet.NotFound");
+        (await Preview(new Picked("nope"))).Error.Code.Should().Be("Nutrition.Diet.NotFound");
+        (await GiveTo(Guid.NewGuid(), new Picked())).Error.Code.Should().Be("Nutrition.Diet.Forbidden");
 
         await _unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
     }
@@ -113,9 +121,9 @@ public sealed class GiveReadyDietTests
     [Fact]
     public async Task The_calculator_answers_for_the_body_entered()
     {
-        (await Target()).Value.Calories.Should().Be(2760);
-        (await Target(activity: "Sleepy")).Error.Code.Should().Be("Nutrition.Diet.InvalidBody");
-        (await Target(age: 12)).Error.Code.Should().Be("Nutrition.Diet.InvalidBody");
+        (await Target(Body)).Value.Calories.Should().Be(2760);
+        (await Target(Body with { Activity = "Sleepy" })).Error.Code.Should().Be("Nutrition.Diet.InvalidBody");
+        (await Target(Body with { Age = 12 })).Error.Code.Should().Be("Nutrition.Diet.InvalidBody");
     }
 
     [Fact]
@@ -125,7 +133,7 @@ public sealed class GiveReadyDietTests
 
         (await Give()).IsFailure.Should().BeTrue();
         (await Preview()).IsFailure.Should().BeTrue();
-        (await Target()).IsFailure.Should().BeTrue();
+        (await Target(Body)).IsFailure.Should().BeTrue();
         (await _catalog.Handle(new ListReadyDietsQuery(_coach.GymId, null), default)).IsFailure.Should().BeTrue();
     }
 }

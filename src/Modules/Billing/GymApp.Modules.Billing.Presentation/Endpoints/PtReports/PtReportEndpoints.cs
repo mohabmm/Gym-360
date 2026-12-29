@@ -24,6 +24,12 @@ internal sealed class PtReportEndpoints : IEndpoint
 
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
+        MapNotConvertedTrials(app);
+        MapFinishedPackages(app);
+        MapDashboard(app);
+    }
+
+    private static void MapNotConvertedTrials(IEndpointRouteBuilder app) =>
         app.MapGet("api/v1/billing/trials/not-converted", async (
             [FromHeader(Name = "X-Gym-Id")] Guid? headerGymId,
             HttpContext httpContext,
@@ -42,6 +48,7 @@ internal sealed class PtReportEndpoints : IEndpoint
         .WithSummary("Trainees who finished a free trial and have not bought a package")
         .Produces<ApiResponse<IReadOnlyList<NotConvertedTrialDto>>>(StatusCodes.Status200OK);
 
+    private static void MapFinishedPackages(IEndpointRouteBuilder app) =>
         app.MapGet("api/v1/billing/packages/finished", async (HttpContext httpContext, ISender sender) =>
         {
             var gymId = ResolveGymId(httpContext, null);
@@ -57,6 +64,7 @@ internal sealed class PtReportEndpoints : IEndpoint
         .WithSummary("Members whose paid package is used up and who have not renewed")
         .Produces<ApiResponse<IReadOnlyList<FinishedPackageDto>>>(StatusCodes.Status200OK);
 
+    private static void MapDashboard(IEndpointRouteBuilder app) =>
         app.MapGet("api/v1/billing/pt-dashboard", async (
             [FromQuery] DateTime? from,
             [FromQuery] DateTime? to,
@@ -79,7 +87,6 @@ internal sealed class PtReportEndpoints : IEndpoint
         .WithSummary("PT owner dashboard: trial-to-paid conversion per coach, renewals, sessions logged")
         .WithDescription("Period defaults to the last 30 days. Converted = paid package (any coach) within 14 days after the trial ended, credited to the trial coach.")
         .Produces<ApiResponse<PtDashboardDto>>(StatusCodes.Status200OK);
-    }
 
     // The gym comes only from the token's selected gym (never a client header), so staff and
     // owners can only read the gym they are signed into.

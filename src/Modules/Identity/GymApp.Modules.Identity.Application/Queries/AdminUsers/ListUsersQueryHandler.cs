@@ -34,21 +34,23 @@ internal sealed class ListUsersQueryHandler : IQueryHandler<ListUsersQuery, List
         var gyms = new GymLookups(gymsById, await LoadGymsByOwnerAsync(users, cancellationToken));
 
         var dtos = users
-            .Select(u => new AdminUserDto(
-                u.Id,
-                u.Email.Value,
-                u.PhoneNumber.Value,
-                u.FirstName,
-                u.LastName,
-                FirstNameAr: string.Empty,
-                LastNameAr: string.Empty,
-                Role: MapRoleClaim(u.Role),
-                AdminRole: adminRoles.TryGetValue(u.Id, out var ar) ? MapAdminRole(ar) : null,
-                Status: MapStatus(u.Status),
-                CreatedAt: u.CreatedAt.ToString("O"),
-                LastLoginAt: AdminUserDto.When(u.LastLoginAt),
-                IsYou: false,
-                Gyms: ResolveGyms(u, gyms)))
+            .Select(u => new AdminUserDto
+            {
+                Id = u.Id,
+                Email = u.Email.Value,
+                Phone = u.PhoneNumber.Value,
+                FirstName = u.FirstName,
+                LastName = u.LastName,
+                FirstNameAr = string.Empty,
+                LastNameAr = string.Empty,
+                Role = MapRoleClaim(u.Role),
+                AdminRole = adminRoles.TryGetValue(u.Id, out var ar) ? MapAdminRole(ar) : null,
+                Status = MapStatus(u.Status),
+                CreatedAt = u.CreatedAt.ToString("O"),
+                LastLoginAt = AdminUserDto.When(u.LastLoginAt),
+                IsYou = false,
+                Gyms = ResolveGyms(u, gyms),
+            })
             .ToList();
 
         return Result.Success(dtos);

@@ -51,11 +51,11 @@ internal sealed class SessionReversedIntegrationEventHandler : INotificationHand
 
     private async Task<NotificationText> TextForMemberAsync(SessionReversedIntegrationEvent e, CancellationToken cancellationToken) =>
         e.TakenBack is { } back
-            ? PtNotificationTexts.SessionTakenBackForMember(await _notifier.DisplayNameAsync(e.TrainerId, cancellationToken), back)
-            : PtNotificationTexts.SessionReversedForMember();
+            ? SessionNoticeTexts.SessionTakenBackForMember(await _notifier.DisplayNameAsync(e.TrainerId, cancellationToken), back)
+            : SessionObjectionTexts.SessionReversedForMember();
 
     private static NotificationText TextForCoach(SessionReversedIntegrationEvent e, string memberName) =>
         e.TakenBack is { } back
-            ? PtNotificationTexts.SessionTakenBackForCoach(memberName, back)
-            : PtNotificationTexts.SessionReversedForCoach(memberName);
+            ? SessionNoticeTexts.SessionTakenBackForCoach(memberName, back)
+            : SessionObjectionTexts.SessionReversedForCoach(memberName);
 }

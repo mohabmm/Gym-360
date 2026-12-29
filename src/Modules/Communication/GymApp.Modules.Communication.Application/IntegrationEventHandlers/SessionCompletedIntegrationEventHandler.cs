@@ -42,7 +42,7 @@ internal sealed class SessionCompletedIntegrationEventHandler : INotificationHan
 
     private static PtNotification ConfirmRequest(SessionCompletedIntegrationEvent e, string coachName) =>
         new(e.GymId, new[] { e.MemberId }, NotificationType.SessionConfirmation,
-            PtNotificationTexts.SessionConfirmRequest(coachName),
+            SessionNoticeTexts.SessionConfirmRequest(coachName),
             MemberScreens.Opening(MemberScreens.Sessions, DataOf(e, "session_confirm")));
 
     private static Dictionary<string, string> DataOf(SessionCompletedIntegrationEvent e, string type) =>

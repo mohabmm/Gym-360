@@ -143,12 +143,12 @@ public sealed class Session : Entity
         if (MemberConfirmation != MemberConfirmationStatus.Disputed && string.IsNullOrWhiteSpace(reason))
             return Result.Failure(SchedulingErrors.SessionNotDisputed);
 
-        return Reverse(staffId, reason);
+        return Reverse(new TakingBack(staffId, reason));
     }
 
     /// <summary>The coach undoes a session recorded by mistake, on the day it was recorded.</summary>
     public Result UndoByCoach(GymDay today) =>
-        !IsRecorded || MayBeUndoneOn(today) ? Reverse(TrainerId, reason: null) : Result.Failure(SchedulingErrors.SessionUndoTooLate);
+        !IsRecorded || MayBeUndoneOn(today) ? Reverse(new TakingBack(TrainerId, Reason: null)) : Result.Failure(SchedulingErrors.SessionUndoTooLate);
 
     /// <summary>The coach may still undo this session himself; after today it is the desk's to take back.</summary>
     public bool MayBeUndoneOn(GymDay today) => IsRecorded && IsRecordedOn(today);
@@ -165,14 +165,16 @@ public sealed class Session : Entity
     public bool TookPlaceDuring(SessionSchedule time) =>
         IsRecorded && new SessionSchedule(ScheduledDate, ScheduledTime, DurationMinutes).Overlaps(time);
 
-    private Result Reverse(Guid? takenBackBy, string? reason)
+    private sealed record TakingBack(Guid? By, string? Reason);
+
+    private Result Reverse(TakingBack taken)
     {
         if (!IsRecorded)
             return Result.Failure(SchedulingErrors.SessionNotRecorded);
 
-        CancellationReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        CancellationReason = string.IsNullOrWhiteSpace(taken.Reason) ? null : taken.Reason.Trim();
         CancelledAt = DateTime.UtcNow;
-        TakenBackBy = takenBackBy;
+        TakenBackBy = taken.By;
         MemberConfirmation = MemberConfirmationStatus.Reversed;
         RaiseDomainEvent(new SessionReversedDomainEvent(Id, TrainerId, MemberId, GymId));
         return Result.Success();

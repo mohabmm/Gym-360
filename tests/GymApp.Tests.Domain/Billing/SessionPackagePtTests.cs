@@ -103,7 +103,7 @@ public sealed class SessionPackagePtTests
     [InlineData(true, 0, PackageMilestone.TrialFinished)]
     public void MilestoneFor_maps_remaining_sessions(bool isTrial, int remaining, PackageMilestone expected)
     {
-        SessionPackage.MilestoneFor(isTrial, remaining, total: 8).Should().Be(expected);
+        PackageMilestones.For(isTrial, remaining, total: 8).Should().Be(expected);
     }
 
     [Theory]
@@ -113,7 +113,7 @@ public sealed class SessionPackagePtTests
     [InlineData(true, 2)]
     public void MilestoneFor_is_silent_otherwise(bool isTrial, int remaining)
     {
-        SessionPackage.MilestoneFor(isTrial, remaining, total: 8).Should().BeNull();
+        PackageMilestones.For(isTrial, remaining, total: 8).Should().BeNull();
     }
 
     // 4 bought, 1 done, 3 left: asked to pay again days after paying.

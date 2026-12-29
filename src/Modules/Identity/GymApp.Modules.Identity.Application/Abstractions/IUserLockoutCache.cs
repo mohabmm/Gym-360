@@ -1,3 +1,5 @@
+using GymApp.Modules.Identity.Shared;
+
 namespace GymApp.Modules.Identity.Application.Abstractions;
 
 /// <summary>
@@ -18,5 +20,5 @@ public interface IUserLockoutCache
     Task ClearAsync(Guid userId, CancellationToken cancellationToken = default);
 
     /// <summary>They stopped working at the gym: whether they may act there is asked again on their next request.</summary>
-    Task ForgetGymAsync(Guid userId, Guid gymId, CancellationToken cancellationToken = default);
+    Task ForgetGymAsync(WorkerAtGym worker, CancellationToken cancellationToken = default);
 }

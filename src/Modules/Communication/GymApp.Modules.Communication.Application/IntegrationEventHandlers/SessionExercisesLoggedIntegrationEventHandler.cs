@@ -40,7 +40,7 @@ internal sealed class SessionExercisesLoggedIntegrationEventHandler
 
         await _notifier.SendAsync(
             new PtNotification(e.GymId, new[] { e.MemberId }, NotificationType.SessionRecap,
-                PtNotificationTexts.SessionRecapReady(coachName), data),
+                SessionNoticeTexts.SessionRecapReady(coachName), data),
             cancellationToken);
     }
 }

@@ -55,21 +55,23 @@ internal sealed class GetAdminUserByIdQueryHandler : IQueryHandler<GetAdminUserB
                 .ToList();
         }
 
-        var dto = new AdminUserDto(
-            user.Id,
-            user.Email.Value,
-            user.PhoneNumber.Value,
-            user.FirstName,
-            user.LastName,
-            FirstNameAr: string.Empty,
-            LastNameAr: string.Empty,
-            Role: MapRoleClaim(user.Role),
-            AdminRole: adminRole,
-            Status: MapStatus(user.Status),
-            CreatedAt: user.CreatedAt.ToString("O"),
-            LastLoginAt: AdminUserDto.When(user.LastLoginAt),
-            IsYou: false,
-            Gyms: gyms);
+        var dto = new AdminUserDto
+        {
+            Id = user.Id,
+            Email = user.Email.Value,
+            Phone = user.PhoneNumber.Value,
+            FirstName = user.FirstName,
+            LastName = user.LastName,
+            FirstNameAr = string.Empty,
+            LastNameAr = string.Empty,
+            Role = MapRoleClaim(user.Role),
+            AdminRole = adminRole,
+            Status = MapStatus(user.Status),
+            CreatedAt = user.CreatedAt.ToString("O"),
+            LastLoginAt = AdminUserDto.When(user.LastLoginAt),
+            IsYou = false,
+            Gyms = gyms,
+        };
 
         return Result.Success(dto);
     }

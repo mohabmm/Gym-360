@@ -28,30 +28,30 @@ internal sealed class GetSessionDetailQueryHandler
             return Result.Failure<SessionDetailDto>(
                 SchedulingErrors.SessionNotFound(request.SessionId));
 
-        var detail = new SessionDetailDto(
-            session.Id,
-            session.GymId,
-            session.TrainerId,
-            session.MemberId,
-            GymLocalTime.ToUtc(session.ScheduledDate, session.ScheduledTime),
-            session.DurationMinutes,
-            session.SessionType.ToString(),
-            session.Focus,
-            session.Status.ToString(),
-            session.IsRecurring,
-            session.RecurrenceRule,
-            session.CancellationReason,
-            session.CancelledAt,
-            session.CreatedAt,
-            ToDto(session.TrainerLog),
-            ToDto(session.MemberLog),
-            session.ExerciseLogs.OrderBy(l => l.OrderIndex).Select(ToDto).ToList(),
-            session.MemberConfirmation.ToString(),
-            session.IsQuickLog,
-            session.DisputeReason,
-            session.DayLabel,
-            session.MayBeUndoneOn(GymLocalTime.DayAt(DateTime.UtcNow)))
+        var detail = new SessionDetailDto
         {
+            Id = session.Id,
+            GymId = session.GymId,
+            TrainerId = session.TrainerId,
+            MemberId = session.MemberId,
+            ScheduledAt = GymLocalTime.ToUtc(session.ScheduledDate, session.ScheduledTime),
+            DurationMinutes = session.DurationMinutes,
+            SessionType = session.SessionType.ToString(),
+            Focus = session.Focus,
+            Status = session.Status.ToString(),
+            IsRecurring = session.IsRecurring,
+            RecurrenceRule = session.RecurrenceRule,
+            CancellationReason = session.CancellationReason,
+            CancelledAt = session.CancelledAt,
+            CreatedAt = session.CreatedAt,
+            TrainerLog = ToDto(session.TrainerLog),
+            MemberLog = ToDto(session.MemberLog),
+            ExerciseLogs = session.ExerciseLogs.OrderBy(l => l.OrderIndex).Select(ToDto).ToList(),
+            MemberConfirmation = session.MemberConfirmation.ToString(),
+            IsQuickLog = session.IsQuickLog,
+            DisputeReason = session.DisputeReason,
+            DayLabel = session.DayLabel,
+            CanUndo = session.MayBeUndoneOn(GymLocalTime.DayAt(DateTime.UtcNow)),
             TakenBackByCoach = session.TakenBackBy == session.TrainerId,
         };
 

@@ -16,6 +16,17 @@ namespace GymApp.Modules.Billing.Application.IntegrationEvents;
 /// </summary>
 internal static class PackageMilestonePublisher
 {
+    private static readonly IReadOnlyDictionary<PackageMilestone, string> Names = new Dictionary<PackageMilestone, string>
+    {
+        [PackageMilestone.RenewalThreeLeft] = Milestones.RenewalThreeLeft,
+        [PackageMilestone.RenewalOneLeft] = Milestones.RenewalOneLeft,
+        [PackageMilestone.PackageFinished] = Milestones.PackageFinished,
+        [PackageMilestone.TrialLastSession] = Milestones.TrialLastSession,
+        [PackageMilestone.TrialFinished] = Milestones.TrialFinished,
+        [PackageMilestone.TrialFollowUpDay3] = Milestones.TrialFollowUpDay3,
+        [PackageMilestone.TrialLastChanceDay12] = Milestones.TrialLastChanceDay12,
+    };
+
     public static void Enqueue(IIntegrationEventPublisher publisher, SessionPackage package)
     {
         var reached = Reached(package);
@@ -27,7 +38,7 @@ internal static class PackageMilestonePublisher
                 e.GymId,
                 e.MemberId,
                 e.TrainerId,
-                ToName(e.Milestone),
+                Names[e.Milestone],
                 e.Remaining,
                 package.TotalSessions,
                 package.IsTrial));
@@ -61,15 +72,4 @@ internal static class PackageMilestonePublisher
     private static bool IsNextAfter(SessionPackage package, SessionPackage other) => package.IsTrial
         ? PackagePurchase.IsPurchase(other) && other.CreatedAt >= package.CreatedAt
         : other is { Status: PackageStatus.Active, RemainingSessions: > 0 };
-
-    private static string ToName(PackageMilestone milestone) => milestone switch
-    {
-        PackageMilestone.RenewalThreeLeft => Milestones.RenewalThreeLeft,
-        PackageMilestone.RenewalOneLeft => Milestones.RenewalOneLeft,
-        PackageMilestone.PackageFinished => Milestones.PackageFinished,
-        PackageMilestone.TrialLastSession => Milestones.TrialLastSession,
-        PackageMilestone.TrialFollowUpDay3 => Milestones.TrialFollowUpDay3,
-        PackageMilestone.TrialLastChanceDay12 => Milestones.TrialLastChanceDay12,
-        _ => Milestones.TrialFinished,
-    };
 }

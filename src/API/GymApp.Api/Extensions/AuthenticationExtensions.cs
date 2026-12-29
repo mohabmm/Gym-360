@@ -87,7 +87,7 @@ public static class AuthenticationExtensions
         var guard = ctx.HttpContext.RequestServices.GetRequiredService<IUserAccessGuard>();
         if (await guard.IsBlockedAsync(userId, ctx.HttpContext.RequestAborted))
             ctx.Fail("This account has been suspended or deleted.");
-        else if (JobOf(ctx.Principal) is { } gymId && await guard.HasLeftGymAsync(userId, gymId, ctx.HttpContext.RequestAborted))
+        else if (JobOf(ctx.Principal) is { } gymId && await guard.HasLeftGymAsync(new WorkerAtGym(gymId, userId), ctx.HttpContext.RequestAborted))
             ctx.Fail("This person no longer works at the gym.");
     }
 

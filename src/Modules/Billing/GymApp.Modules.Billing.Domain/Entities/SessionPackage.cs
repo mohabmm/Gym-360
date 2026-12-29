@@ -96,19 +96,19 @@ public sealed partial class SessionPackage : Entity
 
     /// <param name="givenBy">Who trained it, when it is not the coach the package is with now: they left right after.</param>
     public Result UseSession(Guid sessionId, Guid? givenBy = null) =>
-        CountSession(sessionId, PackageUsageType.Completed, givenBy ?? TrainerId);
+        CountSession(PackageUsage.Create(this, sessionId, PackageUsageType.Completed, givenBy ?? TrainerId));
 
     public Result RecordLateCancelUsage(Guid sessionId, Guid? givenBy = null) =>
-        CountSession(sessionId, PackageUsageType.LateCancelled, givenBy ?? TrainerId);
+        CountSession(PackageUsage.Create(this, sessionId, PackageUsageType.LateCancelled, givenBy ?? TrainerId));
 
     /// <summary>
-    /// Deducts one session for <paramref name="sessionId"/>. Idempotent per usage type: at-least-once
+    /// Deducts the session of <paramref name="usage"/>. Idempotent per usage type: at-least-once
     /// outbox delivery may re-invoke this for a session already counted, and a repeat is a no-op
     /// success so the package is never double-deducted.
     /// </summary>
-    private Result CountSession(Guid sessionId, PackageUsageType usageType, Guid givenBy)
+    private Result CountSession(PackageUsage usage)
     {
-        if (_usageHistory.Any(u => u.SessionId == sessionId && u.UsageType == usageType))
+        if (_usageHistory.Any(u => u.SessionId == usage.SessionId && u.UsageType == usage.UsageType))
             return Result.Success();
 
         if (Status == PackageStatus.Exhausted)
@@ -118,10 +118,10 @@ public sealed partial class SessionPackage : Entity
             return Result.Failure(Errors.BillingErrors.PackageExpired);
 
         if (Status == PackageStatus.Cancelled)
-            return CountAfterCancel(PackageUsage.Create(this, sessionId, usageType, givenBy));
+            return CountAfterCancel(usage);
 
         RemainingSessions--;
-        _usageHistory.Add(PackageUsage.Create(this, sessionId, usageType, givenBy));
+        _usageHistory.Add(usage);
 
         CheckAndRaiseEvents();
 
@@ -211,26 +211,10 @@ public sealed partial class SessionPackage : Entity
             RaiseDomainEvent(new SessionPackageLowDomainEvent(Id, MemberId, RemainingSessions));
         }
 
-        var milestone = MilestoneFor(IsTrial, RemainingSessions, TotalSessions);
+        var milestone = PackageMilestones.For(IsTrial, RemainingSessions, TotalSessions);
         if (milestone is { } m && MarkMilestone(m))
             RaiseDomainEvent(new SessionPackageMilestoneReachedDomainEvent(Id, GymId, MemberId, TrainerId, m, RemainingSessions));
     }
-
-    /// <summary>
-    /// Renewal reminders fire at 3 and at 1 sessions left on paid packages, and once more when they
-    /// are used up. The one at 3 waits for a package more than half used: after the first session
-    /// of 4 the member has only just paid. Trials
-    /// alert when one free session is left and when the trial is used up.
-    /// </summary>
-    public static PackageMilestone? MilestoneFor(bool isTrial, int remaining, int total) => (isTrial, remaining) switch
-    {
-        (false, 3) when total > 2 * 3 => PackageMilestone.RenewalThreeLeft,
-        (false, 1) => PackageMilestone.RenewalOneLeft,
-        (false, 0) => PackageMilestone.PackageFinished,
-        (true, 1) => PackageMilestone.TrialLastSession,
-        (true, 0) => PackageMilestone.TrialFinished,
-        _ => null,
-    };
 
     private bool MarkMilestone(PackageMilestone milestone)
     {

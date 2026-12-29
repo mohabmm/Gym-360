@@ -86,16 +86,32 @@ public sealed class ProgressGoal : Entity
     /// <summary>The coach sets or clears (null) the expected change by the event date.</summary>
     public void SetExpectedChange(ExpectedChange? expected, Guid coachId)
     {
-        var isAsBefore = expected is not null && expected == Expected && ExpectedForGoal == Goal && ExpectedForDate == EventDate;
-        if (isAsBefore)
-            return;
+        if (expected is null)
+            ForgetExpectedChange();
+        else if (expected != Expected || !IsExpectedForTheGoalOfNow)
+            Expect(expected, coachId);
+    }
 
-        ExpectedForGoal = expected is null ? null : Goal;
-        ExpectedForDate = expected is null ? null : EventDate;
-        ExpectedSetAt = expected is null ? null : DateTime.UtcNow;
-        ExpectedMinKg = expected?.MinKg;
-        ExpectedMaxKg = expected?.MaxKg;
-        ExpectedSetBy = expected is null ? null : coachId;
+    private bool IsExpectedForTheGoalOfNow => ExpectedForGoal == Goal && ExpectedForDate == EventDate;
+
+    private void Expect(ExpectedChange expected, Guid coachId)
+    {
+        ExpectedForGoal = Goal;
+        ExpectedForDate = EventDate;
+        ExpectedSetAt = UpdatedAt = DateTime.UtcNow;
+        ExpectedMinKg = expected.MinKg;
+        ExpectedMaxKg = expected.MaxKg;
+        ExpectedSetBy = coachId;
+    }
+
+    private void ForgetExpectedChange()
+    {
+        ExpectedForGoal = null;
+        ExpectedForDate = null;
+        ExpectedSetAt = null;
+        ExpectedMinKg = null;
+        ExpectedMaxKg = null;
+        ExpectedSetBy = null;
         UpdatedAt = DateTime.UtcNow;
     }
 }

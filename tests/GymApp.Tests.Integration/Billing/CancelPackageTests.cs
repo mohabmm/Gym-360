@@ -5,7 +5,6 @@ using GymApp.Modules.Billing.Domain.Enums;
 using GymApp.Modules.Billing.Infrastructure.Data;
 using GymApp.Tests.Integration.Abstractions;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace GymApp.Tests.Integration.Billing;
 
@@ -21,31 +20,37 @@ public sealed class CancelPackageTests : DeskSalesTest
     public CancelPackageTests(IntegrationTestWebAppFactory factory) : base(factory) { }
 
     /// <summary>Ten sessions for 2,000 with three taken; paid in cash unless said otherwise.</summary>
-    private async Task<Guid> SellAsync(int taken = 3, decimal? paid = 2000m, decimal? price = 2000m)
+    private sealed record Sale
     {
+        public int Taken { get; init; } = 3;
+        public decimal? Paid { get; init; } = 2000m;
+        public decimal? Price { get; init; } = 2000m;
+    }
+
+    /// <summary>What reception fills in to cancel it.</summary>
+    private sealed record CancelForm
+    {
+        public string Reason => "اتباعت غلط";
+        public string PaymentMethod => "Cash";
+        public decimal GivenBack { get; init; } = 1400m;
+        public int SessionsLeft { get; init; } = 7;
+        public Guid PaymentId { get; init; } = Guid.NewGuid();
+    }
+
+    private async Task<Guid> SellAsync(Sale? asked = null)
+    {
+        var sale = asked ?? new Sale();
         var package = (await Desk.CreateAsync($"{Packages}/quick-assign", new
         {
-            gymId = GymId, trainerId = Coach, memberId = Member, sessionCount = 10, totalPrice = price,
-            paymentMethod = paid is null ? null : "Cash", paidAmount = paid, notPaidYet = paid is null,
+            gymId = GymId, trainerId = Coach, memberId = Member, sessionCount = 10, totalPrice = sale.Price,
+            paymentMethod = sale.Paid is null ? null : "Cash", paidAmount = sale.Paid, notPaidYet = sale.Paid is null,
         })).GetGuid();
-        for (var i = 0; i < taken; i++)
+        for (var i = 0; i < sale.Taken; i++)
             await EditPackageAsync(package, p => p.UseSession(Guid.NewGuid()));
         return package;
     }
 
-    private static object Cancel(decimal givenBack = 1400m, Guid? number = null, int? sessionsLeft = 7) => new
-    {
-        reason = "اتباعت غلط", givenBack, paymentMethod = "Cash", paymentId = number ?? Guid.NewGuid(), sessionsLeft,
-    };
-
     private Task<HttpResponseMessage> CancelAsync(Guid package, object cancel) => Desk.PostAsync($"{Packages}/{package}/cancel", cancel);
-
-    private async Task ShowAsStillRunningAsync(Guid package)
-    {
-        using var scope = Factory.Services.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<BillingDbContext>().SessionPackages.Where(p => p.Id == package)
-            .ExecuteUpdateAsync(p => p.SetProperty(x => x.Status, PackageStatus.Active).SetProperty(x => x.RemainingSessions, 7));
-    }
 
     private async Task<JsonElement> PackageAsync() => (await PackagesAsync()).Single();
 
@@ -61,7 +66,7 @@ public sealed class CancelPackageTests : DeskSalesTest
         var package = await SellAsync();
         (await IncomeAsync()).Should().Be(2000m);
 
-        await CancelAsync(package, Cancel()).DataAsync();
+        await CancelAsync(package, new CancelForm()).DataAsync();
 
         var now = await PackageAsync();
         now.GetProperty("status").GetString().Should().Be("Cancelled");
@@ -75,25 +80,25 @@ public sealed class CancelPackageTests : DeskSalesTest
     }
 
     [Theory]
-    [InlineData(500, 100, "PartPaid")]
-    [InlineData(600, 0, "Paid")]
-    public async Task Who_paid_a_part_owes_only_the_sessions_taken(decimal paid, decimal stillOwed, string state)
+    [InlineData(500, "PartPaid")]
+    [InlineData(600, "Paid")]
+    public async Task Who_paid_a_part_owes_only_the_sessions_taken(decimal paid, string state)
     {
-        var package = await SellAsync(paid: paid);
+        var package = await SellAsync(new() { Paid = paid });
 
-        await CancelAsync(package, Cancel(givenBack: 0m)).DataAsync();
+        await CancelAsync(package, new CancelForm { GivenBack = 0m }).DataAsync();
 
         (await MoneyAsync()).Should().Be((state, paid, 600m));
         var owing = (await Desk.ReadAsync($"{Packages}?owes=true")).GetArrayLength();
-        owing.Should().Be(stillOwed > 0 ? 1 : 0);
+        owing.Should().Be(state == "PartPaid" ? 1 : 0);
     }
 
     [Fact]
     public async Task Nothing_taken_and_nothing_paid_leaves_no_debt()
     {
-        var package = await SellAsync(taken: 0, paid: null);
+        var package = await SellAsync(new() { Taken = 0, Paid = null });
 
-        await CancelAsync(package, Cancel(givenBack: 0m, sessionsLeft: 10)).DataAsync();
+        await CancelAsync(package, new CancelForm { GivenBack = 0m, SessionsLeft = 10 }).DataAsync();
 
         (await MoneyAsync()).Should().Be(("Paid", 0m, 0m));
         (await Desk.ReadAsync($"{Packages}?owes=true")).GetArrayLength().Should().Be(0);
@@ -106,7 +111,7 @@ public sealed class CancelPackageTests : DeskSalesTest
     {
         var package = await SellAsync();
 
-        (await CancelAsync(package, Cancel(givenBack))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await CancelAsync(package, new CancelForm { GivenBack = givenBack })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
         (await PackageAsync()).GetProperty("status").GetString().Should().Be("Active");
         (await IncomeAsync()).Should().Be(2000m);
@@ -128,7 +133,7 @@ public sealed class CancelPackageTests : DeskSalesTest
     public async Task Pressed_four_times_it_is_one_cancel_and_the_money_leaves_once()
     {
         var package = await SellAsync();
-        var cancel = Cancel(number: Guid.NewGuid());
+        var cancel = new CancelForm();
 
         var answers = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => CancelAsync(package, cancel)));
 
@@ -141,9 +146,10 @@ public sealed class CancelPackageTests : DeskSalesTest
     public async Task A_press_that_finds_its_own_money_already_given_back_is_told_it_is_done()
     {
         var package = await SellAsync();
-        var cancel = Cancel(number: Guid.NewGuid());
+        var cancel = new CancelForm();
         await CancelAsync(package, cancel).DataAsync();
-        await ShowAsStillRunningAsync(package);
+        await GetService<BillingDbContext>().SessionPackages.Where(p => p.Id == package)
+            .ExecuteUpdateAsync(p => p.SetProperty(x => x.Status, PackageStatus.Active).SetProperty(x => x.RemainingSessions, 7));
 
         (await CancelAsync(package, cancel)).IsSuccessStatusCode.Should().BeTrue();
         (await IncomeAsync()).Should().Be(600m);
@@ -153,10 +159,10 @@ public sealed class CancelPackageTests : DeskSalesTest
     public async Task The_same_cancel_with_no_money_given_back_sent_again_is_done_and_a_colleagues_is_told_so()
     {
         var package = await SellAsync();
-        await CancelAsync(package, Cancel(givenBack: 0m)).DataAsync();
+        await CancelAsync(package, new CancelForm { GivenBack = 0m }).DataAsync();
 
-        (await CancelAsync(package, Cancel(givenBack: 0m))).IsSuccessStatusCode.Should().BeTrue();
-        var colleague = await InTheGym(Staff("Manager")).PostAsync($"{Packages}/{package}/cancel", Cancel(givenBack: 500m));
+        (await CancelAsync(package, new CancelForm { GivenBack = 0m })).IsSuccessStatusCode.Should().BeTrue();
+        var colleague = await InTheGym(Staff("Manager")).PostAsync($"{Packages}/{package}/cancel", new CancelForm { GivenBack = 500m });
 
         colleague.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await colleague.ErrorCodeAsync()).Should().Be("Billing.PackageCancelled.Conflict");
@@ -170,7 +176,7 @@ public sealed class CancelPackageTests : DeskSalesTest
         var package = await SellAsync();
         await EditPackageAsync(package, p => p.UseSession(Guid.NewGuid()));
 
-        var refused = await CancelAsync(package, Cancel());
+        var refused = await CancelAsync(package, new CancelForm());
 
         (await refused.ErrorCodeAsync()).Should().Be("Billing.PackageSessions.Conflict");
         (await PackageAsync()).GetProperty("status").GetString().Should().Be("Active");
@@ -179,17 +185,17 @@ public sealed class CancelPackageTests : DeskSalesTest
     [Fact]
     public async Task A_package_that_is_used_up_has_nothing_to_cancel()
     {
-        var package = await SellAsync(taken: 10);
+        var package = await SellAsync(new() { Taken = 10 });
 
-        (await CancelAsync(package, Cancel(0m, sessionsLeft: 0)).ErrorCodeAsync()).Should().Be("Billing.NothingLeftToCancel");
+        (await CancelAsync(package, new CancelForm { GivenBack = 0m, SessionsLeft = 0 }).ErrorCodeAsync()).Should().Be("Billing.NothingLeftToCancel");
     }
 
     [Fact]
     public async Task Free_sessions_are_cancelled_with_no_money_at_all()
     {
-        var package = await SellAsync(taken: 1, paid: null, price: null);
+        var package = await SellAsync(new() { Taken = 1, Paid = null, Price = null });
 
-        await CancelAsync(package, Cancel(givenBack: 0m, sessionsLeft: 9)).DataAsync();
+        await CancelAsync(package, new CancelForm { GivenBack = 0m, SessionsLeft = 9 }).DataAsync();
 
         (await MoneyAsync()).Should().Be(("Free", 0m, 0m));
     }
@@ -198,7 +204,7 @@ public sealed class CancelPackageTests : DeskSalesTest
     [Fact]
     public async Task Another_package_with_another_coach_is_sold_right_after()
     {
-        await CancelAsync(await SellAsync(), Cancel()).DataAsync();
+        await CancelAsync(await SellAsync(), new CancelForm()).DataAsync();
 
         await Desk.CreateAsync($"{Packages}/quick-assign", new
         {
@@ -211,7 +217,7 @@ public sealed class CancelPackageTests : DeskSalesTest
     [Fact]
     public async Task Who_cancelled_is_not_someone_who_finished_and_did_not_renew()
     {
-        await CancelAsync(await SellAsync(), Cancel()).DataAsync();
+        await CancelAsync(await SellAsync(), new CancelForm()).DataAsync();
 
         (await Desk.ReadAsync($"{Packages}/finished")).GetArrayLength().Should().Be(0);
     }
@@ -220,10 +226,10 @@ public sealed class CancelPackageTests : DeskSalesTest
     [Fact]
     public async Task A_renewal_cancelled_untouched_leaves_them_on_the_list_to_call()
     {
-        await SellAsync(taken: 10);
-        var mistake = await SellAsync(taken: 0);
+        await SellAsync(new() { Taken = 10 });
+        var mistake = await SellAsync(new() { Taken = 0 });
 
-        await CancelAsync(mistake, Cancel(givenBack: 2000m, sessionsLeft: 10)).DataAsync();
+        await CancelAsync(mistake, new CancelForm { GivenBack = 2000m, SessionsLeft = 10 }).DataAsync();
 
         (await Desk.ReadAsync($"{Packages}/finished")).Column<Guid>("memberId").Should().Equal(Member);
     }
@@ -233,7 +239,7 @@ public sealed class CancelPackageTests : DeskSalesTest
     [InlineData(3, 1)]
     public async Task A_sale_cancelled_untouched_is_not_counted_as_a_sale(int taken, int sold)
     {
-        await CancelAsync(await SellAsync(taken), Cancel(sessionsLeft: 10 - taken)).DataAsync();
+        await CancelAsync(await SellAsync(new() { Taken = taken }), new CancelForm { SessionsLeft = 10 - taken }).DataAsync();
 
         var totals = (await Owner.ReadAsync("api/v1/billing/pt-dashboard")).GetProperty("totals");
 
@@ -246,7 +252,7 @@ public sealed class CancelPackageTests : DeskSalesTest
     {
         var package = await SellAsync();
         var back = Guid.NewGuid();
-        await CancelAsync(package, Cancel(givenBack: 140m, number: back)).DataAsync();
+        await CancelAsync(package, new CancelForm { GivenBack = 140m, PaymentId = back }).DataAsync();
 
         await Desk.PostAsync($"{Packages}/{package}/payments/{back}/correct",
             new { reason = "كتبنا 140 بدل 1300", amount = 1300m, paymentMethod = "Cash", paymentId = Guid.NewGuid() }).DataAsync();
@@ -272,7 +278,7 @@ public sealed class CancelPackageTests : DeskSalesTest
     [Fact]
     public async Task Only_the_price_was_wrong_so_the_package_goes_on_with_the_right_one()
     {
-        var package = await SellAsync(paid: 500m);
+        var package = await SellAsync(new() { Paid = 500m });
 
         await Desk.PostAsync($"{Packages}/{package}/price", new { totalPrice = 1500m, reason = "السعر اتكتب غلط" }).DataAsync();
 
@@ -287,22 +293,20 @@ public sealed class CancelPackageTests : DeskSalesTest
     public async Task The_same_offer_is_sold_again_after_the_price_of_the_first_one_was_put_right()
     {
         var first = await SellAsync();
-        await Desk.PostAsync($"{Packages}/{first}/payments/{(await PaymentAsync(first))}/correct", new { reason = "لسه ما دفعش" }).DataAsync();
+        var payment = (await Desk.ReadAsync($"{Packages}/{first}/payments"))[0].GetProperty("id").GetGuid();
+        await Desk.PostAsync($"{Packages}/{first}/payments/{payment}/correct", new { reason = "لسه ما دفعش" }).DataAsync();
         await Desk.PostAsync($"{Packages}/{first}/price", new { totalPrice = 1500m, reason = "عرض" }).DataAsync();
-        await CancelAsync(first, Cancel(givenBack: 0m)).DataAsync();
+        await CancelAsync(first, new CancelForm { GivenBack = 0m }).DataAsync();
 
-        (await SellAsync(taken: 0)).Should().NotBe(first);
+        (await SellAsync(new() { Taken = 0 })).Should().NotBe(first);
     }
-
-    private async Task<Guid> PaymentAsync(Guid package) =>
-        (await Desk.ReadAsync($"{Packages}/{package}/payments"))[0].GetProperty("id").GetGuid();
 
     [Theory]
     [InlineData(400, "Billing.PriceBelowPaid")]
     [InlineData(0, "VALIDATION_ERROR")]
     public async Task A_price_that_cannot_be_right_is_refused(decimal price, string code)
     {
-        var package = await SellAsync(paid: 500m);
+        var package = await SellAsync(new() { Paid = 500m });
 
         var refused = await Desk.PostAsync($"{Packages}/{package}/price", new { totalPrice = price, reason = "غلط" });
 
@@ -317,8 +321,8 @@ public sealed class CancelPackageTests : DeskSalesTest
         var package = await SellAsync();
         await SwitchAsync(FeatureKeys.PtDeskCorrections, on: false);
 
-        (await CancelAsync(package, Cancel())).StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        await InTheGym(Staff("Manager")).PostAsync($"{Packages}/{package}/cancel", Cancel()).DataAsync();
+        (await CancelAsync(package, new CancelForm())).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        await InTheGym(Staff("Manager")).PostAsync($"{Packages}/{package}/cancel", new CancelForm()).DataAsync();
 
         (await PackageAsync()).GetProperty("status").GetString().Should().Be("Cancelled");
     }
@@ -328,8 +332,8 @@ public sealed class CancelPackageTests : DeskSalesTest
     {
         var package = await SellAsync();
 
-        var coach = await InTheGym(CreateTrainerClient(Coach, GymId)).PostAsync($"{Packages}/{package}/cancel", Cancel());
-        var elsewhere = await CreateStaffClient(Guid.NewGuid(), Guid.NewGuid()).PostAsync($"{Packages}/{package}/cancel", Cancel());
+        var coach = await InTheGym(CreateTrainerClient(Coach, GymId)).PostAsync($"{Packages}/{package}/cancel", new CancelForm());
+        var elsewhere = await CreateStaffClient(Guid.NewGuid(), Guid.NewGuid()).PostAsync($"{Packages}/{package}/cancel", new CancelForm());
 
         coach.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         elsewhere.IsSuccessStatusCode.Should().BeFalse();

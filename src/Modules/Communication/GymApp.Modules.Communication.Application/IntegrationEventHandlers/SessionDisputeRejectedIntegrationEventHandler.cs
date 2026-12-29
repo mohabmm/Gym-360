@@ -37,13 +37,13 @@ internal sealed class SessionDisputeRejectedIntegrationEventHandler
         };
         await _notifier.SendAsync(
             new PtNotification(e.GymId, new[] { e.MemberId }, NotificationType.SessionDisputed,
-                PtNotificationTexts.SessionKeptForMember(), MemberScreens.Opening(MemberScreens.Session(e.SessionId), data)),
+                SessionObjectionTexts.SessionKeptForMember(), MemberScreens.Opening(MemberScreens.Session(e.SessionId), data)),
             cancellationToken);
 
         var memberName = await _notifier.DisplayNameAsync(e.MemberId, cancellationToken);
         await _notifier.SendAsync(
             new PtNotification(e.GymId, new[] { e.TrainerId }, NotificationType.SessionDisputed,
-                PtNotificationTexts.SessionKeptForCoach(memberName), data),
+                SessionObjectionTexts.SessionKeptForCoach(memberName), data),
             cancellationToken);
     }
 }

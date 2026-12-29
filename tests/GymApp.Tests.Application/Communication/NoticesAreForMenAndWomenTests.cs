@@ -33,9 +33,9 @@ public sealed class NoticesAreForMenAndWomenTests
     {
         var notices = new[]
         {
-            PtNotificationTexts.SessionReversedForMember(),
-            PtNotificationTexts.SessionTakenBackForMember(Coach, TakenBackByTheDesk),
-            PtNotificationTexts.SessionTakenBackForCoach(Member, TakenBackByTheDesk),
+            SessionObjectionTexts.SessionReversedForMember(),
+            SessionNoticeTexts.SessionTakenBackForMember(Coach, TakenBackByTheDesk),
+            SessionNoticeTexts.SessionTakenBackForCoach(Member, TakenBackByTheDesk),
         };
 
         notices.Should().AllSatisfy(n =>
@@ -56,18 +56,18 @@ public sealed class NoticesAreForMenAndWomenTests
         PtNotificationTexts.PackageFinishedForDesk(Member),
         PtNotificationTexts.TrialLastSession(Member),
         PtNotificationTexts.TrialFinished(Member),
-        PtNotificationTexts.SessionRecapReady(Coach),
-        PtNotificationTexts.SessionConfirmRequest(Coach),
-        PtNotificationTexts.SessionDisputedForCoach(Member),
-        PtNotificationTexts.SessionDisputed(Member),
-        PtNotificationTexts.SessionDisputeTakenBack(Member),
-        PtNotificationTexts.SessionReversedForMember(),
-        PtNotificationTexts.SessionReversedForCoach(Member),
-        PtNotificationTexts.SessionKeptForMember(),
-        PtNotificationTexts.SessionKeptForCoach(Member),
-        PtNotificationTexts.SessionTakenBackForMember(Coach, TakenBackByTheDesk),
-        PtNotificationTexts.SessionTakenBackForMember(Coach, TakenBackByTheDesk with { ByCoach = true }),
-        PtNotificationTexts.SessionTakenBackForCoach(Member, TakenBackByTheDesk),
+        SessionNoticeTexts.SessionRecapReady(Coach),
+        SessionNoticeTexts.SessionConfirmRequest(Coach),
+        SessionObjectionTexts.SessionDisputedForCoach(Member),
+        SessionObjectionTexts.SessionDisputed(Member),
+        SessionObjectionTexts.SessionDisputeTakenBack(Member),
+        SessionObjectionTexts.SessionReversedForMember(),
+        SessionObjectionTexts.SessionReversedForCoach(Member),
+        SessionObjectionTexts.SessionKeptForMember(),
+        SessionObjectionTexts.SessionKeptForCoach(Member),
+        SessionNoticeTexts.SessionTakenBackForMember(Coach, TakenBackByTheDesk),
+        SessionNoticeTexts.SessionTakenBackForMember(Coach, TakenBackByTheDesk with { ByCoach = true }),
+        SessionNoticeTexts.SessionTakenBackForCoach(Member, TakenBackByTheDesk),
         PackageCancelledTexts.ForMember(Coach, new SessionsCancelled(7, 3, 1400m)),
         PackageCancelledTexts.ForCoach(Member, new SessionsCancelled(7, 3, 1400m)),
         PtConversionTexts.RecapForMember(Coach),
