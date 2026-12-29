@@ -8,7 +8,7 @@ import type { Locale } from './locale';
 const EMAIL_TAKEN = 'الإيميل ده متسجل قبل كده باسم حد تاني. استخدم إيميل مختلف.';
 const SESSION_OVER = 'انتهت الجلسة. سجّل الدخول تاني.';
 const ALREADY_IN_GYM = 'العضو مضاف للجيم بالفعل.';
-const FEATURE_OFF = 'الخاصية دي مش مفعّلة للجيم.';
+export const FEATURE_OFF = 'الخاصية دي مش مفعّلة للجيم.';
 const PACKAGE_GONE = 'الباقة دي مش موجودة أو اتشالت. اختار باقة تانية.';
 const GYM_GONE = 'الجيم ده مش موجود.';
 const DETAILS_WRONG = 'البيانات مش مظبوطة. راجعها وجرّب تاني.';

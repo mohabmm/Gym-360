@@ -27,7 +27,7 @@ export const staffWords = words(
     whoOpens: 'What each role opens',
     ownerOpens: ['Owner', 'Everything, and new passwords for all the staff.'],
     managerOpens: ['Manager', 'Everything the owner opens, and new passwords for reception.'],
-    receptionOpens: ['Receptionist', 'Members, coaches’ list, packages and sales, trials, disputed sessions and package requests. Not the gym’s income, the settings, or this page.'],
+    receptionOpens: ['Receptionist', 'Members, coaches\' list, packages and sales, trials, disputed sessions and package requests. Not the gym\'s income, the settings, or this page.'],
   },
   {
     title: 'الموظفين',

@@ -5,14 +5,14 @@ import { words } from '@gym360/ui/lib/words';
 export const checkInWords = words(
   {
     title: 'Check-Ins',
-    description: 'Today’s check-in activity',
+    description: 'Today\'s check-in activity',
     scan: 'Scan QR',
     numpad: 'Numpad',
     manual: 'Manual',
     total: 'Total Today',
     scans: 'QR Scans',
     log: 'Live Check-In Log',
-    notLoaded: 'Today’s visits could not be loaded. Refresh the page to try again.',
+    notLoaded: 'Today\'s visits could not be loaded. Refresh the page to try again.',
     none: 'No check-ins recorded today.',
     ways: { qr: 'QR', membernumber: 'NUMPAD', manual: 'MANUAL' } as Record<string, string>,
     failed: 'Check-in failed.',
@@ -34,7 +34,7 @@ export const checkInWords = words(
     deleteLast: 'Delete last digit',
     // By code
     scanTitle: 'Scan Member QR',
-    holdCode: 'Hold the code in the member’s app in front of the camera.',
+    holdCode: 'Hold the code in the member\'s app in front of the camera.',
     noCamera: 'The camera could not be opened. Allow it for this site, or use the number.',
   },
   {

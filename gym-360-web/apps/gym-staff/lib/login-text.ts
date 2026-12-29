@@ -14,7 +14,7 @@ export const loginWords = words(
     signIn: 'Sign In',
     signingIn: 'Signing in…',
     wrong: 'Invalid email or password. Please try again.',
-    notStaff: 'This account does not work here: this site is for a gym’s owner, managers and reception.',
+    notStaff: 'This account does not work here: this site is for a gym\'s owner, managers and reception.',
     away: 'Gym 360 could not be reached. Try again in a moment.',
     closed: 'This account cannot sign in.',
     onlyStaff: 'Only authorized gym staff and owners can sign in.',

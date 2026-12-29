@@ -7,7 +7,7 @@ export const importWords = words(
     description: 'Import members, payments, packages and InBody records from Odoo, Daftra, or Excel.',
     downloadFailed: 'The file could not be downloaded. Try again in a moment.',
     step1: 'Step 1 — Download the template',
-    step1Hint: 'The workbook has four tabs: Members, Payments, Sessions, InBody. Every tab uses the gym’s member number as the shared key. Imported members have no password yet: give each one theirs from their page (“New password”).',
+    step1Hint: 'The workbook has four tabs: Members, Payments, Sessions, InBody. Every tab uses the gym\'s member number as the shared key. Imported members have no password yet: give each one theirs from their page (“New password”).',
     download: 'Download Excel template',
     step2: 'Step 2 — Upload',
     step2Hint: 'Export your data from Odoo or Daftra to Excel (or fill in the template) and upload a single .xlsx file (max 10 MB).',

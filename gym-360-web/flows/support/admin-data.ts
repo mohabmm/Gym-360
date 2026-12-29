@@ -75,4 +75,5 @@ export const goldHousePage = () => ({
   'GET /gyms/g1': GOLD,
   'GET /admin/gyms/g1/subscription': { id: 's1', gymId: 'g1', planId: 'pro', planName: 'Pro' },
   'GET /admin/feature-flags/gyms/g1': GOLD_FLAGS,
+  'GET /billing/plan-features': { gymId: 'g1', planCode: 'pro', planName: 'Pro', memberLimit: -1, trainerLimit: 20, staffLimit: 10, features: [] },
 });

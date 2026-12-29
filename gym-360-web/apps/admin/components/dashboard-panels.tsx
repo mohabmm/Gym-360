@@ -30,7 +30,7 @@ export function PaymentAlertsBar({ overdueCount, warningCount, suspendableCount,
         )}
         {warningCount > 0 && (
           <>
-            {overdueCount > 0 ? ' · ' : ' — '}{t.inWarning(warningCount)}
+            {overdueCount > 0 ? t.listed : ' — '}{t.inWarning(warningCount)}
           </>
         )}
       </p>
