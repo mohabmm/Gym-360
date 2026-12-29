@@ -114,18 +114,68 @@ export function moveItem<T>(items: T[], from: number, to: number): T[] {
   return next;
 }
 
-export const isExerciseValid = (e: PlanExercise) =>
-  e.name.trim() !== '' && e.sets >= 1 && (e.seconds != null ? e.seconds >= 1 : (e.reps ?? '').trim() !== '');
+/** The boxes of an exercise that must be right before the server takes the plan. */
+export type ExerciseBox = 'name' | 'sets' | 'reps' | 'seconds' | 'restSeconds' | 'targetWeightKg' | 'rpe';
+
+const within = (value: number | null | undefined, min: number, max: number) => value != null && value >= min && value <= max;
+const emptyOrWithin = (value: number | null | undefined, min: number, max: number) => value == null || within(value, min, max);
+
+/** The same limits as the server's (PlanDocumentRules), in the order the boxes stand. */
+const BOX_RULES: [ExerciseBox, (e: PlanExercise) => boolean][] = [
+  ['name', (e) => e.name.trim() !== ''],
+  ['sets', (e) => within(e.sets, 1, 20)],
+  ['reps', (e) => e.seconds != null || (e.reps ?? '').trim() !== ''],
+  ['seconds', (e) => emptyOrWithin(e.seconds, 1, 3600)],
+  ['restSeconds', (e) => emptyOrWithin(e.restSeconds, 0, 900)],
+  ['targetWeightKg', (e) => emptyOrWithin(e.targetWeightKg, 0, 500)],
+  ['rpe', (e) => emptyOrWithin(e.rpe, 1, 10)],
+];
+
+/** The boxes of this exercise that are not right, first to last. */
+export const wrongBoxes = (e: PlanExercise): ExerciseBox[] => BOX_RULES.filter(([, isRight]) => !isRight(e)).map(([box]) => box);
+
+export const isExerciseValid = (e: PlanExercise) => wrongBoxes(e).length === 0;
 
 /** A day needs a name (English or Arabic) and at least one complete exercise. */
-const dayTitle = (d: PlanDay) => d.title.trim() || (d.titleAr ?? '').trim();
+export const dayTitle = (d: PlanDay) => d.title.trim() || (d.titleAr ?? '').trim();
 
-export const isDayValid = (d: PlanDay) => dayTitle(d) !== '' && d.exercises.length > 0 && d.exercises.every(isExerciseValid);
+/** One name is enough, in either language: the server wants the first of them. */
+const templateName = (draft: PlanDraft) => draft.name.trim() || draft.nameAr.trim();
 
-export const isDraftValid = (draft: PlanDraft) =>
-  draft.name.trim() !== '' &&
-  (draft.goal !== 'Other' || draft.goalText.trim() !== '') &&
-  draft.weeks.every((w) => w.length > 0 && w.length <= MAX_DAYS && w.every(isDayValid));
+/** What stands in the way of saving, and where: the week and the day count from 1. */
+export type DraftProblem =
+  | { what: 'name' }
+  | { what: 'goal' }
+  | { what: 'days'; week: number }
+  | { what: 'dayTitle'; week: number; day: number }
+  | { what: 'exercises'; week: number; day: number }
+  | { what: 'exercise'; week: number; day: number; exercise: number; name: string; box: ExerciseBox };
+
+function dayProblem(d: PlanDay, at: { week: number; day: number }): DraftProblem | null {
+  if (dayTitle(d) === '') return { what: 'dayTitle', ...at };
+  if (d.exercises.length === 0) return { what: 'exercises', ...at };
+  const index = d.exercises.findIndex((e) => !isExerciseValid(e));
+  if (index < 0) return null;
+  const wrong = d.exercises[index];
+  return { what: 'exercise', ...at, exercise: index + 1, name: wrong.name.trim(), box: wrongBoxes(wrong)[0] };
+}
+
+function weekProblem(days: PlanDay[], week: number): DraftProblem | null {
+  if (days.length === 0 || days.length > MAX_DAYS) return { what: 'days', week };
+  return firstOf(days.map((d, i) => dayProblem(d, { week, day: i + 1 })));
+}
+
+const firstOf = <T>(found: (T | null)[]): T | null => found.find((x) => x !== null) ?? null;
+
+export function draftProblem(draft: PlanDraft): DraftProblem | null {
+  if (templateName(draft) === '') return { what: 'name' };
+  if (draft.goal === 'Other' && draft.goalText.trim() === '') return { what: 'goal' };
+  return firstOf(draft.weeks.map((days, i) => weekProblem(days, i + 1)));
+}
+
+export const isDayValid = (d: PlanDay) => dayProblem(d, { week: 1, day: 1 }) === null;
+
+export const isDraftValid = (draft: PlanDraft) => draftProblem(draft) === null;
 
 export const workoutCount = (draft: PlanDraft) =>
   draft.sameEveryWeek ? draft.weeks[0].length * draft.durationWeeks : draft.weeks.reduce((n, w) => n + w.length, 0);
@@ -135,7 +185,7 @@ const blankToNull = (v?: string | null) => (v && v.trim() !== '' ? v.trim() : nu
 /** Body of POST/PUT /training/plan-templates (PlanContentInput). */
 export function toContent(draft: PlanDraft) {
   return {
-    name: draft.name.trim(),
+    name: templateName(draft),
     nameAr: blankToNull(draft.nameAr),
     goal: draft.goal,
     goalText: draft.goal === 'Other' ? draft.goalText.trim() : null,

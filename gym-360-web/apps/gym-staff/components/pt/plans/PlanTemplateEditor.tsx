@@ -5,15 +5,17 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useDocumentLocale } from '@gym360/ui';
 import {
-  MAX_DAYS, PLAN_GOALS, blankDay, copyDay, copyWeekOneToAll, isDraftValid, setDurationWeeks, splitWeeks, toContent, workoutCount,
+  MAX_DAYS, PLAN_GOALS, blankDay, copyDay, copyWeekOneToAll, draftProblem, setDurationWeeks, splitWeeks, toContent, workoutCount,
   type PlanDay, type PlanDraft,
 } from '@/lib/plan-draft';
-import { usePlanText, type PlanText } from '@/lib/plan-text';
+import { apiErrorMessage } from '@/lib/api-error';
+import { problemText, usePlanText, type PlanText } from '@/lib/plan-text';
+import { useLeaveGuard } from '@/lib/hooks/useLeaveGuard';
 import { useSavePlanTemplate } from '@/lib/hooks/usePlanTemplates';
 import { NumberInput } from './NumberInput';
 import { PlanDayEditor } from './PlanDayEditor';
 
-const INPUT = 'w-full rounded-md border bg-background px-3 py-2 text-sm';
+const INPUT = 'w-full rounded-md border bg-background px-3 py-2 text-sm aria-[invalid=true]:border-destructive';
 
 /** The gym template editor: name and goal, weeks, then days and exercises. */
 export function PlanTemplateEditor({ templateId, initial }: { templateId: string | null; initial: PlanDraft }) {
@@ -23,25 +25,34 @@ export function PlanTemplateEditor({ templateId, initial }: { templateId: string
   const save = useSavePlanTemplate();
   const [draft, setDraft] = useState(initial);
   const [week, setWeek] = useState(0);
+  const [marked, setMarked] = useState(false);
+  const letGo = useLeaveGuard(draft !== initial, t.leave);
   const weekIndex = draft.sameEveryWeek ? 0 : Math.min(week, draft.weeks.length - 1);
   const days = draft.weeks[weekIndex];
 
   const setDays = (next: PlanDay[]) => setDraft({ ...draft, weeks: draft.weeks.map((w, i) => (i === weekIndex ? next : w)) });
 
   const submit = () => {
-    if (!isDraftValid(draft)) {
-      toast.error(t.incomplete);
+    const problem = draftProblem(draft);
+    setMarked(!!problem);
+    if (problem) {
+      if ('week' in problem) setWeek(problem.week - 1);
+      toast.error(problemText(problem, !draft.sameEveryWeek, t));
       return;
     }
     save.mutate({ id: templateId, content: toContent(draft) }, {
-      onSuccess: () => { toast.success(t.saved); router.push('/pt/plan-templates'); },
-      onError: () => toast.error(t.saveError),
+      onSuccess: () => {
+        toast.success(t.saved);
+        letGo();
+        router.push('/pt/plan-templates');
+      },
+      onError: (err) => toast.error(apiErrorMessage(err, t.saveError)),
     });
   };
 
   return (
     <div className="space-y-4">
-      <TemplateHeader draft={draft} t={t} onChange={setDraft} />
+      <TemplateHeader draft={draft} t={t} onChange={setDraft} marked={marked} />
       <WeekControls draft={draft} t={t} week={weekIndex} onWeek={setWeek} onChange={setDraft} />
       {days.map((day, i) => (
         <PlanDayEditor
@@ -50,6 +61,7 @@ export function PlanTemplateEditor({ templateId, initial }: { templateId: string
           index={i}
           t={t}
           isArabic={isArabic}
+          marked={marked}
           onChange={(next) => setDays(days.map((d, j) => (j === i ? next : d)))}
           onDuplicate={() => setDays([...days.slice(0, i + 1), copyDay(day), ...days.slice(i + 1)])}
           onRemove={() => setDays(days.filter((_, j) => j !== i))}
@@ -71,14 +83,15 @@ export function PlanTemplateEditor({ templateId, initial }: { templateId: string
   );
 }
 
-function TemplateHeader({ draft, t, onChange }: { draft: PlanDraft; t: PlanText; onChange: (d: PlanDraft) => void }) {
+function TemplateHeader({ draft, t, onChange, marked }: { draft: PlanDraft; t: PlanText; onChange: (d: PlanDraft) => void; marked: boolean }) {
+  const problem = marked ? draftProblem(draft)?.what : null;
   return (
     <section className="rounded-xl border bg-card p-4 grid gap-3 sm:grid-cols-2">
       <label className="text-sm space-y-1"><span>{t.nameAr}</span>
-        <input className={INPUT} value={draft.nameAr} onChange={(e) => onChange({ ...draft, nameAr: e.target.value })} />
+        <input className={INPUT} aria-invalid={problem === 'name'} value={draft.nameAr} onChange={(e) => onChange({ ...draft, nameAr: e.target.value })} />
       </label>
       <label className="text-sm space-y-1"><span>{t.name}</span>
-        <input className={INPUT} dir="ltr" value={draft.name} onChange={(e) => onChange({ ...draft, name: e.target.value })} />
+        <input className={INPUT} aria-invalid={problem === 'name'} dir="ltr" value={draft.name} onChange={(e) => onChange({ ...draft, name: e.target.value })} />
       </label>
       <label className="text-sm space-y-1"><span>{t.goal}</span>
         <select className={INPUT} value={draft.goal} onChange={(e) => onChange({ ...draft, goal: e.target.value as PlanDraft['goal'] })}>
@@ -87,7 +100,7 @@ function TemplateHeader({ draft, t, onChange }: { draft: PlanDraft; t: PlanText;
       </label>
       {draft.goal === 'Other' && (
         <label className="text-sm space-y-1"><span>{t.goalText}</span>
-          <input className={INPUT} value={draft.goalText} onChange={(e) => onChange({ ...draft, goalText: e.target.value })} />
+          <input className={INPUT} aria-invalid={problem === 'goal'} value={draft.goalText} onChange={(e) => onChange({ ...draft, goalText: e.target.value })} />
         </label>
       )}
     </section>
