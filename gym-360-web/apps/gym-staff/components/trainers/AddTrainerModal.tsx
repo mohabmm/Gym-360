@@ -20,6 +20,31 @@ function whatIsMissing({ firstName, phone, email }: NewTrainer, t: TrainerText):
   return isEmail(email) ? null : t.needsEmail;
 }
 
+/** Who the coach is and how to reach them. */
+function TrainerFields({ trainer, onChange }: { trainer: NewTrainer; onChange: (trainer: NewTrainer) => void }) {
+  const t = useTrainerText();
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-3">
+        {(['firstName', 'lastName'] as const).map((part) => (
+          <label key={part} className="block">
+            <span className="text-sm font-medium">{t[part]}</span>
+            <input dir="auto" value={trainer[part]} onChange={(e) => onChange({ ...trainer, [part]: e.target.value })} className="mt-1 w-full h-9 rounded-lg border border-input bg-background px-3 text-sm" />
+          </label>
+        ))}
+      </div>
+      <label className="block">
+        <span className="text-sm font-medium">{t.emailToSignIn}</span>
+        <input type="email" dir="ltr" value={trainer.email} onChange={(e) => onChange({ ...trainer, email: e.target.value })} className="mt-1 w-full h-9 rounded-lg border border-input bg-background px-3 text-sm" />
+      </label>
+      <label className="block">
+        <span className="text-sm font-medium">{t.phone}</span>
+        <input type="tel" dir="ltr" value={trainer.phone} onChange={(e) => onChange({ ...trainer, phone: e.target.value })} className="mt-1 w-full h-9 rounded-lg border border-input bg-background px-3 text-sm" />
+      </label>
+    </>
+  );
+}
+
 /** Adds a coach, then shows how they sign in. */
 export function AddTrainerModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useTrainerText();
@@ -72,22 +97,7 @@ export function AddTrainerModal({ open, onClose }: { open: boolean; onClose: () 
     >
       <div className="space-y-3">
         {formError && <p className="text-sm text-destructive">{formError}</p>}
-        <div className="grid grid-cols-2 gap-3">
-          {(['firstName', 'lastName'] as const).map((part) => (
-            <label key={part} className="block">
-              <span className="text-sm font-medium">{t[part]}</span>
-              <input dir="auto" value={newTrainer[part]} onChange={(e) => setNewTrainer({ ...newTrainer, [part]: e.target.value })} className="mt-1 w-full h-9 rounded-lg border border-input bg-background px-3 text-sm" />
-            </label>
-          ))}
-        </div>
-        <label className="block">
-          <span className="text-sm font-medium">{t.emailToSignIn}</span>
-          <input type="email" dir="ltr" value={newTrainer.email} onChange={(e) => setNewTrainer({ ...newTrainer, email: e.target.value })} className="mt-1 w-full h-9 rounded-lg border border-input bg-background px-3 text-sm" />
-        </label>
-        <label className="block">
-          <span className="text-sm font-medium">{t.phone}</span>
-          <input type="tel" dir="ltr" value={newTrainer.phone} onChange={(e) => setNewTrainer({ ...newTrainer, phone: e.target.value })} className="mt-1 w-full h-9 rounded-lg border border-input bg-background px-3 text-sm" />
-        </label>
+        <TrainerFields trainer={newTrainer} onChange={setNewTrainer} />
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
           <p>{loginText.firstPasswordHint} {loginText.keepsOwn}</p>
         </div>
