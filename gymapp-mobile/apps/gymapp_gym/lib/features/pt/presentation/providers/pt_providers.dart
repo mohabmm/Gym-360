@@ -109,14 +109,34 @@ class PtCoachRow {
   int get packagesSold => newPaidPackages + renewals;
 }
 
+/// Money for packages in the period: taken from members, and given back to them.
+class PeriodMoney {
+  final double received;
+  final double givenBack;
+
+  const PeriodMoney({required this.received, required this.givenBack});
+
+  /// What the till has more than before.
+  double get kept => received - givenBack;
+
+  /// Null from a server that does not count it: nothing is shown then, a zero would be a lie.
+  static PeriodMoney? of(Map<String, dynamic> totals) {
+    final received = totals['moneyReceived'];
+    if (received is! num) return null;
+    return PeriodMoney(received: received.toDouble(), givenBack: (totals['moneyGivenBack'] as num?)?.toDouble() ?? 0);
+  }
+}
+
 class PtDashboard {
   final PtCoachRow totals;
+  final PeriodMoney? money;
   final int activeTrials;
   final int notConverted;
   final List<PtCoachRow> coaches;
 
   const PtDashboard(
       {required this.totals,
+      this.money,
       required this.activeTrials,
       required this.notConverted,
       required this.coaches});
@@ -125,6 +145,7 @@ class PtDashboard {
     final t = Map<String, dynamic>.from(j['totals'] as Map? ?? const {});
     return PtDashboard(
       totals: PtCoachRow.fromJson({...t, 'trainerId': '', 'trainerName': ''}),
+      money: PeriodMoney.of(t),
       activeTrials: (t['activeTrials'] as num?)?.toInt() ?? 0,
       notConverted: (t['notConvertedTrials'] as num?)?.toInt() ?? 0,
       coaches: (j['coaches'] as List? ?? const [])

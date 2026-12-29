@@ -415,7 +415,7 @@ class _Recorder extends StatelessWidget {
   }
 }
 
-/// The report could not be loaded: the friendly line, the status and server code under it, and a retry.
+/// The report could not be loaded: the friendly line and a retry.
 class _LoadError extends StatelessWidget {
   final VoiceNoteStrings strings;
   final VoidCallback onRetry;

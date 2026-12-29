@@ -54,7 +54,34 @@ class PtTotalsGrid extends StatelessWidget {
       _TileRow(tiles[0], tiles[1]),
       const SizedBox(height: 10),
       _TileRow(tiles[2], tiles[3]),
+      if (dashboard.money case final money?) ...[const SizedBox(height: 10), _MoneyTile(money)],
     ]);
+  }
+}
+
+/// The money that came in, so the till can be counted against it at the end of the day.
+class _MoneyTile extends StatelessWidget {
+  final PeriodMoney money;
+  const _MoneyTile(this.money);
+
+  @override
+  Widget build(BuildContext context) {
+    final say = _sayIn(context);
+    String egp(double amount) => moneyText(amount, isArabic: _ar(context));
+    return SizedBox(
+      width: double.infinity,
+      child: _NumberTile(
+        key: const ValueKey('period-money'),
+        label: say('فلوس اتستلمت للباقات', 'Money received for packages'),
+        value: egp(money.received),
+        note: money.givenBack > 0
+            ? say('رجع للأعضاء ${egp(money.givenBack)}، الصافي ${egp(money.kept)}',
+                '${egp(money.givenBack)} given back, ${egp(money.kept)} kept')
+            : null,
+        icon: Icons.payments_outlined,
+        color: AppColors.success,
+      ),
+    );
   }
 }
 
@@ -82,7 +109,7 @@ class _NumberTile extends StatelessWidget {
   final IconData icon;
   final Color color;
 
-  const _NumberTile({required this.label, required this.value, required this.icon, required this.color, this.note});
+  const _NumberTile({super.key, required this.label, required this.value, required this.icon, required this.color, this.note});
 
   @override
   Widget build(BuildContext context) {
@@ -96,7 +123,7 @@ class _NumberTile extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(7),
             decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
-            child: Icon(icon, color: color, size: 18),
+            child: Icon(icon, color: context.wordsIn(color), size: 18),
           ),
           const SizedBox(height: 10),
           FittedBox(
@@ -108,7 +135,7 @@ class _NumberTile extends StatelessWidget {
           Text(label, style: small),
           if (note != null) ...[
             const SizedBox(height: 2),
-            Text(note!, style: small?.copyWith(color: color, fontWeight: FontWeight.w700)),
+            Text(note!, style: small?.copyWith(color: context.wordsIn(color), fontWeight: FontWeight.w700)),
           ],
         ],
       ),
