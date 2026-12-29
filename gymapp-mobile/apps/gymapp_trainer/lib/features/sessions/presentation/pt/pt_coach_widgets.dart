@@ -171,7 +171,7 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
     ref.watch(sessionPlanDaysProvider(widget.memberId));
     // No sessions left (package or trial used up): recording would only fail after submit.
     final left = ref.watch(clientSessionsLeftProvider(widget.memberId));
-    final finished = left == ClientSessionsLeft.finishedPaid || left == ClientSessionsLeft.finishedTrial;
+    final finished = hasNothingToTrain(left);
     final label = Text(finished
         ? (_isArabic(context) ? 'مفيش حصص متبقية' : 'No sessions left')
         : (_isArabic(context) ? 'سجّل حصة' : 'Log session'));

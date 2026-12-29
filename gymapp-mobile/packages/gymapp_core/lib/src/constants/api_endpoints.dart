@@ -354,6 +354,15 @@ class ApiEndpoints {
   static String packagePaymentCorrect(SessionPackageId id, PaymentId payment) =>
       '${packagePayments(id)}/$payment/correct';
 
+  /// POST { reason, givenBack, paymentMethod, paymentId, sessionsLeft }: what is left of it is cancelled.
+  static String packageCancel(SessionPackageId id) => '$sessionPackages/$id/cancel';
+
+  /// POST: more money of a cancelled package is given back.
+  static String packageRefunds(SessionPackageId id) => '$sessionPackages/$id/refunds';
+
+  /// POST { totalPrice, reason }: only the price was wrong; the package goes on.
+  static String packagePrice(SessionPackageId id) => '$sessionPackages/$id/price';
+
   /// Members whose paid package is used up and who have not bought the next one.
   static const String finishedPackages = '$sessionPackages/finished';
   // BE path is /billing/packages/assign.

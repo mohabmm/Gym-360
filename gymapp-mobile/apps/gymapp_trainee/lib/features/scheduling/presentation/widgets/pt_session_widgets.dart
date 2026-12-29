@@ -311,6 +311,6 @@ String confirmationLabel(String state, bool isArabic) => switch (state) {
       'Pending' => isArabic ? 'بانتظار تأكيدك' : 'Waiting for you',
       'Confirmed' => isArabic ? 'مؤكدة' : 'Confirmed',
       'Disputed' => isArabic ? 'قيد المراجعة' : 'Under review',
-      'Reversed' => isArabic ? 'ملغاة' : 'Reversed',
+      'Reversed' => isArabic ? 'اترجّعت' : 'Taken back',
       _ => '',
     };

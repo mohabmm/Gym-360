@@ -111,7 +111,7 @@ void _objectedTests() {
   // It read "Completed", asked for a rating of the coach and, once taken back, for the numbers.
   for (final (answer, status, says) in const [
     ('Disputed', 'قيد المراجعة', 'قلت إنك ماحضرتش الحصة دي'),
-    ('Reversed', 'ملغاة', 'رجعت لباقتك'),
+    ('Reversed', 'اترجّعت', 'مش محسوبة من باقتك'),
   ]) {
     testWidgets('and is now $answer says where it stands and asks for no rating', (tester) async {
       await _open(tester, _session(id: 's3').copyWith(memberConfirmation: answer), locale: 'ar');

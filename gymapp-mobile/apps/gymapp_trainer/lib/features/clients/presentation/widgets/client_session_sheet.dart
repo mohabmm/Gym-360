@@ -84,6 +84,7 @@ class _ClientSessionSheet extends ConsumerWidget {
         '${isArabic ? 'الحالة:' : 'Status:'} ${isArabic ? look.ar : look.en}',
         style: TextStyle(color: look.color),
       ),
+      if (session.takenBack case final back?) TakenBackNote(back),
       if ((session.focus ?? '').isNotEmpty) ...[
         const SizedBox(height: 12),
         Text(isArabic ? 'ملاحظة' : 'Note', style: theme.textTheme.labelMedium),

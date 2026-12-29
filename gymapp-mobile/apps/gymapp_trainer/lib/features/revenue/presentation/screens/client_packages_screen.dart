@@ -191,6 +191,7 @@ class ClientPackagesScreen extends ConsumerWidget {
         return AppColors.error;
       case 'exhausted':
       case 'depleted':
+      case 'cancelled':
         return AppColors.grey500;
       default:
         return AppColors.info;
@@ -206,6 +207,8 @@ class ClientPackagesScreen extends ConsumerWidget {
       case 'exhausted':
       case 'depleted':
         return isArabic ? 'خلصت' : 'Used up';
+      case 'cancelled':
+        return isArabic ? 'اتلغى الباقي' : 'Rest cancelled';
       default:
         return status ?? (isArabic ? 'غير معروف' : 'Unknown');
     }

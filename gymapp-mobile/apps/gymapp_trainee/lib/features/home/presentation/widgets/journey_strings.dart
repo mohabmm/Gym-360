@@ -70,6 +70,9 @@ class JourneyStrings {
   String get lowTitle => _t('باقتك قربت تخلص', 'Your package is almost used up');
   String get renewNow => _t('جدّد دلوقتي وكمّل على نفس المستوى', 'Renew now and keep your momentum');
   String get finishedTitle => _t('باقتك خلصت', 'Your package is finished');
+  String get cancelledTitle => _t('الباقي من باقتك اتلغى', 'The rest of your package was cancelled');
+  String get cancelledBody => _t('الحصص اللي اتاخدت محفوظة بكل أرقامها. أي باقة جديدة بتظهر هنا أول ما الاستقبال يعملها.',
+      'The sessions you took are saved with every number. A new package shows here once the desk opens it.');
   String get trialFinishedTitle => _t('حصصك التجريبية خلصت', 'Your free sessions are done');
   String get renewAtDesk => _t('جدّد باقتك من الاستقبال.', 'Renew your package at the desk.');
 

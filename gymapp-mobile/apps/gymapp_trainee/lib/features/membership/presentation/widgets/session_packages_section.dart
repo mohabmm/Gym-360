@@ -31,7 +31,7 @@ class SessionPackagesSection extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (running.isEmpty)
-              _NoRunningPackage(lastPackage: past.where((p) => !p.isTrial).firstOrNull ?? past.firstOrNull, isArabic: isArabic)
+              _NoRunningPackage(lastPackage: _toRenew(past), isArabic: isArabic)
             else
               for (final p in running)
                 _RunningPackageCard(package: p, timeToRenew: PackageBalance.of(running).isLow, isArabic: isArabic),
@@ -54,6 +54,14 @@ class SessionPackagesSection extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The package the member goes on from: the last one bought, else the trial. One the desk cancelled
+/// is not renewed.
+SessionPackageModel? _toRenew(List<SessionPackageModel> past) {
+  final own = past.where((p) => !p.wasNeverUsed);
+  final last = own.where((p) => !p.isTrial).firstOrNull ?? own.firstOrNull;
+  return last == null || last.isCancelled ? null : last;
 }
 
 /// "Couldn't load your packages" with the reason under it, so the member (and whoever they
@@ -226,6 +234,14 @@ class _PastPackageRow extends StatelessWidget {
 
   const _PastPackageRow({required this.package, required this.isArabic});
 
+  /// «اتلغى الباقي · 7 حصص · 29 ديسمبر» and that the ones taken stay counted.
+  String get _cancelled {
+    final taken = package.takenSessions;
+    final what = cancelledRestText(package, isArabic: isArabic);
+    if (taken <= 0) return what;
+    return isArabic ? '$what\nاللي اتاخد محسوب: ${sessionsAr(taken)}' : '$what\nTaken and counted: $taken';
+  }
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -239,11 +255,14 @@ class _PastPackageRow extends StatelessWidget {
       contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       leading: CircleAvatar(
         backgroundColor: context.trackFill,
-        child: Icon(Icons.check_rounded, color: context.mutedText, size: 20),
+        child: Icon(package.isCancelled ? Icons.close_rounded : Icons.check_rounded, color: context.mutedText, size: 20),
       ),
       title: Text(_packageName(package, isArabic), style: text.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
-      subtitle: Text([s.size(SessionsLeft.ofPackage(package)), if (coach != null) coach].join(' · ')),
-      trailing: Text(done, style: text.bodySmall?.copyWith(color: context.mutedText)),
+      subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text([s.size(SessionsLeft.ofPackage(package)), if (coach != null) coach].join(' · ')),
+        if (package.isCancelled) Text(_cancelled, key: Key('package_cancelled_${package.id}')),
+      ]),
+      trailing: Text(package.isCancelled ? '' : done, style: text.bodySmall?.copyWith(color: context.mutedText)),
     );
   }
 }

@@ -15,6 +15,7 @@ void main() {
   group('a member of many years', _longHistoryTests);
   group('a member who bought the next package', _renewedTests);
   group('a finished package', _finishedTests);
+  group('a package whose rest the desk cancelled', _cancelledTests);
 }
 
 void _notLoadedTests() {
@@ -170,5 +171,68 @@ void _finishedTests() {
     expect(find.text(isArabic ? 'مدتها انتهت' : 'Expired'), findsOneWidget);
     expect(find.text(isArabic ? 'خلصت' : 'Finished'), findsNothing);
     expectOneLanguage(tester, app);
+  });
+}
+
+/// Sold 10, trained 3, then the desk cancelled the other 7.
+Map<String, dynamic> _cancelledJson({int taken = 3}) => {
+      ...runningPackageJson(),
+      'id': 'cancelled',
+      'status': 'Cancelled',
+      'remainingSessions': 0,
+      'cancelledSessions': 10 - taken,
+      'cancelledAt': DateTime(DateTime.now().year, 12, 29).toIso8601String(),
+    };
+
+void _cancelledTests() {
+  memberTestInBothLanguages('stays on the packages page with what was cancelled, and is not renewed', given: (app) {
+    app.server.answers
+      ..[ApiEndpoints.featureFlagsMe] = ptGymFlags()
+      ..[ApiEndpoints.myPackages] = {'items': [_cancelledJson()]};
+  }, (tester, app, isArabic) async {
+    await app.go(tester, AppRoutes.membership);
+
+    final line = find.byKey(const Key('package_cancelled_cancelled'));
+    expect(tester.widget<Text>(line).data, contains(isArabic ? 'اتلغى الباقي · 7 حصص' : 'The rest was cancelled · 7 sessions'));
+    expect(tester.widget<Text>(line).data, contains(isArabic ? 'اللي اتاخد محسوب: 3 حصص' : 'Taken and counted: 3'));
+    expect(find.text(isArabic ? 'خلصت' : 'Finished'), findsNothing);
+    expect(find.byType(InterestButton), findsNothing);
+    expectOneLanguage(tester, app);
+  });
+
+  memberTestInBothLanguages('is said on the home, not that the sessions are finished', given: (app) {
+    app.server.answers
+      ..[ApiEndpoints.featureFlagsMe] = ptGymFlags()
+      ..[ApiEndpoints.myPackages] = {'items': [_cancelledJson()]};
+  }, (tester, app, isArabic) async {
+    expect(find.text(isArabic ? 'الباقي من باقتك اتلغى' : 'The rest of your package was cancelled'), findsOneWidget);
+    expectOneLanguage(tester, app);
+  });
+
+  memberTest('before the first session does not hide the package bought after it', (tester, app) async {
+    app.server.answers
+      ..[ApiEndpoints.featureFlagsMe] = ptGymFlags()
+      ..[ApiEndpoints.myPackages] = {'items': [_cancelledJson(taken: 0), runningPackageJson()]};
+    await app.open(tester);
+
+    expect(find.text('الباقي من باقتك اتلغى'), findsNothing);
+    await app.go(tester, AppRoutes.membership);
+    expect(find.byKey(const Key('package_cancelled_cancelled')), findsOneWidget);
+    expect(find.textContaining('اللي اتاخد محسوب'), findsNothing);
+  });
+
+  memberTestInBothLanguages('shows the money the desk gave back as money back', given: (app) {
+    app.server.answers[ApiEndpoints.myPayments] = {
+      'items': [
+        {...paymentJson(id: 'back'), 'amount': -1400.0},
+      ],
+    };
+  }, (tester, app, isArabic) async {
+    await app.go(tester, AppRoutes.membership);
+    final row = find.text(isArabic ? 'فلوس رجعت لك' : 'Given back to you');
+    await tester.scrollUntilVisible(row, 300, scrollable: find.byType(Scrollable).last);
+
+    expect(row, findsOneWidget);
+    expect(find.textContaining('-1'), findsNothing);
   });
 }

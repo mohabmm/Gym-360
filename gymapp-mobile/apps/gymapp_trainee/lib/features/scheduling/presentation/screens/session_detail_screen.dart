@@ -460,9 +460,10 @@ class _SummaryCard extends StatelessWidget {
       _disputed => isArabic
           ? 'قلت إنك ماحضرتش الحصة دي. الاستقبال بيراجعها.'
           : 'You said you did not attend this session. Reception is looking into it.',
-      _reversed => isArabic
-          ? 'الحصة دي اتلغت ورجعت لباقتك.'
-          : 'This session was taken back and returned to your package.',
+      _reversed => [
+          takenBackText(SessionTakenBackModel(at: session.cancelledAt, byCoach: session.takenBackByCoach), isArabic: isArabic),
+          isArabic ? 'الحصة دي مش محسوبة من باقتك.' : 'This session does not count in your package.',
+        ].join('\n'),
       _ => null,
     };
     return text == null ? null : (const Key('session_objection_note'), text);

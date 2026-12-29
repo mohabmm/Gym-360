@@ -211,10 +211,14 @@ class _FinishedHero extends StatelessWidget {
 
   String get _title {
     if (!balanceKnown) return strings.balanceUnknownTitle;
+    if (journey.restWasCancelled) return strings.cancelledTitle;
     return trialOnly ? strings.trialFinishedTitle : strings.finishedTitle;
   }
 
-  String get _body => balanceKnown ? strings.finishedBody(journey) : strings.balanceUnknownBody(journey);
+  String get _body {
+    if (!balanceKnown) return strings.balanceUnknownBody(journey);
+    return journey.restWasCancelled ? strings.cancelledBody : strings.finishedBody(journey);
+  }
 
   @override
   Widget build(BuildContext context) {

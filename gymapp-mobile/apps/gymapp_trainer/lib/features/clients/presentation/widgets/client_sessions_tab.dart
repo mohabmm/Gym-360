@@ -71,6 +71,7 @@ class _SessionRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('${session.durationMinutes} ${isArabic ? "دقيقة" : "min"} • ${sessionTypeLabel(session.sessionType, isArabic)}'),
+            if (session.takenBack case final back?) TakenBackNote(back),
             SessionAnswerView(exertion: session.memberExertion, note: session.memberNote),
           ],
         ),

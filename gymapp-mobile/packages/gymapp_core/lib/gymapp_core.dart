@@ -120,6 +120,8 @@ export 'src/exercise_progress/widgets/recap_exercise_card.dart';
 export 'src/exercise_progress/widgets/milestone_sheet.dart';
 export 'src/exercise_progress/widgets/next_session_plan_card.dart';
 export 'src/exercise_progress/widgets/exercise_card.dart';
+export 'src/corrections/correction_texts.dart';
+export 'src/corrections/taken_back_note.dart';
 export 'src/session_answer/session_answer.dart';
 export 'src/voice_note/session_voice_note.dart';
 export 'src/voice_note/voice_note_strings.dart';

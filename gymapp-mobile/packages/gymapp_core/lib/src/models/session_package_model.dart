@@ -46,6 +46,22 @@ class SessionPackageModel with _$SessionPackageModel {
     @Default(false) bool coachLeft,
     // The member was removed from the gym and still owes (in the "still owe" list only).
     @Default(false) bool memberLeft,
+    // Sold by mistake: the desk cancelled what was left. The sessions taken stay counted.
+    @Default(0) int cancelledSessions,
+    DateTime? cancelledAt,
+    // Told to the desk only, like the money: who cancelled, why, and what was handed back.
+    String? cancelledByName,
+    String? cancelReason,
+    double? givenBackAmount,
+    // What is paid for it in the end: the price or, once cancelled, the value of the sessions taken.
+    double? amountDue,
+    // The value of the sessions taken so far, at this package's price per session.
+    double? takenValue,
+    // The first price, once the desk put the price right.
+    double? priceBefore,
+    String? priceCorrectedByName,
+    String? priceCorrectionReason,
+    DateTime? priceCorrectedAt,
   }) = _SessionPackageModel;
 
   factory SessionPackageModel.fromJson(Map<String, dynamic> json) =>
@@ -63,6 +79,17 @@ extension SessionPackageBalance on SessionPackageModel {
       remainingSessions <= lowAt &&
       remainingSessions < totalSessions &&
       (remainingSessions == 1 || totalSessions > 2 * remainingSessions);
+}
+
+extension CancelledPackage on SessionPackageModel {
+  /// The desk cancelled what was left of it.
+  bool get isCancelled => status.toLowerCase() == 'cancelled';
+
+  /// Sessions that count, whatever became of the rest.
+  int get takenSessions => totalSessions - remainingSessions - cancelledSessions;
+
+  /// Cancelled before anybody trained: as if it was never sold, so nobody renews it.
+  bool get wasNeverUsed => isCancelled && takenSessions <= 0;
 }
 
 // Billing endpoints disagree on the money shape: /me/packages returns
