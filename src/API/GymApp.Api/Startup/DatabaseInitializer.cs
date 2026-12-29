@@ -93,6 +93,8 @@ public static class DatabaseInitializer
             await PatchTrainingPlanTablesAsync();
             await PatchSessionVoiceNotesAsync();
             await PatchNoticesAndFeelAsync();
+            await PatchDietTablesAsync();
+            await PatchExerciseNamesAsync();
 
             await SeedFeatureFlagsAsync();
 
@@ -295,6 +297,15 @@ IF LEN(@outboxUpgrade) > 0 EXEC sp_executesql @outboxUpgrade;");
         // Runs after the migrations (the legacy schemas get the same from their own migrations).
         private Task PatchNoticesAndFeelAsync() =>
             ApplySchemaPatchAsync("Announcement notices and member log columns", NoticesAndFeelSchemaPatch.Sql, "announcements and session feedback");
+
+        // Step 2d — meal_plans.StoppedAt and one food day per person and gym. Same reason as above. Runs
+        // after the migrations (the legacy nutrition schema gets the column from its own migration).
+        private Task PatchDietTablesAsync() =>
+            ApplySchemaPatchAsync("Diet tables", DietTablesSchemaPatch.Sql, "diet pages");
+
+        // Step 2e — an Arabic exercise name of ours that was wrong. Same reason as above.
+        private Task PatchExerciseNamesAsync() =>
+            ApplySchemaPatchAsync("Exercise names", ExerciseNamesSchemaPatch.Sql, "the exercise library's Arabic names");
 
         /// <summary>Runs one idempotent schema patch across existing schemas. Failure is logged, never fatal.</summary>
         private async Task ApplySchemaPatchAsync(string patch, string sql, string affected)
