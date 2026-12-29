@@ -10,10 +10,12 @@ const SAID = /(^|\.)(success|error|info|warning|message|confirm|alert|setError|s
 
 const WORD = /[A-Za-z]{2,}/;
 
+const NOT_PAGES = new Set(['node_modules', '__tests__', 'api']);
+
 function filesOf(folder: string): string[] {
   return readdirSync(folder).flatMap((name) => {
     const path = join(folder, name);
-    if (statSync(path).isDirectory()) return name === 'node_modules' || name === '__tests__' || name === 'api' ? [] : filesOf(path);
+    if (statSync(path).isDirectory()) return NOT_PAGES.has(name) ? [] : filesOf(path);
     return /\.tsx?$/.test(name) ? [path] : [];
   });
 }
@@ -41,19 +43,28 @@ function inWordsTable(node: ts.Node): boolean {
   return inWordsTable(parent);
 }
 
-function saidBy(node: ts.Node): string[] {
-  if (ts.isJsxText(node)) return [node.text];
-  if (ts.isJsxExpression(node) && !ts.isJsxAttribute(node.parent)) return outcomes(node.expression);
-  if (ts.isJsxAttribute(node) && !NOT_READ.test(node.name.getText())) {
-    const value = node.initializer;
-    if (!value) return [];
-    return ts.isJsxExpression(value) ? outcomes(value.expression) : [textOf(value)];
-  }
-  if (ts.isCallExpression(node) && SAID.test(node.expression.getText())) return node.arguments.flatMap((a) => outcomes(a));
-  // Names of columns, tabs and choices kept in lists: { header: 'Member' }, { label: 'All' }.
-  if (ts.isPropertyAssignment(node) && !inWordsTable(node) && /^(label|header|title|description|placeholder|subtitle|hint|text)$/.test(node.name.getText())) return outcomes(node.initializer);
-  return [];
+/** Names of columns, tabs and choices kept in lists: { header: 'Member' }, { label: 'All' }. */
+const NAMED = /^(label|header|title|description|placeholder|subtitle|hint|text)$/;
+
+const textIn = (node: ts.Node) => (ts.isJsxText(node) ? [node.text] : []);
+
+const shownIn = (node: ts.Node) => (ts.isJsxExpression(node) && !ts.isJsxAttribute(node.parent) ? outcomes(node.expression) : []);
+
+function attributeIn(node: ts.Node): string[] {
+  if (!ts.isJsxAttribute(node) || NOT_READ.test(node.name.getText())) return [];
+  const value = node.initializer;
+  if (!value) return [];
+  return ts.isJsxExpression(value) ? outcomes(value.expression) : [textOf(value)];
 }
+
+const calledWith = (node: ts.Node) => (ts.isCallExpression(node) && SAID.test(node.expression.getText()) ? node.arguments.flatMap((a) => outcomes(a)) : []);
+
+function namedIn(node: ts.Node): string[] {
+  if (!ts.isPropertyAssignment(node) || !NAMED.test(node.name.getText())) return [];
+  return inWordsTable(node) ? [] : outcomes(node.initializer);
+}
+
+const saidBy = (node: ts.Node) => [textIn, shownIn, attributeIn, calledWith, namedIn].flatMap((read) => read(node));
 
 /** Words written straight into the pages in Latin letters, so an Arabic page would show them in English. */
 export function rawWords(site: string, folders: string[], allowed: RegExp): string[] {

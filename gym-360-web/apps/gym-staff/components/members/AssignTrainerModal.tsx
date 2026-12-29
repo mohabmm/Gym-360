@@ -39,12 +39,14 @@ function useSale(memberId: string, offers: Offers, onClose: () => void) {
   const { sell, selling } = useMemberSale();
   const { sessions, price } = termsOf(form, offers.templates);
   const isTrial = form.what === TRIAL;
+  const asksForMoney = isTrial || price > 0;
+  // An empty price gave the sessions away without a word.
+  const isMeant = () => asksForMoney || window.confirm(p.freeQuestion(sessions));
 
   const submit = () => {
     const wrong = saleProblem(form, offers.templates, t, p);
     setProblem(wrong);
-    // An empty price gave the sessions away without a word.
-    if (wrong || (!isTrial && !price && !window.confirm(p.freeQuestion(sessions)))) return;
+    if (wrong || !isMeant()) return;
     sell(saleRequest(form, offers.templates, memberId), {
       onSuccess: () => {
         toast.success(isTrial ? t.given(sessions) : t.sold(sessions));
@@ -53,7 +55,12 @@ function useSale(memberId: string, offers: Offers, onClose: () => void) {
       onError: (err) => setProblem(apiErrorMessage(err, t.failed)),
     });
   };
-  return { form, set: (changed: Partial<SaleForm>) => setForm({ ...form, ...changed }), price, problem, submit, selling };
+  const set: SetForm = (changed) => {
+    setForm({ ...form, ...changed });
+    // It was about what stood there before.
+    setProblem(null);
+  };
+  return { form, set, price, problem, submit, selling };
 }
 
 function TrainerPick({ trainers, form, set }: { trainers: TrainerListItem[]; form: SaleForm; set: SetForm }) {

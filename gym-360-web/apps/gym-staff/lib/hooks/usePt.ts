@@ -39,8 +39,16 @@ export interface PtCoachRow {
   sessionsLogged: number;
 }
 
+export interface PtTotals extends PtCoachRow {
+  activeTrials?: number;
+  notConvertedTrials?: number;
+  /** Money taken for packages in the period, and money given back on them. An older server says neither. */
+  moneyReceived?: number | null;
+  moneyGivenBack?: number | null;
+}
+
 export interface PtDashboard {
-  totals: PtCoachRow & { activeTrials?: number; notConvertedTrials?: number };
+  totals: PtTotals;
   coaches: PtCoachRow[];
 }
 

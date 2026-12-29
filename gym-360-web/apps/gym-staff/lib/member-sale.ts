@@ -35,11 +35,12 @@ const askedTemplate = ({ templates, asked }: Offers) => templates.find((p) => p.
 
 function startWhat(offers: Offers): string {
   if (!offers.packages) return TRIAL;
-  const asked = askedTemplate(offers);
-  if (asked) return asked.id;
   // They asked for a number the gym has no package of.
-  return offers.asked?.requestedSessions || offers.templates.length === 0 ? OTHER : offers.templates[0].id;
+  const [first] = offers.asked?.requestedSessions ? [] : offers.templates;
+  return (askedTemplate(offers) ?? first)?.id ?? OTHER;
 }
+
+const startCount = (what: string, asked?: PackageInterestLead) => (what === TRIAL ? '1' : String(asked?.requestedSessions ?? ''));
 
 /** The window as it opens: what the member asked for and with whom, else the gym's first package. */
 export function startOfSale(offers: Offers): SaleForm {
@@ -47,7 +48,7 @@ export function startOfSale(offers: Offers): SaleForm {
   return {
     trainerId: offers.asked?.trainerId ?? '',
     what,
-    sessionCount: what === TRIAL ? '1' : String(offers.asked?.requestedSessions ?? ''),
+    sessionCount: startCount(what, offers.asked),
     totalPrice: '',
     paymentMethod: 'Cash',
     received: '',
@@ -58,11 +59,10 @@ export function startOfSale(offers: Offers): SaleForm {
 export function termsOf(form: SaleForm, templates: SessionPackageTemplate[]) {
   const template = templates.find((p) => p.id === form.what);
   if (template) return { template, sessions: template.sessionCount, price: template.totalPrice };
-  const price = form.what === TRIAL || form.totalPrice.trim() === '' ? 0 : Number(form.totalPrice);
-  return { sessions: Number(form.sessionCount), price };
+  return { sessions: Number(form.sessionCount), price: form.what === TRIAL ? 0 : Number(form.totalPrice.trim()) };
 }
 
-const isCount = (n: number, most: number) => Number.isInteger(n) && n >= 1 && n <= most;
+const isCount = (n: number, most: number) => Number.isInteger(n) && n === Math.min(Math.max(n, 1), most);
 
 const MONEY_IS_WRONG = null;
 
@@ -73,16 +73,18 @@ function moneyOf(price: number, { paymentMethod, received }: SaleForm) {
   return part ? howPaid({ paymentMethod, ...part }) : MONEY_IS_WRONG;
 }
 
+/** The numbers typed by hand; the gym's own package brings right ones. */
+function numbersProblem({ sessions, price }: { sessions: number; price: number }, most: number, t: SaleText): string | null {
+  if (!isCount(sessions, most)) return t.badSessions(most);
+  return price >= 0 ? null : t.badPrice;
+}
+
 /** What still has to be put right before the sale can go, or null. */
 export function saleProblem(form: SaleForm, templates: SessionPackageTemplate[], t: SaleText, p: PackageText): string | null {
-  const { sessions, price } = termsOf(form, templates);
-  const most = form.what === TRIAL ? MOST_TRIAL : MOST_SESSIONS;
   if (!form.trainerId) return t.needsTrainer;
-  if (form.what === TRIAL || form.what === OTHER) {
-    if (!isCount(sessions, most)) return t.badSessions(most);
-    if (!(price >= 0)) return t.badPrice;
-  }
-  return moneyOf(price, form) === MONEY_IS_WRONG ? p.badReceived : null;
+  const { template, sessions, price } = termsOf(form, templates);
+  const typedWrong = template ? null : numbersProblem({ sessions, price }, form.what === TRIAL ? MOST_TRIAL : MOST_SESSIONS, t);
+  return typedWrong ?? (moneyOf(price, form) === MONEY_IS_WRONG ? p.badReceived : null);
 }
 
 /** The sale as the two addresses of the server take it. */

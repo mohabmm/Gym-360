@@ -114,22 +114,37 @@ export function TrainerProfileTab({ trainer, isEnabled }: { trainer: TrainerList
   );
 }
 
-/** Loading / empty / list switch shared by the Members and Sessions tabs. */
-function AsyncList<T>({ loading, items, loadingText, emptyText, children }: {
+/** What a tab reads, and what it says while it is read and when there is nothing. */
+interface TabList<T> {
   loading: boolean;
   items: T[] | undefined;
   loadingText: string;
   emptyText: string;
-  children: (items: T[]) => React.ReactNode;
-}) {
-  if (loading) return <div className="p-10 text-center text-sm text-muted-foreground">{loadingText}</div>;
-  if (!items || items.length === 0) return <div className="p-10 text-center text-sm text-muted-foreground">{emptyText}</div>;
-  return <div className="divide-y divide-border">{children(items)}</div>;
 }
 
-function clientContactLine(c: TrainerClientItem) {
-  const separator = c.memberNumber && (c.email || c.phone) ? ' · ' : '';
-  return `${c.memberNumber ? `#${c.memberNumber}` : ''}${separator}${c.email ?? c.phone ?? ''}`;
+function ListBody<T>({ list: { loading, items = [], loadingText, emptyText }, children }: { list: TabList<T>; children: (item: T) => React.ReactNode }) {
+  const state = loading ? loadingText : emptyText;
+  if (loading || items.length === 0) return <div className="p-10 text-center text-sm text-muted-foreground">{state}</div>;
+  return <div className="divide-y divide-border">{items.map(children)}</div>;
+}
+
+/** The frame of the Members, Sessions and Ratings tabs: a title, a note about it and the list. */
+function ListPanel<T>({ title, note, list, children }: { title: string; note: React.ReactNode; list: TabList<T>; children: (item: T) => React.ReactNode }) {
+  return (
+    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-4 sm:p-6">
+        <h3 className="font-heading font-semibold">{title}</h3>
+        {note}
+      </div>
+      <ListBody list={list}>{children}</ListBody>
+    </div>
+  );
+}
+
+const Hint = ({ children }: { children: React.ReactNode }) => <p className="w-full text-xs text-muted-foreground">{children}</p>;
+
+function clientContactLine({ memberNumber, email, phone }: TrainerClientItem) {
+  return [memberNumber && `#${memberNumber}`, email || phone].filter(Boolean).join(' · ');
 }
 
 function ClientRow({ client: c }: { client: TrainerClientItem }) {
@@ -152,20 +167,11 @@ function ClientRow({ client: c }: { client: TrainerClientItem }) {
 
 export function TrainerMembersTab({ trainer, clients, loading }: { trainer: TrainerListItem; clients: TrainerClientItem[] | undefined; loading: boolean }) {
   const t = useTrainerText();
+  const list = { items: clients, loading, loadingText: t.loadingClients, emptyText: t.noClients };
   return (
-    <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
-      <div className="flex items-center justify-between p-6 border-b border-border">
-        <div>
-          <h3 className="font-heading font-semibold">{t.assignedClients}</h3>
-          <p className="text-xs text-muted-foreground mt-1">
-            {t.trainingWith(trainer.activeMemberCount, trainer.name)}
-          </p>
-        </div>
-      </div>
-      <AsyncList items={clients} loading={loading} loadingText={t.loadingClients} emptyText={t.noClients}>
-        {(items) => items.map((c) => <ClientRow key={c.id} client={c} />)}
-      </AsyncList>
-    </div>
+    <ListPanel title={t.assignedClients} note={<Hint>{t.trainingWith(trainer.activeMemberCount, trainer.name)}</Hint>} list={list}>
+      {(client) => <ClientRow key={client.id} client={client} />}
+    </ListPanel>
   );
 }
 
@@ -184,16 +190,11 @@ function SessionRow({ session: s, member }: { session: TrainerSessionItem; membe
 
 export function TrainerSessionsTab({ sessions, loading, nameOf }: { sessions: TrainerSessionItem[] | undefined; loading: boolean; nameOf: NameOf }) {
   const t = useTrainerText();
+  const list = { items: sessions, loading, loadingText: t.loadingSessions, emptyText: t.noSessions };
   return (
-    <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
-      <div className="p-6 border-b border-border">
-        <h3 className="font-heading font-semibold">{t.sessionHistory}</h3>
-        <p className="text-xs text-muted-foreground mt-1">{t.sessionHint}</p>
-      </div>
-      <AsyncList items={sessions} loading={loading} loadingText={t.loadingSessions} emptyText={t.noSessions}>
-        {(items) => items.map((s) => <SessionRow key={s.id} session={s} member={nameOf(s.memberId)} />)}
-      </AsyncList>
-    </div>
+    <ListPanel title={t.sessionHistory} note={<Hint>{t.sessionHint}</Hint>} list={list}>
+      {(session) => <SessionRow key={session.id} session={session} member={nameOf(session.memberId)} />}
+    </ListPanel>
   );
 }
 
@@ -214,15 +215,11 @@ function RatingRow({ rating: r, from }: { rating: TrainerRating; from: string })
 
 export function TrainerRatingsTab({ ratings, loading, nameOf }: { ratings: TrainerRating[] | undefined; loading: boolean; nameOf: NameOf }) {
   const t = useTrainerText();
+  const list = { items: ratings, loading, loadingText: t.loadingRatings, emptyText: t.noRatings };
+  const note = <p className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs text-amber-700">{t.onlyManagers}</p>;
   return (
-    <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
-      <div className="flex items-center justify-between p-6 border-b border-border flex-wrap gap-2">
-        <h3 className="font-heading font-semibold">{t.clientRatings}</h3>
-        <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg">{t.onlyManagers}</p>
-      </div>
-      <AsyncList items={ratings} loading={loading} loadingText={t.loadingRatings} emptyText={t.noRatings}>
-        {(items) => items.map((r) => <RatingRow key={r.id} rating={r} from={nameOf(r.clientId)} />)}
-      </AsyncList>
-    </div>
+    <ListPanel title={t.clientRatings} note={note} list={list}>
+      {(rating) => <RatingRow key={rating.id} rating={rating} from={nameOf(rating.clientId)} />}
+    </ListPanel>
   );
 }

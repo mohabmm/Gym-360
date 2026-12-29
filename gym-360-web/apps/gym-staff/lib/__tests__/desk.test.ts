@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import PtDashboardPage from '../../app/(dashboard)/pt/dashboard/page';
 import apiClient from '../api-client';
 import {
   emptyRow, useDismissInterest, useKeepSession, useNotConvertedTrials, usePendingInterests, usePtDashboard, useReverseSession,
@@ -7,6 +8,8 @@ import {
 import { useChallengeAwards, usePlanSummary, useSetAwardDelivered } from '../hooks/useChallenge';
 import { useMemberProgramUnlocks, useSetProgramUnlock } from '../hooks/useStarterPlan';
 import { whatsAppLink } from '@gym360/ui/lib/utils';
+import { quietGym } from '../../../../flows/support/staff-data';
+import { drawPage, wordsOn } from '../../../../test-support/page';
 import { DESK, GYM, atTime, fakeNetwork, runMutation, runQuery } from './support';
 
 test('disputed sessions are listed, and giving one back refreshes the list and the package balance', async () => {
@@ -57,6 +60,16 @@ test('the PT dashboard asks for exactly the chosen number of days up to now', as
   const { data } = await atTime(now, () => runQuery(() => usePtDashboard(30)));
   expect(sent[0].params).toEqual({ from: '2026-12-03T10:00:00.000Z', to: '2027-01-02T10:00:00.000Z' });
   expect(data.totals.sessionsLogged).toBe(9);
+});
+
+test('the PT dashboard says what stays in the till of the packages, and nothing where the server does not know', async () => {
+  const wordsWith = async (money: object) => {
+    fakeNetwork(apiClient, { ...quietGym(), 'GET /billing/pt-dashboard': { totals: { ...emptyRow(), ...money }, coaches: [] } });
+    return wordsOn(await drawPage(PtDashboardPage, {}, { lang: 'en' })).join(' ').replace(/\s+/g, ' ');
+  };
+  expect(await wordsWith({ moneyReceived: 3400, moneyGivenBack: 500 })).toMatch(/2,900 Package money kept \(received .*3,400, given back .*500\)/);
+  expect(await wordsWith({ moneyReceived: 3400, moneyGivenBack: 0 })).toMatch(/3,400 Package money received/);
+  expect(await wordsWith({})).not.toContain('Package money');
 });
 
 test('a gym with no PT activity shows zeros', async () => {

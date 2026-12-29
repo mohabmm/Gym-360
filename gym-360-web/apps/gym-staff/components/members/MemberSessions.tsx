@@ -13,33 +13,48 @@ import { useStaffFlags } from '@/lib/feature-flags';
 
 const SHOWN_FIRST = 10;
 
-/** pt.dual_session_logging — the member's last sessions, and the way to take back one recorded by mistake. */
-export function MemberSessions({ memberId, trainerNameById }: { memberId: string; trainerNameById: Map<string, string> }) {
-  const t = usePtText();
-  const { isEnabled } = useStaffFlags();
-  const on = isEnabled(K.PT_DUAL_SESSION_LOGGING);
-  const { data: sessions = [], isLoading, isError } = useMemberSessions(memberId, on);
-  const [target, setTarget] = useState<MemberSession | null>(null);
-  const [all, setAll] = useState(false);
-  if (!on) return null;
+interface Props {
+  memberId: string;
+  trainerNameById: Map<string, string>;
+}
 
-  const state = isLoading ? '…' : isError ? t.loadError : sessions.length === 0 ? t.noSessions : null;
+/** pt.dual_session_logging — the member's last sessions, and the way to take back one recorded by mistake. */
+export function MemberSessions(props: Props) {
+  return useStaffFlags().isEnabled(K.PT_DUAL_SESSION_LOGGING) ? <LastSessions {...props} /> : null;
+}
+
+function LastSessions({ memberId, trainerNameById }: Props) {
+  const t = usePtText();
+  const { data: sessions, isError } = useMemberSessions(memberId, true);
+  const [target, setTarget] = useState<MemberSession | null>(null);
+  const waiting = isError ? t.loadError : '…';
   return (
     <div className="rounded-xl border bg-card p-6 shadow-sm">
       <h3 className="text-sm font-semibold mb-4">{t.lastSessions}</h3>
-      {state && <p className="text-sm text-muted-foreground">{state}</p>}
+      {sessions ? <SessionList sessions={sessions} trainerNameById={trainerNameById} onTakeBack={setTarget} /> : <State text={waiting} />}
+      {target && <TakeBackModal session={target} memberId={memberId} onClose={() => setTarget(null)} />}
+    </div>
+  );
+}
+
+const State = ({ text }: { text: string }) => <p className="text-sm text-muted-foreground">{text}</p>;
+
+function SessionList({ sessions, trainerNameById, onTakeBack }: { sessions: MemberSession[]; onTakeBack: (session: MemberSession) => void } & Pick<Props, 'trainerNameById'>) {
+  const t = usePtText();
+  const [all, setAll] = useState(false);
+  const shown = all ? sessions : sessions.slice(0, SHOWN_FIRST);
+  if (sessions.length === 0) return <State text={t.noSessions} />;
+  return (
+    <>
       <ul className="divide-y">
-        {(all ? sessions : sessions.slice(0, SHOWN_FIRST)).map((s) => (
-          <SessionLine key={s.id} session={s} coach={trainerNameById.get(s.trainerId)} onTakeBack={() => setTarget(s)} />
-        ))}
+        {shown.map((s) => <SessionLine key={s.id} session={s} coach={trainerNameById.get(s.trainerId)} onTakeBack={() => onTakeBack(s)} />)}
       </ul>
-      {!all && sessions.length > SHOWN_FIRST && (
+      {shown.length < sessions.length && (
         <button onClick={() => setAll(true)} className="mt-3 text-sm font-medium underline">
           {t.showAll} ({sessions.length})
         </button>
       )}
-      {target && <TakeBackModal session={target} memberId={memberId} onClose={() => setTarget(null)} />}
-    </div>
+    </>
   );
 }
 
@@ -48,16 +63,15 @@ function SessionLine({ session, coach, onTakeBack }: { session: MemberSession; c
   const c = useCorrectionText();
   const may = useMayCorrect();
   const takenBack = session.memberConfirmation === 'Reversed';
+  const canTakeBack = may && !takenBack;
   return (
     <li className="flex items-center justify-between gap-4 py-2">
       <div>
         <p className={`text-sm font-medium ${takenBack ? 'line-through' : ''}`}>{formatDateTime(session.scheduledAt)}</p>
-        <p className="text-xs text-muted-foreground">
-          {coach}
-        </p>
+        <p className="text-xs text-muted-foreground">{coach}</p>
         {takenBack && takenBackLines(session.takenBack ?? {}, c).map((text) => <p key={text} className="text-xs font-medium text-muted-foreground">{text}</p>)}
       </div>
-      {!takenBack && may && (
+      {canTakeBack && (
         <button onClick={onTakeBack} className="rounded-lg border px-3 py-1.5 text-xs font-medium hover:bg-muted">
           {t.takeBack}
         </button>

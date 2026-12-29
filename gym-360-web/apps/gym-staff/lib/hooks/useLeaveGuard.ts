@@ -4,7 +4,8 @@ type Click = Pick<MouseEvent, 'button' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 't
 
 /** Whether a click follows a link in this tab: a new tab leaves the page where it is. */
 export function followsLink({ button, ctrlKey, metaKey, shiftKey, target }: Click): boolean {
-  if (button !== 0 || ctrlKey || metaKey || shiftKey) return false;
+  const elsewhere = [button !== 0, ctrlKey, metaKey, shiftKey].some(Boolean);
+  if (elsewhere) return false;
   const link = (target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null | undefined;
   return !!link && link.target !== '_blank';
 }

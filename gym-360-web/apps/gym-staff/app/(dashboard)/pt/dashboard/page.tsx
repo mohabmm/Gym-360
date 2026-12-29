@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import { KpiCard, PageHeader, FEATURE_FLAG_KEYS as K } from '@gym360/ui';
-import { Gift, CheckCircle2, Percent, Tag } from 'lucide-react';
-import { emptyRow, usePtDashboard, type PtCoachRow } from '@/lib/hooks/usePt';
+import { Banknote, Gift, CheckCircle2, Percent, Tag } from 'lucide-react';
+import { emptyRow, usePtDashboard, type PtCoachRow, type PtTotals } from '@/lib/hooks/usePt';
+import { priceText } from '@/lib/package-money';
 import { usePtText, type PtText } from '@/lib/pt-text';
 import { PtCell, PtRow, PtState, PtTable } from '@/components/pt/PtTable';
 import { PlanSummarySection } from '@/components/pt/plans/PlanSummarySection';
@@ -32,9 +33,18 @@ function PeriodPicker({ days, onChange, t }: { days: number; onChange: (d: numbe
   );
 }
 
-function Totals({ totals, t }: { totals: PtCoachRow; t: PtText }) {
+/** What stays in the till of the packages' money; nothing where an older server does not say. */
+function MoneyCard({ totals: { moneyReceived: received, moneyGivenBack }, t }: { totals: PtTotals; t: PtText }) {
+  if (received == null) return null;
+  const back = moneyGivenBack ?? 0;
+  const label = back > 0 ? t.moneyKept(priceText(received), priceText(back)) : t.moneyIn;
+  return <KpiCard value={priceText(received - back)} label={label} icon={<Banknote className="h-5 w-5" />} variant="success" />;
+}
+
+function Totals({ totals, t }: { totals: PtTotals; t: PtText }) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
+      <MoneyCard totals={totals} t={t} />
       <KpiCard value={String(sold(totals))} label={`${t.packagesSold} (${t.renewals}: ${totals.renewals})`} icon={<Tag className="h-5 w-5" />} variant="info" />
       <KpiCard value={percent(totals.conversionRate)} label={t.conversion} icon={<Percent className="h-5 w-5" />} variant="success" />
       <KpiCard value={`${totals.trialsConverted} / ${totals.trialsFinished}`} label={`${t.trialsConverted} / ${t.trialsFinished}`} icon={<Gift className="h-5 w-5" />} variant="default" />

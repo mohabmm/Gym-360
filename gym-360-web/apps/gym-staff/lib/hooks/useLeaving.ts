@@ -30,7 +30,7 @@ export function useCoachLeaves(coachId: string) {
     mutationFn: (clients: ReturnType<typeof handover>) => postData(`/gyms/${gymId}/trainers/${coachId}/leave`, clients),
     // Also when it was refused: a client may have been sold sessions in the meantime.
     onSettled: () => {
-      for (const list of ['coach-work', 'trainers', 'trainer-clients']) qc.invalidateQueries({ queryKey: [list, gymId] });
+      for (const list of ['coach-work', 'trainers', 'trainer-clients', 'packages']) qc.invalidateQueries({ queryKey: [list, gymId] });
     },
   });
 }

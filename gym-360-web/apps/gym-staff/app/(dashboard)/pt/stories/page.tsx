@@ -38,51 +38,67 @@ function Shelf({ title, empty, stories, buttons }: {
   );
 }
 
+/** What the owner says to a story; hiding one is asked once more first. */
+function useAnswers() {
+  const t = useStoryText();
+  const answer = useAnswerStory();
+  const [question, setQuestion] = useState<Question | null>(null);
+  const send = (id: string, what: StoryAnswer) =>
+    answer.mutate({ id, answer: what }, {
+      onSuccess: () => toast.success(wordsFor(t)[what].done),
+      onError: (e) => toast.error(apiErrorMessage(e, t.failed)),
+      onSettled: () => setQuestion(null),
+    });
+  return { send, question, ask: setQuestion, close: () => !answer.isPending && setQuestion(null), busy: answer.isPending };
+}
+
+type Answers = ReturnType<typeof useAnswers>;
+
+function Shelves({ waiting, shown, answers: { send, ask, busy } }: { waiting: SuccessStory[]; shown: SuccessStory[]; answers: Answers }) {
+  const t = useStoryText();
+  return (
+    <>
+      <Shelf title={t.waiting} empty={t.noneWaiting} stories={waiting} buttons={({ id }) => (
+        <>
+          <button type="button" className={YES} disabled={busy} onClick={() => send(id, 'approve')}>{t.approve}</button>
+          <button type="button" className={QUIET} disabled={busy} onClick={() => ask({ id, answer: 'reject' })}>{t.refuse}</button>
+        </>
+      )} />
+      <Shelf title={t.shown} empty={t.noneShown} stories={shown} buttons={({ id }) => (
+        <button type="button" className={QUIET} disabled={busy} onClick={() => ask({ id, answer: 'take-down' })}>{t.takeDown}</button>
+      )} />
+    </>
+  );
+}
+
+function AskAgain({ answers: { question, close, send } }: { answers: Answers }) {
+  const { title, description, confirmLabel } = wordsFor(useStoryText())[question?.answer ?? 'reject'];
+  return (
+    <ConfirmModal
+      open={question !== null}
+      title={title}
+      description={description}
+      confirmLabel={confirmLabel}
+      variant="danger"
+      onClose={close}
+      onConfirm={() => question && send(question.id, question.answer)}
+    />
+  );
+}
+
 /** pt.success_stories — the owner or a manager says yes or no to each story, and takes one down later. */
 export default function StoriesPage() {
   const t = useStoryText();
   const waiting = usePendingStories();
   const shown = useShownStories();
-  const answer = useAnswerStory();
-  const [question, setQuestion] = useState<Question | null>(null);
-  const words = wordsFor(t);
-
-  const send = (id: string, what: StoryAnswer) =>
-    answer.mutate({ id, answer: what }, {
-      onSuccess: () => toast.success(words[what].done),
-      onError: (e) => toast.error(apiErrorMessage(e, t.failed)),
-      onSettled: () => setQuestion(null),
-    });
-
-  const isLoading = waiting.isLoading || shown.isLoading;
-  const isError = waiting.isLoadingError || shown.isLoadingError;
+  const answers = useAnswers();
+  const failed = waiting.isLoadingError || shown.isLoadingError;
+  const state = failed ? t.loadError : '…';
   return (
     <div className="space-y-6">
       <PageHeader title={t.title} description={t.description} />
-      {isLoading && <PtState text="…" />}
-      {isError && <PtState text={t.loadError} />}
-      {!isLoading && !isError && (
-        <>
-          <Shelf title={t.waiting} empty={t.noneWaiting} stories={waiting.data ?? []} buttons={({ id }) => (
-            <>
-              <button type="button" className={YES} disabled={answer.isPending} onClick={() => send(id, 'approve')}>{t.approve}</button>
-              <button type="button" className={QUIET} disabled={answer.isPending} onClick={() => setQuestion({ id, answer: 'reject' })}>{t.refuse}</button>
-            </>
-          )} />
-          <Shelf title={t.shown} empty={t.noneShown} stories={shown.data ?? []} buttons={({ id }) => (
-            <button type="button" className={QUIET} disabled={answer.isPending} onClick={() => setQuestion({ id, answer: 'take-down' })}>{t.takeDown}</button>
-          )} />
-        </>
-      )}
-      <ConfirmModal
-        open={question !== null}
-        title={words[question?.answer ?? 'reject'].title}
-        description={words[question?.answer ?? 'reject'].description}
-        confirmLabel={words[question?.answer ?? 'reject'].confirmLabel}
-        variant="danger"
-        onClose={() => !answer.isPending && setQuestion(null)}
-        onConfirm={() => question && send(question.id, question.answer)}
-      />
+      {waiting.data && shown.data ? <Shelves waiting={waiting.data} shown={shown.data} answers={answers} /> : <PtState text={state} />}
+      <AskAgain answers={answers} />
     </div>
   );
 }

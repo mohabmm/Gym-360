@@ -1,6 +1,6 @@
 'use client';
 
-import type { Count } from '@gym360/ui/lib/said';
+import type { Count, Money } from '@gym360/ui/lib/said';
 import { arabicCount, useDocumentLocale, type Locale } from '@gym360/ui';
 
 /** A package's sessions: what is left, out of what was bought. */
@@ -56,6 +56,8 @@ const TEXT = {
     trialsConverted: 'Converted',
     renewals: 'Renewals',
     packagesSold: 'Packages sold',
+    moneyIn: 'Package money received',
+    moneyKept: (received: Money, back: Money) => `Package money kept (received ${received}, given back ${back})`,
     soldNote: 'Packages sold = paid packages under the coach, new + renewals. Free sessions and imported packages are not counted.',
     newPackages: 'New paid packages',
     sessionsLogged: 'Sessions logged',
@@ -134,6 +136,8 @@ const TEXT = {
     trialsConverted: 'اشتروا',
     renewals: 'تجديدات',
     packagesSold: 'باقات اتباعت',
+    moneyIn: 'فلوس الباقات اللي دخلت',
+    moneyKept: (received: Money, back: Money) => `صافي فلوس الباقات (دخل ${received}، ورجع للأعضاء ${back})`,
     soldNote: 'باقات اتباعت = الباقات المدفوعة مع الكابتن، الجديدة والتجديدات. الحصص المجانية والباقات المنقولة من نظام قديم مش محسوبة.',
     newPackages: 'باقات مدفوعة جديدة',
     sessionsLogged: 'حصص متسجلة',

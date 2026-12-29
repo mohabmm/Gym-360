@@ -74,7 +74,7 @@ export const quietGym = () => ({
   'GET /scheduling/sessions/review': [],
   'GET /progress/stories/pending': [],
   'GET /progress/stories': [],
-  'GET /billing/pt-dashboard': { totals: { trialsFinished: 4, trialsConverted: 3, conversionRate: 75, renewals: 2, newPaidPackages: 3, sessionsLogged: 41 }, coaches: [] },
+  'GET /billing/pt-dashboard': { totals: { trialsFinished: 4, trialsConverted: 3, conversionRate: 75, renewals: 2, newPaidPackages: 3, sessionsLogged: 41, moneyReceived: 3400, moneyGivenBack: 500 }, coaches: [] },
   'GET /gamification/trainers/leaderboard': [{ trainerId: 't1', normalizedScore: 91, totalRatings: 12, uniqueClients: 9, sessionCount: 30, isCoachOfTheMonth: true, averageRating: 4.6 }],
   'GET /training/reports/plan-summary': { activePlans: 7, workoutsThisMonth: 33, membersTrainingThisMonth: 6, challengeEnabled: false, challengeReached: 0, challengeAwaitingDelivery: 0 },
 });

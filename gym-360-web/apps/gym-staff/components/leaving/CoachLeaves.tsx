@@ -37,27 +37,44 @@ function wordsOf(t: LeavingText, name: string, hasLeft: boolean) {
     : { title: t.leftQuestion(name), confirm: t.left, done: t.gone(name), colour: 'bg-red-600 hover:bg-red-700' };
 }
 
-export function CoachLeavesWindow({ coach, hasLeft = false, onClose }: WindowProps) {
+/** The coach's clients, who can go on with them, and who was picked. */
+function useHandover({ coach, hasLeft }: WindowProps) {
+  const clients = useCoachClients(coach.id);
+  const coaches = useTrainers();
+  const [picked, setPicked] = useState<NewCoaches>({ everybody: '', own: {} });
+  const others = otherCoaches(coaches.data ?? [], coach.id);
+  const nobodyElse = others.length === 0;
+  const known = clients.data && coaches.data ? clients.data : undefined;
+  const allPicked = nobodyElse ? !hasLeft : everyoneHasACoach(picked, known ?? []);
+  return { clients: known, failed: clients.isError || coaches.isError, others, picked, setPicked, ready: !!known && allPicked, answer: () => handover(picked, nobodyElse) };
+}
+
+type Handover = ReturnType<typeof useHandover>;
+
+function WhoGoesOn({ handover: { clients, failed, others, picked, setPicked } }: { handover: Handover }) {
+  const t = useLeavingText();
+  if (clients) return <ClientsGoOn clients={clients} coaches={others} picked={picked} onPick={setPicked} />;
+  return <p className="text-muted-foreground">{failed ? t.loadFailed : t.loading}</p>;
+}
+
+export function CoachLeavesWindow(props: WindowProps) {
+  const { coach, hasLeft = false, onClose } = props;
   const t = useLeavingText();
   const say = wordsOf(t, coach.name, hasLeft);
   const site = useSiteText();
   const router = useRouter();
-  const clients = useCoachClients(coach.id);
-  const coaches = useTrainers();
   const leaves = useCoachLeaves(coach.id);
-  const [picked, setPicked] = useState<NewCoaches>({ everybody: '', own: {} });
-  const others = otherCoaches(coaches.data ?? [], coach.id);
-  const known = !!clients.data && !!coaches.data;
-  const ready = known && (others.length === 0 ? !hasLeft : everyoneHasACoach(picked, clients.data));
+  const goOn = useHandover(props);
 
   const confirm = async () => {
     try {
-      await leaves.mutateAsync(handover(picked, others.length === 0));
-      toast.success(say.done);
+      await leaves.mutateAsync(goOn.answer());
+      // Pressed twice or refused twice, it is said once.
+      toast.success(say.done, { id: coach.id });
       onClose();
       router.push('/trainers');
     } catch (e) {
-      toast.error(apiErrorMessage(e, t.failed));
+      toast.error(apiErrorMessage(e, t.failed), { id: coach.id });
     }
   };
 
@@ -69,14 +86,13 @@ export function CoachLeavesWindow({ coach, hasLeft = false, onClose }: WindowPro
       footer={
         <>
           <button onClick={onClose} disabled={leaves.isPending} className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50">{site.cancel}</button>
-          <button onClick={confirm} disabled={!ready || leaves.isPending} className={`rounded-lg px-4 py-2 text-sm font-medium text-white disabled:opacity-50 ${say.colour}`}>{say.confirm}</button>
+          <button onClick={confirm} disabled={!goOn.ready || leaves.isPending} className={`rounded-lg px-4 py-2 text-sm font-medium text-white disabled:opacity-50 ${say.colour}`}>{say.confirm}</button>
         </>
       }
     >
       <div className="space-y-4 text-sm">
         {!hasLeft && <p>{t.whatHappens}</p>}
-        {known && <ClientsGoOn clients={clients.data} coaches={others} picked={picked} onPick={setPicked} />}
-        {!known && <p className="text-muted-foreground">{clients.isError || coaches.isError ? t.loadFailed : t.loading}</p>}
+        <WhoGoesOn handover={goOn} />
       </div>
     </Modal>
   );

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { FEATURE_FLAG_KEYS as K } from '@gym360/ui';
+import { FEATURE_FLAG_KEYS as K, type MemberListItem } from '@gym360/ui';
 import { useStaffFlags } from '@/lib/feature-flags';
 import { filterRoster, trainingByMember, type RosterFilters, type TrainingFilter } from '@/lib/member-training';
 import { useActivePackages, useOwedPackages } from './useBilling';
@@ -67,33 +67,38 @@ export function useTraining() {
   return { on, training };
 }
 
-/**
- * The page of members the desk is looking at. The server searches and turns the pages; it knows nothing of
- * packages, so with a training filter the whole roster is read and filtered here.
- */
+type Training = ReturnType<typeof trainingByMember>;
+
+/** What stands in the list now, and how many there are on all its pages. */
+interface Found {
+  members: MemberListItem[];
+  totalCount: number;
+  loading: boolean;
+}
+
+/** The server searches and turns the pages. */
+function useFoundByServer({ page, search, status, section }: ListPlace, enabled: boolean): Found {
+  const { data, isLoading, isPlaceholderData } = useMembersPaged({ page, pageSize: PAGE_SIZE, search, status, section }, enabled);
+  // A list read again in the background stays on screen; only another page or search shows as loading.
+  return { members: data?.items ?? [], totalCount: data?.totalCount ?? 0, loading: isLoading || isPlaceholderData };
+}
+
+/** The server knows nothing of packages, so with a training filter the whole roster is read and filtered here. */
+function useFoundByTraining(place: ListPlace, training: Training, enabled: boolean): Found {
+  const roster = useMembers(enabled);
+  const members = enabled ? filterRoster(roster.data ?? [], training, place) : [];
+  return { members, totalCount: members.length, loading: roster.isLoading };
+}
+
+/** The page of members the desk is looking at. */
 export function useMembersList() {
   const { place, go } = usePlace();
   const [typed, setTyped] = useSearchBox(place.search, go);
   const { on: withTraining, training } = useTraining();
   const byTraining = withTraining && place.training !== 'all';
-  const { page, search, status, section } = place;
-  const paged = useMembersPaged({ page, pageSize: PAGE_SIZE, search, status, section }, !byTraining);
-  const roster = useMembers(byTraining);
-  const found = byTraining ? filterRoster(roster.data ?? [], training, place) : [];
-
-  return {
-    place,
-    go,
-    typed,
-    setTyped,
-    withTraining,
-    training,
-    byTraining,
-    members: byTraining ? found : paged.data?.items ?? [],
-    totalCount: byTraining ? found.length : paged.data?.totalCount ?? 0,
-    // A list read again in the background stays on screen; only another page or search shows as loading.
-    loading: byTraining ? roster.isLoading : paged.isLoading || paged.isPlaceholderData,
-  };
+  const paged = useFoundByServer(place, !byTraining);
+  const filtered = useFoundByTraining(place, training, byTraining);
+  return { place, go, typed, setTyped, withTraining, training, byTraining, ...(byTraining ? filtered : paged) };
 }
 
 export type MembersList = ReturnType<typeof useMembersList>;

@@ -90,6 +90,6 @@ test('both go to the server under this gym, and the lists are read again', async
   const coach = await runMutation(() => useCoachLeaves('t1'), handover({ everybody: 't2', own: {} }, false));
   const staff = await runMutation(useStaffLeaves, 'u2');
   expect(sent.map((s) => `${s.method} ${s.url}`)).toEqual([`POST /gyms/${GYM}/trainers/t1/leave`, `POST /gyms/${GYM}/staff/u2/leave`]);
-  expect(coach.refreshed).toEqual([['coach-work', GYM], ['trainers', GYM], ['trainer-clients', GYM]]);
+  expect(coach.refreshed).toEqual([['coach-work', GYM], ['trainers', GYM], ['trainer-clients', GYM], ['packages', GYM]]);
   expect(staff.refreshed).toEqual([['staff', GYM]]);
 });
