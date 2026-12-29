@@ -86,8 +86,8 @@ void main() {
 
     expect([1, 2, 3, 10, 11].map((w) => s.countdown(inWeeks(w)).split(' · ').last),
         ['الأسبوع ده', 'فاضل أسبوعين', 'فاضل 3 أسابيع', 'فاضل 10 أسابيع', 'فاضل 11 أسبوع']);
-    expect(s.headline(ProgressGoalType.loseFat, inWeeks(8), 6), startsWith('تنزل 6 كجم قبل'));
-    expect(s.headline(ProgressGoalType.loseFat, inWeeks(8), 0), startsWith('تخس قبل'), reason: 'never "lose 0 kg"');
+    expect(s.headline(ProgressGoalType.loseFat, inWeeks(8), const WayToGo(toGo: 6)), startsWith('تنزل 6 كجم قبل'));
+    expect(s.headline(ProgressGoalType.loseFat, inWeeks(8), const WayToGo(toGo: 0)), startsWith('تخس قبل'), reason: 'never "lose 0 kg"');
     expect(GoalRoadmap.phasesFor(13).map(s.weekRange), ['أسبوع 1', '2 – 4', '5 – 9', '10 – 13']);
   });
 }

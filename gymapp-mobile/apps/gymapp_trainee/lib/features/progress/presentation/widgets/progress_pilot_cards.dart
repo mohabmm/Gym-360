@@ -120,8 +120,8 @@ class GoalRoadmapCard extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final goal = journey.goal!;
     // An unbelievable saved target (a typo like 2 kg) never turns into "lose 81 kg".
-    final toTarget = GoalRoadmap.distanceToTarget(goal, journey.currentWeight);
-    final estimator = ref.watch(coachNamesProvider)[goal.expectedSetBy];
+    final way = WayToGo(targetKg: goal.realTarget, toGo: GoalRoadmap.distanceToTarget(goal, journey.currentWeight));
+    final estimator = Estimator(ref.watch(coachNamesProvider)[goal.expectedSetBy]);
     return Card(
       key: const Key('goal_roadmap_card'),
       margin: const EdgeInsets.only(bottom: 12),
@@ -139,19 +139,19 @@ class GoalRoadmapCard extends ConsumerWidget {
               ],
             ),
             Text(
-              s.headline(goal.goal, roadmap, toTarget),
+              s.headline(goal.goal, roadmap, way),
               key: const Key('roadmap_headline'),
               style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800),
             ),
-            if (s.restOfTheWay(roadmap, targetKg: goal.realTarget, kgToTarget: toTarget) case final rest?)
+            if (s.restOfTheWay(roadmap, way) case final rest?)
               Text(rest, key: const Key('roadmap_rest'), style: text.bodyMedium),
             const SizedBox(height: 2),
             Text(s.countdown(roadmap), style: text.bodySmall),
             _PhaseStrip(roadmap: roadmap, strings: s, locked: !hasPaid),
-            if (roadmap.expected case final expected?) ...[
+            if (roadmap.expected != null) ...[
               const SizedBox(height: 12),
               Text(
-                s.expected(expected, roadmap.weeksLeft, estimator),
+                s.expected(roadmap, estimator),
                 key: const Key('roadmap_expected'),
                 style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
               ),

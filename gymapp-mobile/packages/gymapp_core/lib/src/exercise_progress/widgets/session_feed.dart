@@ -12,6 +12,7 @@ import '../../theme/surface_tones.dart';
 import '../../utils/extensions.dart';
 import '../progress_counts.dart';
 import '../session_detail_strings.dart';
+import '../set_lines.dart';
 
 /// The month's sessions, newest first, grouped by week ("This week · 3 sessions"); each card opens
 /// the session's recap.
@@ -177,7 +178,7 @@ class _Stats extends StatelessWidget {
         Expanded(
           child: _Stat(
             label: strings.topSet,
-            value: top == null ? '-' : strings.topSetValue(top, highlights.topReps),
+            value: top == null ? '-' : strings.topSetValue(ExerciseSetEntryModel(reps: highlights.topReps, weight: top)),
             note: highlights.topRow?.exercise.displayName(strings.isArabic),
           ),
         ),

@@ -1,7 +1,7 @@
 import '../utils/arabic_counts.dart';
 import 'exercise_progress_strings.dart';
 
-/// How amounts are written on "My Progress": percent, kilos, time and a set's weight and reps.
+/// How amounts are written on "My Progress": percent, kilos and time.
 extension ProgressAmounts on ExerciseProgressStrings {
   String percentChange(double pct) => '${pct > 0 ? '▲' : '▼'} ${pct.abs().round()}%';
 
@@ -31,18 +31,4 @@ extension ProgressAmounts on ExerciseProgressStrings {
     final average = (minutes / sessions).round();
     return isArabic ? 'متوسط $average دقيقة للحصة' : 'Avg $average min / session';
   }
-
-  /// One set everywhere: "10×60", its reps and then its kilos. On an Arabic screen two bare numbers
-  /// around a "×" swap places, so the pair is kept together left to right there.
-  String repsByKilos(int reps, double weight) {
-    final pair = '$reps×${number(weight)}';
-    return isArabic ? '\u2066$pair\u2069' : pair;
-  }
-
-  /// The heaviest set, "6×80", or its kilos alone when nobody wrote the reps.
-  String topSetValue(double weight, int? reps) => reps == null ? kg(weight) : repsByKilos(reps, weight);
-
-  /// "6×80 kg": the same with its unit, for a line that stands on its own.
-  String topSetWithUnit(double weight, int? reps) =>
-      reps == null ? kg(weight) : '${repsByKilos(reps, weight)} ${isArabic ? 'كجم' : 'kg'}';
 }

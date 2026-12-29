@@ -5,13 +5,13 @@ import '../../widgets/app_card.dart';
 import '../exercise_insights.dart';
 import '../exercise_progress_model.dart';
 import '../exercise_progress_strings.dart';
-import '../progress_amounts.dart';
 import '../recap_strings.dart';
 import '../session_insights.dart';
 import '../session_strings.dart';
 import 'exercise_sparkline.dart';
 import '../../theme/surface_tones.dart';
 import '../session_detail_strings.dart';
+import '../set_lines.dart';
 
 /// One exercise of a logged session: the top set big, the change since last time, today against
 /// last time as two bars, and the set-by-set table folded behind "3 sets ▾".
@@ -95,9 +95,9 @@ class _RecapExerciseCardState extends State<RecapExerciseCard> {
     final weighted = e.setEntries.where((s) => s.weight != null).toList();
     if (weighted.isNotEmpty) {
       final top = weighted.reduce((a, b) => b.weight! > a.weight! ? b : a);
-      return strings.topSetWithUnit(top.weight!, top.reps);
+      return strings.topSetWithUnit(top);
     }
-    if (e.weight != null) return strings.topSetWithUnit(e.weight!, int.tryParse(e.reps.split(',').first.trim()));
+    if (e.weight != null) return strings.topSetWithUnit(ExerciseSetEntryModel(reps: int.tryParse(e.reps.split(',').first.trim()), weight: e.weight));
     return strings.entryLine(e);
   }
 }
@@ -179,7 +179,7 @@ class _SetsTable extends StatelessWidget {
         if (e.isTimed)
           strings.duration(s.seconds ?? 0)
         else if (s.weight != null)
-          strings.topSetValue(s.weight!, s.reps)
+          strings.topSetValue(s)
         else
           '${s.reps ?? 0}',
     ];

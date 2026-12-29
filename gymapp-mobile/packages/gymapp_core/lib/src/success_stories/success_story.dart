@@ -100,17 +100,26 @@ class SuccessStoryApi {
   /// As long as the server takes.
   static const int longestReason = 300;
 
-  /// Staff: approve or reject. The member reads [reason], when there is one.
-  Future<void> moderate(String id, {required bool approve, String reason = ''}) => _client.post<Object?>(
-        approve ? ApiEndpoints.approveSuccessStory(id) : ApiEndpoints.rejectSuccessStory(id),
-        data: approve || reason.isEmpty ? null : {'reason': reason},
+  /// Staff: the answer to a story.
+  Future<void> decide(StoryDecision decision) => _client.post<Object?>(
+        switch (decision.answer) {
+          StoryAnswer.approved => ApiEndpoints.approveSuccessStory(decision.storyId),
+          StoryAnswer.rejected => ApiEndpoints.rejectSuccessStory(decision.storyId),
+          StoryAnswer.takenDown => ApiEndpoints.takeDownSuccessStory(decision.storyId),
+        },
+        data: decision.reason.isEmpty ? null : {'reason': decision.reason},
         parser: (data) => data,
       );
+}
 
-  /// Owner and managers: members stop seeing it at once.
-  Future<void> takeDown(String id, {String reason = ''}) => _client.post<Object?>(
-        ApiEndpoints.takeDownSuccessStory(id),
-        data: reason.isEmpty ? null : {'reason': reason},
-        parser: (data) => data,
-      );
+/// [takenDown] is for the owner and managers: members stop seeing a story they saw until now.
+enum StoryAnswer { approved, rejected, takenDown }
+
+/// What the staff decided about a story. The member reads [reason], when there is one.
+class StoryDecision {
+  final String storyId;
+  final StoryAnswer answer;
+  final String reason;
+
+  StoryDecision(SuccessStoryModel story, this.answer, {this.reason = ''}) : storyId = story.id;
 }

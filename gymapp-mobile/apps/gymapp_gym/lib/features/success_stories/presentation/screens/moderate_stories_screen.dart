@@ -23,29 +23,27 @@ class _ModerateStoriesScreenState extends ConsumerState<ModerateStoriesScreen> {
 
   SuccessStoryStrings get _s => SuccessStoryStrings(Localizations.localeOf(context).languageCode == 'ar');
 
-  Future<void> _approve(SuccessStoryModel story) =>
-      _answer(story, _s.approved, (api) => api.moderate(story.id, approve: true));
+  Future<void> _approve(SuccessStoryModel story) => _answer(StoryDecision(story, StoryAnswer.approved), _s.approved);
 
-  Future<void> _reject(SuccessStoryModel story) async {
-    final said = _s.rejected;
-    final reason = await askWhyNotShown(context, isShown: false);
+  Future<void> _reject(SuccessStoryModel story) => _hide(story, StoryAnswer.rejected);
+
+  Future<void> _takeDown(SuccessStoryModel story) => _hide(story, StoryAnswer.takenDown);
+
+  /// Asks first, with a line for the member.
+  Future<void> _hide(SuccessStoryModel story, StoryAnswer answer) async {
+    final isShown = answer == StoryAnswer.takenDown;
+    final said = isShown ? _s.takenDown : _s.rejected;
+    final reason = await askWhyNotShown(context, isShown: isShown);
     if (reason == null || !mounted) return;
-    await _answer(story, said, (api) => api.moderate(story.id, approve: false, reason: reason));
+    await _answer(StoryDecision(story, answer, reason: reason), said);
   }
 
-  Future<void> _takeDown(SuccessStoryModel story) async {
-    final said = _s.takenDown;
-    final reason = await askWhyNotShown(context, isShown: true);
-    if (reason == null || !mounted) return;
-    await _answer(story, said, (api) => api.takeDown(story.id, reason: reason));
-  }
-
-  Future<void> _answer(SuccessStoryModel story, String said, Future<void> Function(SuccessStoryApi api) send) async {
+  Future<void> _answer(StoryDecision decision, String said) async {
     final messenger = ScaffoldMessenger.of(context);
     final failed = _s.failed;
-    setState(() => _busy.add(story.id));
+    setState(() => _busy.add(decision.storyId));
     try {
-      await send(ref.read(storyApiProvider));
+      await ref.read(storyApiProvider).decide(decision);
       messenger.showSnackBar(SnackBar(content: Text(said)));
     } on ApiException {
       messenger.showSnackBar(SnackBar(content: Text(failed)));
@@ -53,7 +51,7 @@ class _ModerateStoriesScreenState extends ConsumerState<ModerateStoriesScreen> {
       if (mounted) {
         // Also when it was refused: the member may have taken the story back while it was on the screen.
         _readAgain();
-        setState(() => _busy.remove(story.id));
+        setState(() => _busy.remove(decision.storyId));
       }
     }
   }

@@ -163,7 +163,7 @@ class JourneyStrings {
     final row = h.topRow;
     final weight = h.topWeight;
     if (row == null || weight == null) return null;
-    final value = ExerciseProgressStrings(isArabic).topSetWithUnit(weight, h.topReps);
+    final value = ExerciseProgressStrings(isArabic).topSetWithUnit(ExerciseSetEntryModel(reps: h.topReps, weight: weight));
     final exercise = row.exercise.displayName(isArabic);
     return _t('أقوى مجموعة: $value · $exercise', 'Top set: $value · $exercise');
   }
