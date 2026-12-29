@@ -4,6 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../../plans/data/session_plan_days.dart';
 import '../pt_coach_widgets.dart' show TrialBadge;
 import 'record_session_strings.dart';
+import 'session_overlap.dart';
 import 'session_time_draft.dart';
 
 /// Sends the session (payload = time + note); throws [ApiException] on failure.
@@ -35,9 +36,8 @@ class RecordSessionSheet extends StatefulWidget {
   State<RecordSessionSheet> createState() => _RecordSessionSheetState();
 }
 
-class _RecordSessionSheetState extends State<RecordSessionSheet> {
+class _RecordSessionSheetState extends State<RecordSessionSheet> with SavesOnce {
   final _note = TextEditingController();
-  bool _saving = false;
   String? _error;
   late String? _planDayKey = widget.planDays?.suggestedKey;
 
@@ -72,24 +72,33 @@ class _RecordSessionSheetState extends State<RecordSessionSheet> {
   }
 
   Future<void> _submit() async {
-    // A second tap can land before the button turns grey: one request per tap round.
-    if (_saving) return;
-    final navigator = Navigator.of(context);
-    setState(() => _saving = true);
+    ApiException? overlap;
+    await saveOnce(() async => overlap = await _record({..._payload, 'askIfOverlaps': true}));
+    if (overlap == null || !mounted) return;
+    // A no leaves the sheet open: the other session may be right and this time wrong.
+    if (await askAboutOverlap(context, overlap!, strings: _s)) await saveOnce(() => _record(_payload));
+  }
+
+  /// Records and closes the sheet, or says why not. Answers with the refusal when the client
+  /// already has a session at that time: that one is the coach's to decide.
+  Future<ApiException?> _record(Map<String, dynamic> payload) async {
     try {
-      final note = _note.text.trim();
-      final planDay = _planDayKey;
-      final result = await widget.onSubmit({
-        ..._draft.toPayload(),
-        if (note.isNotEmpty) 'notes': note,
-        if (planDay != null && widget.planDays != null) 'planDay': widget.planDays!.payload(planDay),
-      });
-      navigator.pop(result);
+      closeSelf(await widget.onSubmit(payload));
     } on ApiException catch (e) {
+      if (isSessionOverlap(e)) return e;
       if (mounted) setState(() => _error = _friendly(e));
-    } finally {
-      if (mounted) setState(() => _saving = false);
     }
+    return null;
+  }
+
+  Map<String, dynamic> get _payload {
+    final note = _note.text.trim();
+    final planDay = _planDayKey;
+    return {
+      ..._draft.toPayload(),
+      if (note.isNotEmpty) 'notes': note,
+      if (planDay != null && widget.planDays != null) 'planDay': widget.planDays!.payload(planDay),
+    };
   }
 
   String _friendly(ApiException e) {
@@ -105,7 +114,7 @@ class _RecordSessionSheetState extends State<RecordSessionSheet> {
   Widget build(BuildContext context) {
     final issue = _draft.issue;
     final message = issue == null ? _error : _s.issue(issue);
-    return SafeArea(
+    return staysWhileSaving(SafeArea(
       child: Padding(
         padding: EdgeInsets.fromLTRB(20, 0, 20, 16 + MediaQuery.viewInsetsOf(context).bottom),
         child: SingleChildScrollView(
@@ -143,8 +152,8 @@ class _RecordSessionSheetState extends State<RecordSessionSheet> {
               const SizedBox(height: 8),
               FilledButton(
                 key: const ValueKey('record-session'),
-                onPressed: _saving || issue != null ? null : _submit,
-                child: _saving
+                onPressed: isSaving || issue != null ? null : _submit,
+                child: isSaving
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                     : Text(_s.record),
               ),
@@ -152,7 +161,7 @@ class _RecordSessionSheetState extends State<RecordSessionSheet> {
           ),
         ),
       ),
-    );
+    ));
   }
 
   Widget _dayChips() {

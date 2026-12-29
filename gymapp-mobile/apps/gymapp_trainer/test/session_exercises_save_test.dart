@@ -100,6 +100,18 @@ void main() {
     expect(_saves(), hasLength(1));
   });
 
+  testWidgets('two taps in the same instant save every exercise once and leave the client page open', (tester) async {
+    t.adapter.onPost(_logs, respond: (_) => t.adapter.ok(null));
+    await _open(tester);
+
+    await tester.tap(_save);
+    await tester.tap(_save);
+    await tester.pumpAndSettle();
+
+    expect(_saves(), hasLength(1));
+    expect(find.text('the client'), findsOneWidget);
+  });
+
   testWidgets('what is already recorded could not load: no empty form that would be saved over it', (tester) async {
     var online = false;
     t = buildTestApiClient();

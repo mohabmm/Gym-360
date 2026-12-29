@@ -62,6 +62,19 @@ public sealed class GiveReadyDietTests
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
+    /// <summary>C-20: 164 g of protein in the food, 200 g on the page above it.</summary>
+    [Theory]
+    [InlineData("fat_loss_high_protein", 2140)]
+    [InlineData(Diet, 2000)]
+    public async Task The_grams_the_client_aims_at_are_the_ones_in_the_food(string diet, int calories)
+    {
+        var plan = (await Give(diet, calories)).Value;
+
+        plan.MacroTargets!.ProteinGrams.Should().BeApproximately(plan.Days.Average(d => d.PlannedMeals.Sum(m => m.TotalProtein)), 1);
+        plan.MacroTargets.CarbsGrams.Should().BeApproximately(plan.Days.Average(d => d.PlannedMeals.Sum(m => m.TotalCarbs)), 1);
+        plan.MacroTargets.FatGrams.Should().BeApproximately(plan.Days.Average(d => d.PlannedMeals.Sum(m => m.TotalFat)), 1);
+    }
+
     // Days that repeat need meals of their own: the database keeps a shared one on a single day.
     [Fact]
     public async Task No_two_days_share_a_meal()

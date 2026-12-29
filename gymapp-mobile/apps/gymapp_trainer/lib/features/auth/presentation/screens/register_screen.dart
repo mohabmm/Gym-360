@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/error_text.dart';
+import '../../../../core/phone_rule.dart';
 import '../../../../core/providers.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -170,6 +171,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   keyboardType: TextInputType.phone,
                   textInputAction: TextInputAction.next,
                   prefixIcon: const Icon(Icons.phone_outlined),
+                  validator: (v) => v == null || v.trim().isEmpty || isPhoneNumber(v)
+                      ? null
+                      : (isArabic ? _reasonsAr['User.InvalidPhoneNumber'] : 'This phone number is not right'),
                 ),
                 const SizedBox(height: 16),
 
@@ -209,8 +213,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 // PDPL Consent
                 CheckboxListTile(
                   value: _dataProcessingConsent,
-                  onChanged: (v) =>
-                      setState(() => _dataProcessingConsent = v ?? false),
+                  onChanged: (v) => setState(() {
+                    _dataProcessingConsent = v ?? false;
+                    _errorMessage = null;
+                  }),
                   title: Text(
                     isArabic
                         ? 'اوافق على سياسة معالجة البيانات الشخصية'

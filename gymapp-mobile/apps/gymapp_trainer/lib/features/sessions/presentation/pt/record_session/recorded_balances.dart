@@ -22,6 +22,9 @@ class RecordedBalances extends Notifier<Map<String, RecordedBalance>> {
   void remember(String memberId, int remaining) {
     state = {...state, memberId: RecordedBalance(remaining: remaining, at: ref.read(clockProvider)())};
   }
+
+  /// The session was undone: its count must not stand in for the list's any more.
+  void forget(String memberId) => state = {...state}..remove(memberId);
 }
 
 final recordedBalancesProvider =

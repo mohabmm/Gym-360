@@ -48,12 +48,10 @@ internal sealed class QuickLogSessionCommandHandler : ICommandHandler<QuickLogSe
         if (recent is not null)
             return AlreadyLogged(recent, remaining);
 
-        if (QuickLogSchedule.Check(schedule, nowLocal) is { } outOfWindow)
-            return Result.Failure<QuickLogSessionResult>(outOfWindow);
-        if (remaining is null)
-            return Result.Failure<QuickLogSessionResult>(SchedulingErrors.ClientNotAssignedToTrainer);
-        if (remaining <= 0)
-            return Result.Failure<QuickLogSessionResult>(SchedulingErrors.NoSessionsRemaining);
+        if ((QuickLogSchedule.Check(schedule, nowLocal) ?? NothingLeft(remaining)) is { } refusal)
+            return Result.Failure<QuickLogSessionResult>(refusal);
+        if (await OverlapToAskAboutAsync(request, schedule, cancellationToken) is { } overlap)
+            return Result.Failure<QuickLogSessionResult>(overlap);
 
         var notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim();
         var session = Session.LogCompleted(new QuickLog(QuickLogStateLoader.ParticipantsOf(request), schedule, notes)
@@ -73,7 +71,26 @@ internal sealed class QuickLogSessionCommandHandler : ICommandHandler<QuickLogSe
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success(new QuickLogSessionResult(
-            session.Id, remaining.Value - 1, AlreadyLogged: false, schedule.Date, schedule.Time));
+            session.Id, remaining.GetValueOrDefault() - 1, AlreadyLogged: false, schedule.Date, schedule.Time));
+    }
+
+    private static Error? NothingLeft(int? remaining) => remaining switch
+    {
+        null => SchedulingErrors.ClientNotAssignedToTrainer,
+        <= 0 => SchedulingErrors.NoSessionsRemaining,
+        _ => null,
+    };
+
+    private async Task<Error?> OverlapToAskAboutAsync(
+        QuickLogSessionCommand request, SessionSchedule schedule, CancellationToken cancellationToken)
+    {
+        if (!request.AskIfOverlaps)
+            return null;
+
+        var other = await _state.FindOverlappingAsync(request, schedule, cancellationToken);
+        return other is null
+            ? null
+            : SchedulingErrors.QuickLogOverlaps(new { date = other.ScheduledDate, startTime = other.ScheduledTime });
     }
 
     private static Result<QuickLogSessionResult> AlreadyLogged(Session session, int? remaining) =>

@@ -190,6 +190,11 @@ SetProgramUnlockCommand
   Pair.TraineeId: needed, a real one
   StaffUserId: needed, a real one
   Length: a number, a known one
+StopTrainingPlanCommand
+  Actor: optional
+  Actor.GymId: optional
+  Actor.UserId: optional
+  PlanId: optional
 UpdatePlanSettingsCommand
   Actor: optional
   Actor.GymId: optional

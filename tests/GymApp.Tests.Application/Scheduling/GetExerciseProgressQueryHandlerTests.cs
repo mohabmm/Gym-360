@@ -38,13 +38,13 @@ public sealed class GetExerciseProgressQueryHandlerTests
         _sut = new GetExerciseProgressQueryHandler(_sessions, _scope, _assignments, _flags, _muscles);
     }
 
-    private static Session LoggedSession()
+    private static Session LoggedSession(Guid? coach = null, string exercise = "Squat")
     {
         var session = Session.LogCompleted(
-            new SessionParticipants(Gym, Coach, Member),
+            new SessionParticipants(Gym, coach ?? Coach, Member),
             new SessionSchedule(new DateOnly(2026, 11, 10), new TimeOnly(18, 0), 60),
             notes: null);
-        session.AddExerciseLog(new ExerciseLogDetails { ExerciseName = "Squat", OrderIndex = 0, Sets = 3, Reps = "5", Weight = 80m });
+        session.AddExerciseLog(new ExerciseLogDetails { ExerciseName = exercise, OrderIndex = 0, Sets = 3, Reps = "5", Weight = 80m });
         return session;
     }
 
@@ -94,6 +94,31 @@ public sealed class GetExerciseProgressQueryHandlerTests
         var result = await _sut.Handle(new GetExerciseProgressQuery(Coach, Member, Gym), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
+    }
+
+    /// <summary>
+    /// X-11: she moved to Noha, and the coach before opened her page and read Noha's session, what they
+    /// lifted and the note Noha wrote to her.
+    /// </summary>
+    [Fact]
+    public async Task A_coach_the_member_left_reads_his_own_sessions_and_not_the_next_coachs()
+    {
+        var next = Guid.NewGuid();
+        var his = LoggedSession();
+        var hers = LoggedSession(next, "Deadlift");
+        var member = new MemberInGym(Gym, Member);
+        _sessions.GetCompletedWithExerciseLogsByMemberAsync(member, Arg.Any<CancellationToken>()).Returns(new List<Session> { his, hers });
+        _sessions.GetAttendedByMemberAsync(member, Arg.Any<CancellationToken>()).Returns(
+            new[] { his, hers }.Select(s => new AttendedSession(s.Id, s.ScheduledDate, s.TrainerId)).ToList());
+        _sessions.HasSessionWithMemberAsync(new SessionParticipants(Gym, Coach, Member), Arg.Any<CancellationToken>()).Returns(true);
+        _assignments.GetClientsForTrainerAsync(next, Gym, Arg.Any<CancellationToken>()).Returns(new List<Guid> { Member });
+
+        var before = await _sut.Handle(new GetExerciseProgressQuery(Coach, Member, Gym), CancellationToken.None);
+        var now = await _sut.Handle(new GetExerciseProgressQuery(next, Member, Gym), CancellationToken.None);
+
+        before.Value.Exercises.Select(e => e.Name).Should().Equal("Squat");
+        before.Value.Sessions.Should().ContainSingle();
+        now.Value.Exercises.Select(e => e.Name).Should().BeEquivalentTo("Squat", "Deadlift");
     }
 
     [Fact]

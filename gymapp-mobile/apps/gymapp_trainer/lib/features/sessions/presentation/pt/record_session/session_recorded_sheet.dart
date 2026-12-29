@@ -3,6 +3,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import 'record_session_strings.dart';
 import 'session_time_draft.dart';
+import 'undo_session.dart';
 
 /// What the coach can do right after recording (each null when its feature is off).
 class NextSteps {
@@ -10,7 +11,10 @@ class NextSteps {
   final VoidCallback? measurements;
   final VoidCallback? voiceNote;
 
-  const NextSteps({this.exercises, this.measurements, this.voiceNote});
+  /// Null when nothing new was recorded.
+  final UndoTarget? undo;
+
+  const NextSteps({this.exercises, this.measurements, this.voiceNote, this.undo});
 }
 
 /// After recording: what was saved, sessions left, who confirms, and clear next steps.
@@ -96,6 +100,7 @@ class SessionRecordedSheet extends StatelessWidget {
               ],
               const SizedBox(height: 8),
               TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(strings.done)),
+              if (next.undo case final session?) UndoSessionButton(session: session),
             ],
           ),
         ),

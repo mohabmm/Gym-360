@@ -7,4 +7,5 @@ internal sealed class PackageUsageReadModel
 {
     public Guid Id { get; set; }
     public Guid SessionId { get; set; }
+    public string UsageType { get; set; } = string.Empty;
 }

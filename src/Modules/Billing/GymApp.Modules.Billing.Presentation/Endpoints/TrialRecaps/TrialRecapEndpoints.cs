@@ -13,7 +13,7 @@ namespace GymApp.Modules.Billing.Presentation.Endpoints.TrialRecaps;
 
 /// <summary>
 /// pt.trial_recap:
-/// <c>POST /api/v1/billing/trials/{packageId}/recap</c> (the trial's coach) and
+/// <c>POST /api/v1/billing/trials/{packageId}/recap</c> and <c>GET /api/v1/billing/trials/recaps</c> (the trial's coach),
 /// <c>GET /api/v1/billing/trials/my-recap</c> (the trainee).
 /// </summary>
 internal sealed class TrialRecapEndpoints : IEndpoint
@@ -22,6 +22,8 @@ internal sealed class TrialRecapEndpoints : IEndpoint
 
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
+        MapSentByCoach(app);
+
         app.MapPost("api/v1/billing/trials/{packageId:guid}/recap", async (
             Guid packageId,
             SendRecapRequest request,
@@ -71,4 +73,26 @@ internal sealed class TrialRecapEndpoints : IEndpoint
         .Produces<ApiResponse<TrialRecapDto>>(StatusCodes.Status200OK)
         .Produces<ApiResponse<object>>(StatusCodes.Status404NotFound);
     }
+
+    private static void MapSentByCoach(IEndpointRouteBuilder app) =>
+        app.MapGet("api/v1/billing/trials/recaps", async (
+            [FromHeader(Name = "X-Gym-Id")] Guid? headerGymId,
+            HttpContext httpContext,
+            ISender sender) =>
+        {
+            if (!UserContext.TryGetUserId(httpContext, out var trainerId))
+                return Results.Unauthorized();
+
+            var gymId = GymContext.Resolve(httpContext, headerGymId);
+            if (gymId is null)
+                return GymContext.Required();
+
+            var result = await sender.Send(new GetCoachTrialRecapsQuery(gymId.Value, trainerId));
+            return result.IsSuccess ? ApiResults.Ok(result.Value) : ApiResults.Problem(result.Error);
+        })
+        .RequireAuthorization("trainer")
+        .RequireFeature(FeatureKeys.PtTrialRecap)
+        .WithTags("Billing")
+        .WithSummary("The post-trial plans the coach already sent: when, what they wrote and the size they suggested")
+        .Produces<ApiResponse<IReadOnlyList<SentTrialRecapDto>>>(StatusCodes.Status200OK);
 }

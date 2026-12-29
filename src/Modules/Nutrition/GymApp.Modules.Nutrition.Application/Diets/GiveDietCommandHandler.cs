@@ -38,17 +38,27 @@ internal sealed class GiveDietCommandHandler : ICommandHandler<GiveDietCommand, 
 
     private static MealPlan Build(GiveDietCommand request, ReadyDiet diet)
     {
-        var target = request.Target;
+        var week = diet.ScaleTo(request.Target.Calories);
         var plan = MealPlan.Create(request.Coach.TrainerId, request.Coach.GymId, new MealPlanDetails
         {
             Name = diet.Text.NameAr,
             Description = diet.Text.NameEn,
-            DailyCalorieTarget = target.Calories,
-            MacroTargets = new MacroTargets(target.ProteinGrams, target.CarbsGrams, target.FatGrams)
+            DailyCalorieTarget = request.Target.Calories,
+            MacroTargets = InADayOf(week)
         }, isTemplate: false);
-        foreach (var day in diet.ScaleTo(target.Calories))
+        foreach (var day in week)
             plan.AddDay(MealPlanDay.Create(plan.Id, day.DayOfWeek, day.Meals.Select(Copy), day.Alternatives.Select(Copy)));
         return plan;
+    }
+
+    /// <summary>
+    /// What this diet gives on an average day. The calculator's grams are another thing: a client who
+    /// ate all of it was told every day that 36 g of protein were missing.
+    /// </summary>
+    private static MacroTargets InADayOf(IReadOnlyList<ScaledDietDay> week)
+    {
+        decimal Average(Func<PlannedMeal, decimal> grams) => Math.Round(week.Average(day => day.Meals.Sum(grams)));
+        return new(Average(m => m.TotalProtein), Average(m => m.TotalCarbs), Average(m => m.TotalFat));
     }
 
     /// <summary>

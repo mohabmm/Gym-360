@@ -1,8 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/coach_lists.dart';
 import '../../../../core/providers.dart';
-import '../../../sessions/presentation/pt/record_session/recorded_balances.dart';
+import '../../../revenue/presentation/providers/revenue_providers.dart';
 import '../../data/client_sessions.dart';
 import '../../data/coach_package.dart';
 import '../../data/intake_form.dart';
@@ -20,21 +21,14 @@ class ClientDetailData {
   final List<SessionModel> sessions;
   final List<WorkoutAssignmentModel> workoutAssignments;
 
-  /// What this coach is running with the client: their own package with sessions left (several
-  /// added up), never another coach's. Null when the coach has none running.
-  final SessionPackageModel? activePackage;
-
-  /// How many running packages [activePackage] adds up.
-  final int runningPackages;
   final List<ClientNote> notes;
 
   /// Null when none has been filled in, or the gym does not keep them.
   final IntakeForm? intake;
 
-  /// What could not be loaded: an empty list, or no package, then means nothing.
+  /// What could not be loaded: an empty list then means nothing.
   final bool sessionsFailed;
   final bool workoutsFailed;
-  final bool packageFailed;
   final bool notesFailed;
   final bool intakeFailed;
 
@@ -42,13 +36,10 @@ class ClientDetailData {
     required this.user,
     this.sessions = const [],
     this.workoutAssignments = const [],
-    this.activePackage,
-    this.runningPackages = 1,
     this.notes = const [],
     this.intake,
     this.sessionsFailed = false,
     this.workoutsFailed = false,
-    this.packageFailed = false,
     this.notesFailed = false,
     this.intakeFailed = false,
   });
@@ -174,13 +165,6 @@ class _ClientApi {
         parser: _listOf(WorkoutAssignmentModel.fromJson),
       );
 
-  /// The client's active packages, with any coach.
-  Future<List<SessionPackageModel>> packages() => _api.get<List<SessionPackageModel>>(
-        ApiEndpoints.sessionPackages,
-        queryParameters: {'gymId': gymId, 'memberId': clientId, 'status': 'active'},
-        parser: _listOf(SessionPackageModel.fromJson),
-      );
-
   Future<List<ClientNote>> notes() => _api.get<List<ClientNote>>(
         ApiEndpoints.gymMemberNotes(GymId(gymId), MemberId(clientId)),
         parser: _listOf(ClientNote.fromJson),
@@ -206,22 +190,17 @@ final clientDetailProvider = FutureProvider.autoDispose.family<ClientDetailData,
   final user = await api.user();
   final sessions = await _part(() => api.sessions(today));
   final workouts = await _part(api.workouts, isOn: flags.isEnabled(FeatureFlagKeys.trainingWorkouts));
-  final packages = await _part(api.packages);
   final notes = await _part(api.notes, isOn: keepsRecords);
   final intake = await _part(api.intake, isOn: keepsRecords);
-  final running = _runningWithCoach(ref, packages.value ?? const []);
 
   return ClientDetailData(
     user: user,
     sessions: sessions.value ?? const [],
     workoutAssignments: workouts.value ?? const [],
-    activePackage: running?.package,
-    runningPackages: running?.count ?? 1,
     notes: notes.value ?? const [],
     intake: intake.value,
     sessionsFailed: sessions.failed,
     workoutsFailed: workouts.failed,
-    packageFailed: packages.failed,
     notesFailed: notes.failed,
     intakeFailed: intake.failed,
   );
@@ -260,9 +239,11 @@ Future<void> setClientGoal(WidgetRef ref, String clientId, GoalSelection selecti
 final coachMayMeasureProvider = Provider.autoDispose.family<bool, String>((ref, clientId) =>
     ref.watch(clientJourneyProvider(clientId)).valueOrNull?.coachMayMeasure(DateTime.now()) ?? true);
 
-/// What the signed-in coach is running with the client, with a session recorded a moment ago
-/// already counted (the server takes it off the package a few seconds after it saves the session).
-CoachPackage? _runningWithCoach(Ref ref, List<SessionPackageModel> packages) {
-  final counted = withRecordedSessions(packages, ref.watch(recordedBalancesProvider), ref.read(clockProvider)());
-  return runningWithCoach(counted, ref.watch(authProvider).user?.id);
-}
+/// What the signed-in coach is running with the client: their own packages with sessions left, added
+/// up, never another coach's. Null when none is running. Read from the same list as the "record"
+/// button and the "package finished" line, so the page never says two things.
+final clientPackageProvider = Provider.autoDispose.family<AsyncValue<CoachPackage?>, String>((ref, clientId) {
+  final coachId = ref.watch(authProvider).user?.id;
+  return ref.watch(allClientPackagesProvider).lastDataAs(
+      (packages) => runningWithCoach([for (final p in packages) if (p.memberId == clientId) p], coachId));
+});

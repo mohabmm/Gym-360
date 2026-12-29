@@ -117,7 +117,7 @@ class ReviewSummaryCard extends StatelessWidget {
                 if (arabicName != null) Text(row.draft.name, style: text.bodySmall),
                 const SizedBox(height: 4),
                 Text(strings.summary(row.draft),
-                    style: text.titleMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.w700)),
+                    style: text.titleMedium?.copyWith(color: context.linkText, fontWeight: FontWeight.w700)),
               ]),
             ),
             IconButton(icon: const Icon(Icons.edit_outlined), tooltip: strings.edit, onPressed: onEdit),

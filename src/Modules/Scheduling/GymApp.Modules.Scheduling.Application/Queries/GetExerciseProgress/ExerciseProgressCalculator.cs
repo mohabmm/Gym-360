@@ -27,20 +27,17 @@ internal static class ExerciseProgressCalculator
             .Select((s, i) => new ProgressSession(s, numbers.GetValueOrDefault(s.Id, i + 1), scope.TrialSessionIds.Contains(s.Id)))
             .ToList();
 
+        var same = ExerciseIdentity.Of(sessions.SelectMany(s => s.ExerciseLogs));
+
         var exercises = numbered
-            .SelectMany(ps => ps.Session.ExerciseLogs.OrderBy(l => l.OrderIndex).Select(log => (Key: KeyOf(log), Log: log, Session: ps)))
+            .SelectMany(ps => ps.Session.ExerciseLogs.OrderBy(l => l.OrderIndex).Select(log => (Key: same.KeyOf(log), Log: log, Session: ps)))
             .GroupBy(x => x.Key)
             .Select(g => ToHistory(g.Key, g.Select(x => (x.Log, x.Session)).ToList(), muscleGroups))
             .OrderBy(h => h.Entries[0].SessionNumber)
             .ToList();
 
-        return new ExerciseProgressDto(Summarize(numbered, scope, attended), Days(numbered), exercises, numbered.Select(ToSummary).ToList());
+        return new ExerciseProgressDto(Summarize(numbered, scope, attended), Days(numbered, same), exercises, numbered.Select(ps => ToSummary(ps, same)).ToList());
     }
-
-    /// <summary>Same exercise across sessions: the library id, else the name ignoring case and spacing.</summary>
-    internal static string KeyOf(SessionExerciseLog log) =>
-        log.ExerciseId?.ToString()
-        ?? string.Join(' ', log.ExerciseName.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
     /// <summary>Library exercise ids across the sessions, for the muscle-group lookup.</summary>
     internal static IReadOnlyCollection<Guid> ExerciseIdsOf(IEnumerable<Session> sessions) =>
@@ -84,36 +81,36 @@ internal static class ExerciseProgressCalculator
             : Array.Empty<string>();
     }
 
-    private static SessionSummaryDto ToSummary(ProgressSession ps) =>
+    private static SessionSummaryDto ToSummary(ProgressSession ps, ExerciseIdentity same) =>
         new(
             ps.Session.Id,
             ps.Number,
             ps.Session.ScheduledDate,
             ps.Session.DayLabel,
             ps.IsTrial,
-            ps.Session.ExerciseLogs.OrderBy(l => l.OrderIndex).Select(KeyOf).Distinct().ToList(),
+            ps.Session.ExerciseLogs.OrderBy(l => l.OrderIndex).Select(same.KeyOf).Distinct().ToList(),
             ToRecap(ps.Session.TrainerLog),
             ps.Session.DurationMinutes);
 
     private static SessionCoachRecapDto? ToRecap(TrainerLog? log) =>
         log is null ? null : new(log.Feedback, log.NextSessionFocus, log.ClientEffortRating);
 
-    private static IReadOnlyList<TrainingDayDto> Days(IReadOnlyList<ProgressSession> sessions) =>
+    private static IReadOnlyList<TrainingDayDto> Days(IReadOnlyList<ProgressSession> sessions, ExerciseIdentity same) =>
         sessions
             .GroupBy(ps => ps.Session.DayLabel)
             .Select(g => new TrainingDayDto(
                 g.Key,
                 g.Count(),
                 g.Max(ps => ps.Session.ScheduledDate),
-                ExerciseKeysLatestFirst(g.ToList())))
+                ExerciseKeysLatestFirst(g.ToList(), same)))
             .ToList();
 
     // Exercises of the day as last trained, then any older ones not done that time.
-    private static IReadOnlyList<string> ExerciseKeysLatestFirst(List<ProgressSession> daySessions) =>
+    private static IReadOnlyList<string> ExerciseKeysLatestFirst(List<ProgressSession> daySessions, ExerciseIdentity same) =>
         daySessions
             .AsEnumerable()
             .Reverse()
-            .SelectMany(ps => ps.Session.ExerciseLogs.OrderBy(l => l.OrderIndex).Select(KeyOf))
+            .SelectMany(ps => ps.Session.ExerciseLogs.OrderBy(l => l.OrderIndex).Select(same.KeyOf))
             .Distinct()
             .ToList();
 

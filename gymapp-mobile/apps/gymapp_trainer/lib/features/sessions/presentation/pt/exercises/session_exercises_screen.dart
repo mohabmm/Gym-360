@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../../core/unsaved_guard.dart';
 import '../../../../plans/data/session_plan_days.dart';
+import '../../../domain/voice_report/exercise_matcher.dart';
 import 'day_label_picker.dart';
 import 'exercise_progress_providers.dart';
+import 'exercise_history.dart';
 import 'exercise_row_editor.dart';
+import 'library_name_suggestions.dart';
 import 'session_exercises_draft.dart';
 import 'session_template_picker.dart';
 
@@ -38,10 +40,9 @@ enum ExerciseSource { plan, template, scratch }
 /// The screen as it was, so a change can be undone (the form, and where it came from).
 typedef _Snapshot = ({SessionExercisesSnapshot draft, ExerciseSource source, String? planKey, SessionTemplate? template});
 
-class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen> {
+class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen> with SavesOnce {
   final _draft = SessionExercisesDraft();
   final _rowKeys = Expando<GlobalKey>();
-  bool _saving = false;
   bool _showErrors = false;
   ExerciseSource _source = ExerciseSource.scratch;
   String? _planKey;
@@ -100,7 +101,7 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
     final keys = days.slots.map((s) => s.day.key).toList();
     final key = _dayOnOpening(days).where(keys.contains).firstOrNull ?? keys.first;
     setState(() {
-      _draft.pickPlanDay(_slot(days, key).day, isArabic: _isArabic);
+      _draft.pickPlanDay(_slot(days, key).day, isArabic: _isArabic, history: _history);
       _source = ExerciseSource.plan;
       _planKey = key;
     });
@@ -121,6 +122,8 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
   String _t(String ar, String en) => _isArabic ? ar : en;
 
   ExerciseProgressModel? get _board => ref.read(clientExerciseProgressProvider(widget.clientId)).valueOrNull;
+
+  ExerciseHistory get _history => ExerciseHistory(_board, sessionId: widget.sessionId);
 
   String _dayName(String label) => ExerciseDays.display(label, _isArabic);
 
@@ -209,11 +212,11 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
     final day = _slot(days, key).day;
     final start = before ?? _snap();
     final from = _fromName(source);
-    var pick = _draft.pickPlanDay(day, isArabic: _isArabic);
+    var pick = _draft.pickPlanDay(day, isArabic: _isArabic, history: _history);
     if (pick == DayPick.needsConfirm) {
       final replace = await _confirmReplace(day.displayTitle(_isArabic), from: from);
       if (replace == null || !mounted) return false;
-      pick = replace ? _draft.pickPlanDay(day, isArabic: _isArabic, replace: true) : DayPick.labelled;
+      pick = replace ? _draft.pickPlanDay(day, isArabic: _isArabic, replace: true, history: _history) : DayPick.labelled;
       if (!replace) _draft.dayLabel = SessionExercisesDraft.planDayLabel(day, _isArabic);
     }
     setState(() {
@@ -299,22 +302,51 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
     return true;
   }
 
+  void _takeName(ExerciseRowDraft row, LibraryName exercise) => _changed(() {
+        row.take(exercise);
+        // The name field keeps its own text, so the editor is built again with the picked name.
+        _rowKeys[row] = GlobalKey();
+      });
+
   Future<void> _save() async {
-    if (_blockedByIncompleteRow()) return;
+    if (!_blockedByIncompleteRow()) await saveOnce(_send);
+  }
+
+  Future<void> _send() async {
     final messenger = ScaffoldMessenger.of(context);
-    final router = GoRouter.of(context);
-    setState(() => _saving = true);
     try {
       await saveSessionExercises(ref, sessionId: widget.sessionId, clientId: widget.clientId, draft: _draft);
       messenger.showSnackBar(SnackBar(content: Text(_t('تم حفظ التمارين', 'Exercises saved'))));
       // The coach may have left meanwhile: then it is another page's turn to stay open.
-      if (mounted) router.pop();
+      closeSelf();
     } on ApiException catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(_t('تعذر الحفظ، حاول مرة أخرى', "Couldn't save. Try again."))));
-    } finally {
-      if (mounted) setState(() => _saving = false);
     }
   }
+
+  /// With exercises still waiting for their tick, the button says how many will be saved.
+  String get _saveLabel {
+    final (done, all) = (_draft.filled.length, _draft.filled.length + _draft.waiting);
+    return done == all || done == 0
+        ? _t('حفظ التمارين', 'Save exercises')
+        : _t('حفظ $done من $all تمارين', 'Save $done of $all exercises');
+  }
+
+  /// What was filled in is what the session may be: the coach says what was done.
+  Widget _markDoneHint(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(children: [
+          Expanded(
+            child: Text(_t('علّم على اللي اتعمل، والباقي مش هيتحفظ.', 'Tick what was done. The rest is not saved.'),
+                style: Theme.of(context).textTheme.bodySmall),
+          ),
+          TextButton(
+            key: const ValueKey('all-done'),
+            onPressed: () => _changed(_draft.markAllDone),
+            child: Text(_t('كله اتعمل', 'All done')),
+          ),
+        ]),
+      );
 
   /// "Start over" with its words where they fit; on a narrow phone or with large text only the
   /// icon (with the words as its tooltip), so the screen title is not cut to a few letters.
@@ -348,12 +380,12 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
   }
 
   @override
-  Widget build(BuildContext context) => UnsavedGuard(
-        hasUnsaved: _hasOwnChanges && _draft.hasEntries,
+  Widget build(BuildContext context) => staysWhileSaving(UnsavedGuard(
+        hasUnsaved: _hasOwnChanges && _draft.hasEntries && !isSaving,
         isArabic: _isArabic,
         body: _t('التمارين اللي كتبتها لسه ماتحفظتش.', 'The exercises you wrote are not saved yet.'),
         child: _page(context),
-      );
+      ));
 
   void _changed([VoidCallback? change]) => setState(() {
         change?.call();
@@ -420,10 +452,17 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
               ),
             ],
             const SizedBox(height: 16),
+            if (_draft.waiting > 0) _markDoneHint(context),
             for (final row in _draft.rows)
               ExerciseRowEditor(
                 key: _rowKeys[row] ??= GlobalKey(),
                 draft: row,
+                lastTime: _history.of(row)?.text(isArabic: _isArabic),
+                suggestions: LibraryNameSuggestions(
+                  draft: row,
+                  isArabic: _isArabic,
+                  onPick: (exercise) => _takeName(row, exercise),
+                ),
                 isArabic: _isArabic,
                 showErrors: _showErrors,
                 onChanged: _changed,
@@ -443,10 +482,10 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: FilledButton(
-              onPressed: _draft.hasEntries && !_saving ? _save : null,
-              child: _saving
+              onPressed: _draft.hasEntries && !isSaving ? _save : null,
+              child: isSaving
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : Text(_t('حفظ التمارين', 'Save exercises')),
+                  : Text(_saveLabel),
             ),
           ),
         ),

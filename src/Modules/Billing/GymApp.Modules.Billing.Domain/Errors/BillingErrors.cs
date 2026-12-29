@@ -63,7 +63,7 @@ public static class BillingErrors
         "Billing.TrialRecap.InvalidNote", "The recap note is required and must be at most 500 characters.");
 
     public static readonly Error TrialRecapInvalidSessions = new(
-        "Billing.TrialRecap.InvalidSessions", "Recommended sessions must be a multiple of 4 between 4 and 40.");
+        "Billing.TrialRecap.InvalidSessions", "Recommended sessions must be between 1 and 1000.");
 
     public static readonly Error TrialRecapNotFound = new(
         "Billing.TrialRecapNotFound", "No trial recap has been sent yet.");

@@ -57,6 +57,12 @@ void _ptGymTests() {
     expect(at(17), ('مساء الخير،', 'Good evening,'));
   });
 
+  testWidgets('the month has an average rating only where the gym rates coaches', (tester) async {
+    await openCoachApp(tester, t);
+    expect(_onHome('New Clients'), findsOneWidget);
+    expect(_onHome('Avg Rating'), findsNothing);
+  });
+
   testWidgets("greets the coach and shows only what the gym has", (tester) async {
     await openCoachApp(tester, t);
 
@@ -87,9 +93,17 @@ void _ptGymTests() {
   testWidgets('a coach nobody rated yet has no rating, not a zero', (tester) async {
     t.adapter.onGet(ApiEndpoints.trainerPublicProfile(kTrainer),
         respond: (_) => t.adapter.ok({...Samples.trainerPublicProfile(), 'displayRating': 0}));
-    await openCoachApp(tester, t);
+    await openCoachApp(tester, t, features: {FeatureFlagKeys.ptCoachRatings});
+    expect(_onHome('Avg Rating'), findsOneWidget);
     expect(_onHome('-'), findsOneWidget);
     expect(_onHome('0.0'), findsNothing);
+  });
+
+  testWidgets('the menu promises only what Settings has in every gym', (tester) async {
+    final app = await openCoachApp(tester, t);
+    await app.go(AppRoutes.more);
+    expect(find.text('Language, look and password'), findsOneWidget);
+    expect(find.text('Language & notifications'), findsNothing);
   });
 
   testWidgets('the client card and "View All" open the clients tab', (tester) async {

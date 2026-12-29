@@ -178,13 +178,19 @@ class DietDraft {
   }
 
   /// A ready diet sized for the client, to change before it is given.
-  factory DietDraft.fromReady(ReadyDietPreviewModel ready, DailyTargetModel target) => DietDraft._(
-        name: ready.summary.nameAr.isEmpty ? ready.summary.name : ready.summary.nameAr,
-        nameEn: ready.summary.name,
-        targetCalories: target.calories,
-        targetBefore: target,
-        meals: _mealsOf(ready.days),
-      );
+  /// Its grams are the ones in its food, not the calculator's: the client eats these.
+  factory DietDraft.fromReady(ReadyDietPreviewModel ready, DailyTargetModel target) {
+    final own = DietDraft.fromReadyMeals(ready);
+    final food = own.mealsTarget;
+    return DietDraft._(
+      name: own.name,
+      nameEn: ready.summary.name,
+      targetCalories: target.calories,
+      targetBefore:
+          food == null ? target : _target(target.calories, food.proteinGrams, food.carbsGrams, food.fatGrams),
+      meals: own.meals,
+    );
+  }
 
   /// A ready diet to make a template from: no client yet, so the meals' own total is its target.
   factory DietDraft.fromReadyMeals(ReadyDietPreviewModel ready) => DietDraft._(

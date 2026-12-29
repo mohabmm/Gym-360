@@ -7,6 +7,7 @@ import 'package:gymapp_trainer/features/clients/presentation/screens/client_rost
 import 'package:gymapp_trainer/features/plans/data/session_plan_days.dart';
 import 'package:gymapp_trainer/features/revenue/presentation/providers/revenue_providers.dart';
 import 'package:gymapp_trainer/features/sessions/presentation/pt/pt_coach_widgets.dart';
+import 'package:gymapp_trainer/features/sessions/presentation/pt/sent_trial_plans.dart';
 
 import 'phone_harness.dart';
 
@@ -23,6 +24,7 @@ const _client = ClientSummary(
 
 List<Override> _coach() => [
       allClientPackagesProvider.overrideWith((ref) async => const [_lastFreeSession, _paid]),
+      sentTrialPlansProvider.overrideWith((ref) async => const {}),
       clientRosterProvider.overrideWith((ref) async => const [_client]),
       isFeatureEnabledProvider.overrideWith((ref, flag) => true),
       sessionPlanDaysProvider.overrideWith((ref, id) async => null),

@@ -128,5 +128,5 @@ class PackageInterestLead {
       );
 }
 
-/// Package sizes a coach can recommend: same rule as the desk's quick-assign (multiples of 4, 4–40).
+/// Package sizes a coach suggests where the gym has not set up its packages yet.
 const List<int> recommendableSessionCounts = [4, 8, 12, 16, 20, 24, 32, 40];

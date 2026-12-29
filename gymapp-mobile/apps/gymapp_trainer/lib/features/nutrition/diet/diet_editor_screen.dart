@@ -28,14 +28,13 @@ class DietEditorScreen extends ConsumerStatefulWidget {
   ConsumerState<DietEditorScreen> createState() => _DietEditorScreenState();
 }
 
-class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
+class _DietEditorScreenState extends ConsumerState<DietEditorScreen> with SavesOnce {
   /// The day open on the week strip.
   int _day = DateTime.now().weekday % 7;
 
   /// The coach picked a day on the strip, so a change may be meant for it alone.
   bool _pickedDay = false;
   bool _changed = false;
-  bool _busy = false;
 
   DietDraft get _draft => widget.draft;
 
@@ -163,17 +162,19 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
     final s = _s;
     if (!await _isNamed() || !mounted) return;
     if (!_draft.isValid) return _snack(_draft.isTargetValid ? s.incomplete : s.targetRange);
-    setState(() => _busy = true);
+    await saveOnce(_send);
+  }
+
+  Future<void> _send() async {
+    final s = _s;
     try {
       await _to.save(ref, _draft);
       if (!mounted) return;
       _snack(_to.savedText(s, _draft));
-      setState(() => _changed = _busy = false);
-      Navigator.of(context).pop(true);
+      setState(() => _changed = false);
+      closeSelf(true);
     } on ApiException catch (e) {
       if (mounted) _snack(e.statusCode == 403 ? s.notYourClient : s.failed);
-    } finally {
-      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -196,9 +197,9 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
     final client = _clientName;
     return PopScope(
       // While it is being saved too: leaving then would hide whether it was, and invite saving it twice.
-      canPop: !_changed && !_busy,
+      canPop: !_changed && !isSaving,
       onPopInvokedWithResult: (popped, _) {
-        if (!popped && !_busy) _askToLeave();
+        if (!popped && !isSaving) _askToLeave();
       },
       child: RtlScaffold(
         isArabic: s.isArabic,
@@ -307,8 +308,8 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
               minimumSize: const Size.fromHeight(50),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
-            onPressed: _busy || (_draft.isEdit && !_changed) ? null : _save,
-            child: _busy
+            onPressed: isSaving || (_draft.isEdit && !_changed) ? null : _save,
+            child: isSaving
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                 : Text(_to.saveLabel(s, _draft, client)),
           ),

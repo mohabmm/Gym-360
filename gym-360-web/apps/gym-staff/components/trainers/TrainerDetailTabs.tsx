@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { StatusBadge, FEATURE_FLAG_KEYS as K, formatDate } from '@gym360/ui';
 import type { TrainerListItem } from '@gym360/ui';
 import { Star } from 'lucide-react';
+import { trainerStanding } from '@/lib/trainer-standing';
 import type { TrainerClientItem, TrainerRating, TrainerSessionItem } from '@/lib/hooks/useTrainers';
 
 /** The member behind an id; the sessions and the ratings carry ids only. */
@@ -73,7 +74,8 @@ function SpecializationChips({ specs }: { specs: string[] }) {
   );
 }
 
-export function TrainerProfileTab({ trainer }: { trainer: TrainerListItem }) {
+export function TrainerProfileTab({ trainer, isEnabled }: { trainer: TrainerListItem; isEnabled: (key: string) => boolean }) {
+  const { rating, score } = trainerStanding(trainer, isEnabled);
   return (
     <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
       <h3 className="font-heading font-semibold mb-4">Trainer Information</h3>
@@ -100,11 +102,13 @@ export function TrainerProfileTab({ trainer }: { trainer: TrainerListItem }) {
           )}
         </InfoItem>
         <InfoItem label="Active Clients">{trainer.activeMemberCount}</InfoItem>
-        <InfoItem label="Monthly Score">{trainer.monthlyScore.toFixed(1)}/5</InfoItem>
-        <InfoItem label="Rating" className="mt-1 flex items-center gap-1.5 font-medium">
-          <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
-          {trainer.rating}/5.0
-        </InfoItem>
+        {score && <InfoItem label="Monthly Score">{score}</InfoItem>}
+        {rating && (
+          <InfoItem label="Rating" className="mt-1 flex items-center gap-1.5 font-medium">
+            <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+            {rating}
+          </InfoItem>
+        )}
         <InfoItem label="Specializations" className="mt-2 flex flex-wrap gap-2" wide>
           <SpecializationChips specs={trainer.specializations} />
         </InfoItem>

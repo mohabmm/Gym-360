@@ -7,19 +7,19 @@ import '../../../../core/coach_lists.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../../../clients/presentation/providers/client_providers.dart';
-import '../../../plans/data/plan_api.dart';
 import '../../../plans/data/session_plan_days.dart';
 import '../../../revenue/presentation/providers/revenue_providers.dart';
 import 'client_tile.dart';
-import 'exercises/exercise_progress_providers.dart';
 import 'finished_packages.dart';
 import 'one_entry_per_client.dart';
 import 'record_session/record_session_sheet.dart';
 import 'record_session/record_session_strings.dart';
 import 'record_session/recorded_balances.dart';
+import 'record_session/session_changed.dart';
 import 'record_session/session_recorded_sheet.dart';
 import 'record_session/session_time_draft.dart';
 import 'record_session/unanswered_sessions.dart';
+import 'record_session/undo_session.dart';
 
 bool _isArabic(BuildContext context) => Localizations.localeOf(context).languageCode == 'ar';
 
@@ -90,7 +90,8 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
     final memberId = widget.memberId;
     final container = ProviderScope.containerOf(context, listen: false);
     String? planDayKey;
-    final result = await showModalBottomSheet<RecordedSession>(
+    Future<RecordedSession>? sending;
+    final closedWith = await showModalBottomSheet<RecordedSession>(
       context: context,
       isScrollControlled: true,
       // Keeps the sheet below the status bar / notch when it grows tall (keyboard, plan days).
@@ -103,22 +104,19 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
         draft: draft,
         onSubmit: (payload) {
           planDayKey = (payload['planDay'] as Map?)?['dayKey'] as String?;
-          return unanswered.send(memberId, draft, () => _send(api, memberId, payload));
+          return sending = unanswered.send(memberId, draft, () => _send(api, memberId, payload));
         },
         planDays: planDays,
       ),
     );
+    // Pulled away while it was saving: the session may be recorded all the same, so its answer
+    // is still waited for and told.
+    final result = closedWith ?? await _answerOf(sending);
     if (result == null) return;
     // The session counts even if this button is gone: refresh the counts either way. The server
     // updates the package a few seconds later, so the count it just answered with is kept too.
     container.read(recordedBalancesProvider.notifier).remember(memberId, result.remaining);
-    refreshCoachLists(container.invalidate);
-    container
-      // The client's page: its sessions list and the sessions left on the package.
-      ..invalidate(clientDetailProvider(memberId))
-      ..invalidate(clientExerciseProgressProvider(memberId))
-      ..invalidate(traineePlansProvider(memberId))
-      ..invalidate(sessionPlanDaysProvider(memberId));
+    refreshAfterSession(container, memberId);
     if (!mounted) return;
     final next = _nextSteps(router, result, planDayKey);
     await showModalBottomSheet<void>(
@@ -138,6 +136,14 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
     );
   }
 
+  static Future<RecordedSession?> _answerOf(Future<RecordedSession>? sending) async {
+    try {
+      return await sending;
+    } on ApiException {
+      return null;
+    }
+  }
+
   NextSteps _nextSteps(GoRouter router, RecordedSession result, String? planDayKey) {
     final canExercises = ref.read(isFeatureEnabledProvider(FeatureFlagKeys.ptExerciseProgress)) &&
         result.sessionId.isNotEmpty;
@@ -151,6 +157,9 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
           : null,
       measurements: canMeasure ? () => router.push(measurementsRoute(widget.memberId)) : null,
       voiceNote: canVoice ? () => router.push(AppRoutes.sessionVoiceNoteFor(result.sessionId)) : null,
+      undo: result.alreadyLogged || result.sessionId.isEmpty
+          ? null
+          : UndoTarget(id: result.sessionId, clientId: widget.memberId),
     );
   }
 

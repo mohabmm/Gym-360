@@ -50,7 +50,7 @@ internal sealed class GetMyMealPlanQueryHandler
             .ThenByDescending(p => p.CreatedAt)
             .FirstOrDefault();
 
-        if (mostRecent is null)
+        if (mostRecent is not { StoppedAt: null })
             return Result.Success<MealPlanDetailDto?>(null);
 
         return Result.Success<MealPlanDetailDto?>(NutritionMapper.ToMealPlanDetailDto(mostRecent));

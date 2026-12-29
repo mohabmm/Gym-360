@@ -10,7 +10,9 @@ import { Plus, Star, Users, Trophy } from 'lucide-react';
 import { useTrainers, useApproveTrainer, useRejectTrainer, useCreateTrainer } from '@/lib/hooks/useTrainers';
 import { useGymName } from '@/lib/hooks/query-helpers';
 import { apiErrorMessage } from '@/lib/api-error';
+import { useStaffFlags } from '@/lib/feature-flags';
 import { FIRST_PASSWORD_HINT, type LoginDetails } from '@/lib/login-details';
+import { trainerStanding } from '@/lib/trainer-standing';
 import { GiveFirstPassword } from '@/components/login/GiveFirstPassword';
 import { LoginDetailsModal } from '@/components/login/LoginDetailsModal';
 
@@ -71,7 +73,7 @@ function PendingTrainers({ trainers, onReject, onApprove }: { trainers: TrainerL
 
 const EMPTY_TRAINER = { name: '', email: '', phone: '' };
 
-function Figure({ icon, value, label }: { icon: ReactNode; value: number; label: string }) {
+function Figure({ icon, value, label }: { icon: ReactNode; value: ReactNode; label: string }) {
   return (
     <div className="text-center">
       <div className="flex items-center justify-center gap-1">
@@ -84,6 +86,8 @@ function Figure({ icon, value, label }: { icon: ReactNode; value: number; label:
 }
 
 function TrainerCard({ trainer, canManage }: { trainer: TrainerListItem; canManage: boolean }) {
+  const { isEnabled } = useStaffFlags();
+  const { rating, score } = trainerStanding(trainer, isEnabled);
   return (
     <TrainerCardShell trainerId={trainer.id} linked={canManage}>
       <div className="flex items-start gap-4">
@@ -100,10 +104,10 @@ function TrainerCard({ trainer, canManage }: { trainer: TrainerListItem; canMana
           </div>
         </div>
       </div>
-      <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t">
-        <Figure icon={<Star className="h-3.5 w-3.5 text-[#D4AF37]" fill="#D4AF37" />} value={trainer.rating} label="Rating" />
+      <div className="grid grid-flow-col auto-cols-fr gap-2 mt-4 pt-4 border-t">
+        {rating && <Figure icon={<Star className="h-3.5 w-3.5 text-[#D4AF37]" fill="#D4AF37" />} value={rating} label="Rating" />}
         <Figure icon={<Users className="h-3.5 w-3.5 text-primary" />} value={trainer.activeMemberCount} label="Members" />
-        <Figure icon={<Trophy className="h-3.5 w-3.5 text-emerald-500" />} value={trainer.monthlyScore} label="Score" />
+        {score && <Figure icon={<Trophy className="h-3.5 w-3.5 text-emerald-500" />} value={score} label="Score" />}
       </div>
       {/* The desk has no coach page to give it from. */}
       {!canManage && <div className="mt-4"><GiveFirstPassword person={trainer} app="coach" /></div>}

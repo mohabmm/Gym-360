@@ -57,6 +57,20 @@ final finishedPackagesProvider = Provider.autoDispose<List<SessionPackageModel>>
   return byMember.values.toList();
 });
 
+/// Everyone who trained with this coach and has nothing active left, trials included, one entry each
+/// and the last package first. The clients list keeps them: they are who the coach has to talk to.
+final finishedClientsProvider = Provider.autoDispose<List<SessionPackageModel>>((ref) {
+  final all = ref.watch(allClientPackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
+  final byMember = <String, SessionPackageModel>{};
+  for (final p in all) {
+    final left = sessionsLeftFor(all, p.memberId);
+    if (left == ClientSessionsLeft.some || left == ClientSessionsLeft.unknown) continue;
+    final known = byMember[p.memberId];
+    if (known == null || (known.isTrial && !p.isTrial)) byMember[p.memberId] = p;
+  }
+  return byMember.values.toList();
+});
+
 /// What the coach is told when a client has no sessions left.
 String sessionsFinishedMessage(ClientSessionsLeft state, bool isArabic) => state == ClientSessionsLeft.finishedTrial
     ? (isArabic

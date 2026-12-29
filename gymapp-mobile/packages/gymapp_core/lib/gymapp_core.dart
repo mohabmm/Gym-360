@@ -196,4 +196,5 @@ export 'src/widgets/upgrade_prompt.dart';
 export 'src/widgets/rtl_scaffold.dart';
 export 'src/widgets/tablet_width.dart';
 export 'src/widgets/pdpl_settings_section.dart';
+export 'src/widgets/saves_once.dart';
 export 'src/ocr/ocr_line.dart';

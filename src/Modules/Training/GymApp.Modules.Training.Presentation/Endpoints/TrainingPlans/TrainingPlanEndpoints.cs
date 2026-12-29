@@ -52,6 +52,13 @@ internal sealed class TrainingPlanEndpoints : IEndpoint
         .WithDescription("Send the version you edited as expectedVersion; 409 Training.TrainingPlan.Conflict when the plan changed since.")
         .Produces<ApiResponse<TrainingPlanDto>>(StatusCodes.Status200OK);
 
+        coach.MapDelete("plans/{planId:guid}", async (Guid planId, HttpContext http, ISender sender) =>
+            TryGetActor(http, out var actor, out var problem)
+                ? ToResult(await sender.Send(new StopTrainingPlanCommand(actor, planId)))
+                : problem!)
+        .WithSummary("Stop a trainee's plan with none in its place (they are not notified; it stays in the history)")
+        .Produces<ApiResponse<Guid>>(StatusCodes.Status200OK);
+
         coach.MapPost("plans/{planId:guid}/save-as-template", async (Guid planId, SaveAsTemplateRequest request, HttpContext http, ISender sender) =>
             TryGetActor(http, out var actor, out var problem)
                 ? ToResult(await sender.Send(new SavePlanAsTemplateCommand(actor, planId, request.AsGymTemplate, request.Name, request.NameAr)))

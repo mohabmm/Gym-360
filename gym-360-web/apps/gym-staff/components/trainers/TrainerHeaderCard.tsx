@@ -1,5 +1,6 @@
 import { StatusBadge, KpiCard, FEATURE_FLAG_KEYS as K } from '@gym360/ui';
 import type { TrainerListItem } from '@gym360/ui';
+import { trainerStanding } from '@/lib/trainer-standing';
 import { Star, Users, DollarSign, Mail, Phone } from 'lucide-react';
 
 function initialsOf(name: string | undefined) {
@@ -77,13 +78,14 @@ const KPI_COLS: Record<number, string> = { 2: 'sm:grid-cols-2', 3: 'sm:grid-cols
 
 /** KPI cards; score, rating and rate belong to coach.leaderboard, pt.coach_ratings and gym.finance. */
 export function TrainerKpis({ trainer, rateLoading, currentRate, isEnabled }: TrainerKpisProps) {
+  const { rating, score } = trainerStanding(trainer, isEnabled);
   const cards = [
     <KpiCard key="clients" value={trainer.activeMemberCount.toString()} label="Active Clients" icon={<Users className="h-5 w-5" />} variant="default" />,
-    isEnabled(K.COACH_LEADERBOARD) && (
-      <KpiCard key="score" value={trainer.monthlyScore.toString()} label="Monthly Score" icon={<Star className="h-5 w-5" />} variant="info" />
+    score && (
+      <KpiCard key="score" value={score} label="Monthly Score" icon={<Star className="h-5 w-5" />} variant="info" />
     ),
-    isEnabled(K.PT_COACH_RATINGS) && (
-      <KpiCard key="rating" value={`${trainer.rating}/5`} label="Average Rating" icon={<Star className="h-5 w-5" />} variant="success" />
+    rating && (
+      <KpiCard key="rating" value={rating} label="Average Rating" icon={<Star className="h-5 w-5" />} variant="success" />
     ),
     isEnabled(K.GYM_FINANCE) && (
       <KpiCard key="rate" value={rateLabel(rateLoading, currentRate)} label="Session Rate" icon={<DollarSign className="h-5 w-5" />} variant="default" />

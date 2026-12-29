@@ -62,7 +62,6 @@ public class MemberNoticesOpenAScreenTests
             .Handle(new SessionCompletedIntegrationEvent(Guid.NewGuid(), Coach, Member, Gym), default);
 
         OpensFor(Member).Should().Be("/schedule");
-        OpensFor(Coach).Should().BeNull();
     }
 
     [Fact]
@@ -77,17 +76,43 @@ public class MemberNoticesOpenAScreenTests
         OpensFor(Coach).Should().BeNull();
     }
 
+    // Recorded for the wrong client or the wrong day: he hears which day it was and who corrected it.
+    [Fact]
+    public async Task A_session_the_desk_took_back_by_itself_says_the_day_and_who_and_tells_the_coach_why()
+    {
+        await new SessionReversedIntegrationEventHandler(_flags, _notifier)
+            .Handle(new SessionReversedIntegrationEvent(Guid.NewGuid(), Coach, Member, Gym,
+                new SessionTakenBack(ByCoach: false, new DateOnly(2026, 12, 27), "العميل كان مسافر")), default);
+
+        _received.Single(n => n.UserId == Member).Body.Should()
+            .Contain("الأحد 27 ديسمبر").And.Contain("رجعت لباقتك").And.Contain("الاستقبال").And.NotContain("مسافر");
+        _received.Single(n => n.UserId == Coach).Body.Should().Contain("الأحد 27 ديسمبر").And.Contain("العميل كان مسافر");
+        OpensFor(Member).Should().Be("/schedule");
+    }
+
+    [Fact]
+    public async Task A_session_the_coach_undid_is_told_to_the_member_and_not_to_himself()
+    {
+        await new SessionReversedIntegrationEventHandler(_flags, _notifier)
+            .Handle(new SessionReversedIntegrationEvent(Guid.NewGuid(), Coach, Member, Gym,
+                new SessionTakenBack(ByCoach: true, new DateOnly(2026, 12, 27), null)), default);
+
+        _received.Should().ContainSingle().Which.UserId.Should().Be(Member);
+        _received[0].Body.Should().Contain("الأحد 27 ديسمبر").And.Contain("التعديل من كابتن");
+    }
+
     // The member objected, the desk checked and kept the session: he only saw his objection disappear.
     [Fact]
-    public async Task A_session_the_desk_kept_is_explained_to_the_member_and_opens_that_session()
+    public async Task A_session_the_desk_kept_is_explained_to_the_member_and_the_coach_hears_how_it_ended()
     {
         var session = Guid.NewGuid();
 
         await new SessionDisputeRejectedIntegrationEventHandler(_flags, _notifier)
             .Handle(new SessionDisputeRejectedIntegrationEvent(session, Coach, Member, Gym), default);
 
-        _received.Should().ContainSingle("the coach has nothing to do").Which.UserId.Should().Be(Member);
-        _received[0].Body.Should().Contain("اتأكد إنها تمت").And.Contain("كلّم الاستقبال");
+        _received.Single(n => n.UserId == Member).Body.Should().Contain("اتأكد إنها تمت").And.Contain("كلّم الاستقبال");
+        _received.Single(n => n.UserId == Coach).Body.Should().Contain("اتأكد إنها تمت").And.Contain("محسوبة");
+        OpensFor(Coach).Should().BeNull("his app finds the client by the member's id");
         OpensFor(Member).Should().Be($"/schedule/sessions/{session}");
     }
 

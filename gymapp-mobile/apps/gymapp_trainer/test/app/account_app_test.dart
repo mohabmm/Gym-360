@@ -66,6 +66,17 @@ void _registerTests() {
 
     expect(find.text('You must accept the data processing policy').hitTestable(), findsOneWidget);
     expect(app.sent('POST', ApiEndpoints.register), isEmpty);
+
+    await tapAndSettle(tester, find.byType(CheckboxListTile).first);
+    expect(find.text('You must accept the data processing policy'), findsNothing, reason: 'it was just accepted');
+  });
+
+  testWidgets('a wrong phone number is marked on its own field', (tester) async {
+    final app = await fill(tester, changes: {'Phone (optional)': '01012'});
+    await press(tester);
+
+    expect(find.text('This phone number is not right'), findsOneWidget);
+    expect(app.sent('POST', ApiEndpoints.register), isEmpty);
   });
 
   testWidgets('with everything in place the coach waits for a gym', (tester) async {

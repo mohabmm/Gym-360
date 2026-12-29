@@ -108,6 +108,28 @@ void _calculatorTests() {
     expect(calc['sex'], DietSex.female.api);
   });
 
+  // C-19: an age of 5 or a height of 17 only said "Something went wrong. Try again."
+  testWidgets('an age or height nobody has is said at its box, and nothing is sent', (tester) async {
+    await _pump(
+        tester, const DietBuilderScreen(clientId: 'client-1', prefill: DietPrefill(sex: DietSex.male, age: 5, weightKg: 90)));
+    await tester.enterText(find.byKey(const Key('diet-height')), '17');
+    await tester.tap(find.byKey(const Key('diet-calculate')));
+    await tester.pump();
+    expect(find.text('السن من 16 لـ 80'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('diet-age')), '25');
+    await tester.tap(find.byKey(const Key('diet-calculate')));
+    await tester.pump();
+    expect(find.text('السن من 16 لـ 80'), findsNothing);
+    expect(find.text('الطول من 130 لـ 220 سم'), findsOneWidget);
+    expect(t.adapter.recorded.where((r) => r.path == ApiEndpoints.calorieTarget), isEmpty);
+
+    await tester.enterText(find.byKey(const Key('diet-height')), '178');
+    await tester.tap(find.byKey(const Key('diet-calculate')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('diet-target')), findsOneWidget);
+  });
+
   testWidgets('without height the coach is asked to fill it in and nothing is sent', (tester) async {
     await _pump(tester, const DietBuilderScreen(clientId: 'client-1', prefill: DietPrefill()));
 

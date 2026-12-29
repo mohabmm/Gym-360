@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../widgets/saves_once.dart';
 import '../../../widgets/tablet_width.dart';
 import '../../progress_journey.dart';
 import '../measurement_form_controller.dart';
@@ -60,10 +61,9 @@ class MeasurementEntryPage extends StatefulWidget {
   State<MeasurementEntryPage> createState() => _MeasurementEntryPageState();
 }
 
-class _MeasurementEntryPageState extends State<MeasurementEntryPage> {
+class _MeasurementEntryPageState extends State<MeasurementEntryPage> with SavesOnce {
   final _form = MeasurementFormController();
   late DateTime _date = _today;
-  bool _saving = false;
 
   DateTime get _now => widget.now ?? DateTime.now();
   DateTime get _today => DateTime(_now.year, _now.month, _now.day);
@@ -100,15 +100,17 @@ class _MeasurementEntryPageState extends State<MeasurementEntryPage> {
   }
 
   Future<void> _save() async {
-    final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final changes = _form.changes;
-    setState(() => _saving = true);
-    final error = await widget.onSubmit(MeasurementSubmission(date: _date, reading: _form.reading()));
-    if (!mounted) return;
-    setState(() => _saving = false);
+    String? error;
+    var isSent = false;
+    await saveOnce(() async {
+      error = await widget.onSubmit(MeasurementSubmission(date: _date, reading: _form.reading()));
+      isSent = true;
+    });
+    if (!isSent || !mounted) return;
     if (error != null) {
-      messenger.showSnackBar(SnackBar(content: Text(error)));
+      messenger.showSnackBar(SnackBar(content: Text(error!)));
       return;
     }
     if (widget.celebrate) {
@@ -116,7 +118,7 @@ class _MeasurementEntryPageState extends State<MeasurementEntryPage> {
     } else {
       messenger.showSnackBar(SnackBar(content: Text(_strings.savedSummary(changes))));
     }
-    navigator.pop();
+    closeSelf();
   }
 
   Future<void> _confirmLeave() async {
@@ -141,7 +143,7 @@ class _MeasurementEntryPageState extends State<MeasurementEntryPage> {
     return ListenableBuilder(
       listenable: _form,
       builder: (context, _) => PopScope(
-        canPop: !_form.isDirty || _saving,
+        canPop: !_form.isDirty || isSaving,
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop) _confirmLeave();
         },
@@ -159,7 +161,7 @@ class _MeasurementEntryPageState extends State<MeasurementEntryPage> {
             strings: s,
             filled: _form.filledCount,
             blockedReason: _blockedReason,
-            saving: _saving,
+            saving: isSaving,
             onSave: _save,
           )),
         ),

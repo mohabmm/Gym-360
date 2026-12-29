@@ -181,14 +181,18 @@ class _Stats extends StatelessWidget {
             note: highlights.topRow?.exercise.displayName(strings.isArabic),
           ),
         ),
-        Expanded(
-          child: _Stat(
-            label: strings.coachEffort,
-            valueWidget: effort > 0 ? EffortDots(rating: effort, label: strings.coachEffort) : null,
-            value: '-',
-            note: minutes == null ? null : strings.minutesShort(minutes),
-          ),
-        ),
+        if (effort > 0)
+          Expanded(
+            child: _Stat(
+              label: strings.coachEffort,
+              valueWidget: EffortDots(rating: effort, label: strings.coachEffort),
+              value: '-',
+              note: minutes == null ? null : strings.minutesShort(minutes),
+            ),
+          )
+        // Most sessions have no effort rating: its place is not kept with a dash.
+        else if (minutes != null)
+          Expanded(child: _Stat(label: strings.sessionLength, value: strings.minutesShort(minutes))),
       ],
     );
   }

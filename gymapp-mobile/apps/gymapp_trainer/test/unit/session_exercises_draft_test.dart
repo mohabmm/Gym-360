@@ -17,6 +17,8 @@ void main() {
     final bench = draft.rows.single;
     expect((draft.dayLabel, bench.name, bench.setCount), ('Push Day', 'Bench press', 3));
     expect([..._reps(bench), ..._kg(bench)], ['10', '10', '10', 65, 65, 65]);
+    expect(draft.canSave, isFalse, reason: 'filled in is not done yet');
+    draft.markAllDone();
     expect(draft.canSave, isTrue);
   });
 

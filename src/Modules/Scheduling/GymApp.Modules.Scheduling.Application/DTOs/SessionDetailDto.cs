@@ -21,4 +21,5 @@ public sealed record SessionDetailDto(
     string MemberConfirmation = "None",
     bool IsQuickLog = false,
     string? DisputeReason = null,
-    string? DayLabel = null);
+    string? DayLabel = null,
+    bool CanUndo = false);

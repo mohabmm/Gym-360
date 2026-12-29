@@ -40,6 +40,7 @@ GET /api/v1/billing/revenue/by-trainer: 401 403 403 403 403 403 403 403 200 403 
 GET /api/v1/billing/trainers/{trainerId:guid}/earnings: 401 403 403 200 403 403 403 403 200 403 200 200 200 200 200
 GET /api/v1/billing/trials/my-recap: 401 404 404 403 403 404 403 403 403 403 403 403 403 403 403
 GET /api/v1/billing/trials/not-converted: 401 403 403 403 403 403 403 200 200 200 200 200 403 403 403
+GET /api/v1/billing/trials/recaps: 401 403 403 200 200 403 200 403 403 403 403 403 403 403 403
 GET /api/v1/communication/conversations: 401 200 200 200 200 200 200 200 200 200 200 200 200 200 200
 GET /api/v1/communication/conversations/{conversationId:guid}/messages: 401 404 404 404 404 404 404 404 404 404 404 404 404 404 404
 GET /api/v1/communication/notification-preferences: 401 200* 200 200 200 200 200 200 200 200 200 200 200 200 200

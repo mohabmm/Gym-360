@@ -134,9 +134,10 @@ POST /api/v1/scheduling/sessions/{sessionId:guid}/member-confirm: 401 204 403 40
 POST /api/v1/scheduling/sessions/{sessionId:guid}/member-dispute: 401 400 403 403 403 404 403 403 403 403 403 403 403 403 403
 POST /api/v1/scheduling/sessions/{sessionId:guid}/member-log: 401 204 403 403 403 404 404 404 404 403 403 403 403 403 404
 POST /api/v1/scheduling/sessions/{sessionId:guid}/no-show: 401 403 403 400 403 403 404 403 403 403 403 403 403 403 403
-POST /api/v1/scheduling/sessions/{sessionId:guid}/reverse: 401 403 403 403 403 403 403 404 404 400 400 400 403 403 403
+POST /api/v1/scheduling/sessions/{sessionId:guid}/reverse: 401 403 403 403 403 403 403 404 404 204 409 409 403 403 403
 POST /api/v1/scheduling/sessions/{sessionId:guid}/start: 401 403 403 400 403 403 404 403 403 403 403 403 403 403 403
 POST /api/v1/scheduling/sessions/{sessionId:guid}/trainer-log: 401 403 403 204 403 403 404 403 403 403 403 403 403 403 403
+POST /api/v1/scheduling/sessions/{sessionId:guid}/undo: 401 403 403 409 403 403 404 403 403 403 403 403 403 403 403
 POST /api/v1/scheduling/sessions/{sessionId:guid}/voice-note: 401 400 400 400 400 403 403 403 403 400 400 400 403 403 400
 POST /api/v1/scheduling/sessions/{sessionId:guid}/voice-note/transcribe: 401 403 403 404 403 403 403 403 403 403 403 403 403 403 404
 PUT /api/v1/scheduling/sessions/{sessionId:guid}/voice-note/transcript: 401 403 403 404 403 403 403 403 403 403 403 403 403 403 404
@@ -151,6 +152,7 @@ PUT /api/v1/training/plan-templates/{templateId:guid}: 401 403 403 404 404 403 4
 POST /api/v1/training/plan-templates/{templateId:guid}/duplicate: 401 403 403 404 404 403 404 403 404 403 404 404 403 403 403
 PUT /api/v1/training/plan-unlocks: 401 403 403 403 403 403 403 403 403 200 200 200 403 403 403
 POST /api/v1/training/plans: 401 403 403 404 403 403 403 403 403 403 403 403 403 403 403
+DELETE /api/v1/training/plans/{planId:guid}: 401 403 403 404 404 403 404 403 403 403 403 403 403 403 403
 PUT /api/v1/training/plans/{planId:guid}: 401 403 403 404 404 403 404 403 403 403 403 403 403 403 403
 POST /api/v1/training/plans/{planId:guid}/save-as-template: 401 403 403 404 404 403 404 403 403 403 403 403 403 403 403
 POST /api/v1/training/programs: 401 403 403 201 201 403 201 403 403 403 403 403 403 403 403

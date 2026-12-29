@@ -8,6 +8,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../features/billing/data/package_payments.dart';
 import '../features/billing/presentation/providers/billing_provider.dart';
 import '../features/dashboard/presentation/providers/dashboard_provider.dart';
+import '../features/members/presentation/providers/member_sessions.dart';
 import '../features/members/presentation/providers/members_provider.dart';
 import '../features/members/presentation/widgets/current_coach.dart';
 import '../features/notices/data/notices.dart';
@@ -53,8 +54,9 @@ List<ProviderOrFamily> _deskNumbers(String? memberId) => [
 
 /// What a member's profile shows: packages, current coach, details and payments.
 List<ProviderOrFamily> _memberProviders(String? memberId) => memberId == null
-    ? [memberPackagesProvider, memberAllPackagesProvider, memberCurrentCoachProvider, memberDetailProvider, memberPaymentsProvider]
+    ? [memberSessionsProvider, memberPackagesProvider, memberAllPackagesProvider, memberCurrentCoachProvider, memberDetailProvider, memberPaymentsProvider]
     : [
+        memberSessionsProvider(memberId),
         memberPackagesProvider(memberId),
         memberAllPackagesProvider(memberId),
         memberCurrentCoachProvider(memberId),

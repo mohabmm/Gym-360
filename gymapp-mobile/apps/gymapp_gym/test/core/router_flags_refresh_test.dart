@@ -61,11 +61,12 @@ void main() {
 
   test('the router survives a flags refresh that changed nothing', () async {
     final router = container.read(routerProvider);
-    final before = container.read(featureFlagsProvider);
+    var told = 0;
+    container.listen(featureFlagsProvider, (_, __) => told++);
 
     await container.read(featureFlagsProvider.notifier).refresh();
 
-    expect(identical(container.read(featureFlagsProvider), before), isFalse, reason: 'a refresh yields a new object');
+    expect(told, 0, reason: 'nothing changed: no page is told to build again');
     expect(identical(container.read(routerProvider), router), isTrue, reason: 'same router: the open form stays');
   });
 

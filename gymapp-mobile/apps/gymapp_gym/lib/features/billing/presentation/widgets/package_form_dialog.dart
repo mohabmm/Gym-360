@@ -46,14 +46,13 @@ class PackageFormDialog extends ConsumerStatefulWidget {
   ConsumerState<PackageFormDialog> createState() => _PackageFormDialogState();
 }
 
-class _PackageFormDialogState extends ConsumerState<PackageFormDialog> {
+class _PackageFormDialogState extends ConsumerState<PackageFormDialog> with SavesOnce {
   late final Map<_Box, TextEditingController> _typed = {
     _Box.name: TextEditingController(text: widget.existing?.name),
     _Box.sessions: TextEditingController(text: widget.existing?.sessionCount.toString()),
     _Box.price: TextEditingController(text: widget.existing == null ? null : plainAmount(widget.existing!.totalPrice)),
     _Box.validity: TextEditingController(text: widget.existing?.validityDays?.toString()),
   };
-  bool _busy = false;
   _Problem? _problem;
 
   bool get _isEdit => widget.existing != null;
@@ -93,7 +92,9 @@ class _PackageFormDialogState extends ConsumerState<PackageFormDialog> {
     };
   }
 
-  Future<void> _save() async {
+  Future<void> _save() => saveOnce(_saveForm);
+
+  Future<void> _saveForm() async {
     final wrong = _check();
     if (wrong != null) return setState(() => _problem = wrong);
     final body = {
@@ -114,7 +115,9 @@ class _PackageFormDialogState extends ConsumerState<PackageFormDialog> {
   }
 
   /// A package nobody bought can go for good; one that was sold can only be hidden.
-  Future<void> _delete() async {
+  Future<void> _delete() => saveOnce(_deleteForGood);
+
+  Future<void> _deleteForGood() async {
     final sure = await showDialog<bool>(context: context, builder: (_) => _DeleteQuestion(_name));
     if (sure != true || !mounted) return;
     await _send(
@@ -128,37 +131,29 @@ class _PackageFormDialogState extends ConsumerState<PackageFormDialog> {
   Future<void> _send(Future<void> Function() change, {required String done}) async {
     final messenger = ScaffoldMessenger.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
-    setState(() {
-      _busy = true;
-      _problem = null;
-    });
+    setState(() => _problem = null);
     try {
       await change();
       refreshPackageTemplates(container);
-      if (mounted) Navigator.pop(context);
+      closeSelf();
       messenger.showSnackBar(SnackBar(content: Text(done)));
     } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _problem = (box: null, text: staffErrorText(e));
-      });
+      if (mounted) setState(() => _problem = (box: null, text: staffErrorText(e)));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     // Closed by a tap beside it while saving, the form could not say that the save failed.
-    return PopScope(
-      canPop: !_busy,
-      child: AlertDialog(
+    return staysWhileSaving(
+      AlertDialog(
         title: Text(_isEdit ? _t('تعديل الباقة', 'Edit Package') : _t('باقة جديدة', 'New Package')),
         content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: _boxes())),
         actions: [
-          TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: Text(_t('إلغاء', 'Cancel'))),
+          TextButton(onPressed: isSaving ? null : () => Navigator.pop(context), child: Text(_t('إلغاء', 'Cancel'))),
           TextButton(
             key: const Key('package_form_save'),
-            onPressed: _busy ? null : _save,
+            onPressed: isSaving ? null : _save,
             child: Text(_isEdit ? _t('حفظ', 'Save') : _t('إضافة', 'Add')),
           ),
         ],
@@ -177,7 +172,7 @@ class _PackageFormDialogState extends ConsumerState<PackageFormDialog> {
         if (_isEdit)
           TextButton.icon(
             key: const Key('package_form_delete'),
-            onPressed: _busy ? null : _delete,
+            onPressed: isSaving ? null : _delete,
             style: TextButton.styleFrom(foregroundColor: AppColors.error),
             icon: const Icon(Icons.delete_outline, size: 18),
             label: Text(_t('مسح الباقة', 'Delete package')),

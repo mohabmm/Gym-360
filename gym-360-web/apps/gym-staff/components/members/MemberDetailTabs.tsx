@@ -3,6 +3,7 @@ import type { MemberListItem, PaymentListItem } from '@gym360/ui';
 import type { MemberPackage } from '@/lib/hooks/useMembers';
 import { PackageMoneyButton } from '@/components/billing/PackageMoneyButton';
 import { priceText } from '@/lib/package-money';
+import { MemberSessions } from '@/components/members/MemberSessions';
 import { UnderlineTabs } from '@/components/UnderlineTabs';
 
 export const MEMBER_TABS = ['Profile', 'Payments', 'Sessions'] as const;
@@ -136,11 +137,14 @@ function PackageList({ packages, loading, trainerNameById, memberName }: Session
   );
 }
 
-function SessionsTab(props: SessionsTabProps) {
+function SessionsTab({ memberId, ...props }: SessionsTabProps & { memberId: string }) {
   return (
-    <div className="rounded-xl border bg-card p-6 shadow-sm">
-      <h3 className="text-sm font-semibold mb-4">Training Packages</h3>
-      <PackageList {...props} />
+    <div className="space-y-6">
+      <div className="rounded-xl border bg-card p-6 shadow-sm">
+        <h3 className="text-sm font-semibold mb-4">Training Packages</h3>
+        <PackageList {...props} />
+      </div>
+      <MemberSessions memberId={memberId} trainerNameById={props.trainerNameById} />
     </div>
   );
 }
@@ -168,6 +172,6 @@ export function MemberTabContent({ tab, member, payments, ...sessions }: MemberT
     case 'Payments':
       return <PaymentsTab payments={payments} />;
     case 'Sessions':
-      return <SessionsTab {...sessions} memberName={member.name} />;
+      return <SessionsTab memberId={member.id} {...sessions} memberName={member.name} />;
   }
 }

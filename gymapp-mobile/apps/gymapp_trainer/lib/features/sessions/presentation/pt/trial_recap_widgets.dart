@@ -2,10 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
-import '../../../../core/providers.dart';
+import '../../../../core/coach_lists.dart';
 import '../../../clients/presentation/providers/client_providers.dart';
 import '../../../revenue/presentation/providers/revenue_providers.dart';
 import 'finished_packages.dart';
+import 'send_plan_sheet.dart';
+import 'sent_trial_plans.dart';
+
+export 'send_plan_sheet.dart';
+export 'sent_trial_plans.dart';
 
 bool _isArabic(BuildContext context) => Localizations.localeOf(context).languageCode == 'ar';
 
@@ -18,11 +23,6 @@ final finishedTrialsProvider = Provider.autoDispose<List<SessionPackageModel>>((
       .where((p) => sessionsLeftFor(all, p.memberId) == ClientSessionsLeft.finishedTrial)
       .toList();
 });
-
-/// Trials whose plan the coach sent since the app opened, by package id, so the row says so and
-/// the coach does not send it twice. (The API does not report a sent plan on the package yet,
-/// so this does not survive an app restart.)
-final sentTrialPlansProvider = StateProvider<Set<String>>((ref) => const <String>{});
 
 /// pt.trial_recap — "Trials to follow up": each finished trial with a "Send plan" button.
 /// Renders nothing when there are none.
@@ -63,8 +63,8 @@ class FinishedTrialsPanel extends ConsumerWidget {
   }
 }
 
-/// Opens the "Send plan" sheet for a trial. Renders nothing for paid packages or while
-/// pt.trial_recap is off.
+/// Opens the plan sheet for a trial: to send it, or, once sent, to read and change it. Renders
+/// nothing for paid packages, while pt.trial_recap is off, and until it is known what was sent.
 class SendPlanButton extends ConsumerWidget {
   final SessionPackageModel package;
   final String clientName;
@@ -76,135 +76,33 @@ class SendPlanButton extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     final isArabic = _isArabic(context);
-    if (ref.watch(sentTrialPlansProvider).contains(package.id)) {
-      return Padding(
-        key: ValueKey('plan-sent-${package.id}'),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Text(isArabic ? 'اتبعتت ✓' : 'Sent ✓',
-            style: const TextStyle(color: AppColors.success, fontWeight: FontWeight.w600)),
+    return ref.watch(sentTrialPlansProvider).whenLastData(
+          data: (sent) => _button(context, isArabic, sent[package.id]),
+          loading: () => const SizedBox.shrink(),
+          // Offering "Send" here would send a second plan over one that is already there.
+          error: (_, __) => TextButton.icon(
+            key: ValueKey('plan-unknown-${package.id}'),
+            onPressed: () => ref.invalidate(sentTrialPlansProvider),
+            icon: const Icon(Icons.refresh, size: 18),
+            label: Text(isArabic ? 'حمّل الخطة تاني' : 'Load the plan again'),
+          ),
+        );
+  }
+
+  Widget _button(BuildContext context, bool isArabic, SentTrialPlan? sent) {
+    void open() => showSendPlanSheet(context, SendPlanSheet(packageId: package.id, clientName: clientName, sent: sent));
+    if (sent == null) {
+      return TextButton.icon(
+        onPressed: open,
+        icon: const Icon(Icons.send_outlined, size: 18),
+        label: Text(isArabic ? 'أرسل الخطة' : 'Send plan'),
       );
     }
     return TextButton.icon(
-      onPressed: () => showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        showDragHandle: true,
-        builder: (_) => SendPlanSheet(packageId: package.id, clientName: clientName),
-      ),
-      icon: const Icon(Icons.send_outlined, size: 18),
-      label: Text(isArabic ? 'أرسل الخطة' : 'Send plan'),
-    );
-  }
-}
-
-/// Note + recommended package size (no price: the desk prices it).
-class SendPlanSheet extends ConsumerStatefulWidget {
-  final String packageId;
-  final String clientName;
-  const SendPlanSheet({super.key, required this.packageId, required this.clientName});
-
-  @override
-  ConsumerState<SendPlanSheet> createState() => _SendPlanSheetState();
-}
-
-class _SendPlanSheetState extends ConsumerState<SendPlanSheet> {
-  final _note = TextEditingController();
-  int _sessions = 12;
-  bool _busy = false;
-
-  @override
-  void dispose() {
-    _note.dispose();
-    super.dispose();
-  }
-
-  Future<void> _send() async {
-    final isArabic = _isArabic(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
-    setState(() => _busy = true);
-    try {
-      await ref.read(apiClientProvider).postVoid(
-            ApiEndpoints.trialRecap(widget.packageId),
-            data: {'note': _note.text.trim(), 'recommendedSessions': _sessions},
-          );
-      ref.read(sentTrialPlansProvider.notifier).update((sent) => {...sent, widget.packageId});
-      navigator.pop();
-      messenger.showSnackBar(SnackBar(
-        content: Text(isArabic ? 'تم إرسال الخطة للعميل' : 'Plan sent to the client'),
-      ));
-    } on FeatureDisabledException {
-      navigator.pop();
-      messenger.showSnackBar(SnackBar(
-        content: Text(isArabic
-            ? 'ماتبعتتش: إرسال الخطة مقفول في الجيم دلوقتي.'
-            : 'Not sent: sending plans is switched off for your gym now.'),
-      ));
-    } catch (_) {
-      messenger.showSnackBar(SnackBar(
-        content: Text(isArabic ? 'تعذّر الإرسال، حاول مرة أخرى' : 'Could not send, please try again'),
-      ));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isArabic = _isArabic(context);
-    final theme = Theme.of(context);
-    final canSend = !_busy && _note.text.trim().isNotEmpty;
-
-    // Scrolls above the keyboard: on a short phone the note field, the sizes and the button do
-    // not fit in what the keyboard leaves.
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(isArabic ? 'خطة ${widget.clientName}' : "${widget.clientName}'s plan",
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _note,
-                maxLength: 500,
-                maxLines: 4,
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                  labelText: isArabic ? 'ملاحظاتك وخطتك' : 'Your notes and plan',
-                  hintText: isArabic ? 'مثال: بداية قوية، نركز على الشكل الصحيح 3 مرات أسبوعيًا' : 'e.g. Strong start, focus on form, 3x a week',
-                ),
-              ),
-              Text(isArabic ? 'الباقة المقترحة' : 'Recommended package', style: theme.textTheme.labelLarge),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final n in recommendableSessionCounts)
-                    ChoiceChip(
-                      label: Text(isArabic ? sessionsAr(n) : '$n sessions'),
-                      selected: _sessions == n,
-                      onSelected: (_) => setState(() => _sessions = n),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: canSend ? _send : null,
-                  child: Text(isArabic ? 'إرسال للعميل' : 'Send to client'),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      key: ValueKey('plan-sent-${package.id}'),
+      onPressed: open,
+      icon: const Icon(Icons.check, size: 18, color: AppColors.success),
+      label: Text(isArabic ? 'اتبعتت ${sent.day(isArabic)}' : 'Sent ${sent.day(isArabic)}'),
     );
   }
 }

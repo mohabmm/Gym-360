@@ -102,6 +102,12 @@ public static class SchedulingErrors
     public static readonly Error SessionNotDisputed =
         new("Scheduling.SessionNotDisputed", "Only a session the trainee disputed can be reversed.");
 
+    public static readonly Error SessionNotRecorded =
+        new("Scheduling.SessionNotRecorded.Conflict", "This session does not count: it was already taken back, or it never took place.");
+
+    public static readonly Error SessionUndoTooLate =
+        new("Scheduling.SessionUndoTooLate.Conflict", "A coach can undo a session on the day they recorded it. Ask the front desk to take it back.");
+
     public static readonly Error ClientNotAssignedToTrainer =
         new("Scheduling.ClientNotAssignedToTrainer.Forbidden", "This client has no active package with you.");
 
@@ -113,6 +119,10 @@ public static class SchedulingErrors
 
     public static readonly Error QuickLogTooOld =
         new("Scheduling.QuickLog.TooOld.Conflict", "A session can be recorded up to 7 days after it happened. Ask the front desk for older sessions.");
+
+    /// <param name="meta">The day and start of the session already recorded, for the question the app asks.</param>
+    public static Error QuickLogOverlaps(object meta) =>
+        new("Scheduling.QuickLog.Overlaps.Conflict", "This client already has a session recorded at that time.", meta);
 
     public static readonly Error QuickLogNotStarted =
         new("Scheduling.QuickLog.NotStarted.Conflict", "This session hasn't started yet. Record it once it begins.");
