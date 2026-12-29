@@ -101,6 +101,7 @@ CREATE TABLE [identity].[users] (
     [language] nvarchar(10) NOT NULL,
     [created_at] datetime2 NOT NULL,
     [updated_at] datetime2 NOT NULL,
+    [last_login_at] datetime2 NULL,
     [owner_id] uniqueidentifier NULL,
     CONSTRAINT [PK_users] PRIMARY KEY ([Id])
 );
