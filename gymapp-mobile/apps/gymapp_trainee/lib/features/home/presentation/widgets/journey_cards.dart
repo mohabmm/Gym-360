@@ -12,6 +12,7 @@ import '../../../membership/presentation/providers/membership_providers.dart';
 import '../../../progress/presentation/providers/exercise_progress_providers.dart';
 import '../../../scheduling/domain/session_glance.dart';
 import '../../../scheduling/presentation/providers/scheduling_providers.dart';
+import '../../../gamification/presentation/widgets/coach_link.dart';
 import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
 import '../../domain/journey_snapshot.dart';
 import 'journey_strings.dart';
@@ -56,8 +57,9 @@ class JourneyHeroCard extends ConsumerWidget {
     // With nothing loaded a member looks new; they may be in the middle of a package. Someone the gym
     // removed is refused their packages: they are told that, on the same card as a new member.
     final left = ref.watch(authProvider).valueOrNull?.user?.hasLeftTheGym ?? false;
-    final looksNew = journey.stage == JourneyStage.fresh && !balanceKnown && !left;
-    final stage = looksNew ? JourneyStage.finished : journey.stage;
+    final looksNew = journey.stage == JourneyStage.fresh && !balanceKnown;
+    final known = looksNew ? JourneyStage.finished : journey.stage;
+    final stage = left ? JourneyStage.fresh : known;
     return _HeroShell(
       child: switch (stage) {
         JourneyStage.fresh => _FreshHero(strings: JourneyStrings(isArabic)),
@@ -142,10 +144,13 @@ class _ActiveHero extends StatelessWidget {
                   Row(
                     children: [
                       Flexible(
-                        child: Text(strings.withCoach(journey.balance),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.labelLarge?.copyWith(color: _muted, fontWeight: FontWeight.w600)),
+                        child: CoachLink(
+                          trainerId: journey.coachId,
+                          name: Text(strings.withCoach(journey.balance),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.labelLarge?.copyWith(color: _muted, fontWeight: FontWeight.w600)),
+                        ),
                       ),
                       if (journey.isTrial) ...[const SizedBox(width: 8), _Chip(text: strings.freeTrial)],
                     ],
@@ -206,10 +211,14 @@ class _FinishedHero extends StatelessWidget {
 
   String get _title {
     if (!balanceKnown) return strings.balanceUnknownTitle;
+    if (journey.restWasCancelled) return strings.cancelledTitle;
     return trialOnly ? strings.trialFinishedTitle : strings.finishedTitle;
   }
 
-  String get _body => balanceKnown ? strings.finishedBody(journey) : strings.balanceUnknownBody(journey);
+  String get _body {
+    if (!balanceKnown) return strings.balanceUnknownBody(journey);
+    return journey.restWasCancelled ? strings.cancelledBody : strings.finishedBody(journey);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -537,7 +546,7 @@ class _Stat extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: text.labelSmall?.copyWith(color: _muted)),
+          Text(label, style: text.labelSmall?.copyWith(color: _muted)),
         ],
       ),
     );
@@ -642,6 +651,7 @@ class LatestSessionCard extends ConsumerWidget {
     final accent = theme.colorScheme.primary;
     final recap = highlights.recap;
     final coachRecap = session.coachRecap;
+    final coach = ref.watch(coachOfSessionProvider(session.sessionId));
     final topSet = s.topSet(highlights);
 
     return AppCard(
@@ -690,42 +700,56 @@ class LatestSessionCard extends ConsumerWidget {
           ],
           if (coachRecap?.feedback case final feedback?) ...[
             const SizedBox(height: 12),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: context.softFill, borderRadius: BorderRadius.circular(14)),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(s.coachSaid(journey), style: text.labelSmall?.copyWith(color: context.mutedText, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 2),
-                  Text('«$feedback»',
-                      key: const Key('latest_session_feedback'),
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.bodyMedium?.copyWith(height: 1.4)),
-                ],
-              ),
-            ),
+            _CoachSaid(coach: s.coachSaid(coach), words: feedback),
           ],
           if (coachRecap != null && coachRecap.hasFocus) ...[
             const SizedBox(height: 10),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.flag_rounded, size: 18, color: accent),
+                Icon(Icons.flag_rounded, size: 18, color: context.accentText),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(s.nextFocus(coachRecap),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: text.bodyMedium?.copyWith(color: accent, fontWeight: FontWeight.w600)),
+                      style: text.bodyMedium?.copyWith(color: context.accentText, fontWeight: FontWeight.w600)),
                 ),
               ],
             ),
           ],
           const SizedBox(height: 10),
-          Text(s.seeRecap, style: text.labelLarge?.copyWith(color: accent, fontWeight: FontWeight.w700)),
+          Text(s.seeRecap, style: text.labelLarge?.copyWith(color: context.accentText, fontWeight: FontWeight.w700)),
+        ],
+      ),
+    );
+  }
+}
+
+/// What the coach wrote after the session, in their own words.
+class _CoachSaid extends StatelessWidget {
+  final String coach;
+  final String words;
+
+  const _CoachSaid({required this.coach, required this.words});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: context.softFill, borderRadius: BorderRadius.circular(14)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(coach, style: text.labelSmall?.copyWith(color: context.mutedText, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 2),
+          Text('«$words»',
+              key: const Key('latest_session_feedback'),
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: text.bodyMedium?.copyWith(height: 1.4)),
         ],
       ),
     );
@@ -796,7 +820,7 @@ class NextMilestoneCard extends ConsumerWidget {
                     ),
                     Text(s.milestoneLeft(milestone),
                         key: const Key('next_milestone_left'),
-                        style: text.labelMedium?.copyWith(color: accent, fontWeight: FontWeight.w700)),
+                        style: text.labelMedium?.copyWith(color: context.accentText, fontWeight: FontWeight.w700)),
                   ],
                 ),
                 const SizedBox(height: 8),

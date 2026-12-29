@@ -27,7 +27,7 @@ class SessionsBook {
   final ExerciseProgressModel? board;
   final List<SessionPackageModel> packages;
 
-  /// Used when no package names the session's coach.
+  /// Used when no package names a coach.
   final String? fallbackCoach;
 
   const SessionsBook({this.board, this.packages = const [], this.fallbackCoach});
@@ -43,12 +43,9 @@ class SessionsBook {
   }
 
   String? _coachOf(SessionModel session) {
-    final named = packages
-        .where((p) => p.trainerId == session.trainerId)
-        .map((p) => p.trainerName?.trim() ?? '')
-        .where((name) => name.isNotEmpty)
-        .firstOrNull;
-    return named ?? fallbackCoach;
+    final named = packages.where((p) => p.trainerName?.trim().isNotEmpty ?? false);
+    if (named.isEmpty) return fallbackCoach;
+    return named.where((p) => p.trainerId == session.trainerId).firstOrNull?.trainerName?.trim();
   }
 
   /// Sessions the coach logged as done, newest first (a reversed one stays listed, marked so).

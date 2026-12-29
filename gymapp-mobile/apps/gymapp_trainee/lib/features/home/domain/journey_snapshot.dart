@@ -64,7 +64,13 @@ class JourneySnapshot {
   /// The package a renew request is tied to: the low active one, else the last finished paid one.
   final String? renewPackageId;
 
+  /// The desk cancelled the rest of the last package: it did not finish, and there is nothing to renew.
+  final bool restWasCancelled;
+
   final String? coachName;
+
+  /// Opens the coach's page; null when only the membership names them.
+  final String? coachId;
 
   /// Lifetime totals with the coach.
   final int totalSessions;
@@ -89,7 +95,9 @@ class JourneySnapshot {
     this.isTrial = false,
     this.isLow = false,
     this.renewPackageId,
+    this.restWasCancelled = false,
     this.coachName,
+    this.coachId,
     this.totalSessions = 0,
     this.tonnes = 0,
     this.streak = const WeeklyStreak(),
@@ -114,13 +122,15 @@ class JourneySnapshot {
     final trainedOn = recorded.trainedOn;
     final week = TrainingWeek.of(trainedOn, now, firstWeekday);
     return JourneySnapshot(
-      stage: _stage(balance, hasHistory: recorded.sessions.isNotEmpty || packages.isNotEmpty),
+      stage: _stage(balance, hasHistory: recorded.sessions.isNotEmpty || balance.all.isNotEmpty),
       sessionsLeft: balance.left,
       sessionsTotal: balance.total,
       isTrial: balance.isTrial,
       isLow: balance.isLow,
       renewPackageId: balance.renewPackageId,
+      restWasCancelled: balance.restWasCancelled,
       coachName: balance.coachName ?? _clean(fallbackCoachName),
+      coachId: balance.coachId,
       totalSessions: recorded.sessions.length,
       tonnes: recorded.tonnes,
       streak: WeeklyStreak.ofDays(trainedOn, now),
@@ -145,7 +155,9 @@ class JourneySnapshot {
       isTrial: isTrial,
       isLow: isLow,
       renewPackageId: renewPackageId,
+      restWasCancelled: restWasCancelled,
       coachName: coachName,
+      coachId: coachId,
       totalSessions: attended,
       tonnes: tonnes,
       streak: streak,
@@ -198,7 +210,8 @@ class PackageBalance {
   const PackageBalance._(this.running, this.all);
 
   factory PackageBalance.of(List<SessionPackageModel> packages) =>
-      PackageBalance._(packages.where(isRunning).toList(), packages);
+      // One sold by mistake and cancelled before the first session never was the member's.
+      PackageBalance._(packages.where(isRunning).toList(), packages.where((p) => !p.wasNeverUsed).toList());
 
   /// Active with sessions still to use.
   static bool isRunning(SessionPackageModel p) => p.status.toLowerCase() == 'active' && p.remainingSessions > 0;
@@ -219,17 +232,25 @@ class PackageBalance {
   /// one. With several, the most recent: the member renews with the coach they train with now.
   SessionPackageModel? get renewPackage {
     if (isLow) return newestFirst(_runningPaid).first;
-    if (hasRunning) return null;
-    return newestFirst(all.where((p) => !p.isTrial)).firstOrNull;
+    if (hasRunning || restWasCancelled) return null;
+    return _lastBought;
   }
+
+  SessionPackageModel? get _lastBought => newestFirst(all.where((p) => !p.isTrial)).firstOrNull;
+
+  bool get restWasCancelled => !hasRunning && (_lastBought?.isCancelled ?? false);
 
   String? get renewPackageId => renewPackage?.id;
 
   /// The coach of the newest running package, else of the one to renew, else of the newest ever.
-  String? get coachName => _coach(running) ?? _clean(renewPackage?.trainerName) ?? _coach(all);
+  String? get coachName => _clean(_withCoach?.trainerName);
 
-  static String? _coach(List<SessionPackageModel> packages) =>
-      newestFirst(packages).map((p) => _clean(p.trainerName)).whereType<String>().firstOrNull;
+  String? get coachId => _clean(_withCoach?.trainerId);
+
+  SessionPackageModel? get _withCoach =>
+      [...newestFirst(running), if (renewPackage case final p?) p, ...newestFirst(all)]
+          .where((p) => _clean(p.trainerName) != null)
+          .firstOrNull;
 
   /// Bought with money: not the free trial, and it has a price.
   static bool isPaid(SessionPackageModel p) => !p.isTrial && (p.price > 0 || (p.totalPrice?.amount ?? 0) > 0);

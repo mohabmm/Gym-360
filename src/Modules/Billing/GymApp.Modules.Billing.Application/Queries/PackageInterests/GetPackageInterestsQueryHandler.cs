@@ -96,7 +96,8 @@ internal sealed class GetPackageInterestsQueryHandler
             state,
             interest.CreatedAt,
             interest.RequestedSessions,
-            interest.RequestedPackageName);
+            interest.RequestedPackageName,
+            interest.RequestedTemplateId);
     }
 
     private static string FullName(UserProfileInfo? profile) =>

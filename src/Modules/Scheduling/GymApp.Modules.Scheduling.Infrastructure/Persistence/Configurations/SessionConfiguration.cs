@@ -63,14 +63,7 @@ internal sealed class SessionConfiguration : IEntityTypeConfiguration<Session>
             .IsRequired()
             .HasDefaultValue(false);
 
-        builder.Property(e => e.MemberConfirmation)
-            .IsRequired()
-            .HasDefaultValue(MemberConfirmationStatus.None);
-
-        builder.Property(e => e.MemberRespondedAt);
-
-        builder.Property(e => e.DisputeReason)
-            .HasMaxLength(500);
+        ConfigureWhatTheMemberSaid(builder);
 
         builder.HasOne(e => e.TrainerLog)
             .WithOne()
@@ -99,6 +92,20 @@ internal sealed class SessionConfiguration : IEntityTypeConfiguration<Session>
 
         builder.HasIndex(e => new { e.GymId, e.Status })
             .HasDatabaseName("IX_sessions_gym_status");
+    }
+
+    private static void ConfigureWhatTheMemberSaid(EntityTypeBuilder<Session> builder)
+    {
+        builder.Property(e => e.MemberConfirmation)
+            .IsRequired()
+            .HasDefaultValue(MemberConfirmationStatus.None);
+
+        builder.Property(e => e.MemberRespondedAt);
+
+        builder.Property(e => e.DisputeReason)
+            .HasMaxLength(500);
+
+        builder.Property(e => e.TakenBackBy);
     }
 
     private static void ConfigureLabels(EntityTypeBuilder<Session> builder)

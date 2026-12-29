@@ -112,7 +112,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    // A walk-in could not be given a free trial: only the "Assign Trainer" dialog offered it.
+    // A walk-in could not be given a free trial: only a sale from the profile offered it.
     testWidgets('pt.trial_sessions on: a new member can start on a free trial (1 to 20 sessions)', (tester) async {
       await pump(tester, const [coach]);
 

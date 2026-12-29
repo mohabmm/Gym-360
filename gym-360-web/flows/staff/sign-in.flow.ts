@@ -1,11 +1,16 @@
 import type { Page } from '@playwright/test';
+import { STAFF_URL } from '../support/addresses';
 import { accessToken, type Room } from '../support/room';
 import { GOLD_HOUSE, expect, test } from '../support/staff';
 import { button, warning } from '../support/page';
 
 const SECOND = { gymId: 'gym-2', name: 'Silver House', slug: 'silver', schemaPrefix: 'g2_' };
 
+/** A browser that never chose a language opens in Arabic, so these tests choose English first. */
+const inEnglish = (page: Page) => page.context().addCookies([{ name: 'gymapp_locale', value: 'en', url: STAFF_URL }]);
+
 async function signIn(page: Page, room: Room) {
+  await inEnglish(page);
   await page.goto('/login');
   await page.getByPlaceholder('you@firstgym.com').fill(`desk+${room.name}@x.com`);
   await page.getByPlaceholder('Enter your password').fill('right-password');
@@ -31,24 +36,30 @@ test('a receptionist signs in and lands on the dashboard of her gym', async ({ p
   expect(await room.bodySent('POST /identity/login')).toEqual({ email: `desk+${room.name}@x.com`, password: 'right-password' });
 });
 
-// A browser that never chose a language opens in Arabic.
+test('a browser that never chose a language opens in Arabic', async ({ page }) => {
+  await page.goto('/login');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(button(page, 'تسجيل الدخول')).toBeVisible();
+  await expect(page.getByText('Password', { exact: true })).toHaveCount(0);
+});
+
 const FIRST_PASSWORD = { role: 'staff', gymId: 'gym-1', gymName: 'Gold House', onFirstPassword: true };
 
 test('a new receptionist chooses her own password before the dashboard, without typing the first one again', async ({ page, room }) => {
   await account(room, { ...FIRST_PASSWORD, canSkipNewPassword: false }, { staffSubRole: 'Receptionist' });
   await room.answers({ 'POST /identity/change-password': null, 'GET /identity/me': { gymId: 'gym-1', gymName: 'Gold House', onFirstPassword: false } });
   await signIn(page, room);
-  await expect(page.getByRole('heading', { name: 'اختار كلمة مرور جديدة' })).toBeVisible();
-  await expect(button(page, 'تخطي')).toHaveCount(0);
-  await expect(page.getByLabel('كلمة المرور الحالية')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Choose a new password' })).toBeVisible();
+  await expect(button(page, 'Skip')).toHaveCount(0);
+  await expect(page.getByLabel('Current password')).toHaveCount(0);
   await page.goto('/members');
   await expect(page).toHaveURL(/\/new-password/);
 
   // Opened again by its address: what was typed at sign-in is gone, so it is asked for.
-  await page.getByLabel('كلمة المرور الحالية').fill('right-password');
-  await page.getByLabel('كلمة المرور الجديدة').fill('mine-now-9');
-  await page.getByLabel('اكتبها تاني').fill('mine-now-9');
-  await button(page, 'حفظ').click();
+  await page.getByLabel('Current password').fill('right-password');
+  await page.getByLabel('New password').fill('mine-now-9');
+  await page.getByLabel('Type it again').fill('mine-now-9');
+  await button(page, 'Save').click();
   await expect(page.getByText('Here is what is happening at Gold House today.')).toBeVisible();
   expect(await room.bodySent('POST /identity/change-password')).toEqual({ currentPassword: 'right-password', newPassword: 'mine-now-9', refreshToken: 'r1' });
 });
@@ -56,7 +67,7 @@ test('a new receptionist chooses her own password before the dashboard, without 
 test('skipped once, it is not asked again in this browser', async ({ page, room }) => {
   await account(room, { ...FIRST_PASSWORD, canSkipNewPassword: true });
   await signIn(page, room);
-  await button(page, 'تخطي').click();
+  await button(page, 'Skip').click();
   await expect(page.getByText('Here is what is happening at Gold House today.')).toBeVisible();
   await page.goto('/members');
   await expect(page).toHaveURL(/\/members/);
@@ -79,10 +90,10 @@ test('while the server is down, or for a closed account, the page says that and 
   await expect(page.getByText(/Invalid email or password/)).toHaveCount(0);
 });
 
-test('a member of the gym cannot get into the staff site', async ({ page, room }) => {
+test('a member of the gym cannot get into the staff site, and is told the site is not theirs', async ({ page, room }) => {
   await account(room, { role: 'trainee' });
   await signIn(page, room);
-  await expect(page.getByText('Invalid email or password. Please try again.')).toBeVisible();
+  await expect(page.getByText('This account does not work here')).toBeVisible();
 });
 
 test('without signing in, every page leads to the sign-in page', async ({ page }) => {
@@ -139,7 +150,7 @@ test('an owner whose gyms are all gone can still sign out', async ({ page, room 
 
 test('signing out closes the session', async ({ page, enter }) => {
   await enter('manager', '/');
-  await page.locator('aside').getByRole('button').last().click();
+  await button(page.locator('aside'), 'Sign out').click();
   await expect(page).toHaveURL(/\/login/);
   await page.goto('/members');
   await expect(page).toHaveURL(/\/login/);

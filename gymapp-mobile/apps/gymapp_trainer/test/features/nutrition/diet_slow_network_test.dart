@@ -122,6 +122,22 @@ void _opening() {
     expect(find.text('عدّل القالب'), findsOneWidget);
   });
 
+  testWidgets('two taps in the same instant save it once and leave the page under it open', (tester) async {
+    final server = DietServer()..slow[ApiEndpoints.dietTemplates] = _late;
+    await openPage(tester, server, const DietTemplatesScreen());
+    await _answer(tester);
+    await tapOn(tester, find.byKey(const Key('diet-ready-ramadan')));
+    await tester.tap(find.byKey(const Key('diet-save')));
+    await tester.tap(find.byKey(const Key('diet-save')));
+    await tester.pump();
+
+    await _answer(tester);
+    await _answer(tester);
+    expect(server.count('POST', ApiEndpoints.dietTemplates), 1);
+    expect(find.byType(DietEditorScreen), findsNothing);
+    expect(find.byType(DietTemplatesScreen), findsOneWidget);
+  });
+
   testWidgets('a new template being saved cannot be left, so it is not saved twice', (tester) async {
     final server = DietServer()..slow[ApiEndpoints.dietTemplates] = _late;
     await openPage(tester, server, const DietTemplatesScreen());

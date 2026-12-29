@@ -2,6 +2,7 @@ import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-quer
 import { useSession } from 'next-auth/react';
 import type { AxiosResponse } from 'axios';
 import apiClient from '@/lib/api-client';
+import { useSiteText } from '@/lib/site-text';
 
 /** Session-derived scope passed to every gym mutation. */
 export interface GymScope {
@@ -16,7 +17,8 @@ export function useGymScope(): GymScope {
 
 /** The signed-in gym's name, for page headings. */
 export function useGymName() {
-  return useSession().data?.user?.gymName || 'your gym';
+  const { yourGym } = useSiteText();
+  return useSession().data?.user?.gymName || yourGym;
 }
 
 /** The owner or a manager. Until the session is there the person counts as the desk, who may see less. */

@@ -19,6 +19,11 @@ class SuccessStoryModel {
   final String afterPhotoUrl;
   final DateTime? createdAt;
 
+  /// Only on the list the staff review: since when the member is with the gym, and how many sessions
+  /// they took with a coach there.
+  final DateTime? withGymSince;
+  final int? sessionsTaken;
+
   const SuccessStoryModel({
     required this.id,
     required this.status,
@@ -30,6 +35,8 @@ class SuccessStoryModel {
     required this.beforePhotoUrl,
     required this.afterPhotoUrl,
     this.createdAt,
+    this.withGymSince,
+    this.sessionsTaken,
   });
 
   factory SuccessStoryModel.fromJson(Map<String, dynamic> json) => SuccessStoryModel(
@@ -43,6 +50,8 @@ class SuccessStoryModel {
         beforePhotoUrl: json['beforePhotoUrl']?.toString() ?? '',
         afterPhotoUrl: json['afterPhotoUrl']?.toString() ?? '',
         createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? ''),
+        withGymSince: DateTime.tryParse(json['withGymSince']?.toString() ?? ''),
+        sessionsTaken: (json['sessionsTaken'] as num?)?.toInt(),
       );
 
   bool get isLive => status == SuccessStoryStatus.pending || status == SuccessStoryStatus.approved;
@@ -88,9 +97,20 @@ class SuccessStoryApi {
   /// Staff: stories waiting for review.
   Future<List<SuccessStoryModel>> pending() => _client.get(ApiEndpoints.pendingSuccessStories, parser: _list);
 
-  /// Staff: approve or reject.
-  Future<void> moderate(String id, {required bool approve}) => _client.post<Object?>(
+  /// As long as the server takes.
+  static const int longestReason = 300;
+
+  /// Staff: approve or reject. The member reads [reason], when there is one.
+  Future<void> moderate(String id, {required bool approve, String reason = ''}) => _client.post<Object?>(
         approve ? ApiEndpoints.approveSuccessStory(id) : ApiEndpoints.rejectSuccessStory(id),
+        data: approve || reason.isEmpty ? null : {'reason': reason},
+        parser: (data) => data,
+      );
+
+  /// Owner and managers: members stop seeing it at once.
+  Future<void> takeDown(String id, {String reason = ''}) => _client.post<Object?>(
+        ApiEndpoints.takeDownSuccessStory(id),
+        data: reason.isEmpty ? null : {'reason': reason},
         parser: (data) => data,
       );
 }

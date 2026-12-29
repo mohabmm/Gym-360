@@ -175,7 +175,7 @@ class _WeekGrid extends ConsumerWidget {
     return asyncWeek.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (_, __) => AppErrorWidget(
-        message: isArabic ? 'تعذر تحميل التقويم' : 'Could not load the schedule',
+        message: isArabic ? 'ماقدرناش نحمّل التقويم' : 'Could not load the schedule',
         onRetry: () => _reload(ref),
       ),
       data: (week) {

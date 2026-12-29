@@ -40,7 +40,7 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Record voice messages in client chat and voice reports on client sessions.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Attach photos to client records and chat.</string>
+	<string>Set your profile photo, and attach photos to client records and chat.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

@@ -5,6 +5,8 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../features/membership/presentation/providers/membership_providers.dart';
 import 'gym_suspended.dart';
+import 'last_data.dart';
+import 'member_data.dart';
 import 'router.dart';
 
 /// Shell screen providing bottom navigation and gym suspension overlay.
@@ -15,6 +17,7 @@ class ShellScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(startingOverProvider)) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     final isSuspended = ref.watch(gymSuspendedProvider);
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
 
@@ -66,7 +69,10 @@ class _BottomNav extends ConsumerWidget {
 
     return NavigationBar(
       selectedIndex: current < 0 ? 0 : current,
-      onDestinationSelected: (index) => context.go(tabs[index].path),
+      onDestinationSelected: (index) {
+        ref.read(memberDataRefresherProvider).refreshIfOld();
+        context.go(tabs[index].path);
+      },
       destinations: [
         for (final t in tabs)
           NavigationDestination(

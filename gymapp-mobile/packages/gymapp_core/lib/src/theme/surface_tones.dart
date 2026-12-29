@@ -29,4 +29,14 @@ extension SurfaceTones on BuildContext {
 
   /// Green words and icons: progress, a finished day.
   Color get goodText => isDarkMode ? const Color(0xFF6EE7A8) : const Color(0xFF166534);
+
+  /// Words in the gym's colour, on the page or on a card. The colour itself is too dark to read on
+  /// the dark look's navy.
+  Color get accentText {
+    final accent = Theme.of(this).colorScheme.primary;
+    return isDarkMode ? accentOnDark(accent) : accent;
+  }
 }
+
+/// [accent] light enough for words on a dark page.
+Color accentOnDark(Color accent) => Color.lerp(accent, AppColors.white, 0.45)!;

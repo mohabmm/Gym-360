@@ -75,6 +75,7 @@ internal sealed class GetMyPackagesQueryHandler
     {
         "Exhausted" => PackageStatus.Exhausted,
         "Expired" => PackageStatus.Expired,
+        "Cancelled" => PackageStatus.Cancelled,
         _ => PackageStatus.Active
     };
 
@@ -124,7 +125,9 @@ internal sealed class GetMyPackagesQueryHandler
                 .OrderByDescending(u => u.UsedAt)
                 .Select(u => (DateTime?)u.UsedAt)
                 .FirstOrDefault(),
-            p.IsTrial);
+            p.IsTrial,
+            p.CancelledSessions,
+            p.CancelledAt);
 
     private static string? TrainerNameOf(
         SessionPackage p,

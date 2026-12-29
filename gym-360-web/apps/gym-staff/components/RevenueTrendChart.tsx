@@ -1,4 +1,5 @@
 import { ChartContainer, formatCurrency } from '@gym360/ui';
+import { useHomeText } from '@/lib/home-text';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 
 interface Props {
@@ -9,8 +10,9 @@ interface Props {
 
 /** Monthly revenue area chart (dashboard + analytics). */
 export function RevenueTrendChart({ data, subtitle, gradientId }: Props) {
+  const { revenueTrend } = useHomeText();
   return (
-    <ChartContainer title="Revenue Trend" subtitle={subtitle}>
+    <ChartContainer title={revenueTrend} subtitle={subtitle}>
       <AreaChart data={data}>
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">

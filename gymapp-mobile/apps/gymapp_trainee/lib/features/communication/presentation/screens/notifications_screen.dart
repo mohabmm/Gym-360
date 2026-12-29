@@ -7,17 +7,42 @@ import '../providers/communication_providers.dart';
 import '../sent_at_text.dart';
 import '../../../../core/friendly_error.dart';
 import '../../../../core/last_data.dart';
+import '../../../../core/member_data.dart';
 import '../../../../core/reloads.dart';
 
 /// Notifications inbox. Reached from the bell in the home app bar. Lists the
 /// member's notifications (Ar/En), shows read state, lets them mark one or all
 /// read, and deep-links to the relevant screen on tap. Refreshes live on
 /// incoming FCM data messages.
-class NotificationsScreen extends ConsumerWidget {
+class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NotificationsScreen> createState() => _NotificationsScreenState();
+}
+
+class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Asked for again each time it is opened: on the web nothing tells the app of a new notice.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && ref.read(notificationsProvider).hasValue) _readAgain(appOf(context));
+    });
+  }
+
+  Future<void> _markAllRead() async {
+    final app = appOf(context);
+    try {
+      await app.read(notificationsRepositoryProvider).markAllNotificationsRead();
+    } catch (e) {
+      if (mounted) showFriendlyError(context, e);
+    }
+    _readAgain(app);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final notificationsAsync = ref.watch(notificationsProvider);
 
@@ -29,20 +54,9 @@ class NotificationsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'الإشعارات' : 'Notifications'),
+        title: FittedBox(fit: BoxFit.scaleDown, child: Text(isArabic ? 'الإشعارات' : 'Notifications')),
         actions: [
-          TextButton(
-            onPressed: () async {
-              final app = appOf(context);
-              try {
-                await app.read(notificationsRepositoryProvider).markAllNotificationsRead();
-              } catch (e) {
-                if (context.mounted) showFriendlyError(context, e);
-              }
-              _readAgain(app);
-            },
-            child: Text(isArabic ? 'تعليم الكل كمقروء' : 'Mark all read'),
-          ),
+          _MarkAllRead(isArabic: isArabic, onPressed: _markAllRead),
         ],
       ),
       body: TabletBody(child: RefreshIndicator(
@@ -74,7 +88,7 @@ class NotificationsScreen extends ConsumerWidget {
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => AppErrorWidget(
             message: isArabic
-                ? 'تعذر تحميل الإشعارات. يرجى المحاولة مرة أخرى.'
+                ? 'ماقدرناش نحمّل الإشعارات. جرّب تاني.'
                 : 'Could not load notifications. Please try again.',
             onRetry: () => ref.invalidate(notificationsProvider),
           ),
@@ -123,7 +137,7 @@ class _NotificationTile extends StatelessWidget {
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(body, maxLines: 2, overflow: TextOverflow.ellipsis),
+          Text(body),
           const SizedBox(height: 2),
           Text(
             sentAtText(notification.createdAt, isArabic: isArabic),
@@ -151,7 +165,10 @@ class _NotificationTile extends StatelessWidget {
   void _handleTap(BuildContext context) {
     if (!notification.isRead) _markRead(appOf(context));
     final route = _routeFor(notification);
-    if (route != null) context.push(route);
+    if (route == null) return;
+    // The notice is about something the app loaded before it came.
+    appOf(context).read(memberDataRefresherProvider).refresh();
+    context.push(route);
   }
 
   Future<void> _markRead(ProviderContainer app) async {
@@ -216,32 +233,47 @@ class _NotificationTile extends StatelessWidget {
     return route is String && route.startsWith('/') ? route : null;
   }
 
-  IconData _iconFor(String type) {
-    switch (_canonicalType(type)) {
-      case NotificationType.newMessage:
-        return Icons.chat_bubble_outline;
-      case NotificationType.announcement:
-        return Icons.campaign_outlined;
-      case NotificationType.sessionReminder:
-      case NotificationType.sessionBooked:
-      case NotificationType.bookingAccepted:
-        return Icons.event_available_outlined;
-      case NotificationType.sessionCancelled:
-      case NotificationType.bookingRejected:
-        return Icons.event_busy_outlined;
-      case NotificationType.workoutAssigned:
-        return Icons.fitness_center_outlined;
-      case NotificationType.membershipExpiring:
-      case NotificationType.membershipExpired:
-      case NotificationType.packageLow:
-      case NotificationType.packageExhausted:
-        return Icons.card_membership_outlined;
-      case NotificationType.paymentRecorded:
-        return Icons.receipt_long_outlined;
-      default:
-        return Icons.notifications_outlined;
-    }
-  }
+  static const _icons = <String, IconData>{
+    NotificationType.newMessage: Icons.chat_bubble_outline,
+    NotificationType.announcement: Icons.campaign_outlined,
+    NotificationType.sessionReminder: Icons.event_available_outlined,
+    NotificationType.sessionBooked: Icons.event_available_outlined,
+    NotificationType.bookingAccepted: Icons.event_available_outlined,
+    'SessionRecap': Icons.event_available_outlined,
+    NotificationType.sessionCancelled: Icons.event_busy_outlined,
+    NotificationType.bookingRejected: Icons.event_busy_outlined,
+    NotificationType.workoutAssigned: Icons.fitness_center_outlined,
+    'TrainingPlan': Icons.fitness_center_outlined,
+    'TrialRecap': Icons.fitness_center_outlined,
+    NotificationType.membershipExpiring: Icons.card_membership_outlined,
+    NotificationType.membershipExpired: Icons.card_membership_outlined,
+    NotificationType.packageLow: Icons.card_membership_outlined,
+    NotificationType.packageExhausted: Icons.card_membership_outlined,
+    'PackageOpened': Icons.card_membership_outlined,
+    'TrialFollowUp': Icons.card_membership_outlined,
+    NotificationType.paymentRecorded: Icons.receipt_long_outlined,
+    'MealPlan': Icons.restaurant_outlined,
+    'Account': Icons.lock_outline,
+  };
+
+  IconData _iconFor(String type) => _icons[_canonicalType(type)] ?? Icons.notifications_outlined;
 
   Color _iconColor(ThemeData theme) => theme.colorScheme.primary;
+}
+
+/// In words, or as an icon where big letters would leave no room for the name of the page.
+class _MarkAllRead extends StatelessWidget {
+  final bool isArabic;
+  final VoidCallback onPressed;
+
+  const _MarkAllRead({required this.isArabic, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    final words = isArabic ? 'تعليم الكل كمقروء' : 'Mark all read';
+    final bigLetters = MediaQuery.textScalerOf(context).scale(10) > 12;
+    return bigLetters
+        ? IconButton(icon: const Icon(Icons.done_all), tooltip: words, onPressed: onPressed)
+        : TextButton(onPressed: onPressed, child: Text(words));
+  }
 }

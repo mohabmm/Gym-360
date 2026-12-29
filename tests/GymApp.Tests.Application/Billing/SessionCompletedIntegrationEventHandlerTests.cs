@@ -34,7 +34,7 @@ public class SessionCompletedIntegrationEventHandlerTests
         new SessionCompletedIntegrationEventHandler(_packages, _earnings, _unitOfWork, _events)
             .Handle(new SessionCompletedIntegrationEvent(SessionId, Coach, Member, Gym, TrainedOn: trainedOn), CancellationToken.None);
 
-    private static SessionPackage Package(int sessions) =>
+    private static SessionPackage Package(int sessions, decimal perSession = 500m, bool isTrial = false) =>
         SessionPackage.Create(new SessionPackageDetails
         {
             GymId = Gym,
@@ -43,15 +43,17 @@ public class SessionCompletedIntegrationEventHandlerTests
             TemplateId = Guid.Empty,
             Name = $"Custom: {sessions} sessions",
             TotalSessions = sessions,
-            PricePerSession = Money.Create(500m),
-            TotalPrice = Money.Create(500m * sessions),
+            PricePerSession = Money.Create(perSession),
+            TotalPrice = Money.Create(perSession * sessions),
+            IsTrial = isTrial,
             AssignedBy = Guid.NewGuid(),
         });
 
     /// <summary>The package the member's next session comes off.</summary>
-    private SessionPackage CurrentPackage(int sessions)
+    private SessionPackage CurrentPackage(int sessions) => Current(Package(sessions));
+
+    private SessionPackage Current(SessionPackage package)
     {
-        var package = Package(sessions);
         _packages.GetActiveByMemberAndTrainerAsync(new PackageParticipants(Gym, Member, Coach), Arg.Any<CancellationToken>())
             .Returns(package);
         return package;
@@ -109,12 +111,66 @@ public class SessionCompletedIntegrationEventHandlerTests
     [Fact]
     public async Task Reaching_three_sessions_left_sends_the_renewal_reminder()
     {
-        var package = CurrentPackage(sessions: 4);
+        var package = CurrentPackage(sessions: 7);
+        for (var taken = 0; taken < 3; taken++)
+            package.RecordLateCancelUsage(Guid.NewGuid());
 
         await CompleteAsync();
 
         _events.Received(1).Enqueue(Arg.Is<SessionPackageMilestoneReachedIntegrationEvent>(e =>
             e.PackageId == package.Id && e.MemberId == Member && e.TrainerId == Coach && e.Remaining == 3));
+    }
+
+    // He paid for 4 sessions, took the first, and was asked to renew the same evening.
+    [Fact]
+    public async Task The_first_session_of_a_small_package_asks_nobody_to_renew()
+    {
+        CurrentPackage(sessions: 4);
+
+        await CompleteAsync();
+
+        _events.DidNotReceive().Enqueue(Arg.Any<SessionPackageMilestoneReachedIntegrationEvent>());
+    }
+
+    /// <summary>What the gym, the coach and the member are told after the last session of <paramref name="package"/>.</summary>
+    private async Task<List<string>> ToldAfterTheLastSessionOfAsync(SessionPackage package, params SessionPackage[] others)
+    {
+        Current(package);
+        _packages.GetByMemberAsync(Gym, Member, Arg.Any<CancellationToken>()).Returns([package, .. others]);
+
+        await CompleteAsync();
+
+        return _events.ReceivedCalls()
+            .SelectMany(call => call.GetArguments())
+            .OfType<SessionPackageMilestoneReachedIntegrationEvent>()
+            .Select(e => e.Milestone)
+            .ToList();
+    }
+
+    [Fact]
+    public async Task The_last_session_of_a_paid_package_is_told()
+    {
+        (await ToldAfterTheLastSessionOfAsync(Package(sessions: 1))).Should().Equal("package_finished");
+    }
+
+    [Fact]
+    public async Task Sessions_that_were_a_gift_end_without_asking_for_a_renewal()
+    {
+        (await ToldAfterTheLastSessionOfAsync(Package(sessions: 1, perSession: 0m))).Should().BeEmpty();
+    }
+
+    // Sold before the last session, as desks do: "has not subscribed yet" went out about someone who paid.
+    [Fact]
+    public async Task Who_already_bought_is_not_said_to_have_left_after_the_trial()
+    {
+        (await ToldAfterTheLastSessionOfAsync(Package(sessions: 1, perSession: 0m, isTrial: true), Package(sessions: 10))).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Who_already_renewed_is_not_asked_to_renew()
+    {
+        (await ToldAfterTheLastSessionOfAsync(Package(sessions: 1), Package(sessions: 10))).Should().BeEmpty();
+        (await ToldAfterTheLastSessionOfAsync(Package(sessions: 2), Package(sessions: 10))).Should().BeEmpty();
     }
 
     // The member had no package, so nothing marks the session as counted; the coach's pay does.

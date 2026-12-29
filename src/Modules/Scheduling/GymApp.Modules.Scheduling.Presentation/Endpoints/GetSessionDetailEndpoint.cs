@@ -12,15 +12,18 @@ internal sealed class GetSessionDetailEndpoint : IEndpoint
     {
         app.MapGet("api/v1/scheduling/sessions/{sessionId:guid}", async (
             Guid sessionId,
+            HttpContext httpContext,
             ISender sender) =>
         {
             var query = new GetSessionDetailQuery(sessionId);
 
             var result = await sender.Send(query);
 
-            return result.IsSuccess
-                ? ApiResults.Ok(result.Value)
-                : ApiResults.Problem(result.Error);
+            if (result.IsFailure)
+                return ApiResults.Problem(result.Error);
+
+            var isMember = UserContext.TryGetUserId(httpContext, out var caller) && caller == result.Value.MemberId;
+            return ApiResults.Ok(isMember ? result.Value.ForMember() : result.Value);
         })
         .WithTags("Scheduling")
         .WithSummary("Get session detail")

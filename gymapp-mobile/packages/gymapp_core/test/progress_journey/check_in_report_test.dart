@@ -58,7 +58,7 @@ void _latestTests() {
       ProgressJourneyView(
         journey: _journey(),
         isArabic: false,
-        viewer: const MemberViewer(coachId: 'coach-1', coachName: 'Ahmed'),
+        viewer: const MemberViewer(coachNames: {'coach-1': 'Ahmed'}),
         now: _now,
       ),
     );
@@ -77,7 +77,7 @@ void _reportTests() {
       ProgressJourneyView(
         journey: _journey(),
         isArabic: false,
-        viewer: const MemberViewer(coachId: 'coach-1', coachName: 'Ahmed'),
+        viewer: const MemberViewer(coachNames: {'coach-1': 'Ahmed'}),
         now: _now,
       ),
     );
@@ -128,10 +128,10 @@ void _coachTests() {
     expect(tester.takeException(), isNull);
 
     await _tap(tester, _checkIns);
-    expect(find.text('أنت'), findsNWidgets(2));
+    expect(find.text('انت'), findsNWidgets(2));
     await _tap(tester, find.text('20 أكتوبر 2026'));
     expect(find.text('تقرير القياس'), findsOneWidget);
-    expect(find.textContaining('القياس بواسطة أنت'), findsOneWidget);
+    expect(find.textContaining('اللي قاس: انت'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

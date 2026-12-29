@@ -14,7 +14,14 @@ public sealed record SuccessStoryDto(
     bool IsSameCoach,
     string BeforePhotoUrl,
     string AfterPhotoUrl,
-    DateTime CreatedAt);
+    DateTime CreatedAt)
+{
+    /// <summary>For the staff who review it: since when the member is with the gym. Null on every other list.</summary>
+    public DateOnly? WithGymSince { get; init; }
+
+    /// <summary>For the staff who review it: sessions taken with a coach here.</summary>
+    public int? SessionsTaken { get; init; }
+}
 
 /// <summary>Where a story/progress image is and what it is, after the access check.</summary>
 public sealed record MediaRef(string StorageKey);

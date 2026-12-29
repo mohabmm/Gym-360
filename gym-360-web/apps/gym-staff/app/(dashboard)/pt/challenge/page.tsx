@@ -13,7 +13,7 @@ import { PtCell, PtState, PtTable } from '@/components/pt/PtTable';
 export default function ChallengeAwardsPage() {
   const t = useChallengeText();
   const [delivered, setDelivered] = useState(false);
-  const { data: awards = [], isLoading, isError } = useChallengeAwards(delivered);
+  const { data: awards = [], isLoading, isLoadingError: isError } = useChallengeAwards(delivered);
 
   return (
     <div className="space-y-6">

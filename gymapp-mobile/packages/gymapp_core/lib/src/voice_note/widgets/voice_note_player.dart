@@ -7,6 +7,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../theme/app_colors.dart';
+import '../../theme/surface_tones.dart';
 import '../session_voice_note.dart';
 import '../voice_note_strings.dart';
 
@@ -161,7 +162,7 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
                       ),
                       Text(
                         s.duration((_loaded && position > Duration.zero ? position : total).inSeconds),
-                        style: text.labelMedium?.copyWith(color: AppColors.grey600, fontFeatures: const [FontFeature.tabularFigures()]),
+                        style: text.labelMedium?.copyWith(color: context.mutedText, fontFeatures: const [FontFeature.tabularFigures()]),
                       ),
                     ],
                   );

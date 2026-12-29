@@ -188,6 +188,16 @@ void _typedTests() {
 }
 
 void _refusalTests() {
+  testWidgets('no answer because the net dropped: it may be changed already, and saving again finds out', (tester) async {
+    final app = _App(_person())..refusal = const ApiException(message: 'x', errorCode: ConnectionErrorText.networkCode);
+    await app.open(tester);
+    await _type(tester, 'mine-now-9');
+    await _press(tester, 'حفظ');
+
+    expect(find.textContaining('ممكن تكون كلمة المرور اتغيّرت فعلاً'), findsOneWidget);
+    expect(find.text('تخطي'), findsNothing, reason: 'the first password may not open the app tomorrow');
+  });
+
   for (final (code, said) in [
     ('User.PasswordIsTheSharedOne', 'بيبدأ بيها'),
     ('User.PasswordNotChanged', 'اختار كلمة مرور غير الحالية'),
@@ -204,30 +214,7 @@ void _refusalTests() {
       expect(find.byType(TextFormField), findsNWidgets(2));
     });
   }
-
-  testWidgets('the server is down: it says so, the same button tries again, and signing out is possible', (tester) async {
-    final app = _App(_person(canSkip: false))
-      ..refusal = const ApiException(message: 'x', statusCode: 503, errorCode: ConnectionErrorText.unavailableCode);
-    await app.open(tester);
-    await _type(tester, 'mine-now-9');
-    await _press(tester, 'حفظ');
-    expect(find.text(ConnectionErrorText.unavailable(isArabic: true)), findsOneWidget);
-
-    app.refusal = null;
-    await _press(tester, 'حفظ');
-    expect(app.sent, hasLength(1));
-    expect(app.isHome, isTrue);
-  });
-
-  testWidgets('signing out from it leaves nothing of the typed password', (tester) async {
-    final app = _App(_person(canSkip: false));
-    await app.open(tester);
-
-    await _press(tester, 'تسجيل الخروج');
-
-    expect(app.signedOut, isTrue);
-    expect(app.container.read(typedPasswordProvider), isNull);
-  });
+  _serverDownTests();
 
   // The desk gave them another one between the sign-in and this screen.
   testWidgets('when the password typed at sign-in no longer works, the current one is asked for', (tester) async {
@@ -258,6 +245,32 @@ void _refusalTests() {
       expect(find.textContaining(said), findsOneWidget);
     });
   }
+}
+
+void _serverDownTests() {
+  testWidgets('the server is down: it says so, the same button tries again, and signing out is possible', (tester) async {
+    final app = _App(_person(canSkip: false))
+      ..refusal = const ApiException(message: 'x', statusCode: 503, errorCode: ConnectionErrorText.unavailableCode);
+    await app.open(tester);
+    await _type(tester, 'mine-now-9');
+    await _press(tester, 'حفظ');
+    expect(find.text(ConnectionErrorText.unavailable(isArabic: true)), findsOneWidget);
+
+    app.refusal = null;
+    await _press(tester, 'حفظ');
+    expect(app.sent, hasLength(1));
+    expect(app.isHome, isTrue);
+  });
+
+  testWidgets('signing out from it leaves nothing of the typed password', (tester) async {
+    final app = _App(_person(canSkip: false));
+    await app.open(tester);
+
+    await _press(tester, 'تسجيل الخروج');
+
+    expect(app.signedOut, isTrue);
+    expect(app.container.read(typedPasswordProvider), isNull);
+  });
 }
 
 void _largeTextTests() {

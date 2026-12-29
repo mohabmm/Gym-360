@@ -5,6 +5,8 @@ import { Modal, extractApiErrors } from '@gym360/ui';
 import { AlertCircle } from 'lucide-react';
 import { LoginToPassOn, type PersonLogin } from '@/components/login-to-pass-on';
 import { useCreateGymStaff, type CreateGymStaffPayload } from '@/lib/hooks';
+import { useAdminText } from '@/lib/admin-text';
+import { useGymText } from '@/lib/gyms-text';
 
 const EMPTY_STAFF_FORM: CreateGymStaffPayload = {
   email: '',
@@ -32,10 +34,11 @@ function StaffField({ label, required = false, hint, children }: { label: string
 type StaffFieldUpdater = <K extends keyof CreateGymStaffPayload>(key: K, value: CreateGymStaffPayload[K]) => void;
 
 function StaffFormFields({ form, update }: { form: CreateGymStaffPayload; update: StaffFieldUpdater }) {
+  const t = useGymText();
   return (
     <>
-      <div className="grid grid-cols-2 gap-3">
-        <StaffField label="First Name" required>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <StaffField label={t.firstName} required>
           <input
             value={form.firstName}
             onChange={(e) => update('firstName', e.target.value)}
@@ -43,19 +46,20 @@ function StaffFormFields({ form, update }: { form: CreateGymStaffPayload; update
             className={INPUT_CLASS}
           />
         </StaffField>
-        <StaffField label="Last Name" required>
+        <StaffField label={t.lastName}>
           <input
             value={form.lastName}
             onChange={(e) => update('lastName', e.target.value)}
-            required maxLength={100}
+            maxLength={100}
             className={INPUT_CLASS}
           />
         </StaffField>
       </div>
 
-      <StaffField label="Login Email" required>
+      <StaffField label={t.loginEmail} required>
         <input
           type="email"
+          dir="ltr"
           value={form.email}
           onChange={(e) => update('email', e.target.value)}
           required
@@ -63,24 +67,23 @@ function StaffFormFields({ form, update }: { form: CreateGymStaffPayload; update
         />
       </StaffField>
 
-      <StaffField label="Phone" hint="Optional. Egyptian local (01XXXXXXXXX) or E.164 (+20...).">
+      <StaffField label={t.phone} hint={t.phoneHint}>
         <input
           type="tel"
+          dir="ltr"
           value={form.phone ?? ''}
           onChange={(e) => update('phone', e.target.value)}
           className={INPUT_CLASS}
         />
       </StaffField>
 
-      <StaffField label="Staff Role" required>
+      <StaffField label={t.staffRole} required>
         <select
           value={form.staffSubRole}
           onChange={(e) => update('staffSubRole', e.target.value as CreateGymStaffPayload['staffSubRole'])}
           className={INPUT_CLASS}
         >
-          <option value="Owner">Owner</option>
-          <option value="Manager">Manager</option>
-          <option value="Receptionist">Receptionist</option>
+          {Object.entries(t.roles).map(([role, name]) => <option key={role} value={role}>{name}</option>)}
         </select>
       </StaffField>
     </>
@@ -95,27 +98,27 @@ interface AddStaffModalProps {
 }
 
 export function AddStaffModal({ gymId, gymName, open, onClose }: AddStaffModalProps) {
+  const t = useGymText();
+  const { cancel } = useAdminText();
   const createStaffMutation = useCreateGymStaff(gymId);
   const [staffForm, setStaffForm] = useState<CreateGymStaffPayload>(EMPTY_STAFF_FORM);
   const [staffError, setStaffError] = useState<string | null>(null);
   const [login, setLogin] = useState<PersonLogin | null>(null);
   const isPending = createStaffMutation.isPending;
 
-  const updateStaffField = <K extends keyof CreateGymStaffPayload>(key: K, value: CreateGymStaffPayload[K]) => {
+  const updateStaffField = <K extends keyof CreateGymStaffPayload>(key: K, value: CreateGymStaffPayload[K]) =>
     setStaffForm((prev) => ({ ...prev, [key]: value }));
-  };
 
   const handleSubmitStaff = async (e: React.FormEvent) => {
     e.preventDefault();
     setStaffError(null);
     try {
       const created = await createStaffMutation.mutateAsync(staffForm);
-      setLogin({ name: `${staffForm.firstName} ${staffForm.lastName}`, email: staffForm.email, password: created.data?.initialPassword ?? null });
+      setLogin({ name: `${staffForm.firstName} ${staffForm.lastName}`.trim(), email: staffForm.email, password: created.data?.initialPassword ?? null });
       onClose();
       setStaffForm(EMPTY_STAFF_FORM);
     } catch (err) {
-      const apiErrors = extractApiErrors(err);
-      setStaffError(apiErrors[0]?.message ?? 'Failed to create staff member.');
+      setStaffError(extractApiErrors(err)[0]?.message ?? t.staffFailed);
     }
   };
 
@@ -126,14 +129,14 @@ export function AddStaffModal({ gymId, gymName, open, onClose }: AddStaffModalPr
     setStaffError(null);
   };
 
-  if (login) return <LoginToPassOn title={`${login.name} was added`} login={login} onClose={() => setLogin(null)} />;
+  if (login) return <LoginToPassOn title={t.wasAdded(login.name)} login={login} onClose={() => setLogin(null)} />;
 
   return (
     <Modal
       open={open}
       onClose={closeStaffModal}
-      title={`Add Staff to ${gymName}`}
-      description="Creates a User (role=GymStaff, activated), enrolls them in this gym, and assigns a StaffRole. Their first password shows after that."
+      title={t.addStaffTo(gymName)}
+      description={t.addStaffHint}
       size="lg"
       footer={
         <>
@@ -143,7 +146,7 @@ export function AddStaffModal({ gymId, gymName, open, onClose }: AddStaffModalPr
             disabled={isPending}
             className="rounded-lg border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50"
           >
-            Cancel
+            {cancel}
           </button>
           <button
             type="submit"
@@ -151,7 +154,7 @@ export function AddStaffModal({ gymId, gymName, open, onClose }: AddStaffModalPr
             disabled={isPending}
             className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
           >
-            {isPending ? 'Creating...' : 'Create Staff'}
+            {isPending ? t.creating : t.createStaff}
           </button>
         </>
       }

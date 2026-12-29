@@ -5,6 +5,7 @@ using GymApp.Modules.Billing.Domain.Errors;
 using GymApp.Modules.Billing.Domain.Repositories;
 using GymApp.Modules.Billing.Domain.ValueObjects;
 using GymApp.Modules.Gyms.Shared;
+using GymApp.Modules.Identity.Shared;
 
 namespace GymApp.Modules.Billing.Application.Commands.SessionPackages;
 
@@ -20,23 +21,35 @@ internal sealed class PackageSaleRules
     /// <summary>A repeat this soon after the first is the same sale again, not a second one.</summary>
     internal static readonly TimeSpan RepeatWindow = TimeSpan.FromMinutes(10);
 
+    /// <summary>The word Identity has for it (its UserStatus).</summary>
+    private const string DeletedAccount = "deleted";
+
     private readonly ISessionPackageRepository _packages;
     private readonly IGymMembershipChecker _gym;
     private readonly IRemovedTrainerLookup _removedCoaches;
+    private readonly IUserProfileLookup _people;
 
     public PackageSaleRules(
-        ISessionPackageRepository packages, IGymMembershipChecker gym, IRemovedTrainerLookup removedCoaches)
+        ISessionPackageRepository packages,
+        IGymMembershipChecker gym,
+        IRemovedTrainerLookup removedCoaches,
+        IUserProfileLookup people)
     {
+        _people = people;
         _packages = packages;
         _gym = gym;
         _removedCoaches = removedCoaches;
     }
 
     /// <summary>Money for a person who is not in the gym belongs to nobody on the gym's lists.</summary>
-    public async Task<Result> CheckMemberAsync(PackageOwner member, CancellationToken cancellationToken) =>
-        await _gym.IsActiveMemberAsync(member.GymId, member.MemberId, cancellationToken)
-            ? Result.Success()
-            : Result.Failure(BillingErrors.MemberNotInGym);
+    public async Task<Result> CheckMemberAsync(PackageOwner member, CancellationToken cancellationToken)
+    {
+        if (!await _gym.IsActiveMemberAsync(member.GymId, member.MemberId, cancellationToken))
+            return Result.Failure(BillingErrors.MemberNotInGym);
+
+        var person = await _people.GetProfileAsync(member.MemberId, cancellationToken);
+        return person?.Status == DeletedAccount ? Result.Failure(BillingErrors.MemberDeletedAccount) : Result.Success();
+    }
 
     /// <summary>The member and the coach are both in the gym.</summary>
     public async Task<Result> CheckPeopleAsync(PackageParticipants asked, CancellationToken cancellationToken)

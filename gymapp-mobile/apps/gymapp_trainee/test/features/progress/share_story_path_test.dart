@@ -28,26 +28,16 @@ void main() {
       expect(_form, findsNothing);
       await tapAndSettle(tester, find.text(add));
       await tapAndSettle(tester, find.text('من قدام'));
+      if (add.contains('قبل')) await pickDay(tester, DateTime(2026, 9, 3));
     }
     await tapAndSettle(tester, find.byKey(const Key('story_consent')));
     await tapAndSettle(tester, _form);
 
     final sent = server.app.sent('POST', ApiEndpoints.successStories).single as Map<String, dynamic>;
     expect((sent['beforePhotoId'], sent['afterPhotoId']), ('new0', 'new1'));
+    expect(server.photos.last['date'], '2026-09-03');
   });
-
-  for (final (first, then, moved) in [(0, 1, 'after'), (1, 0, 'before')]) {
-    testWidgets('one photo cannot be both: picked again as $moved, it moves there', (tester) async {
-      await _openStory(tester, [photoDto('p2', 'Front', '2026-12-27'), photoDto('p1', 'Front', '2026-12-27')]);
-      await tapAndSettle(tester, find.byKey(const Key('story_consent')));
-      await tapAndSettle(tester, _photo(first, 0));
-      await tapAndSettle(tester, _photo(then, 1));
-      expect(tester.widget<FilledButton>(_form).onPressed, isNotNull);
-
-      await tapAndSettle(tester, _photo(then, 0));
-      expect(tester.widget<FilledButton>(_form).onPressed, isNull);
-    });
-  }
+  _photoDayTests();
 
   testWidgets('with two photos already, another one can be added from here', (tester) async {
     final server = await _openStory(tester, [photoDto('p2', 'Front', '2026-12-27'), photoDto('p1', 'Front', '2026-12-27')]);
@@ -57,12 +47,21 @@ void main() {
     expect(server.photos, hasLength(3));
     expect(_photo(0, 2), findsOneWidget);
   });
+  _somethingFailedTests();
 
+  testWidgets('says who sees the photos, and when', (tester) async {
+    await _openStory(tester);
+    expect(find.text('محدش بيشوف صورك غير لما تبعتها. إدارة الجيم بتراجعها الأول، وبعد الموافقة تظهر للأعضاء.'), findsOneWidget);
+  });
+}
+
+void _somethingFailedTests() {
   testWidgets('a photo the server refused says so, and the page still asks for it', (tester) async {
     final server = await _openStory(tester);
     server.refuses = true;
     await tapAndSettle(tester, find.text('ضيف صورة «قبل»'));
     await tapAndSettle(tester, find.text('من قدام'));
+    await pickDay(tester, DateTime(2026, 9, 3));
 
     expect(find.text(failedAr), findsOneWidget);
     expect(find.text('ضيف صورة «قبل»'), findsOneWidget);
@@ -79,11 +78,6 @@ void main() {
     expect(_form, findsOneWidget);
   });
 
-  testWidgets('says who sees the photos, and when', (tester) async {
-    await _openStory(tester);
-    expect(find.text('محدش بيشوف صورك غير لما تبعتها. إدارة الجيم بتراجعها الأول، وبعد الموافقة تظهر للأعضاء.'), findsOneWidget);
-  });
-
   testWidgets('photos that could not be read offer another try, not "could not send"', (tester) async {
     final server = PhotoServer([photoDto('p1', 'Front', '2026-12-20')])..unreachable = true;
     await server.app.open(tester, const ShareMyStoryScreen(), overrides: <Override>[picksAPhoto()]);
@@ -93,6 +87,37 @@ void main() {
     await tapAndSettle(tester, find.text('إعادة المحاولة'));
     expect(find.text('ضيف صورة «بعد»'), findsOneWidget);
   });
+}
+
+void _photoDayTests() {
+  // It went in as taken today, so before and after were of the same day.
+  testWidgets('a "before" photo that does not know its day is not kept until the member says it', (tester) async {
+    final server = await _openStory(tester);
+    await tapAndSettle(tester, find.text('ضيف صورة «قبل»'));
+    expect(find.text('متصورة النهارده'), findsNothing);
+
+    await tapAndSettle(tester, find.text('من قدام'));
+    await tapAndSettle(tester, find.descendant(of: find.byType(DatePickerDialog), matching: find.byType(TextButton)).first);
+    expect(server.photos, isEmpty, reason: 'the calendar was closed without a day');
+
+    await tapAndSettle(tester, find.text('اتصورت يوم إيه؟'));
+    await pickDay(tester, DateTime(2026, 9, 3));
+    await tapAndSettle(tester, find.text('من قدام'));
+    expect(server.photos.single['date'], '2026-09-03');
+  });
+
+  for (final (first, then, moved) in [(0, 1, 'after'), (1, 0, 'before')]) {
+    testWidgets('one photo cannot be both: picked again as $moved, it moves there', (tester) async {
+      await _openStory(tester, [photoDto('p2', 'Front', '2026-12-27'), photoDto('p1', 'Front', '2026-12-27')]);
+      await tapAndSettle(tester, find.byKey(const Key('story_consent')));
+      await tapAndSettle(tester, _photo(first, 0));
+      await tapAndSettle(tester, _photo(then, 1));
+      expect(tester.widget<FilledButton>(_form).onPressed, isNotNull);
+
+      await tapAndSettle(tester, _photo(then, 0));
+      expect(tester.widget<FilledButton>(_form).onPressed, isNull);
+    });
+  }
 
   testWidgets('photos of other years show their year, to tell before from after', (tester) async {
     final year = DateTime.now().year;

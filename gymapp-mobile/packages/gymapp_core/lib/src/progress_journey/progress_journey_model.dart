@@ -1,3 +1,4 @@
+import '../utils/date_formatter.dart';
 import '../models/body_metric_model.dart';
 
 /// What the member is training for (backend `ProgressGoalType`).
@@ -10,6 +11,14 @@ enum ProgressGoalType {
 
   /// Value sent to and received from the API.
   final String apiValue;
+
+  /// Whether weighing [to] is where this goal goes for someone who weighs [from].
+  bool leads({required double from, required double? to}) => switch (this) {
+        _ when to == null => true,
+        loseFat => to < from,
+        buildMuscle => to > from,
+        generalFitness => true,
+      };
 
   static ProgressGoalType? tryParse(String? raw) {
     if (raw == null) return null;
@@ -65,6 +74,12 @@ class ProgressGoalModel {
   final double? expectedMaxKg;
   final String? expectedSetBy;
 
+  /// The goal and date the coach was answering, and the day they said it: the member may have
+  /// changed either since. Null when nobody knows.
+  final ProgressGoalType? expectedForGoal;
+  final DateTime? expectedForDate;
+  final DateTime? expectedSetAt;
+
   const ProgressGoalModel({
     required this.goal,
     this.targetWeight,
@@ -76,14 +91,29 @@ class ProgressGoalModel {
     this.expectedMinKg,
     this.expectedMaxKg,
     this.expectedSetBy,
+    this.expectedForGoal,
+    this.expectedForDate,
+    this.expectedSetAt,
   });
 
   /// The target weight when it is a believable body weight; null otherwise.
   double? get realTarget => BodyWeightRange.holds(targetWeight) ? targetWeight : null;
 
+  /// Whether the target lies the way the goal goes for someone who weighs [kg]: lower to lose fat,
+  /// higher to build muscle.
+  bool leadsFrom(double kg) => goal.leads(from: kg, to: realTarget);
+
   bool get hasEvent => eventType != null && eventDate != null;
 
   bool get hasCoachRange => expectedMinKg != null && expectedMaxKg != null;
+
+  /// Whether the coach's range is about the goal and date as they are now. A server that does not
+  /// say what it was for only tells who changed the goal last.
+  bool get coachRangeFits {
+    if (!hasCoachRange) return false;
+    if (expectedForGoal == null) return expectedSetBy != null && expectedSetBy == setBy;
+    return expectedForGoal == goal && expectedForDate == eventDate;
+  }
 
   /// Null when the goal value is unknown (treated as "no goal").
   static ProgressGoalModel? tryFromJson(Object? json) {
@@ -101,6 +131,12 @@ class ProgressGoalModel {
       expectedMinKg: (json['expectedMinKg'] as num?)?.toDouble(),
       expectedMaxKg: (json['expectedMaxKg'] as num?)?.toDouble(),
       expectedSetBy: _text(json['expectedSetBy']),
+      expectedForGoal: ProgressGoalType.tryParse(json['expectedForGoal']?.toString()),
+      expectedForDate: DateTime.tryParse(json['expectedForDate']?.toString() ?? ''),
+      expectedSetAt: switch (DateTime.tryParse(json['expectedSetAt']?.toString() ?? '')) {
+        null => null,
+        final at => DateFormatter.apiUtcToLocal(at),
+      },
     );
   }
 

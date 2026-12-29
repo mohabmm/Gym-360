@@ -49,6 +49,7 @@ CREATE TABLE [nutrition].[meal_plans] (
     [IsTemplate] bit NOT NULL DEFAULT CAST(0 AS bit),
     [CreatedAt] datetime2 NOT NULL,
     [UpdatedAt] datetime2 NOT NULL,
+    [StoppedAt] datetime2 NULL,
     CONSTRAINT [PK_meal_plans] PRIMARY KEY ([Id])
 );
 GO

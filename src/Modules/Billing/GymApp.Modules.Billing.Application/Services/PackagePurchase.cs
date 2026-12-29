@@ -22,11 +22,15 @@ internal static class PackagePurchase
 
     public static PtPackageKind KindOf(SessionPackage package)
     {
+        if (package.WasNeverUsed)
+            return PtPackageKind.Undone;
+
         if (package.TemplateId == DataImportSessionPackageIntegrationEventHandler.ImportedPackageTemplateId)
             return PtPackageKind.Imported;
 
         return (package.TotalPrice?.Amount ?? 0m) > 0m ? PtPackageKind.Sold : PtPackageKind.Free;
     }
 
-    private static bool IsPurchase(bool isTrial, PtPackageKind kind) => !isTrial && kind != PtPackageKind.Free;
+    private static bool IsPurchase(bool isTrial, PtPackageKind kind) =>
+        !isTrial && kind is (PtPackageKind.Sold or PtPackageKind.Imported);
 }

@@ -131,6 +131,12 @@ class PlanApi {
     return saved;
   }
 
+  /// Takes [plan] off its client with none in its place; it stays in their earlier plans.
+  Future<void> stop(TrainingPlanSummaryModel plan) async {
+    await _api.delete(ApiEndpoints.trainingPlanById(plan.id));
+    _refreshPlansOf(plan);
+  }
+
   /// A saved [plan] changes its client's plan tab, the plan days offered when a session is
   /// recorded, and Home's "no plan yet" and "went quiet" cards.
   void _refreshPlansOf(TrainingPlanSummaryModel plan) => _ref
@@ -153,6 +159,12 @@ class PlanApi {
         data: {'asGymTemplate': false, 'name': name}, parser: _template);
     _ref.invalidate(planTemplatesProvider);
     return saved;
+  }
+
+  /// The coach's own template goes from their lists; plans already given from it stay.
+  Future<void> deleteTemplate(String templateId) async {
+    await _api.delete(ApiEndpoints.planTemplateById(templateId));
+    _ref.invalidate(planTemplatesProvider);
   }
 
   Future<PlanTemplateModel> duplicateTemplate(String templateId, String name) async {

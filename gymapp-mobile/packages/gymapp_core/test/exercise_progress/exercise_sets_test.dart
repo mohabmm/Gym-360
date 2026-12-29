@@ -28,10 +28,10 @@ ExerciseHistoryModel _plank(List<int> bestHolds) => ExerciseHistoryModel(
       trend: const ExerciseTrendModel(),
     );
 
-void main() {
-  const en = ExerciseProgressStrings(false);
-  const ar = ExerciseProgressStrings(true);
+const en = ExerciseProgressStrings(false);
+const ar = ExerciseProgressStrings(true);
 
+void main() {
   test('parses the measure, each set and the timed numbers', () {
     final e = _entry({
       'measure': 'time',
@@ -75,11 +75,46 @@ void main() {
 
     expect(
       [en.entryLine(pyramid), en.entryLine(sameWeight), en.entryLine(plank), en.entryLine(legacy)],
-      ['12×60 · 10×70 · 8×80 kg', '2 × 10,8 @ 60 kg', '45s · 1:30 +10 kg', '3 × 10,8,8 @ 60 kg'],
+      ['12×60 · 10×70 · 8×80 kg', '10×60 · 8×60 kg', '45s · 1:30 +10 kg', '10×60 · 8×60 · 8×60 kg'],
     );
     expect(ar.entryLine(plank), '45ث · 1:30 +10 كجم');
   });
 
+  test('sets are written one way everywhere, with no "@" and no lone numbers', () {
+    String line(Map<String, dynamic> entry) => en.entryLine(_entry(entry));
+
+    expect(line({'sets': 3, 'reps': '10', 'weight': 60}), '10×60 · 10×60 · 10×60 kg');
+    expect(line({'sets': 3, 'reps': '8-10', 'weight': 60}), '3 × 8-10 · 60 kg', reason: 'a range is no count of any one set');
+    expect(line({'sets': 2, 'reps': '12,10'}), '12 · 10 reps');
+    expect(ar.entryLine(_entry({'reps': '12,10', 'weight': 47.5})), '\u206612×47.5\u2069 · \u206610×47.5\u2069 كجم',
+        reason: 'the reps stay on the left of the kilos on an Arabic screen too');
+  });
+  _timedTests();
+
+  test('lists the coach note of each set, skipping sets without one', () {
+    final lift = _entry({
+      'measure': 'reps',
+      'setEntries': [
+        {'reps': 12, 'weight': 60, 'note': 'Good depth'},
+        {'reps': 10, 'weight': 70},
+        {'reps': 8, 'weight': 80, 'note': ' Last 2 reps assisted '},
+      ],
+    });
+    expect(en.setNotes(lift), ['S1 (12×60 kg): Good depth', 'S3 (8×80 kg): Last 2 reps assisted']);
+    expect(ar.setNotes(lift).first, 'م1 (\u206612×60\u2069 كجم): Good depth');
+
+    final plank = _entry({
+      'measure': 'time',
+      'setEntries': [
+        {'seconds': 45, 'note': 'Hips dropped'},
+      ],
+    });
+    expect(en.setNotes(plank), ['S1 (45s): Hips dropped']);
+    expect(en.setNotes(_entry({'reps': '10,8,8', 'weight': 60})), isEmpty);
+  });
+}
+
+void _timedTests() {
   test('a timed exercise is followed by its longest hold whatever the goal', () {
     final change = LeadChange.of(_plank([40, 60]), ExerciseLead.weight);
 
@@ -101,27 +136,5 @@ void main() {
 
   test('a seconds target reads as a duration', () {
     expect(en.target(const ExerciseTargetModel(sets: 3, seconds: 60)), '3 × 1:00');
-  });
-
-  test('lists the coach note of each set, skipping sets without one', () {
-    final lift = _entry({
-      'measure': 'reps',
-      'setEntries': [
-        {'reps': 12, 'weight': 60, 'note': 'Good depth'},
-        {'reps': 10, 'weight': 70},
-        {'reps': 8, 'weight': 80, 'note': ' Last 2 reps assisted '},
-      ],
-    });
-    expect(en.setNotes(lift), ['S1 (12×60 kg): Good depth', 'S3 (8×80 kg): Last 2 reps assisted']);
-    expect(ar.setNotes(lift).first, 'م1 (12×60 كجم): Good depth');
-
-    final plank = _entry({
-      'measure': 'time',
-      'setEntries': [
-        {'seconds': 45, 'note': 'Hips dropped'},
-      ],
-    });
-    expect(en.setNotes(plank), ['S1 (45s): Hips dropped']);
-    expect(en.setNotes(_entry({'reps': '10,8,8', 'weight': 60})), isEmpty);
   });
 }

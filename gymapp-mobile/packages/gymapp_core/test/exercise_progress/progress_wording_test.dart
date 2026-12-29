@@ -37,6 +37,14 @@ void _against() => group('against last month', () {
         ]);
       });
 
+      test('kilos after a month with one session: what was lifted then, never "1201%"', () {
+        _reads([
+          (_ar.volumeVs(_lifted(31224, before: 2400)), 'نوفمبر كان 2,400 كجم'),
+          (_en.volumeVs(_lifted(31224, before: 2400)), 'November was 2,400 kg'),
+          (_en.volumeVs(_lifted(2000, before: 1000)), '▲ 100% vs November'),
+        ]);
+      });
+
       test('one session against the last of the same day', () {
         _reads([
           (_en.vsLastDay(7.6, 'Push Day'), '▲ 8% vs last Push Day'),
@@ -159,7 +167,7 @@ void main() {
     String target({int? sets, String? reps, double? weight, int? seconds}) =>
         _en.target(ExerciseTargetModel(sets: sets, reps: reps, weight: weight, seconds: seconds));
     _reads([
-      (target(sets: 3, reps: '8-10', weight: 62.5), '3 × 8-10 @ 62.5 kg'),
+      (target(sets: 3, reps: '8-10', weight: 62.5), '3 × 8-10 · 62.5 kg'),
       (target(reps: '10'), '- × 10'),
       (target(sets: 4), '4 × -'),
       (target(sets: 3, seconds: 90), '3 × 1:30'),

@@ -1,13 +1,14 @@
 using GymApp.Common.Application.FeatureFlags;
 using GymApp.Modules.Communication.Application.Notifications;
 using GymApp.Modules.Communication.Domain.Enums;
+using GymApp.Modules.Communication.Domain.ValueObjects;
 using GymApp.Modules.Gyms.Shared;
 using GymApp.Modules.Progress.IntegrationEvents;
 using MediatR;
 
 namespace GymApp.Modules.Communication.Application.IntegrationEventHandlers;
 
-/// <summary>pt.success_stories: the desk is asked to review a member's new before/after.</summary>
+/// <summary>pt.success_stories: the owner and managers, who have the page for it, are asked to review a member's new before/after.</summary>
 internal sealed class SuccessStorySubmittedIntegrationEventHandler : INotificationHandler<SuccessStorySubmittedIntegrationEvent>
 {
     private readonly IFeatureFlagService _featureFlags;
@@ -26,13 +27,13 @@ internal sealed class SuccessStorySubmittedIntegrationEventHandler : INotificati
         if (!await _featureFlags.IsEnabledAsync(e.GymId, FeatureKeys.PtSuccessStories, cancellationToken))
             return;
 
-        var desk = await _desk.GetDeskUserIdsAsync(e.GymId, cancellationToken);
-        if (desk.Count == 0)
+        var deciders = await _desk.GetDecidersAsync(e.GymId, cancellationToken);
+        if (deciders.Count == 0)
             return;
 
         var memberName = await _notifier.DisplayNameAsync(e.MemberId, cancellationToken);
         await _notifier.SendAsync(
-            new PtNotification(e.GymId, desk.ToList(), NotificationType.SuccessStory,
+            new PtNotification(e.GymId, deciders, NotificationType.SuccessStory,
                 SuccessStoryTexts.SubmittedForStaff(memberName), Data(e.StoryId, e.GymId, "success_story_review")),
             cancellationToken);
     }
@@ -52,8 +53,11 @@ internal sealed class SuccessStorySubmittedIntegrationEventHandler : INotificati
     }
 }
 
-/// <summary>pt.success_stories: the member hears their story is now shown.</summary>
-internal sealed class SuccessStoryApprovedIntegrationEventHandler : INotificationHandler<SuccessStoryApprovedIntegrationEvent>
+/// <summary>pt.success_stories: the member hears what became of their story.</summary>
+internal sealed class SuccessStoryApprovedIntegrationEventHandler
+    : INotificationHandler<SuccessStoryApprovedIntegrationEvent>,
+      INotificationHandler<SuccessStoryRejectedIntegrationEvent>,
+      INotificationHandler<SuccessStoryTakenDownIntegrationEvent>
 {
     private readonly IFeatureFlagService _featureFlags;
     private readonly PtNotifier _notifier;
@@ -64,15 +68,25 @@ internal sealed class SuccessStoryApprovedIntegrationEventHandler : INotificatio
         _notifier = notifier;
     }
 
-    public async Task Handle(SuccessStoryApprovedIntegrationEvent e, CancellationToken cancellationToken)
+    public Task Handle(SuccessStoryApprovedIntegrationEvent e, CancellationToken cancellationToken) =>
+        TellAsync(new ReviewedStory(e.StoryId, e.GymId, e.MemberId, "success_story_approved"), SuccessStoryTexts.ApprovedForMember(), cancellationToken);
+
+    public Task Handle(SuccessStoryRejectedIntegrationEvent e, CancellationToken cancellationToken) =>
+        TellAsync(new ReviewedStory(e.StoryId, e.GymId, e.MemberId, "success_story_rejected"), SuccessStoryTexts.RejectedForMember(e.Reason), cancellationToken);
+
+    public Task Handle(SuccessStoryTakenDownIntegrationEvent e, CancellationToken cancellationToken) =>
+        TellAsync(new ReviewedStory(e.StoryId, e.GymId, e.MemberId, "success_story_taken_down"), SuccessStoryTexts.TakenDownForMember(e.Reason), cancellationToken);
+
+    private async Task TellAsync(ReviewedStory story, NotificationText text, CancellationToken cancellationToken)
     {
-        if (!await _featureFlags.IsEnabledAsync(e.GymId, FeatureKeys.PtSuccessStories, cancellationToken))
+        if (!await _featureFlags.IsEnabledAsync(story.GymId, FeatureKeys.PtSuccessStories, cancellationToken))
             return;
 
         await _notifier.SendAsync(
-            new PtNotification(e.GymId, new[] { e.MemberId }, NotificationType.SuccessStory,
-                SuccessStoryTexts.ApprovedForMember(),
-                SuccessStorySubmittedIntegrationEventHandler.Data(e.StoryId, e.GymId, "success_story_approved", "/progress/share-story")),
+            new PtNotification(story.GymId, new[] { story.MemberId }, NotificationType.SuccessStory, text,
+                SuccessStorySubmittedIntegrationEventHandler.Data(story.Id, story.GymId, story.Outcome, "/progress/share-story")),
             cancellationToken);
     }
+
+    private readonly record struct ReviewedStory(Guid Id, Guid GymId, Guid MemberId, string Outcome);
 }

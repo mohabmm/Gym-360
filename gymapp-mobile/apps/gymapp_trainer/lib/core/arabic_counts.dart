@@ -12,3 +12,5 @@ String clientsAr(int n) => countAr(n, one: 'عميل', two: 'عميلين', many
 
 /// Workout days of a plan, not exercises.
 String workoutsAr(int n) => '${daysAr(n)} تمرين';
+
+String exercisesAr(int n) => countAr(n, one: 'تمرين', two: 'تمرينين', many: 'تمارين');

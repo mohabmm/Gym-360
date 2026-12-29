@@ -31,6 +31,8 @@ public sealed class ExerciseArabicNamesIntegrationTests : BaseIntegrationTest
         global.Where(e => string.IsNullOrWhiteSpace(e.NameAr)).Select(e => e.Name)
             .Should().BeEmpty("every library exercise needs an Arabic name");
         global.Should().OnlyContain(e => e.NameAr!.Any(c => c >= '؀' && c <= 'ۿ'));
+        // It was translated word for word: a member read "the dead insect exercise" in the plan.
+        global.Single(e => e.Name == "Dead Bug").NameAr.Should().Be("ديد باج");
     }
 
     [Fact]

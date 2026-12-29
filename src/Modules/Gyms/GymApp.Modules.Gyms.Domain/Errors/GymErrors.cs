@@ -49,4 +49,11 @@ public static class GymErrors
     public static readonly Error TrainerRequestNotFound = new("Gyms.TrainerRequestNotFound", "No trainer request was found for this trainer at this gym.");
     public static readonly Error TrainerAlreadyApproved = new("Gyms.TrainerAlreadyApproved", "The trainer has already been approved.");
     public static readonly Error TrainerAlreadyRejected = new("Gyms.TrainerAlreadyRejected", "The trainer request has already been rejected.");
+
+    // Somebody stops working at the gym. The suffixes give 403 and 409 (ErrorStatusCodeMapper).
+    public static readonly Error StaffNotFound = new("Gyms.StaffNotFound", "This person does not work at the gym.");
+    public static readonly Error CannotLetGo = new("Gyms.CannotLetGo.Forbidden", "Only the owner can do this for a manager, and nobody can for the owner.");
+    public static readonly Error CannotLetGoOfYourself = new("Gyms.CannotLetGoOfYourself.Forbidden", "You cannot do this for yourself. Ask the owner.");
+    public static readonly Error NextCoachNotInGym = new("Gyms.NextCoachNotInGym", "The coach picked for the clients does not work at the gym.");
+    public static readonly Error ClientsNeedACoach = new("Gyms.ClientsNeedACoach.Conflict", "This coach has clients with sessions left. Pick who goes on with them.");
 }

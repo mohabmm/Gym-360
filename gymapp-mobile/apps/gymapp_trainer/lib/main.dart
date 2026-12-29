@@ -9,6 +9,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'core/first_password.dart';
+import 'core/pages_stay_fresh.dart';
 import 'core/providers.dart';
 import 'core/feature_flags.dart';
 import 'core/push_routes.dart';
@@ -90,6 +91,7 @@ class GymAppTrainer extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
+    ref.watch(pagesStayFreshProvider);
     final locale = ref.watch(localeProvider);
     final themeMode = ref.watch(themeModeProvider);
     final branding = ref.watch(gymBrandingProvider);

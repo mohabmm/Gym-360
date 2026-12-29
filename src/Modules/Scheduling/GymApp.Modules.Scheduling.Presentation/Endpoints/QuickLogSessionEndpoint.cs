@@ -13,13 +13,15 @@ internal sealed class QuickLogSessionEndpoint : IEndpoint
     /// <param name="Date">Gym-local day the session happened (up to 7 days back); default today.</param>
     /// <param name="StartTime">Gym-local start time; omitted = a session that just finished.</param>
     /// <param name="PlanDay">Optional (pt.training_plan): the plan day done in this session.</param>
+    /// <param name="AskIfOverlaps">Answer 409 Scheduling.QuickLog.Overlaps.Conflict (meta: date, startTime) instead of recording when the client has another session at that time. Send false once the coach said yes. Default false.</param>
     internal sealed record Request(
         Guid MemberId,
         string? Notes,
         DateOnly? Date = null,
         TimeOnly? StartTime = null,
         int? DurationMinutes = null,
-        QuickLogPlanDay? PlanDay = null);
+        QuickLogPlanDay? PlanDay = null,
+        bool AskIfOverlaps = false);
 
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
@@ -38,7 +40,10 @@ internal sealed class QuickLogSessionEndpoint : IEndpoint
 
             var result = await sender.Send(new QuickLogSessionCommand(
                 gymId.Value, trainerId, request.MemberId, request.Notes,
-                request.Date, request.StartTime, request.DurationMinutes, request.PlanDay));
+                request.Date, request.StartTime, request.DurationMinutes, request.PlanDay)
+            {
+                AskIfOverlaps = request.AskIfOverlaps,
+            });
 
             return result.IsSuccess
                 ? ApiResults.Ok(result.Value)

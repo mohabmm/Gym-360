@@ -1,71 +1,52 @@
-import { StatusBadge, KpiCard, formatDate } from '@gym360/ui';
+import { StatusBadge, KpiCard, formatDate, stateText, uiText } from '@gym360/ui';
 import { CreditCard, CheckCircle2, Users, Dumbbell, UserCheck } from 'lucide-react';
+import { type SubscriptionText, useSubscriptionText } from '@/lib/subscription-text';
 import type { MySubscription } from '@/lib/hooks/useBilling';
 
-const FEATURE_LABELS: Record<string, string> = {
-  session_packages: 'Session Packages',
-  trainer_earnings: 'Trainer Earnings',
-  data_import: 'Bulk Data Import',
-  remote_workouts: 'Remote Workouts',
-  branding: 'Custom Branding',
-  peak_hours_analytics: 'Peak Hours Analytics',
-  testimonials: 'Member Testimonials',
-  trainer_leaderboard: 'Trainer Leaderboard',
-  trainer_ratings: 'Trainer Ratings',
-  data_export: 'Data Export',
-  classes: 'Classes',
-  programs: 'Workout Programs',
-  exercises: 'Exercise Library',
-  meal_plans: 'Meal Plans',
-  progress_photos: 'Progress Photos',
-  body_metrics: 'Body Metrics',
-  announcements: 'Announcements',
-};
-
-function humanFeature(code: string): string {
-  return FEATURE_LABELS[code] ?? code.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-}
+/** A feature's name; one we have no name for shows its code as words. */
+const featureName = (code: string, t: SubscriptionText) => t.featureNames[code] ?? code.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
 const optionalDate = (iso: string | null) => (iso ? formatDate(iso) : '—');
 
-const limitLabel = (limit: number) => (limit < 0 ? 'Unlimited' : limit.toString());
+const limitLabel = (limit: number, t: SubscriptionText) => (limit < 0 ? t.unlimited : limit.toString());
 
 export function CurrentPlanCard({ sub }: { sub: MySubscription }) {
+  const t = useSubscriptionText();
+  const states = uiText.use();
   return (
     <div className="lg:col-span-2 rounded-xl border bg-card p-6 shadow-sm">
       <div className="flex items-start justify-between mb-4">
         <div>
-          <p className="text-xs uppercase text-muted-foreground tracking-wide">Current Plan</p>
+          <p className="text-xs uppercase text-muted-foreground tracking-wide">{t.current}</p>
           <h2 className="text-2xl font-bold mt-1">{sub.planName}</h2>
-          <p className="text-sm text-muted-foreground mt-1">Code: <span className="font-mono">{sub.planCode}</span></p>
         </div>
         <div className="flex flex-col items-end gap-2">
           <StatusBadge variant={sub.isActive ? 'active' : 'inactive'} dot />
-          <StatusBadge variant={sub.paymentStatus.toLowerCase() === 'paid' ? 'active' : 'overdue'} label={sub.paymentStatus} />
-          {sub.isTrial && <StatusBadge variant="warning" label="Trial" />}
+          <StatusBadge variant={sub.paymentStatus.toLowerCase() === 'paid' ? 'active' : 'overdue'} label={stateText(sub.paymentStatus, states)} />
+          {sub.isTrial && <StatusBadge variant="warning" label={t.trial} />}
         </div>
       </div>
 
       <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
         <div>
-          <dt className="text-muted-foreground">Started</dt>
+          <dt className="text-muted-foreground">{t.started}</dt>
           <dd className="font-medium">{formatDate(sub.startedAt)}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">Expires</dt>
+          <dt className="text-muted-foreground">{t.expires}</dt>
           <dd className="font-medium">{formatDate(sub.expiresAt)}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">Last Payment</dt>
+          <dt className="text-muted-foreground">{t.lastPayment}</dt>
           <dd className="font-medium">{optionalDate(sub.lastPaymentAt)}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">Next Payment Due</dt>
+          <dt className="text-muted-foreground">{t.nextPayment}</dt>
           <dd className="font-medium">{optionalDate(sub.nextPaymentDue)}</dd>
         </div>
         {sub.overdueSince && (
           <div className="sm:col-span-2 rounded-lg bg-red-50 dark:bg-red-950/20 px-3 py-2">
-            <dt className="text-red-700 dark:text-red-400 text-xs uppercase">Overdue Since</dt>
+            <dt className="text-red-700 dark:text-red-400 text-xs uppercase">{t.overdueSince}</dt>
             <dd className="font-medium text-red-700 dark:text-red-400">{formatDate(sub.overdueSince)}</dd>
           </div>
         )}
@@ -75,21 +56,22 @@ export function CurrentPlanCard({ sub }: { sub: MySubscription }) {
 }
 
 export function PlanLimits({ memberLimit, trainerLimit, staffLimit }: { memberLimit: number; trainerLimit: number; staffLimit: number }) {
+  const t = useSubscriptionText();
   return (
     <div className="space-y-4">
       <KpiCard
-        value={limitLabel(memberLimit)}
-        label="Member Limit"
+        value={limitLabel(memberLimit, t)}
+        label={t.memberLimit}
         icon={<Users className="h-5 w-5" />}
       />
       <KpiCard
-        value={limitLabel(trainerLimit)}
-        label="Trainer Limit"
+        value={limitLabel(trainerLimit, t)}
+        label={t.trainerLimit}
         icon={<UserCheck className="h-5 w-5" />}
       />
       <KpiCard
-        value={limitLabel(staffLimit)}
-        label="Staff Limit"
+        value={limitLabel(staffLimit, t)}
+        label={t.staffLimit}
         icon={<Dumbbell className="h-5 w-5" />}
       />
     </div>
@@ -97,20 +79,21 @@ export function PlanLimits({ memberLimit, trainerLimit, staffLimit }: { memberLi
 }
 
 export function PlanFeatures({ enabledFeatures }: { enabledFeatures: string[] }) {
+  const t = useSubscriptionText();
   return (
     <div className="rounded-xl border bg-card p-6 shadow-sm">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h3 className="text-base font-semibold">Plan Features</h3>
+          <h3 className="text-base font-semibold">{t.features}</h3>
           <p className="text-xs text-muted-foreground mt-1">
-            {enabledFeatures.length} feature{enabledFeatures.length === 1 ? '' : 's'} enabled on this plan
+            {t.enabled(enabledFeatures.length)}
           </p>
         </div>
         <CreditCard className="h-5 w-5 text-muted-foreground" />
       </div>
 
       {enabledFeatures.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No premium features on the current plan.</p>
+        <p className="text-sm text-muted-foreground">{t.noFeatures}</p>
       ) : (
         <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {enabledFeatures.map((code) => (
@@ -119,7 +102,7 @@ export function PlanFeatures({ enabledFeatures }: { enabledFeatures: string[] })
               className="flex items-center gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-sm"
             >
               <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-              <span>{humanFeature(code)}</span>
+              <span>{featureName(code, t)}</span>
             </li>
           ))}
         </ul>

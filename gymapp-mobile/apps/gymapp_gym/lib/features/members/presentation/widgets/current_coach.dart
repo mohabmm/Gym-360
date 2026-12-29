@@ -61,8 +61,8 @@ final memberPackagesProvider =
       );
 });
 
-/// The packages the member paid for or owes for, the running ones first; free sessions are not here.
-final memberBoughtPackagesProvider =
+/// Every package the member ever had, free ones too: the running ones first, then the newest.
+final memberAllPackagesProvider =
     FutureProvider.autoDispose.family<List<SessionPackageModel>, String>((ref, memberId) async {
   final all = await ref.watch(apiClientProvider).get<List<SessionPackageModel>>(
         ApiEndpoints.sessionPackages,
@@ -71,10 +71,16 @@ final memberBoughtPackagesProvider =
             .map((e) => SessionPackageModel.fromJson(e as Map<String, dynamic>))
             .toList(),
       );
-  final bought = all.where((p) => (p.totalPrice?.amount ?? 0) > 0).toList();
   final now = DateTime.now();
-  return [...bought.where((p) => isRunningPackage(p, now)), ...bought.where((p) => !isRunningPackage(p, now))];
+  return [...all.where((p) => isRunningPackage(p, now)), ...all.where((p) => !isRunningPackage(p, now))];
 });
+
+/// The packages the member paid for or owes for; free sessions are not here.
+final memberBoughtPackagesProvider = FutureProvider.autoDispose.family<List<SessionPackageModel>, String>(
+    (ref, memberId) async => [
+          for (final p in await ref.watch(memberAllPackagesProvider(memberId).future))
+            if ((p.totalPrice?.amount ?? 0) > 0) p,
+        ]);
 
 /// The member's current coach package (null when they have none).
 final memberCurrentCoachProvider =

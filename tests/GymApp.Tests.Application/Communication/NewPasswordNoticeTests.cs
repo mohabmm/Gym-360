@@ -21,6 +21,15 @@ public sealed class NewPasswordNoticeTests : NoticesTest
         notice.TextFor("en").Body.Should().Contain("Reception").And.Contain("Dec 29, 2026").And.Contain("12:05 AM");
     }
 
+    // It was cut in the middle, and pressing it did nothing.
+    [Fact]
+    public async Task Pressing_it_opens_the_settings_where_the_password_is_changed()
+    {
+        await GivenAsync("2026-12-28T13:30:00Z");
+
+        Received.Single().Data["route"].Should().Be("/more/settings");
+    }
+
     [Fact]
     public async Task An_afternoon_reads_as_one()
     {

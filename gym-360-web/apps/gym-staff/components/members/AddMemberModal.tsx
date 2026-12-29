@@ -1,27 +1,25 @@
 import { useState } from 'react';
 import type { InputHTMLAttributes } from 'react';
 import { toast } from 'sonner';
-import { Modal } from '@gym360/ui';
-import {
-  useCreateMember,
-  useLookupMemberByPhone,
-  useLinkExistingMember,
-  type ExistingMemberLookup,
-} from '@/lib/hooks/useMembers';
+import { Modal, westernDigits } from '@gym360/ui';
+import { useCreateMember, useLookupMember, useLinkExistingMember, type ExistingMemberLookup } from '@/lib/hooks/useMembers';
 import { apiErrorMessage, apiErrorStatus } from '@/lib/api-error';
-import { existingLogin, FIRST_PASSWORD_HINT, type LoginDetails } from '@/lib/login-details';
+import { existingLogin, isEmail, type LoginDetails } from '@/lib/login-details';
+import { useLoginText } from '@/lib/login-text';
+import { useMemberText, type MemberText } from '@/lib/members-text';
+import { fullName } from '@/lib/person-name';
+import { useSiteText } from '@/lib/site-text';
 
-const EMPTY_MEMBER = { name: '', email: '', phone: '', section: 'Mens', nationalId: '' };
+const EMPTY_MEMBER = { firstName: '', lastName: '', email: '', phone: '', section: 'Mens', nationalId: '' };
 type NewMember = typeof EMPTY_MEMBER;
 
-// Validation message for the Add Member form, or null when it can be submitted.
-function validateNewMember(member: NewMember): string | null {
-  if (!member.name.trim() || !member.phone.trim()) return 'Name and phone are required.';
+/** What stands in the way of adding them, or null. */
+export function memberProblem({ firstName, phone, email, nationalId }: NewMember, t: MemberText): string | null {
+  if (!firstName.trim() || !phone.trim()) return t.needsName;
   // Members sign in to the Member app with their email.
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(member.email.trim())) return 'A valid email is required: the member signs in with it.';
-  const nid = member.nationalId.trim();
-  if (nid && !/^\d{14}$/.test(nid)) return 'National ID must be exactly 14 digits.';
-  return null;
+  if (!isEmail(email)) return t.needsEmail;
+  const nid = nationalId.trim();
+  return nid && !/^\d{14}$/.test(nid) ? t.needsNationalId : null;
 }
 
 /** What is typed in the window, and what was found out about it. */
@@ -34,7 +32,11 @@ function useMemberForm() {
 
   return {
     member,
-    change: (changed: Partial<NewMember>) => setMember({ ...member, ...changed }),
+    change: (changed: Partial<NewMember>) => {
+      setMember({ ...member, ...changed });
+      // Another phone or email may be another person's.
+      if ('phone' in changed || 'email' in changed) setExisting(null);
+    },
     error,
     setError,
     existing,
@@ -52,33 +54,37 @@ type MemberForm = ReturnType<typeof useMemberForm>;
 /** What was done, and how the person signs in from now on. */
 type OnAdded = (text: string, login: LoginDetails) => void;
 
+const loginOf = (member: NewMember, { initialPassword, memberNumber }: { initialPassword: string | null; memberNumber: string | null }): LoginDetails => ({
+  name: fullName(member), firstName: member.firstName, email: member.email.trim(), phone: member.phone, memberNumber, password: initialPassword, app: 'member',
+});
+
 /** Adds the typed member, or finds who already has that phone or email. */
 function useAddNew({ member, setError, setExisting }: MemberForm, onAdded: OnAdded) {
+  const t = useMemberText();
   const create = useCreateMember();
-  const lookup = useLookupMemberByPhone();
+  const lookup = useLookupMember();
 
   const tellRefusal = (err: unknown) => {
-    const msg = apiErrorMessage(err, 'Failed to add member.');
+    const msg = apiErrorMessage(err, t.addFailed);
     if (apiErrorStatus(err) !== 409) {
       setError(msg);
       return;
     }
     // 409 = phone/email already belongs to an existing member. Resolve their
     // identity so staff can confirm and re-link instead of creating a duplicate.
-    lookup.mutate(member.phone, {
+    lookup.mutate({ phone: member.phone, email: member.email.trim() }, {
       onSuccess: (match) => { setError(null); setExisting(match); },
       onError: () => setError(msg),
     });
   };
 
   const add = () => {
-    const invalid = validateNewMember(member);
+    const invalid = memberProblem(member, t);
     setError(invalid);
     if (invalid) return;
     setExisting(null);
     create.mutate(member, {
-      onSuccess: ({ initialPassword, memberNumber }) =>
-        onAdded(`Member ${member.name} added.`, { name: member.name, email: member.email.trim(), phone: member.phone, memberNumber, password: initialPassword, app: 'member' }),
+      onSuccess: (made) => onAdded(t.added(fullName(member)), loginOf(member, made)),
       onError: tellRefusal,
     });
   };
@@ -88,19 +94,20 @@ function useAddNew({ member, setError, setExisting }: MemberForm, onAdded: OnAdd
 
 /** Adds the person who already has an account to this gym too. */
 function useAddExisting({ member, existing, setError }: MemberForm, onAdded: OnAdded) {
+  const t = useMemberText();
   const link = useLinkExistingMember();
 
   const add = () => {
     if (!existing) return;
     setError(null);
     link.mutate(
-      { phone: member.phone, section: member.section },
+      { phone: member.phone, email: member.email.trim(), section: member.section },
       {
         onSuccess: (linked) => {
-          const login = existingLogin(existing, linked);
-          onAdded(`${login.name} added to your gym.`, login);
+          const login = existingLogin({ ...existing, phone: member.phone }, linked);
+          onAdded(t.addedToGym(login.name), login);
         },
-        onError: (err: unknown) => setError(apiErrorMessage(err, 'Failed to add existing member.')),
+        onError: (err: unknown) => setError(apiErrorMessage(err, t.addExistingFailed)),
       },
     );
   };
@@ -109,27 +116,25 @@ function useAddExisting({ member, existing, setError }: MemberForm, onAdded: OnA
 }
 
 function AddButton({ onClick, adding, disabled, text }: { onClick: () => void; adding: boolean; disabled: boolean; text: string }) {
+  const site = useSiteText();
   return (
     <button onClick={onClick} disabled={disabled} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50">
-      {adding ? 'Adding…' : text}
+      {adding ? site.adding : text}
     </button>
   );
 }
 
-function ExistingMemberNotice({ existing }: { existing: ExistingMemberLookup }) {
+/** The last seven digits tell whether it is the phone just typed: the rest is written in several ways, or hidden. */
+const samePhone = (a: string, b: string) => westernDigits(a).replace(/\D/g, '').slice(-7) === westernDigits(b).replace(/\D/g, '').slice(-7);
+
+function ExistingMemberNotice({ existing, phone }: { existing: ExistingMemberLookup; phone: string }) {
+  const t = useMemberText();
   return (
     <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
-      <p className="font-medium text-amber-900">
-        {existing.firstName} {existing.lastName} is already registered
-      </p>
-      <p className="text-amber-800">
-        {existing.email} · {existing.phone}
-      </p>
-      <p className="mt-1 text-amber-800">
-        {existing.isAlreadyMemberOfThisGym
-          ? 'This person is already a member of your gym.'
-          : 'Add this existing member to your gym instead of creating a duplicate?'}
-      </p>
+      <p className="font-medium text-amber-900">{t.alreadyRegistered(`${existing.firstName} ${existing.lastName}`)}</p>
+      <p className="text-amber-800"><bdi>{existing.email}</bdi> · <bdi dir="ltr">{existing.phone}</bdi></p>
+      <p className="mt-1 text-amber-800">{existing.isAlreadyMemberOfThisGym ? t.alreadyHere : t.addThem}</p>
+      {!samePhone(existing.phone, phone) && <p className="mt-1 text-amber-800">{t.otherPhone}</p>}
     </div>
   );
 }
@@ -148,19 +153,22 @@ function TextField({ label, onText, ...input }: TextFieldProps) {
 }
 
 function MemberFields({ member, change }: Pick<MemberForm, 'member' | 'change'>) {
+  const t = useMemberText();
+  const { firstPasswordHint } = useLoginText();
   return (
     <>
-      <TextField label="Name" value={member.name} onText={(name) => change({ name })} />
-      <TextField label="Phone" type="tel" value={member.phone} onText={(phone) => change({ phone })} />
-      <TextField label="Email (used to sign in) *" type="email" value={member.email} onText={(email) => change({ email })} />
-      <TextField label="National ID" inputMode="numeric" maxLength={14} value={member.nationalId} onText={(text) => change({ nationalId: text.replace(/\D/g, '') })} placeholder="14 digits (optional)" />
-      <p className="text-xs text-muted-foreground">{FIRST_PASSWORD_HINT}</p>
+      <div className="grid grid-cols-2 gap-3">
+        <TextField label={t.firstName} dir="auto" value={member.firstName} onText={(firstName) => change({ firstName })} />
+        <TextField label={t.lastName} dir="auto" value={member.lastName} onText={(lastName) => change({ lastName })} />
+      </div>
+      <TextField label={t.phone} type="tel" dir="ltr" value={member.phone} onText={(phone) => change({ phone })} />
+      <TextField label={t.emailToSignIn} type="email" dir="ltr" value={member.email} onText={(email) => change({ email })} />
+      <TextField label={t.nationalId} inputMode="numeric" maxLength={14} value={member.nationalId} onText={(text) => change({ nationalId: westernDigits(text).replace(/\D/g, '') })} placeholder={t.nationalIdHint} />
+      <p className="text-xs text-muted-foreground">{firstPasswordHint}</p>
       <label className="block">
-        <span className="text-sm font-medium">Floor</span>
+        <span className="text-sm font-medium">{t.floor}</span>
         <select value={member.section} onChange={(e) => change({ section: e.target.value })} className={FIELD}>
-          <option value="Mens">Men&apos;s</option>
-          <option value="Womens">Ladies</option>
-          <option value="Mixed">Mixed</option>
+          {Object.entries(t.floors).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
         </select>
       </label>
     </>
@@ -169,6 +177,8 @@ function MemberFields({ member, change }: Pick<MemberForm, 'member' | 'change'>)
 
 /** Adds a member at the desk; somebody who already has an account is offered to be added as they are. */
 export function AddMemberModal({ open, onClose, onLogin }: { open: boolean; onClose: () => void; onLogin: (login: LoginDetails) => void }) {
+  const t = useMemberText();
+  const site = useSiteText();
   const form = useMemberForm();
   const { existing, error } = form;
 
@@ -188,22 +198,22 @@ export function AddMemberModal({ open, onClose, onLogin }: { open: boolean; onCl
     <Modal
       open={open}
       onClose={close}
-      title="Add Member"
+      title={t.add}
       size="md"
       footer={
         <>
-          <button onClick={close} className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted">Cancel</button>
+          <button onClick={close} className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted">{site.cancel}</button>
           {existing ? (
-            <AddButton onClick={addExisting.add} adding={addExisting.adding} disabled={addExisting.adding || existing.isAlreadyMemberOfThisGym} text="Add existing member" />
+            <AddButton onClick={addExisting.add} adding={addExisting.adding} disabled={addExisting.adding || existing.isAlreadyMemberOfThisGym} text={t.addExisting} />
           ) : (
-            <AddButton onClick={addNew.add} adding={addNew.adding} disabled={addNew.adding} text="Add Member" />
+            <AddButton onClick={addNew.add} adding={addNew.adding} disabled={addNew.adding} text={t.add} />
           )}
         </>
       }
     >
       <div className="space-y-3">
         {error && <p className="text-sm text-destructive">{error}</p>}
-        {existing && <ExistingMemberNotice existing={existing} />}
+        {existing && <ExistingMemberNotice existing={existing} phone={form.member.phone} />}
         <MemberFields member={form.member} change={form.change} />
       </div>
     </Modal>

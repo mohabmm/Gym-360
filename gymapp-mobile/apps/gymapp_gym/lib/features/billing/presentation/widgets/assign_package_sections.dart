@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/desk_ui.dart';
-import '../../../members/presentation/widgets/assign_trainer_form.dart';
+import '../sale_draft.dart' show kAssignPaymentMethods;
 import '../../data/package_sale_guard.dart';
 
 /// What the desk is told once a sale counts as done. When it was an earlier try that got
 /// saved, the package picked now may be another one: say so instead of "package assigned".
 String saleDoneText(SaleOutcome outcome, {required bool isArabic}) => switch (outcome) {
-      SaleOutcome.saved => isArabic ? 'تم تعيين الباقة' : 'Package assigned',
+      SaleOutcome.saved => isArabic ? 'اتباعت الباقة' : 'Package sold',
       SaleOutcome.savedByEarlierTry => isArabic
           ? 'المحاولة الأولى اتسجلت بالفعل. راجع باقة العضو قبل ما تبيع تاني.'
           : 'The first try was already saved. Check the member\'s package before selling again.',
@@ -58,7 +58,7 @@ class LockedCoachTile extends StatelessWidget {
   String get _title {
     final name = (coachName ?? current.trainerName ?? '').trim();
     if (name.isEmpty) return isArabic ? 'المدرب الحالي' : 'Current coach';
-    return isArabic ? 'الكابتن $name' : 'Coach $name';
+    return coachTitle(name, isArabic: isArabic);
   }
 
   /// How many sessions are left with this coach, and that the new package stays with them.
@@ -66,7 +66,7 @@ class LockedCoachTile extends StatelessWidget {
     final left = current.remainingSessions;
     final note = packagesNote(current, isArabic: isArabic);
     return isArabic
-        ? 'باقي له ${sessionsAr(left)}$note مع هذا المدرب. الباقة الجديدة تكون مع نفس المدرب (مدرب واحد في كل مرة).'
+        ? 'باقي ${sessionsAr(left)}$note مع هذا المدرب. الباقة الجديدة تكون مع نفس المدرب (مدرب واحد في كل مرة).'
         : '$left sessions left$note with this coach. The new package stays with the same coach (one coach at a time).';
   }
 
@@ -139,7 +139,7 @@ class TemplateCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          Text(NumberFormatter.formatCurrency(Egp(template.totalPrice)),
+          Text(moneyText(template.totalPrice, isArabic: isArabic),
               style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
         ],
       ),
@@ -188,16 +188,17 @@ class StepHint extends StatelessWidget {
 }
 
 /// Who and how much, for the confirm dialog of a package sale.
-typedef AssignParties = ({String? coach, String member, String price});
+/// No price for sessions that are free.
+typedef AssignParties = ({String? coach, String member, String? price});
 
 /// The one sentence the desk confirms before a package is assigned. The coach is left out
 /// when his name is not known, instead of leaving a gap in the sentence.
 String assignSummary(AssignParties parties, {required int sessions, required bool isArabic}) {
   final coach = (parties.coach ?? '').trim();
   if (isArabic) {
-    final withCoach = coach.isEmpty ? '' : ' مع الكابتن ${asName(coach)}';
-    return '${sessionsAr(sessions)}$withCoach للعضو ${asName(parties.member)} مقابل ${parties.price}.';
+    final withCoach = coach.isEmpty ? '' : ' مع ${asName(coachTitle(coach, isArabic: true))}';
+    return '${sessionsAr(sessions)}$withCoach للعضو ${asName(parties.member)}${parties.price == null ? '' : ' مقابل ${parties.price}'}.';
   }
-  final withCoach = coach.isEmpty ? '' : ' with Coach $coach';
-  return '$sessions sessions$withCoach for ${parties.member} — ${parties.price}.';
+  final withCoach = coach.isEmpty ? '' : ' with ${coachTitle(coach, isArabic: false)}';
+  return '$sessions sessions$withCoach for ${parties.member}${parties.price == null ? '' : ' — ${parties.price}'}.';
 }

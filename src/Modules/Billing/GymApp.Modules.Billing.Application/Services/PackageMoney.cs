@@ -22,22 +22,35 @@ internal enum PackageMoneyState
 /// <summary>What was paid of a package's price.</summary>
 internal sealed record PackageMoney(decimal Paid, PackageMoneyState State)
 {
+    /// <summary>What can still be received for it: also for a package nobody wrote anything about.</summary>
+    public decimal LeftOf(SessionPackage package) => Math.Max(0m, package.AmountDue - Paid);
+
+    /// <summary>What the gym gave back of it, as a plain sum. <see cref="Paid"/> is already without it.</summary>
+    public decimal GivenBack { get; init; }
+
     public bool IsOwed => State is PackageMoneyState.PartPaid or PackageMoneyState.NotPaid;
 
     /// <param name="payments">What was recorded for this package, cancelled payments included.</param>
     public static PackageMoney Of(SessionPackage package, IReadOnlyCollection<Payment> payments)
     {
-        var paid = payments.Where(p => p.Status == PaymentStatus.Completed).Sum(p => p.Amount.Amount);
-        var price = package.TotalPrice.Amount;
-        if (price <= 0m)
-            return new PackageMoney(paid, PackageMoneyState.Free);
-        if (paid >= price)
-            return new PackageMoney(paid, PackageMoneyState.Paid);
-        if (paid > 0m)
-            return new PackageMoney(paid, PackageMoneyState.PartPaid);
+        var counted = payments.Where(p => p.Status == PaymentStatus.Completed).ToList();
+        var paid = counted.Sum(p => p.Amount.Amount);
+        return new PackageMoney(paid, StateOf(package, paid, deskFollowsIt: package.NotPaidYet || payments.Count > 0))
+        {
+            GivenBack = -counted.Where(p => p.IsGivenBack).Sum(p => p.Amount.Amount),
+        };
+    }
 
-        var deskFollowsIt = package.NotPaidYet || payments.Count > 0;
-        return new PackageMoney(0m, deskFollowsIt ? PackageMoneyState.NotPaid : PackageMoneyState.NotRecorded);
+    private static PackageMoneyState StateOf(SessionPackage package, decimal paid, bool deskFollowsIt)
+    {
+        if (package.TotalPrice.Amount <= 0m)
+            return PackageMoneyState.Free;
+        if (paid >= package.AmountDue)
+            return PackageMoneyState.Paid;
+        if (paid > 0m)
+            return PackageMoneyState.PartPaid;
+
+        return deskFollowsIt ? PackageMoneyState.NotPaid : PackageMoneyState.NotRecorded;
     }
 }
 

@@ -277,7 +277,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
         children: [
           Text(
             isArabic
-                ? 'حسابك هيتقفل دلوقتي ومش هينفع ترجعه. لو عايز بياناتك القديمة تتمسح كمان، اطلب ده من فريق جيم 360.'
+                ? 'حسابك هيتقفل دلوقتي ومش هينفع ترجعه. ولو مطلوب إن بياناتك القديمة تتمسح كمان، اطلب ده من فريق جيم 360.'
                 : 'Your account closes now and cannot be opened again. To have your old data erased as well, ask the Gym 360 team.',
           ),
           const SizedBox(height: 16),

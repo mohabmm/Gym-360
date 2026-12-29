@@ -19,6 +19,21 @@ String daysAr(int n) {
   return n >= 3 && n <= 10 ? '$n أيام' : '$n يوم';
 }
 
+String _amount(double amount) => NumberFormat(amount == amount.roundToDouble() ? '#,##0' : '#,##0.00', 'en').format(amount);
+
+/// «1,800.50 ج.م» / "EGP 1,800.50": to the piaster, never rounded to another sum.
+String moneyText(double amount, {required bool isArabic}) => isArabic ? '${_amount(amount)} ج.م' : 'EGP ${_amount(amount)}';
+
+/// An amount in a list of payments: one below zero is money the gym gave back.
+String givenBackText(double amount, {required bool isArabic}) {
+  if (amount >= 0) return moneyText(amount, isArabic: isArabic);
+  final money = moneyText(-amount, isArabic: isArabic);
+  return isArabic ? 'رجع للعضو $money' : '$money given back';
+}
+
+/// The amount as it is typed in a box: "1800.50", "1800".
+String plainAmount(double amount) => _amount(amount).replaceAll(',', '');
+
 /// What is left on a package, remaining first: «باقي حصة واحدة من 3» / "1 of 3 sessions left".
 String sessionsLeftText(SessionPackageModel package, {required bool isArabic}) {
   final left = package.remainingSessions;
@@ -61,6 +76,12 @@ String packagesNote(SessionPackageModel package, {required bool isArabic}) {
 Color sessionsLeftColor(SessionPackageModel package) {
   if (package.remainingSessions <= 0) return AppColors.error;
   return package.isRunningLow ? AppColors.warning : AppColors.success;
+}
+
+/// «كابتن كريم» / "Coach Karim", also when the desk typed the title into the name.
+String coachTitle(String name, {required bool isArabic}) {
+  final bare = name.trim().replaceFirst(RegExp(r'^(ال)?كابتن\s+|^(captain|coach)\s+', caseSensitive: false), '');
+  return isArabic ? 'كابتن $bare' : 'Coach $bare';
 }
 
 /// The price of one session as a number, never rounded into one that does not multiply back
@@ -155,9 +176,27 @@ class DeskLoadFailed extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    return Row(children: [
-      Expanded(child: Text(text, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+    // With large text on a small phone the button goes under the sentence.
+    return Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, children: [
+      Text(text, style: TextStyle(color: Theme.of(context).colorScheme.error)),
       TextButton(onPressed: onRetry, child: Text(isArabic ? 'إعادة المحاولة' : 'Retry')),
     ]);
   }
+}
+
+/// Why a window could not be saved, said inside the window: a message at the bottom of the page
+/// behind it is dark and half covered.
+class FormProblem extends StatelessWidget {
+  final String text;
+
+  const FormProblem(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(text, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+        ),
+      );
 }

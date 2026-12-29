@@ -77,11 +77,16 @@ class GoalRoadmapStrings {
     GoalEventType.other => _t('يومك جه! مبروك على كل اللي وصلتله', 'Your day is here! Well done for all you reached'),
   };
 
-  /// "تنزل 8 كجم قبل فرح أختي" / "Lose 8 kg before the wedding".
+  /// "تنزل 8 كجم قبل فرح أختي" / "Lose 8 kg before the wedding". When the target is further than
+  /// what is expected by the date, the headline says what is expected and [restOfTheWay] the rest.
   String headline(ProgressGoalType goal, GoalRoadmap roadmap, double? kgToTarget) {
     if (roadmap.isToday) return _onTheDay(roadmap.eventType);
     final event = _forTheEvent(roadmap);
-    final kg = kgToTarget == null || kgToTarget <= 0 ? null : _kg(kgToTarget);
+    final kg = switch (kgToTarget) {
+      null || <= 0 => null,
+      final way when _isTooFar(roadmap, way) => _range(roadmap.expected!),
+      final way => _kg(way),
+    };
     return switch (goal) {
       ProgressGoalType.loseFat =>
         kg == null
@@ -95,6 +100,15 @@ class GoalRoadmapStrings {
     };
   }
 
+  static bool _isTooFar(GoalRoadmap roadmap, double? kgToTarget) =>
+      roadmap.expected != null && kgToTarget != null && kgToTarget > roadmap.expected!.maxKg;
+
+  /// "وهدفك 80 كجم نكمّله بعدها": the target the date comes too early for; null when it is in reach.
+  String? restOfTheWay(GoalRoadmap roadmap, {required double? targetKg, required double? kgToTarget}) =>
+      targetKg == null || !_isTooFar(roadmap, kgToTarget)
+          ? null
+          : _t('وهدفك ${_kg(targetKg)} كجم نكمّله بعدها', 'And on to your ${_kg(targetKg)} kg after it');
+
   String countdown(GoalRoadmap roadmap) =>
       '${DateFormat('d MMMM', isArabic ? 'ar' : 'en').format(roadmap.eventDate)} · ${_left(roadmap)}';
 
@@ -107,17 +121,38 @@ class GoalRoadmapStrings {
     (_, final weeks) => _t('فاضل ${weeksAr(weeks)}', '$weeks weeks to go'),
   };
 
-  /// "تقدير الكابتن أحمد: 7 – 11 كجم في 14 أسبوع".
+  /// "تقدير كابتن أحمد يوم 20 ديسمبر: نزول 7 – 11 كجم لحد 13 مارس": their numbers and their date,
+  /// never counted again. The app's own estimate is for the [weeks] left.
   String expected(ExpectedResult result, int weeks, String? coachName) {
-    final range = '${_kg(result.minKg)} – ${_kg(result.maxKg)}';
-    final who = result.fromCoach
-        ? (coachName == null || coachName.isEmpty
-              ? _t('تقدير الكابتن', "Coach's estimate")
-              : _t('تقدير الكابتن $coachName', "Coach $coachName's estimate"))
-        : _t('تقدير تلقائي بمعدل آمن', 'Automatic estimate at a safe rate');
-    final verb = result.isGain ? _t('زيادة', 'gain') : _t('نزول', 'loss');
-    return _t('$who: $verb $range كجم في ${weeksAr(weeks)}', '$who: $range kg $verb in $weeks weeks');
+    if (result.fromCoach) return _coachSaid(result, coachName);
+    final verb = _change(result);
+    return _t('تقدير تلقائي بمعدل آمن: $verb ${_range(result)} كجم في ${weeksAr(weeks)}',
+        'Automatic estimate at a safe rate: ${_range(result)} kg $verb in $weeks weeks');
   }
+
+  String _coachSaid(ExpectedResult result, String? coachName) {
+    final on = result.saidOn == null ? '' : _t(' يوم ${_day(result.saidOn!)}', ' on ${_day(result.saidOn!)}');
+    final by = result.forDate == null ? '' : _t(' لحد ${_day(result.forDate!)}', ' by ${_day(result.forDate!)}');
+    final who = _t('تقدير ${_coach(coachName)}$on', "${_coach(coachName)}'s estimate$on");
+    return _t('$who: ${_change(result)} ${_range(result)} كجم$by', '$who: ${_range(result)} kg ${_change(result)}$by');
+  }
+
+  /// The member changed the goal or date: the coach's words stand as they were, about the old one.
+  String beforeTheChange(ExpectedResult result, String? coachName) => _t(
+        '${_coachSaid(result, coachName)}. ده كان قبل ما هدفك يتغيّر، والتغيير وصل للكابتن: اسأله عن تقديره الجديد.',
+        '${_coachSaid(result, coachName)}. That was before your goal changed. Your coach was told: ask them for a new one.',
+      );
+
+  String _coach(String? name) =>
+      name == null || name.isEmpty ? _t('الكابتن', 'Your coach') : _t('كابتن $name', 'Coach $name');
+
+  String _change(ExpectedResult result) => result.isGain ? _t('زيادة', 'gain') : _t('نزول', 'loss');
+
+  String _day(DateTime day) => DateFormat('d MMMM', isArabic ? 'ar' : 'en').format(day.toLocal());
+
+  static String _range(ExpectedResult result) => result.minKg == result.maxKg
+      ? _kg(result.maxKg)
+      : '${_kg(result.minKg)} – ${_kg(result.maxKg)}';
 
   /// "أسبوع" / "أسبوعين" / "9 أسابيع" / "14 أسبوع".
   static String weeksAr(int n) {

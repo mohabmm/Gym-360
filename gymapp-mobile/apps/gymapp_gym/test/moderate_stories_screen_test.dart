@@ -15,6 +15,8 @@ class _NoNetwork extends Fake implements ApiClient {
 class _FakeStories extends Fake implements SuccessStoryApi {
   List<SuccessStoryModel> queue;
   final decisions = <(String, bool)>[];
+  final reasons = <String>[];
+  List<SuccessStoryModel> shown = [];
 
   /// Stories their member took back meanwhile: the server refuses to decide on them.
   final takenBack = <String>{};
@@ -25,7 +27,17 @@ class _FakeStories extends Fake implements SuccessStoryApi {
   Future<List<SuccessStoryModel>> pending() async => queue;
 
   @override
-  Future<void> moderate(String id, {required bool approve}) async {
+  Future<List<SuccessStoryModel>> feed() async => shown;
+
+  @override
+  Future<void> takeDown(String id, {String reason = ''}) async {
+    reasons.add(reason);
+    shown = shown.where((s) => s.id != id).toList();
+  }
+
+  @override
+  Future<void> moderate(String id, {required bool approve, String reason = ''}) async {
+    reasons.add(reason);
     decisions.add((id, approve));
     final refused = takenBack.contains(id);
     queue = queue.where((s) => s.id != id).toList();
@@ -38,6 +50,8 @@ SuccessStoryModel _story(String id, {String? name}) => SuccessStoryModel(
       status: SuccessStoryStatus.pending,
       weeks: 10,
       weightChangeKg: -5,
+      withGymSince: DateTime(2026, 12, 28),
+      sessionsTaken: 1,
       displayName: name,
       beforePhotoUrl: 'api/v1/progress/stories/$id/before',
       afterPhotoUrl: 'api/v1/progress/stories/$id/after',
@@ -68,14 +82,20 @@ void main() {
     await _pump(tester, api);
 
     expect(find.text('Mona K.'), findsOneWidget);
+    expect(find.text('At the gym since 28 December 2026 · 1 session'), findsNWidgets(2), reason: 'the photos may be older');
     expect(find.text('A gym member'), findsOneWidget, reason: 'anonymous story');
 
     await tester.tap(find.byKey(const Key('approve_s1')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('reject_s2')));
     await tester.pumpAndSettle();
+    expect(api.decisions, [('s1', true)], reason: 'one touch on "reject" asks first');
+    await tester.enterText(find.byKey(const Key('story_reason')), ' The photo is dark ');
+    await tester.tap(find.byKey(const Key('story_reason_confirm')));
+    await tester.pumpAndSettle();
 
     expect(api.decisions, [('s1', true), ('s2', false)]);
+    expect(api.reasons.last, 'The photo is dark');
     expect(find.text('No stories waiting for review'), findsOneWidget);
   });
 
@@ -85,12 +105,25 @@ void main() {
     for (final (button, says) in [('approve_s1', 'اتوافق عليها'), ('reject_s2', 'اترفضت')]) {
       await tester.tap(find.byKey(Key(button)));
       await tester.pumpAndSettle();
+      if (button.startsWith('reject')) {
+        await tester.tap(find.byKey(const Key('story_reason_confirm')));
+        await tester.pumpAndSettle();
+      }
       expect(find.text(says), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
     }
   });
+  _changedStoriesTests();
 
+  testWidgets('Arabic renders without layout errors', (tester) async {
+    await _pump(tester, _FakeStories([_story('s1')]), locale: 'ar');
+    expect(find.text('موافقة'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+void _changedStoriesTests() {
   testWidgets('a story its member took back meanwhile leaves the list instead of failing for ever', (tester) async {
     await _pump(tester, _FakeStories([_story('s1'), _story('s2')])..takenBack.add('s1'), locale: 'ar');
 
@@ -102,9 +135,23 @@ void main() {
     expect(find.byKey(const Key('approve_s2')), findsOneWidget);
   });
 
-  testWidgets('Arabic renders without layout errors', (tester) async {
-    await _pump(tester, _FakeStories([_story('s1')]), locale: 'ar');
-    expect(find.text('موافقة'), findsOneWidget);
-    expect(tester.takeException(), isNull);
+  testWidgets('a story members see can be taken down, after a question (D-39)', (tester) async {
+    final api = _FakeStories([])..shown = [_story('s9', name: 'منى ك.')];
+    await _pump(tester, api, locale: 'ar');
+    expect(find.text('ظاهرة للأعضاء دلوقتي'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('take_down_s9')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('إلغاء'));
+    await tester.pumpAndSettle();
+    expect(api.shown, hasLength(1));
+
+    await tester.tap(find.byKey(const Key('take_down_s9')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('story_reason_confirm')));
+    await tester.pumpAndSettle();
+    expect(api.shown, isEmpty);
+    expect(api.reasons, ['']);
+    expect(find.text('القصة اتشالت من العرض'), findsOneWidget);
   });
 }

@@ -5,6 +5,7 @@ import '../features/communication/presentation/providers/communication_providers
 import '../features/home/presentation/providers/trainer_dashboard_provider.dart';
 import '../features/plans/data/coach_overview.dart';
 import '../features/revenue/presentation/providers/revenue_providers.dart';
+import '../features/sessions/presentation/pt/sent_trial_plans.dart';
 import '../features/scheduling/presentation/providers/scheduling_providers.dart';
 
 /// Everything the Home and "My clients" screens show: today's numbers and schedule, the clients
@@ -12,6 +13,7 @@ import '../features/scheduling/presentation/providers/scheduling_providers.dart'
 final List<ProviderOrFamily> coachListProviders = [
   trainerDashboardProvider,
   allClientPackagesProvider,
+  sentTrialPlansProvider,
   clientRosterProvider,
   coachPlanOverviewProvider,
   upcomingSessionsProvider,

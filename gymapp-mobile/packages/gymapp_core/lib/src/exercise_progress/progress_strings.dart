@@ -58,11 +58,13 @@ extension ProgressStrings on ExerciseProgressStrings {
     return '${c > 0 ? '▲' : '▼'} ${c.abs()} ${_p('عن $prev', 'vs $prev')}';
   }
 
-  /// "▲ 21% vs October"; null without last month's numbers.
+  /// "▲ 21% vs October"; null without last month's numbers. More than double says nothing in
+  /// percent ("1201%" after a month with one session), so then it names what last month was.
   String? volumeVs(MonthlyRecap r) {
     final pct = r.volumeChangePercent;
     if (pct == null) return null;
     final prev = monthName(r.month.previous);
+    if (pct > 100) return _p('$prev كان ${thousands(r.previousVolume)} كجم', '$prev was ${thousands(r.previousVolume)} kg');
     return pct.round() == 0 ? _p('نفس $prev', 'Same as $prev') : '${percentChange(pct)} ${_p('عن $prev', 'vs $prev')}';
   }
 

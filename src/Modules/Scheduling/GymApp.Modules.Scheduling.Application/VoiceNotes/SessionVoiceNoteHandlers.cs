@@ -8,6 +8,7 @@ using GymApp.Modules.Scheduling.Domain.Entities;
 using GymApp.Modules.Scheduling.Domain.Enums;
 using GymApp.Modules.Scheduling.Domain.Errors;
 using GymApp.Modules.Scheduling.Domain.Repositories;
+using GymApp.Modules.Scheduling.IntegrationEvents;
 
 namespace GymApp.Modules.Scheduling.Application.VoiceNotes;
 
@@ -140,8 +141,12 @@ internal sealed class RecordSessionVoiceNoteCommandHandler : ICommandHandler<Rec
     private readonly IAudioStorage _audio;
     private readonly SessionVoiceTranscription _transcription;
 
-    public RecordSessionVoiceNoteCommandHandler(SessionVoiceNoteAccess access, IAudioStorage audio, SessionVoiceTranscription transcription)
+    private readonly IIntegrationEventPublisher _integrationEvents;
+
+    public RecordSessionVoiceNoteCommandHandler(
+        SessionVoiceNoteAccess access, IAudioStorage audio, SessionVoiceTranscription transcription, IIntegrationEventPublisher integrationEvents)
     {
+        _integrationEvents = integrationEvents;
         _access = access;
         _audio = audio;
         _transcription = transcription;
@@ -164,6 +169,9 @@ internal sealed class RecordSessionVoiceNoteCommandHandler : ICommandHandler<Rec
 
         var recording = new VoiceRecording(stored.Value.Key, stored.Value.ContentType, request.DurationSeconds);
         var (note, replacedKey) = await UpsertAsync(session.Value, recording, cancellationToken);
+        if (replacedKey is null)
+            _integrationEvents.Enqueue(new SessionVoiceReportLeftIntegrationEvent(
+                session.Value.Id, session.Value.TrainerId, session.Value.MemberId, session.Value.GymId));
         var dto = await _transcription.QueueAndSaveAsync(note, cancellationToken);
 
         if (replacedKey is not null && replacedKey != stored.Value.Key)

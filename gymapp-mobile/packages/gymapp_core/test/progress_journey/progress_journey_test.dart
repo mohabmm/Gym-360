@@ -12,7 +12,26 @@ void main() {
     expect(journey.currentWeight, 92);
     expect(journey.wayToTarget!.left.amount, 2);
   });
+  _changeTests();
+  _goalColourTests();
+  _targetWeightTests();
 
+  test('timeline is newest first with changes since the previous check-in', () {
+    final j = journeyOf([
+      weighIn('2026-09-01', 95),
+      weighIn('2026-10-01', 93),
+      weighIn('2026-11-01', 90),
+    ]);
+
+    final timeline = j.timeline;
+    expect(timeline.map((c) => c.date.month), [11, 10, 9]);
+    expect(timeline.first.changes.single.delta, closeTo(-3, 1e-9));
+    expect((timeline.last.changes.length, timeline.last.isDayOne), (0, true));
+  });
+  _parsingTests();
+}
+
+void _changeTests() {
   group('day one baseline', () {
     test('is the first coach measurement, even after an earlier self-logged entry', () {
       final j = journeyOf([
@@ -57,7 +76,10 @@ void main() {
       expect(j.trackedGroups, [MetricGroup.weight, MetricGroup.waist]);
     });
   });
+  _metricChangeTests();
+}
 
+void _metricChangeTests() {
   group('per-metric change', () {
     test('uses the latest entry that has the metric', () {
       final j = journeyOf([
@@ -87,7 +109,9 @@ void main() {
       expect(j.daysSinceStart(DateTime(2026, 11, 13, 23, 59)), 34);
     });
   });
+}
 
+void _goalColourTests() {
   group('goal colors', () {
     final entries = [
       entry('2026-09-01', {ProgressMetric.weight: 95, ProgressMetric.waist: 104, ProgressMetric.leftArm: 34}),
@@ -120,7 +144,9 @@ void main() {
       expect(ProgressMetric.weight.toneFor(0.01, ProgressGoalType.loseFat), ChangeTone.neutral);
     });
   });
+}
 
+void _targetWeightTests() {
   group('target weight', () {
     test('progress is the share of the way from day one to the target', () {
       final j = journeyOf([
@@ -131,12 +157,35 @@ void main() {
       expect(j.targetProgress, closeTo(0.5, 1e-9));
     });
 
+    // 3.6 of 12 kilos is 29.999…% to a computer: home said 29%, the progress page 30%.
+    test('3.6 kilos of 12 is 30% on every page', () {
+      final j = journeyOf([weighIn('2026-09-01', 92), weighIn('2026-11-01', 88.4)], goal: ProgressGoalType.loseFat, target: 80);
+
+      expect(j.wayToTarget!.percent, 30);
+    });
+
     test('a target nobody can weigh, like an old "2", is no target', () {
       final j = journeyOf([weighIn('2026-09-01', 83.6)], goal: ProgressGoalType.loseFat, target: 2);
 
       expect(j.targetProgress, isNull);
       expect(j.wayToTarget, isNull);
       expect(j.goal!.targetWeight, 2, reason: 'the goal sheet still shows what was typed, to be fixed there');
+    });
+
+    // 92 kg on day one, 88.4 now, then "build muscle to 90": the ring said 100%, "goal reached".
+    test('a goal set later is measured from the weight on that day when day one is on its wrong side', () {
+      ProgressJourney muscle(double latest) => ProgressJourney.from(ProgressJourneyModel(userId: 'm', entries: [
+            weighIn('2026-09-01', 92),
+            weighIn('2026-12-01', 88.4),
+            weighIn('2026-12-20', latest),
+          ], goal: ProgressGoalModel(goal: ProgressGoalType.buildMuscle, targetWeight: 90, updatedAt: DateTime(2026, 12, 5))));
+
+      expect(muscle(88.4).targetProgress, 0);
+      expect(muscle(89.2).targetProgress, closeTo(0.5, 1e-9));
+    });
+
+    test('"lose fat, target 95" at 88 kg has no way to show a share of', () {
+      expect(journeyOf([weighIn('2026-09-01', 88)], goal: ProgressGoalType.loseFat, target: 95).targetProgress, isNull);
     });
 
     test('is clamped and null without a target', () {
@@ -151,20 +200,9 @@ void main() {
       expect(wrongWay.targetProgress, 0.0);
     });
   });
+}
 
-  test('timeline is newest first with changes since the previous check-in', () {
-    final j = journeyOf([
-      weighIn('2026-09-01', 95),
-      weighIn('2026-10-01', 93),
-      weighIn('2026-11-01', 90),
-    ]);
-
-    final timeline = j.timeline;
-    expect(timeline.map((c) => c.date.month), [11, 10, 9]);
-    expect(timeline.first.changes.single.delta, closeTo(-3, 1e-9));
-    expect((timeline.last.changes.length, timeline.last.isDayOne), (0, true));
-  });
-
+void _parsingTests() {
   group('model parsing', () {
     test('parses the journey response with an unknown goal as no goal', () {
       final model = ProgressJourneyModel.fromJson({

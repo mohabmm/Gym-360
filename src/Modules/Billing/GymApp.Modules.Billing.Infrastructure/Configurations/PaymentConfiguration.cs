@@ -66,6 +66,9 @@ internal sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         builder.Property(p => p.VoidReason)
             .HasMaxLength(500);
 
+        builder.Property(p => p.VoidedAt);
+        builder.Property(p => p.VoidedBy);
+
         builder.Property(p => p.PaidAt);
 
         builder.Property(p => p.CreatedAt)

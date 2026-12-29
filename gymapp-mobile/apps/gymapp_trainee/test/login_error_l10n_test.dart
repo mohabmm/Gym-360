@@ -41,4 +41,9 @@ void main() {
       expect(localizeLoginError(locked, true), 'حصلت مشكلة. جرّب تاني بعد شوية.');
     });
   });
+
+  test('too many wrong passwords says to wait, not that the password is wrong (X-21)', () {
+    const error = ApiException(message: 'Too many wrong tries. Wait 1 minute and try again.', statusCode: 429, errorCode: 'User.TooManyTries');
+    expect(localizeLoginError(error, true), 'كلمة المرور اتكتبت غلط كذا مرة. استنى دقيقة وجرّب تاني.');
+  });
 }

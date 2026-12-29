@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/error_text.dart';
+import '../../../../core/phone_rule.dart';
 import '../../../../core/providers.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -116,32 +117,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 ),
                 const SizedBox(height: 24),
 
-                // Name fields row
-                Row(
-                  children: [
-                    Expanded(
-                      child: AppTextField(
-                        label: isArabic ? 'الاسم الأول' : 'First Name',
-                        controller: _firstNameController,
-                        textInputAction: TextInputAction.next,
-                        validator: (v) => v == null || v.isEmpty
-                            ? (isArabic ? 'مطلوب' : 'Required')
-                            : null,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: AppTextField(
-                        label: isArabic ? 'الاسم الأخير' : 'Last Name',
-                        controller: _lastNameController,
-                        textInputAction: TextInputAction.next,
-                        validator: (v) => v == null || v.isEmpty
-                            ? (isArabic ? 'مطلوب' : 'Required')
-                            : null,
-                      ),
-                    ),
-                  ],
-                ),
+                _nameFields(isArabic),
                 const SizedBox(height: 16),
 
                 AppTextField(
@@ -170,89 +146,19 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   keyboardType: TextInputType.phone,
                   textInputAction: TextInputAction.next,
                   prefixIcon: const Icon(Icons.phone_outlined),
+                  validator: (v) => v == null || v.trim().isEmpty || isPhoneNumber(v)
+                      ? null
+                      : (isArabic ? _reasonsAr['User.InvalidPhoneNumber'] : 'This phone number is not right'),
                 ),
                 const SizedBox(height: 16),
 
-                AppPasswordField(
-                  label: isArabic ? 'كلمة المرور' : 'Password',
-                  controller: _passwordController,
-                  textInputAction: TextInputAction.next,
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return isArabic ? 'مطلوب' : 'Required';
-                    }
-                    if (value.length < 8) {
-                      return isArabic
-                          ? '8 احرف على الاقل'
-                          : 'At least 8 characters';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
-
-                AppPasswordField(
-                  label: isArabic ? 'تأكيد كلمة المرور' : 'Confirm Password',
-                  controller: _confirmPasswordController,
-                  textInputAction: TextInputAction.done,
-                  validator: (value) {
-                    if (value != _passwordController.text) {
-                      return isArabic
-                          ? 'كلمات المرور غير متطابقة'
-                          : 'Passwords do not match';
-                    }
-                    return null;
-                  },
-                ),
+                ..._passwordFields(isArabic),
                 const SizedBox(height: 24),
 
-                // PDPL Consent
-                CheckboxListTile(
-                  value: _dataProcessingConsent,
-                  onChanged: (v) =>
-                      setState(() => _dataProcessingConsent = v ?? false),
-                  title: Text(
-                    isArabic
-                        ? 'اوافق على سياسة معالجة البيانات الشخصية'
-                        : 'I agree to the Personal Data Processing Policy',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                  controlAffinity: ListTileControlAffinity.leading,
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                ),
-                CheckboxListTile(
-                  value: _marketingConsent,
-                  onChanged: (v) =>
-                      setState(() => _marketingConsent = v ?? false),
-                  title: Text(
-                    isArabic
-                        ? 'اوافق على تلقي رسائل تسويقية (اختياري)'
-                        : 'I agree to receive marketing communications (optional)',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                  controlAffinity: ListTileControlAffinity.leading,
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                ),
+                ..._consents(isArabic),
                 const SizedBox(height: 24),
 
-                // By the button that was just pressed: at the top of this long form it was off the
-                // screen, and the button seemed to do nothing.
-                if (_errorMessage != null) ...[
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppColors.error.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      _errorMessage!,
-                      style: const TextStyle(color: AppColors.error),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                ],
+                if (_errorMessage != null) ..._whatIsWrong(_errorMessage!),
 
                 AppButton(
                   text: isArabic ? 'تسجيل' : 'Register',
@@ -283,4 +189,116 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       )),
     );
   }
+
+  Widget _nameFields(bool isArabic) =>
+      Row(
+        children: [
+          Expanded(
+            child: AppTextField(
+              label: isArabic ? 'الاسم الأول' : 'First Name',
+              controller: _firstNameController,
+              textInputAction: TextInputAction.next,
+              validator: (v) => v == null || v.isEmpty
+                  ? (isArabic ? 'مطلوب' : 'Required')
+                  : null,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: AppTextField(
+              label: isArabic ? 'الاسم الأخير' : 'Last Name',
+              controller: _lastNameController,
+              textInputAction: TextInputAction.next,
+              validator: (v) => v == null || v.isEmpty
+                  ? (isArabic ? 'مطلوب' : 'Required')
+                  : null,
+            ),
+          ),
+        ],
+      );
+
+  List<Widget> _passwordFields(bool isArabic) => [
+        AppPasswordField(
+          label: isArabic ? 'كلمة المرور' : 'Password',
+          controller: _passwordController,
+          textInputAction: TextInputAction.next,
+          validator: (value) {
+            if (value == null || value.isEmpty) {
+              return isArabic ? 'مطلوب' : 'Required';
+            }
+            if (value.length < 8) {
+              return isArabic
+                  ? '8 احرف على الاقل'
+                  : 'At least 8 characters';
+            }
+            return null;
+          },
+        ),
+        const SizedBox(height: 16),
+
+        AppPasswordField(
+          label: isArabic ? 'تأكيد كلمة المرور' : 'Confirm Password',
+          controller: _confirmPasswordController,
+          textInputAction: TextInputAction.done,
+          validator: (value) {
+            if (value != _passwordController.text) {
+              return isArabic
+                  ? 'كلمات المرور غير متطابقة'
+                  : 'Passwords do not match';
+            }
+            return null;
+          },
+        ),
+      ];
+
+  /// PDPL: the first is needed, the second is a choice.
+  List<Widget> _consents(bool isArabic) => [
+        CheckboxListTile(
+          value: _dataProcessingConsent,
+          onChanged: (v) => setState(() {
+            _dataProcessingConsent = v ?? false;
+            _errorMessage = null;
+          }),
+          title: Text(
+            isArabic
+                ? 'اوافق على سياسة معالجة البيانات الشخصية'
+                : 'I agree to the Personal Data Processing Policy',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          controlAffinity: ListTileControlAffinity.leading,
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+        ),
+        CheckboxListTile(
+          value: _marketingConsent,
+          onChanged: (v) =>
+              setState(() => _marketingConsent = v ?? false),
+          title: Text(
+            isArabic
+                ? 'اوافق على تلقي رسائل تسويقية (اختياري)'
+                : 'I agree to receive marketing communications (optional)',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          controlAffinity: ListTileControlAffinity.leading,
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+        ),
+      ];
+
+  /// By the button that was just pressed: at the top of this long form it was off the screen, and the
+  /// button seemed to do nothing.
+  List<Widget> _whatIsWrong(String message) => [
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.error.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            message,
+            style: const TextStyle(color: AppColors.error),
+          ),
+        ),
+        const SizedBox(height: 16),
+      ];
 }

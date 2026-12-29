@@ -12,7 +12,7 @@ internal static class AccountTexts
         var at = GymCalendar.LocalTime(givenAtUtc);
         return new(
             "كلمة مرور جديدة",
-            $"الاستقبال عمل لك كلمة مرور جديدة يوم {On(at, "d/M/yyyy")} الساعة {On(at, "h:mm")} {(at.Hour < 12 ? "ص" : "م")}. تقدر تغيّرها في أي وقت من الإعدادات.",
+            $"الاستقبال عمل لك كلمة مرور جديدة يوم {On(at, "d/M/yyyy")} الساعة {On(at, "h:mm")} {(at.Hour < 12 ? "ص" : "م")}. تغييرها في أي وقت من الإعدادات.",
             "New password",
             $"Reception gave you a new password on {On(at, "MMM d, yyyy")} at {On(at, "h:mm tt")}. You can change it at any time in Settings.");
     }

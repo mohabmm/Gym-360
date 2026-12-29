@@ -8,10 +8,19 @@ import '../providers/members_provider.dart';
 
 String memberName(UserModel m) => '${m.firstName} ${m.lastName}'.trim();
 
-/// "#0012 · 0100 123 4567" — whatever identifies the member at the desk.
-String memberSubtitle(UserModel m) =>
-    [if ((m.memberNumber ?? '').isNotEmpty) '#${m.memberNumber}', if ((m.phone ?? '').isNotEmpty) m.phone!]
-        .join(' · ');
+/// "#0012" and "0100 123 4567": whatever identifies the member at the desk. Each stays in one piece:
+/// with large letters the phone goes to its own line, and shrinks before it breaks in its middle.
+class MemberIdLine extends StatelessWidget {
+  final UserModel member;
+
+  const MemberIdLine(this.member, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Wrap(spacing: 8, children: [
+        if ((member.memberNumber ?? '').isNotEmpty) PhoneText('#${member.memberNumber}'),
+        if ((member.phone ?? '').isNotEmpty) FittedBox(fit: BoxFit.scaleDown, child: PhoneText(member.phone!)),
+      ]);
+}
 
 /// Search the roster by name, phone or member number and pick one member.
 /// Once picked, shows the member with a "Change" button instead of the search box.
@@ -100,7 +109,7 @@ class _Results extends ConsumerWidget {
                       leading: _Initials(member: m),
                       title: Text(memberName(m)),
                       // Member number and phone read left to right, also on an Arabic screen.
-                      subtitle: PhoneText(memberSubtitle(m)),
+                      subtitle: MemberIdLine(m),
                       onTap: () => onPick(m),
                     ),
                 ]),
@@ -129,7 +138,7 @@ class SelectedMemberTile extends StatelessWidget {
           leading: _Initials(member: member),
           title: Text(memberName(member),
               maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: PhoneText(memberSubtitle(member)),
+          subtitle: MemberIdLine(member),
           trailing: onChange == null
               ? null
               : TextButton(onPressed: onChange, child: Text(isArabic ? 'تغيير' : 'Change')),

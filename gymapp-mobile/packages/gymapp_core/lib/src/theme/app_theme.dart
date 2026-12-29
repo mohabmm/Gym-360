@@ -3,6 +3,7 @@ import '../constants/app_constants.dart';
 import 'app_colors.dart';
 import 'app_typography.dart';
 import 'gym_branding.dart';
+import 'surface_tones.dart';
 
 /// Application theme builder supporting:
 /// - Arabic-first RTL layout
@@ -100,7 +101,7 @@ class AppTheme {
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: AppColors.surfaceDark,
-        selectedItemColor: primary,
+        selectedItemColor: accentOnDark(primary),
         unselectedItemColor: AppColors.grey500,
         type: BottomNavigationBarType.fixed,
         elevation: 8,
@@ -118,13 +119,18 @@ class AppTheme {
       // the look changes from one to the other.
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
+          foregroundColor: accentOnDark(primary),
           shape: RoundedRectangleBorder(borderRadius: _radius),
           textStyle: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(textStyle: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600)),
+        style: TextButton.styleFrom(
+          foregroundColor: accentOnDark(primary),
+          textStyle: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+        ),
       ),
+      tabBarTheme: TabBarThemeData(labelColor: accentOnDark(primary), indicatorColor: accentOnDark(primary)),
       inputDecorationTheme: _darkInputDecorationTheme(textTheme, primary),
       chipTheme: _chipTheme(textTheme, fill: AppColors.white.withValues(alpha: 0.10), selected: primary.withValues(alpha: 0.45)),
       snackBarTheme: _snackBarTheme,

@@ -24,8 +24,21 @@ public sealed class MemberLog : Entity
         return log;
     }
 
-    /// <summary>The member first only tapped how hard it was; now they rate the session too.</summary>
-    internal void AddRating(MemberLogDetails details) => Write(details);
+    /// <summary>
+    /// The member first only tapped how hard it was, and now rates the session or writes a note.
+    /// Each is given once: what they already said is never replaced.
+    /// </summary>
+    internal bool IsCompletedBy(MemberLogDetails details) =>
+        (Rating is null && details.Rating is not null)
+        || (string.IsNullOrWhiteSpace(PersonalNotes) && !string.IsNullOrWhiteSpace(details.PersonalNotes));
+
+    internal void Complete(MemberLogDetails details) => Write(details with
+    {
+        Rating = Rating ?? details.Rating,
+        Satisfaction = Satisfaction ?? details.Satisfaction,
+        PersonalNotes = PersonalNotes ?? details.PersonalNotes,
+        Discomfort = Discomfort ?? details.Discomfort,
+    });
 
     private void Write(MemberLogDetails details)
     {

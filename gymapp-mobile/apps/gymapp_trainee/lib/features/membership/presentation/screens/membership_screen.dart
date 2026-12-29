@@ -124,7 +124,7 @@ class MembershipScreen extends ConsumerWidget {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                         child: Text(
-                          isArabic ? 'تعذر تحميل المدفوعات' : "Couldn't load your payments",
+                          isArabic ? 'ماقدرناش نحمّل المدفوعات' : "Couldn't load your payments",
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),
                       ),
@@ -224,7 +224,7 @@ class _MembershipCard extends StatelessWidget {
                 style: Theme.of(context)
                     .textTheme
                     .bodyMedium
-                    ?.copyWith(color: Theme.of(context).colorScheme.primary),
+                    ?.copyWith(color: context.accentText),
               ),
             ],
             if (membership.endDate != null) ...[
@@ -277,6 +277,8 @@ class _PaymentTile extends StatelessWidget {
     final method = (payment.paymentMethod ?? payment.method).trim();
     final hasMethod = method.isNotEmpty && method.toLowerCase() != 'none';
     final voided = payment.status.toLowerCase() == 'voided';
+    // The desk handed money back: a payment with a minus.
+    final givenBack = payment.amount < 0;
     final subtitleText = [
       dateStr,
       if (hasMethod) _methodLabel(method, isArabic),
@@ -289,10 +291,10 @@ class _PaymentTile extends StatelessWidget {
         Icons.receipt_outlined,
         color: voided ? Colors.red : Colors.green,
       ),
-      title: Text(_purposeLabel(payment.purpose, isArabic)),
+      title: Text(givenBack ? (isArabic ? 'فلوس رجعت لك' : 'Given back to you') : _purposeLabel(payment.purpose, isArabic)),
       subtitle: Text(subtitleText),
       trailing: Text(
-        NumberFormatter.formatCurrency(Egp(payment.amount), language: AppLanguage.of(context)),
+        NumberFormatter.formatCurrency(Egp(payment.amount.abs()), language: AppLanguage.of(context)),
         style: TextStyle(
           color: voided ? Colors.red : Colors.green,
           fontWeight: FontWeight.w600,

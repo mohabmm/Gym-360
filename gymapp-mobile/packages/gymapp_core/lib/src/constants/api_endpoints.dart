@@ -27,6 +27,8 @@ class ApiEndpoints {
   static const String consent = '$basePrefix/identity/consent';
   static const String forgotPassword = '$basePrefix/identity/forgot-password';
   static const String resetPassword = '$basePrefix/identity/reset-password';
+  /// POST multipart `file`: the signed-in person's own picture.
+  static const String profilePhoto = '$basePrefix/identity/profile/photo';
   static const String changePassword = '$basePrefix/identity/change-password';
   static const String socialLogin = '$basePrefix/identity/social-login';
   // Owner principals pick the gym their token is scoped to (returns new tokens).
@@ -192,6 +194,7 @@ class ApiEndpoints {
   static const String pendingSuccessStories = '$basePrefix/progress/stories/pending';
   static String successStory(String id) => '$basePrefix/progress/stories/$id';
   static String approveSuccessStory(String id) => '$basePrefix/progress/stories/$id/approve';
+  static String takeDownSuccessStory(String id) => '$basePrefix/progress/stories/$id/take-down';
   static String rejectSuccessStory(String id) => '$basePrefix/progress/stories/$id/reject';
 
   static const String progressDashboard = '$basePrefix/progress/dashboard';
@@ -269,6 +272,7 @@ class ApiEndpoints {
   // Nutrition
   static const String foodLog = '$basePrefix/nutrition/food-log';
   static const String waterLog = '$basePrefix/nutrition/water-log';
+  static String waterEntry(String entryId) => '$waterLog/entries/$entryId';
   static const String waterLogTarget = '$basePrefix/nutrition/water-log/target';
   static const String foodLogSummary = '$basePrefix/nutrition/food-log/summary';
   static const String mealPlans = '$basePrefix/nutrition/meal-plans';
@@ -344,6 +348,24 @@ class ApiEndpoints {
       '$basePrefix/billing/package-templates';
   static String packageTemplateById(PackageTemplateId id) =>
       '$basePrefix/billing/package-templates/$id';
+  /// What was written down about one package's money (GET), and money received for it (POST).
+  static String packagePayments(SessionPackageId id) => '$sessionPackages/$id/payments';
+
+  /// POST: the payment was written down wrongly; it stays in the history with the reason.
+  static String packagePaymentCorrect(SessionPackageId id, PaymentId payment) =>
+      '${packagePayments(id)}/$payment/correct';
+
+  /// POST { reason, givenBack, paymentMethod, paymentId, sessionsLeft }: what is left of it is cancelled.
+  static String packageCancel(SessionPackageId id) => '$sessionPackages/$id/cancel';
+
+  /// POST: more money of a cancelled package is given back.
+  static String packageRefunds(SessionPackageId id) => '$sessionPackages/$id/refunds';
+
+  /// POST { totalPrice, reason }: only the price was wrong; the package goes on.
+  static String packagePrice(SessionPackageId id) => '$sessionPackages/$id/price';
+
+  /// Members whose paid package is used up and who have not bought the next one.
+  static const String finishedPackages = '$sessionPackages/finished';
   // BE path is /billing/packages/assign.
   static const String assignPackage = '$basePrefix/billing/packages/assign';
   // Ad-hoc trainer assignment without a template (member detail quick flow).
@@ -365,12 +387,17 @@ class ApiEndpoints {
 
   static String sessionMemberConfirm(String id) => '$basePrefix/scheduling/sessions/$id/member-confirm';
   static String sessionMemberDispute(String id) => '$basePrefix/scheduling/sessions/$id/member-dispute';
+  /// The coach undoes a session he recorded today.
+  static String sessionUndo(String id) => '$basePrefix/scheduling/sessions/$id/undo';
+  /// The desk takes a session back: { reason } unless the member disputed it.
   static String sessionReverse(String id) => '$basePrefix/scheduling/sessions/$id/reverse';
   static const String sessionsForReview = '$basePrefix/scheduling/sessions/review';
   static const String trialsNotConverted = '$basePrefix/billing/trials/not-converted';
   static const String ptDashboard = '$basePrefix/billing/pt-dashboard';
   /// pt.trial_recap — coach POSTs { note, recommendedSessions }; trainee GETs their latest plan.
   static String trialRecap(String packageId) => '$basePrefix/billing/trials/$packageId/recap';
+  /// The plans the coach already sent after a trial.
+  static const String sentTrialRecaps = '$basePrefix/billing/trials/recaps';
   static const String myTrialRecap = '$basePrefix/billing/trials/my-recap';
   /// pt.package_interest — trainee POSTs { sourcePackageId }; desk GETs ?state=pending|converted|dismissed|all.
   static const String packageInterest = '$basePrefix/billing/package-interest';
@@ -459,6 +486,23 @@ class ApiEndpoints {
 
   // Trainers (gym staff perspective) — BE requires gymId in the URL path.
   static String gymTrainers(GymId gymId) => '$basePrefix/gyms/$gymId/trainers';
+  /// Who a coach is, for their clients: name, photo, a word about themselves, specialities.
+  static String gymTrainer(GymId gymId, TrainerId trainerId) => '$basePrefix/gyms/$gymId/trainers/$trainerId';
+
+  /// PUT: what the signed-in coach writes about themselves on that page.
+  static String myTrainerPage(GymId gymId) => '$basePrefix/gyms/$gymId/trainers/me/profile';
+
+  /// Adds a coach who signed up in the coach app, by the phone or email they signed up with.
+  static const String identityStaffAddRegisteredTrainer = '$basePrefix/identity/users/staff-add-registered-trainer';
+
+  /// A coach's clients, their sessions left, and the sessions given this month.
+  static String gymTrainerWork(GymId gymId, TrainerId trainerId) => '${gymTrainers(gymId)}/$trainerId/work';
+
+  /// The coach no longer works at the gym, and who goes on with the clients.
+  static String gymTrainerLeaves(GymId gymId, TrainerId trainerId) => '${gymTrainers(gymId)}/$trainerId/leave';
+
+  /// A receptionist or manager no longer works at the gym.
+  static String gymStaffLeaves(GymId gymId, UserId userId) => '${gymStaff(gymId)}/$userId/leave';
   static String gymTrainerRate(GymId gymId, TrainerId trainerId) =>
       '$basePrefix/gyms/$gymId/trainers/$trainerId/rate';
 

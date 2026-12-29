@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../../core/unsaved_guard.dart';
 import '../../../domain/voice_report/exercise_matcher.dart';
 import '../exercises/exercise_progress_providers.dart';
 import '../exercises/exercise_row_editor.dart';
+import '../exercises/library_name_suggestions.dart';
 import '../exercises/session_exercises_draft.dart';
 import 'report_exercises_providers.dart';
 import 'report_review_form.dart';
@@ -63,10 +63,9 @@ class _ReviewForm extends ConsumerStatefulWidget {
   ConsumerState<_ReviewForm> createState() => _ReviewFormState();
 }
 
-class _ReviewFormState extends ConsumerState<_ReviewForm> {
+class _ReviewFormState extends ConsumerState<_ReviewForm> with SavesOnce {
   late final ReportReviewForm _form = ReportReviewForm(widget.review);
   final _editorKeys = Expando<GlobalKey>();
-  bool _saving = false;
   bool _showErrors = false;
   bool _hasChanges = false;
 
@@ -128,27 +127,27 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
   Future<void> _confirm() async {
     final draft = _form.draft;
     if (_isBlocked(draft) || !await _confirmsUnsure() || !mounted) return;
-    final router = GoRouter.of(context);
-    setState(() => _saving = true);
+    await saveOnce(() => _send(draft));
+  }
+
+  Future<void> _send(SessionExercisesDraft draft) async {
     try {
       await saveSessionExercises(ref, sessionId: widget.sessionId, clientId: widget.review.clientId, draft: draft);
       if (!mounted) return;
       _say(_s.confirmed);
-      router.pop();
+      closeSelf();
     } on ApiException catch (_) {
       if (mounted) _say(_s.saveFailed);
-    } finally {
-      if (mounted) setState(() => _saving = false);
     }
   }
 
   @override
-  Widget build(BuildContext context) => UnsavedGuard(
-        hasUnsaved: _hasChanges,
+  Widget build(BuildContext context) => staysWhileSaving(UnsavedGuard(
+        hasUnsaved: _hasChanges && !isSaving,
         isArabic: _s.isArabic,
         body: _s.unsaved,
         child: _page(),
-      );
+      ));
 
   Widget _page() => RtlScaffold(
         isArabic: _s.isArabic,
@@ -180,8 +179,8 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               child: FilledButton(
                 key: const Key('review_confirm'),
-                onPressed: _form.draft.hasEntries && !_saving ? _confirm : null,
-                child: _saving
+                onPressed: _form.draft.hasEntries && !isSaving ? _confirm : null,
+                child: isSaving
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                     : Text(_s.confirm),
               ),
@@ -230,6 +229,9 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
         key: _editorKeys[row.draft] ??= GlobalKey(),
         draft: row.draft,
         isArabic: _s.isArabic,
+        suggestions: row.reported != null || !_hasLibrary
+            ? null
+            : LibraryNameSuggestions(draft: row.draft, isArabic: _s.isArabic, onPick: (exercise) => _pick(row, exercise)),
         showErrors: _showErrors,
         onChanged: _changed,
         onRemove: remove,

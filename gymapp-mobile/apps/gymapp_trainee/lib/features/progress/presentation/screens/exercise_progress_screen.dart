@@ -79,7 +79,7 @@ class _ExerciseProgressScreenState extends ConsumerState<ExerciseProgressScreen>
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (_, __) => AppErrorWidget(
                 message: "Couldn't load your exercise progress",
-                messageAr: 'تعذر تحميل تقدم التمارين',
+                messageAr: 'ماقدرناش نحمّل تقدم التمارين',
                 onRetry: () => ref.invalidate(myExerciseProgressProvider),
               ),
             ),

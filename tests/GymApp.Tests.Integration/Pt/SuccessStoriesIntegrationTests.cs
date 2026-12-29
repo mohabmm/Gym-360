@@ -5,6 +5,9 @@ using System.Text.Json;
 using GymApp.Common.Application.FeatureFlags;
 using GymApp.Common.Infrastructure.Tenancy.Provisioning;
 using GymApp.Common.Infrastructure.Tenancy.Registry;
+using GymApp.Modules.Gyms.Application.Abstractions;
+using GymApp.Modules.Gyms.Application.Contracts;
+using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Tests.Integration.Abstractions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -43,6 +46,7 @@ public sealed class SuccessStoriesIntegrationTests : BaseIntegrationTest
         (await author.PostAsJsonAsync("api/v1/progress/stories", new { beforePhotoId = Guid.NewGuid(), afterPhotoId = Guid.NewGuid(), anonymous = false, consentText = "ok" }))
             .StatusCode.Should().Be(HttpStatusCode.Forbidden);
         await EnableAsync(FeatureKeys.PtSuccessStories);
+        await AuthorJoinedAsync(daysAgo: 100);
 
         // Real uploads; a non-image is refused.
         var before = await UploadAsync(author, Jpeg, daysAgo: 90);
@@ -76,7 +80,8 @@ public sealed class SuccessStoriesIntegrationTests : BaseIntegrationTest
 
         // A trainee can't approve; staff see it pending and approve.
         (await author.PostAsync($"api/v1/progress/stories/{storyId}/approve", null)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        (await ListAsync(desk, "api/v1/progress/stories/pending")).Select(s => s.GetProperty("id").GetGuid()).Should().Contain(storyId);
+        var toReview = (await ListAsync(desk, "api/v1/progress/stories/pending")).Single(s => s.GetProperty("id").GetGuid() == storyId);
+        toReview.GetProperty("withGymSince").GetString().Should().NotBeNullOrEmpty("the staff read how much of it happened here");
         (await desk.PostAsync($"api/v1/progress/stories/{storyId}/approve", null)).StatusCode.Should().Be(HttpStatusCode.OK);
 
         // The viewer (same coach) sees it first, and can load its photos.
@@ -97,6 +102,14 @@ public sealed class SuccessStoriesIntegrationTests : BaseIntegrationTest
         var again = await author.PostAsJsonAsync("api/v1/progress/stories", new { beforePhotoId = after, afterPhotoId = sameDay, anonymous = false, consentText = "أوافق" });
         again.StatusCode.Should().Be(HttpStatusCode.OK);
         (await DataOf(again)).GetProperty("weeks").GetInt32().Should().Be(0);
+    }
+
+    private async Task AuthorJoinedAsync(int daysAgo)
+    {
+        using var scope = Factory.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<IGymMemberDirectory>().RegisterAsync(
+            new GymMemberRegistration(_gymId, _authorId) { JoinedAt = DateTime.UtcNow.AddDays(-daysAgo) }, CancellationToken.None);
+        await scope.ServiceProvider.GetRequiredService<IGymsUnitOfWork>().SaveChangesAsync();
     }
 
     // What the member agreed to is what others are shown: which photo is which, no name when they
@@ -126,6 +139,64 @@ public sealed class SuccessStoriesIntegrationTests : BaseIntegrationTest
         (await viewer.GetAsync($"{Stories}/{shown}/after")).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await ListAsync(author, $"api/v1/progress/photos?gymId={_gymId}&page=1&pageSize=10")).Should().ContainSingle();
     }
+
+    // D-39: approved by mistake, or somebody else in the picture: only the member could remove it.
+    [Fact]
+    public async Task The_owner_takes_down_a_story_members_see_and_the_member_is_told()
+    {
+        var (desk, author, viewer) = await GymWithStoriesAsync();
+        var owner = CreateGymOwnerClient(gymId: _gymId);
+        var pair = new
+        {
+            beforePhotoId = await UploadAsync(author, [.. Jpeg, 1], daysAgo: 40),
+            afterPhotoId = await UploadAsync(author, [.. Jpeg, 2], daysAgo: 2), anonymous = false, consentText = "أوافق",
+        };
+        var story = await ShareAsync(author, pair);
+        (await owner.PostAsync($"{Stories}/{story}/approve", null)).EnsureSuccessStatusCode();
+        (await ListAsync(owner, Stories)).Should().ContainSingle();
+
+        Task<HttpResponseMessage> TakeDown(HttpClient by) => by.PostAsJsonAsync($"{Stories}/{story}/take-down", new { reason = "صورة لحد تاني" });
+        (await TakeDown(desk)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await TakeDown(author)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await TakeDown(CreateGymOwnerClient(gymId: Guid.NewGuid()))).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await TakeDown(owner)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await owner.PostAsync($"{Stories}/{story}/take-down", null)).StatusCode.Should().Be(HttpStatusCode.OK, "pressed twice");
+
+        (await ListAsync(viewer, Stories)).Should().BeEmpty();
+        (await viewer.GetAsync($"{Stories}/{story}/after")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        await ApiCalls.EventuallyAsync(async () => await NoticesAsync(author, "صورة لحد تاني") == 1, "one notice with the gym's words");
+        await ShareAsync(author, pair);
+    }
+
+    // D-40: reception, who has no page for stories, was told; the owner, who has it, never.
+    [Fact]
+    public async Task The_owner_hears_of_a_new_story_and_reception_does_not()
+    {
+        var (_, author, _) = await GymWithStoriesAsync();
+        var ownerId = await OwnerAccountAsync();
+        var owner = CreateGymOwnerClient(ownerId, _gymId);
+        await owner.PostAsJsonAsync($"api/v1/gyms/{_gymId}/staff", new { userId = _deskId, role = "Receptionist" });
+
+        await ShareAsync(author, new
+        {
+            beforePhotoId = await UploadAsync(author, [.. Jpeg, 1], daysAgo: 40),
+            afterPhotoId = await UploadAsync(author, [.. Jpeg, 2], daysAgo: 2), anonymous = false, consentText = "أوافق",
+        });
+
+        await ApiCalls.EventuallyAsync(async () => await NoticesAsync(owner, "قبل وبعد") == 1, "the owner decides about it");
+        (await NoticesAsync(CreateStaffClient(_deskId, _gymId), "قبل وبعد")).Should().Be(0);
+    }
+
+    private async Task<Guid> OwnerAccountAsync()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var gym = await scope.ServiceProvider.GetRequiredService<TenantRegistryDbContext>().Gyms.SingleAsync(g => g.GymId == _gymId);
+        return (await AccountSeed.CreateAsync(Factory.Services, UserRole.GymOwner, u => u.LinkToOwner(gym.OwnerId))).Id;
+    }
+
+    private static async Task<int> NoticesAsync(HttpClient person, string words) =>
+        (await person.GetDataAsync("api/v1/communication/notifications?page=1&pageSize=50")).GetProperty("items").EnumerateArray()
+            .Count(n => n.GetProperty("body").GetString()!.Contains(words));
 
     /// <summary>A gym with stories on, its desk and two members of one coach.</summary>
     private async Task<(HttpClient Desk, HttpClient Author, HttpClient Viewer)> GymWithStoriesAsync()

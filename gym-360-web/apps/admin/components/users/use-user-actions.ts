@@ -3,13 +3,13 @@
 import { useState } from 'react';
 import { apiDelete, apiPatch, apiPost, extractApiErrors, IDENTITY, useInvalidateQueries } from '@gym360/ui';
 import type { AdminUser } from '@gym360/ui';
+import { fullName } from '@/lib/person';
 import type { PersonLogin } from '@/components/login-to-pass-on';
+import { useUserText } from '@/lib/users-text';
 
 export type PendingUserAction = { kind: 'suspend' | 'delete' | 'password'; user: AdminUser } | null;
 
 export type UserActions = ReturnType<typeof useUserActions>;
-
-const fullName = (user: AdminUser) => `${user.firstName} ${user.lastName}`;
 
 function errorMessage(err: unknown, fallback: string): string {
   return extractApiErrors(err)[0]?.message ?? fallback;
@@ -20,6 +20,7 @@ function errorMessage(err: unknown, fallback: string): string {
  * Suspend, delete and a new password go through a confirm modal (`pending`); reactivate is immediate.
  */
 export function useUserActions() {
+  const t = useUserText();
   const { invalidate } = useInvalidateQueries();
   const [pending, setPending] = useState<PendingUserAction>(null);
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
@@ -45,7 +46,7 @@ export function useUserActions() {
     run(
       user,
       () => apiPatch(IDENTITY.ADMIN_USER_STATUS(user.id), { status }),
-      `Failed to ${status === 'active' ? 'reactivate' : 'suspend'} ${fullName(user)}.`,
+      t.failed[status](fullName(user)),
     );
 
   const givePassword = async (user: AdminUser) => {
@@ -55,8 +56,8 @@ export function useUserActions() {
 
   const CONFIRMED = {
     suspend: (user: AdminUser) => setStatus(user, 'suspended'),
-    delete: (user: AdminUser) => run(user, () => apiDelete(IDENTITY.ADMIN_USER(user.id)), `Failed to delete ${fullName(user)}.`),
-    password: (user: AdminUser) => run(user, () => givePassword(user), `Failed to make a new password for ${fullName(user)}.`),
+    delete: (user: AdminUser) => run(user, () => apiDelete(IDENTITY.ADMIN_USER(user.id)), t.failed.remove(fullName(user))),
+    password: (user: AdminUser) => run(user, () => givePassword(user), t.failed.password(fullName(user))),
   };
   const confirm = () => (pending ? CONFIRMED[pending.kind](pending.user) : Promise.resolve());
 

@@ -77,7 +77,7 @@ PhoneScene _trialScreen(int sessions, {required TrialRecapModel plan, String loc
   board['sessions'] = (board['sessions'] as List).take(sessions).toList();
   return PhoneScene(const TrialCompleteScreen(), locale: Locale(locale), overrides: [
     authProvider.overrideWith(SignedInMember.new),
-    allPackagesProvider.overrideWith((ref) async => [finishedTrial]),
+    allPackagesProvider.overrideWith((ref) async => [finishedTrial.copyWith(totalSessions: sessions)]),
     activePackagesProvider.overrideWith((ref) async => const <SessionPackageModel>[]),
     gymPackageTemplatesProvider.overrideWith((ref) async => const <SessionPackageTemplateModel>[]),
     myPackageInterestProvider.overrideWith((ref) async => MyPackageInterest.none),

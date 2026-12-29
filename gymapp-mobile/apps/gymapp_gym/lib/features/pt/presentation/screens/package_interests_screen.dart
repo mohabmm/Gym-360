@@ -3,10 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../core/contact_buttons.dart';
 import '../../../../core/desk_ui.dart';
 import '../../../../core/providers.dart';
+import '../../../../core/router.dart';
 import '../providers/pt_providers.dart';
 
 /// pt.package_interest — trainees who tapped "I'm interested". The desk calls or WhatsApps
@@ -25,6 +26,7 @@ class PackageInterestsScreen extends ConsumerWidget {
       body: TabletBody(child: RefreshIndicator(
         onRefresh: () => ref.refresh(pendingInterestsProvider.future),
         child: leads.when(
+          skipError: true,
           data: (list) => list.isEmpty
               ? ListView(children: [
                   const SizedBox(height: 60),
@@ -32,7 +34,7 @@ class PackageInterestsScreen extends ConsumerWidget {
                     icon: Icons.inbox_outlined,
                     title: isArabic ? 'لا طلبات جديدة' : 'No new requests',
                     subtitle: isArabic
-                        ? 'عندما يضغط متدرب «مهتم» يظهر هنا.'
+                        ? 'عندما يضغط عضو «مهتم» يظهر هنا.'
                         : 'When a trainee taps “I’m interested”, they show up here.',
                   ),
                 ])
@@ -57,7 +59,7 @@ class _LeadTile extends ConsumerWidget {
   final bool isArabic;
   const _LeadTile({required this.lead, required this.isArabic});
 
-  String get _name => lead.memberName.isEmpty ? (isArabic ? 'متدرب' : 'Trainee') : lead.memberName;
+  String get _name => lead.memberName.isEmpty ? (isArabic ? 'عضو' : 'Member') : lead.memberName;
 
   /// Why they are in the list: a renewal, or the end of a trial.
   String get _reason => switch (lead.source) {
@@ -83,7 +85,29 @@ class _LeadTile extends ConsumerWidget {
         : '$_reason$wanted · Coach: ${lead.trainerName} · $when';
   }
 
+  /// Closing takes them off the list for good, so it is asked about once.
+  Future<bool> _confirmClose(BuildContext context) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: Text(isArabic ? 'تقفل الطلب؟' : 'Close this request?'),
+          content: Text(isArabic
+              ? 'طلب ${asName(_name)} هيتشال من القايمة ومش هيظهر تاني غير بضغطة «مهتم» جديدة.'
+              : "$_name's request leaves the list, unless they tap “I’m interested” again."),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: Text(isArabic ? 'رجوع' : 'Back')),
+            FilledButton(
+              key: const ValueKey('confirm-close-lead'),
+              onPressed: () => Navigator.of(dialog).pop(true),
+              child: Text(isArabic ? 'اقفل الطلب' : 'Close it'),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+
   Future<void> _dismiss(BuildContext context, WidgetRef ref) async {
+    if (!await _confirmClose(context) || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     // The page may be left before the answer; its ref throws then, the container does not.
     final desk = ProviderScope.containerOf(context, listen: false);
@@ -100,7 +124,6 @@ class _LeadTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final phone = lead.memberPhone ?? '';
     // The name and what they want get the full width; the actions sit on their own row, each a
     // full-size button, so nothing is squeezed on a narrow phone.
     return AppCard(
@@ -124,21 +147,16 @@ class _LeadTile extends ConsumerWidget {
           ]),
           const SizedBox(height: 4),
           Row(children: [
-            // Wraps to a second line on a narrow phone with large text.
             Expanded(
-              child: Wrap(children: [
-                if (phone.isNotEmpty) ...[
-                  TextButton.icon(
-                    icon: const Icon(Icons.call_outlined, size: 18),
-                    label: Text(isArabic ? 'اتصال' : 'Call'),
-                    onPressed: () => launchUrl(Uri(scheme: 'tel', path: phone)),
-                  ),
-                  TextButton.icon(
-                    icon: const Icon(Icons.chat_outlined, size: 18),
-                    label: Text(isArabic ? 'واتساب' : 'WhatsApp'),
-                    onPressed: () => launchUrl(whatsAppUri(phone), mode: LaunchMode.externalApplication),
-                  ),
-                ],
+              child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+                // The sale starts from what they asked for: the coach and the package are picked.
+                TextButton.icon(
+                  key: ValueKey('sell-${lead.id}'),
+                  icon: const Icon(Icons.card_membership_outlined, size: 18),
+                  label: Text(isArabic ? 'بيع' : 'Sell'),
+                  onPressed: () => context.push(RoutePaths.saleTo(lead.memberId, trainerId: lead.trainerId, templateId: lead.requestedTemplateId)),
+                ),
+                ContactButtons(lead.memberPhone),
               ]),
             ),
             PopupMenuButton<String>(
@@ -153,11 +171,4 @@ class _LeadTile extends ConsumerWidget {
       ),
     );
   }
-}
-
-/// wa.me link for an Egyptian number: digits only, local 01x… becomes 201x….
-Uri whatsAppUri(String phone) {
-  var digits = phone.replaceAll(RegExp(r'\D'), '');
-  if (digits.startsWith('0')) digits = '2$digits';
-  return Uri.parse('https://wa.me/$digits');
 }

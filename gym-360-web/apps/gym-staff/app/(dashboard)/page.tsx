@@ -12,8 +12,10 @@ import { useRevenue } from '@/lib/hooks/useRevenue';
 import { usePayments } from '@/lib/hooks/useBilling';
 import { useRunsTheGym } from '@/lib/hooks/query-helpers';
 import { useTrainerRankings } from '@/lib/hooks/useGamification';
-import { classesToday, greetingFor, memberGrowth, checkInStats, revenueStats, attentionItems } from '@/lib/dashboard-stats';
+import { classesToday, greetingFor, memberGrowth, checkInStats, revenueStats } from '@/lib/dashboard-stats';
 import { STAFF_ROUTE_FLAGS, useStaffFlags } from '@/lib/feature-flags';
+import { useAttention } from '@/lib/hooks/useAttention';
+import { useHomeText } from '@/lib/home-text';
 import { RevenueTrendChart } from '@/components/RevenueTrendChart';
 import { mayOpen } from '@/components/StaffNav';
 import { PtDeskSection } from '@/components/dashboard/PtDeskSection';
@@ -42,8 +44,8 @@ function useStaffIdentity() {
   const { data: session } = useSession();
   const user = session?.user;
   return {
-    userName: user?.name ?? 'there',
-    gymName: user?.gymName ?? 'your gym',
+    userName: user?.name,
+    gymName: user?.gymName ?? '',
     subRole: user?.staffSubRole ?? 'receptionist',
     canSeeOwnerDashboard: useRunsTheGym(),
   };
@@ -82,6 +84,7 @@ const countWithStatus = (people: { status: string }[], status: string) => people
 
 /** The figures on top: people always, the gym's income and its check-ins only where they may be seen. */
 function KeyFigures({ data, income, now }: { data: DashboardData; income: boolean; now: Date }) {
+  const t = useHomeText();
   const { on, members, trainers } = data;
   const revenue = revenueStats(data.monthlyRevenue);
   const checkIns = checkInStats(data.checkIns, now);
@@ -89,29 +92,30 @@ function KeyFigures({ data, income, now }: { data: DashboardData; income: boolea
     <Row
       cols={KPI_COLS}
       cells={[
-        <KpiCard key="m" value={countWithStatus(members, 'active').toString()} label="Active Members" change={memberGrowth(members, now)} changeSuffix="new vs last month" icon={<Users className="h-5 w-5" />} variant="success" />,
-        income && <KpiCard key="r" value={formatCurrency(revenue.current)} label="Monthly Revenue" change={revenue.change} icon={<DollarSign className="h-5 w-5" />} variant="info" />,
-        on.attendance && <KpiCard key="c" value={checkIns.today.toString()} label="Today's Check-ins" change={checkIns.change} changeSuffix="vs yesterday" icon={<DoorOpen className="h-5 w-5" />} variant="default" />,
-        <KpiCard key="t" value={countWithStatus(trainers, 'active').toString()} label="Active Trainers" icon={<Dumbbell className="h-5 w-5" />} variant="default" />,
+        <KpiCard key="m" value={countWithStatus(members, 'active').toString()} label={t.activeMembers} change={memberGrowth(members, now)} changeSuffix={t.newVsLastMonth} icon={<Users className="h-5 w-5" />} variant="success" />,
+        income && <KpiCard key="r" value={formatCurrency(revenue.current)} label={t.monthlyRevenue} change={revenue.change} icon={<DollarSign className="h-5 w-5" />} variant="info" />,
+        on.attendance && <KpiCard key="c" value={checkIns.today.toString()} label={t.checkInsToday} change={checkIns.change} changeSuffix={t.vsYesterday} icon={<DoorOpen className="h-5 w-5" />} variant="default" />,
+        <KpiCard key="t" value={countWithStatus(trainers, 'active').toString()} label={t.activeTrainers} icon={<Dumbbell className="h-5 w-5" />} variant="default" />,
       ]}
     />
   );
 }
 
 export default function DashboardPage() {
+  const t = useHomeText();
   const { userName, gymName, subRole, canSeeOwnerDashboard } = useStaffIdentity();
   const { isEnabled } = useStaffFlags();
   const data = useDashboardData(isEnabled);
-  const { on, members, classes } = data;
+  const { on, classes } = data;
   const income = on.finance && canSeeOwnerDashboard;
   const now = new Date();
-  const pendingTrainers = countWithStatus(data.trainers, 'pending_approval');
+  const attention = useAttention(isEnabled, data);
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold font-heading">{greetingFor(now.getHours())}, {userName}!</h1>
-        <p className="text-muted-foreground mt-1">Here is what is happening at {gymName} today.</p>
+        <h1 className="text-2xl font-bold font-heading">{t.hello(greetingFor(now.getHours(), t), userName ?? t.someone)}</h1>
+        <p className="text-muted-foreground mt-1">{t.today(gymName)}</p>
       </div>
 
       <KeyFigures data={data} income={income} now={now} />
@@ -121,7 +125,7 @@ export default function DashboardPage() {
       <Row
         cols={PAIR_COLS}
         cells={[
-          income && <RevenueTrendChart key="rev" data={data.monthlyRevenue} subtitle="Last 6 months (EGP)" gradientId="colorRev" />,
+          income && <RevenueTrendChart key="rev" data={data.monthlyRevenue} subtitle={t.lastSixMonths} gradientId="colorRev" />,
           on.classes && <TodaySchedule key="sch" classes={classesToday(classes, now)} />,
         ]}
       />
@@ -132,7 +136,7 @@ export default function DashboardPage() {
         cols={TRIO_COLS}
         cells={[
           on.classes && <TopClasses key="top" classes={classes} />,
-          <NeedsAttention key="att" items={attentionItems(pendingTrainers, members, isEnabled(K.GYM_MEMBERSHIPS))} />,
+          <NeedsAttention key="att" {...attention} />,
           on.coachBoard && <CoachOfMonth key="coach" top={data.trainerRankings[0]} />,
         ]}
       />

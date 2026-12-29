@@ -1,7 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { drawPage } from '../../../../test-support/page';
+import { NeedsAttention } from '../../components/dashboard/DashboardSections';
+import { homeWords } from '../home-text';
 import type { MemberCheckIn, MemberListItem } from '@gym360/ui';
 import { toClassUtilization, toHeatRows } from '../analytics';
-import { attentionItems, checkInStats, greetingFor, inMonth, memberGrowth, percentChange, revenueStats, sameDay } from '../dashboard-stats';
+import { type AttentionItem, attentionItems, checkInStats, greetingFor, inMonth, memberGrowth, percentChange, revenueStats, sameDay } from '../dashboard-stats';
 
 const at = (...parts: [number, number, number, number?, number?]) => new Date(...(parts as [number, number, number])).toISOString();
 const joined = (...isos: string[]) => isos.map((joinDate) => ({ joinDate }) as MemberListItem);
@@ -36,20 +39,26 @@ test('the revenue card shows the last month of the list against the one before',
 });
 
 for (const [hour, text] of [[0, 'Good morning'], [11, 'Good morning'], [12, 'Good afternoon'], [17, 'Good afternoon'], [18, 'Good evening'], [23, 'Good evening']] as const) {
-  test(`at ${hour}:00 the page says ${text}`, () => expect(greetingFor(hour)).toBe(text));
+  test(`at ${hour}:00 the page says ${text}`, () => expect(greetingFor(hour, homeWords.en)).toBe(text));
 }
 
-const people = (...statuses: string[]) => statuses.map((status) => ({ status }) as MemberListItem);
-
-test('"Needs attention" counts coaches waiting and frozen members, and hides what is zero', () => {
-  const items = attentionItems(2, people('frozen', 'frozen', 'active'));
-  expect(items.map((i) => i.subtitle)).toEqual(['2 trainers awaiting review', '2 member accounts frozen']);
-  expect(attentionItems(0, people('active'))).toEqual([]);
-  expect(attentionItems(1, []).map((i) => i.subtitle)).toEqual(['1 trainer awaiting review']);
+test('"Needs attention" has a line for everything that waits, each leading to its page, and hides what is zero', () => {
+  const items = attentionItems({ trainersWaiting: 2, disputes: 1, interests: 3, trials: 1, finished: 4, stories: 1, expired: 0, frozen: 2 });
+  expect(items.map((i) => [i.href, i.count])).toEqual([
+    ['/pt/review', 1], ['/pt/interests', 3], ['/trainers', 2], ['/pt/trials', 1], ['/pt/finished', 4], ['/pt/stories', 1], ['/members?status=frozen', 2],
+  ]);
+  expect(attentionItems({ disputes: 0 })).toEqual([]);
 });
 
-test('a private-training gym is not told about memberships it does not sell', () => {
-  expect(attentionItems(0, people('frozen'), false)).toEqual([]);
+const rendered = (props: { items: AttentionItem[]; ready: boolean }) => drawPage(NeedsAttention, props);
+
+test('"All caught up" is said only when everything was read and nothing waits', async () => {
+  const allDone = homeWords.ar.allDone;
+  expect(await rendered({ items: [], ready: false })).not.toContain(allDone);
+  expect(await rendered({ items: [], ready: true })).toContain(allDone);
+  const one = await rendered({ items: attentionItems({ disputes: 1 }), ready: true });
+  expect(one).not.toContain(allDone);
+  expect(one).toContain('href="/pt/review"');
 });
 
 test('busy hours land on the right day and hour, in order', () => {

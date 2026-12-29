@@ -36,25 +36,60 @@ class SessionPackageModel with _$SessionPackageModel {
     DateTime? assignedAt,
     DateTime? expiresAt,
     DateTime? lastUsedAt,
+    // When its last session was used; null while it runs, and from an older server.
+    DateTime? finishedAt,
     // What was paid of the price, told to the desk only: null for coaches and members.
     double? paidAmount,
     // Free, Paid, PartPaid, NotPaid, or NotRecorded: nobody wrote anything about its money.
     String? moneyState,
     // The coach is no longer in the gym: the sessions left go to the next coach (asked per member).
     @Default(false) bool coachLeft,
+    // The member was removed from the gym and still owes (in the "still owe" list only).
+    @Default(false) bool memberLeft,
+    // Sold by mistake: the desk cancelled what was left. The sessions taken stay counted.
+    @Default(0) int cancelledSessions,
+    DateTime? cancelledAt,
+    // Told to the desk only, like the money: who cancelled, why, and what was handed back.
+    String? cancelledByName,
+    String? cancelReason,
+    double? givenBackAmount,
+    // What is paid for it in the end: the price or, once cancelled, the value of the sessions taken.
+    double? amountDue,
+    // The value of the sessions taken so far, at this package's price per session.
+    double? takenValue,
+    // The first price, once the desk put the price right.
+    double? priceBefore,
+    String? priceCorrectedByName,
+    String? priceCorrectionReason,
+    DateTime? priceCorrectedAt,
   }) = _SessionPackageModel;
 
   factory SessionPackageModel.fromJson(Map<String, dynamic> json) =>
       _$SessionPackageModelFromJson(json);
 }
 
-/// One rule for "running low" on the coach, member and desk screens, the same one the API
-/// uses for its low-balance notification: 3 sessions or fewer are left and at least one was
-/// used. A new 3-session package is full, not low.
+/// One rule for "running low" on the coach, member and desk screens, the same one the API uses for
+/// its renewal reminders: the last session, or 3 and fewer left of a package more than half used.
+/// Someone who bought 4 and took one has only just paid.
 extension SessionPackageBalance on SessionPackageModel {
   static const lowAt = 3;
 
-  bool get isRunningLow => remainingSessions > 0 && remainingSessions <= lowAt && remainingSessions < totalSessions;
+  bool get isRunningLow =>
+      remainingSessions > 0 &&
+      remainingSessions <= lowAt &&
+      remainingSessions < totalSessions &&
+      (remainingSessions == 1 || totalSessions > 2 * remainingSessions);
+}
+
+extension CancelledPackage on SessionPackageModel {
+  /// The desk cancelled what was left of it.
+  bool get isCancelled => status.toLowerCase() == 'cancelled';
+
+  /// Sessions that count, whatever became of the rest.
+  int get takenSessions => totalSessions - remainingSessions - cancelledSessions;
+
+  /// Cancelled before anybody trained: as if it was never sold, so nobody renews it.
+  bool get wasNeverUsed => isCancelled && takenSessions <= 0;
 }
 
 // Billing endpoints disagree on the money shape: /me/packages returns

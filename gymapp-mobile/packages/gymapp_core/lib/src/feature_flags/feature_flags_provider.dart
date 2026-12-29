@@ -46,6 +46,12 @@ class FeatureFlagsController extends StateNotifier<FeatureFlags> with WidgetsBin
     _disabledSub = FeatureFlagSignals.featureDisabled.listen((_) => _refreshAgain());
   }
 
+  /// Every fetch is a new object. One that says what we already knew is no news: telling the app
+  /// anyway rebuilt the navigation every [interval] and threw open pages, and what was being
+  /// written on them, away.
+  @override
+  bool updateShouldNotify(FeatureFlags old, FeatureFlags current) => old != current;
+
   /// Call once at app start (before or after login).
   Future<void> start() async {
     state = await _service.load();

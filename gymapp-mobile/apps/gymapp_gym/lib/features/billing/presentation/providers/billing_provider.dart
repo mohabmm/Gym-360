@@ -114,6 +114,11 @@ Future<List<SessionPackageModel>> _gymPackages(ApiClient api, Map<String, dynami
 final activePackagesProvider = FutureProvider.autoDispose<List<SessionPackageModel>>(
     (ref) => _gymPackages(ref.watch(apiClientProvider), const {'status': 'Active'}));
 
-/// Packages with money still to come, also the ones whose sessions are all used.
+/// Packages with money still to come, also the ones whose sessions are all used or whose member was
+/// removed: the debt used to disappear with the member.
 final owedPackagesProvider = FutureProvider.autoDispose<List<SessionPackageModel>>(
-    (ref) => _gymPackages(ref.watch(apiClientProvider), const {'owes': true}));
+    (ref) => _gymPackages(ref.watch(apiClientProvider), const {'owes': true, 'withLeft': true}));
+
+/// Packages whose rest the desk cancelled, with who did it and why.
+final cancelledPackagesProvider = FutureProvider.autoDispose<List<SessionPackageModel>>(
+    (ref) => _gymPackages(ref.watch(apiClientProvider), const {'status': 'Cancelled'}));

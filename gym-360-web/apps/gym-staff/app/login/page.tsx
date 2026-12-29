@@ -6,12 +6,13 @@ import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { firstPage } from '@gym360/ui/lib/new-password';
-
-/** next-auth's own word for "no such account or password"; anything else is a reason lib/auth.ts gives. */
-const reasonOf = (error: string) => (error === 'CredentialsSignin' ? 'Invalid email or password. Please try again.' : error);
+import { LocaleToggle, pageLocale } from '@gym360/ui';
+import { signInReason } from '@/lib/sign-in-reason';
+import { useLoginText } from '@/lib/login-text';
 
 /** The password, with the eye that shows what is typed. */
 function PasswordInput({ value, onChange }: { value: string; onChange: (typed: string) => void }) {
+  const t = useLoginText();
   const [shown, setShown] = useState(false);
   return (
     <div className="relative">
@@ -20,13 +21,16 @@ function PasswordInput({ value, onChange }: { value: string; onChange: (typed: s
         value={value}
         onChange={(e) => onChange(e.target.value)}
         required
-        placeholder="Enter your password"
-        className="w-full h-11 px-4 pr-11 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
+        placeholder={t.passwordHint}
+        aria-label={t.password}
+        autoComplete="current-password"
+        className="w-full h-11 px-4 pe-11 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
       />
       <button
         type="button"
         onClick={() => setShown(!shown)}
-        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+        aria-label={shown ? t.hide : t.show}
+        className="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
       >
         {shown ? <EyeOff size={18} /> : <Eye size={18} />}
       </button>
@@ -34,14 +38,18 @@ function PasswordInput({ value, onChange }: { value: string; onChange: (typed: s
   );
 }
 
-const SigningIn = () => (
-  <>
-    <Loader2 size={18} className="animate-spin" />
-    Signing in...
-  </>
-);
+function SigningIn() {
+  const { signingIn } = useLoginText();
+  return (
+    <>
+      <Loader2 size={18} className="animate-spin" />
+      {signingIn}
+    </>
+  );
+}
 
 export default function LoginPage() {
+  const t = useLoginText();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -53,15 +61,11 @@ export default function LoginPage() {
     setLoading(true);
     setError('');
 
-    const result = await signIn('credentials', {
-      email,
-      password,
-      redirect: false,
-    });
+    const result = await signIn('credentials', { email, password, redirect: false });
 
     if (result?.error) {
       setLoading(false);
-      setError(reasonOf(result.error));
+      setError(signInReason(result.error, t, pageLocale()));
     } else {
       router.push(firstPage((await getSession())?.user, password));
       router.refresh();
@@ -70,6 +74,7 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
+      <div className="absolute end-4 top-4"><LocaleToggle onAfterChange={() => router.refresh()} /></div>
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="flex flex-col items-center mb-8">
@@ -83,27 +88,29 @@ export default function LoginPage() {
               className="h-full w-full object-contain"
             />
           </div>
-          <h1 className="text-2xl font-heading font-bold">Gym-360 Staff Portal</h1>
-          <p className="text-sm text-muted-foreground mt-1">Sign in to manage your gym</p>
+          <h1 className="text-2xl font-heading font-bold">{t.title}</h1>
+          <p className="text-sm text-muted-foreground mt-1">{t.subtitle}</p>
         </div>
 
         {/* Card */}
         <div className="rounded-2xl border border-border bg-card p-8 shadow-sm">
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label className="block text-sm font-medium mb-1.5">Email address</label>
+              <label className="block text-sm font-medium mb-1.5">{t.email}</label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
+                dir="ltr"
+                autoComplete="username"
                 placeholder="you@firstgym.com"
                 className="w-full h-11 px-4 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-1.5">Password</label>
+              <label className="block text-sm font-medium mb-1.5">{t.password}</label>
               <PasswordInput value={password} onChange={setPassword} />
             </div>
 
@@ -118,17 +125,13 @@ export default function LoginPage() {
               disabled={loading}
               className="w-full h-11 flex items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground font-medium text-sm hover:bg-primary/90 transition-colors disabled:opacity-60"
             >
-              {loading ? <SigningIn /> : 'Sign In'}
+              {loading ? <SigningIn /> : t.signIn}
             </button>
           </form>
         </div>
 
-        <p className="text-center text-xs text-muted-foreground mt-6">
-          Only authorized gym staff and owners can sign in.
-        </p>
-        <p className="text-center text-xs text-muted-foreground mt-2">
-          Forgot your password? Reception asks the manager or the owner for a new one, a manager asks the owner, and an owner asks the Gym 360 team.
-        </p>
+        <p className="text-center text-xs text-muted-foreground mt-6">{t.onlyStaff}</p>
+        <p className="text-center text-xs text-muted-foreground mt-2">{t.forgot}</p>
       </div>
     </div>
   );

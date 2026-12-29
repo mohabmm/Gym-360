@@ -181,14 +181,18 @@ class _Stats extends StatelessWidget {
             note: highlights.topRow?.exercise.displayName(strings.isArabic),
           ),
         ),
-        Expanded(
-          child: _Stat(
-            label: strings.coachEffort,
-            valueWidget: effort > 0 ? EffortDots(rating: effort, label: strings.coachEffort) : null,
-            value: '-',
-            note: minutes == null ? null : strings.minutesShort(minutes),
-          ),
-        ),
+        if (effort > 0)
+          Expanded(
+            child: _Stat(
+              label: strings.coachEffort,
+              valueWidget: EffortDots(rating: effort, label: strings.coachEffort),
+              value: '-',
+              note: minutes == null ? null : strings.minutesShort(minutes),
+            ),
+          )
+        // Most sessions have no effort rating: its place is not kept with a dash.
+        else if (minutes != null)
+          Expanded(child: _Stat(label: strings.sessionLength, value: strings.minutesShort(minutes))),
       ],
     );
   }
@@ -277,6 +281,6 @@ class _Chip extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(color: context.trackFill, borderRadius: BorderRadius.circular(999)),
-        child: Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.grey700, fontWeight: FontWeight.w600)),
+        child: Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: context.chipText, fontWeight: FontWeight.w600)),
       );
 }

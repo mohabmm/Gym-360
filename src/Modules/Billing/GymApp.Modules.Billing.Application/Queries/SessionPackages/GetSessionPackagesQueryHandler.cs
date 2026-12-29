@@ -39,14 +39,25 @@ internal sealed class GetSessionPackagesQueryHandler : IQueryHandler<GetSessionP
             filteredPackages = filteredPackages.Where(p => p.Status == status);
         }
 
-        if (request.MemberId is null)
-            filteredPackages = await _gym.OnlyTheirsAsync(request.GymId, filteredPackages, cancellationToken);
-
         var listed = filteredPackages.ToList();
-        return Result.Success(request.ForTheDesk
-            ? await _desk.ShowAsync(request, listed, cancellationToken)
-            : await _users.WithNamesAsync(listed, cancellationToken));
+        if (request.MemberId is not null)
+            return Result.Success(await ShowAsync(request, listed, cancellationToken));
+
+        var ofMembers = (await _gym.OnlyTheirsAsync(request.GymId, listed, cancellationToken)).ToList();
+        if (!request.WithWhoLeft)
+            return Result.Success(await ShowAsync(request, ofMembers, cancellationToken));
+
+        var stillHere = ofMembers.Select(p => p.MemberId).ToHashSet();
+        return Result.Success((await ShowAsync(request, listed, cancellationToken))
+            .Select(p => p with { MemberLeft = !stillHere.Contains(p.MemberId) })
+            .ToList());
     }
+
+    private Task<List<SessionPackageDto>> ShowAsync(
+        GetSessionPackagesQuery request, List<SessionPackage> packages, CancellationToken cancellationToken) =>
+        request.ForTheDesk
+            ? _desk.ShowAsync(request, packages, cancellationToken)
+            : _users.WithNamesAsync(packages, cancellationToken);
 
     private async Task<IReadOnlyList<SessionPackage>> LoadAsync(
         GetSessionPackagesQuery request, CancellationToken cancellationToken)

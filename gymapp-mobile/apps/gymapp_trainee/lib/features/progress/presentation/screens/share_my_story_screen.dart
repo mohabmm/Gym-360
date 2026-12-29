@@ -42,9 +42,22 @@ class _ShareMyStoryScreenState extends ConsumerState<ShareMyStoryScreen> {
         if (_before == id) _before = null;
       });
 
+  void _swap() => setState(() {
+        final before = _before;
+        _before = _after;
+        _after = before;
+      });
+
+  /// The day of a photo can be wrong, so it is said and not decided for them.
+  bool _isWrongWayRound(List<StoryPhotoChoice> photos) {
+    DateTime? day(String? id) => photos.where((p) => p.id == id).firstOrNull?.date;
+    final (before, after) = (day(_before), day(_after));
+    return before != null && after != null && before.isAfter(after);
+  }
+
   /// Adds the photo the button named, and picks it as that: the first is before, the next after.
   Future<void> _addMissing(List<StoryPhotoChoice> photos) async {
-    final id = await addProgressPhoto(context);
+    final id = await addProgressPhoto(context, isOld: photos.isEmpty);
     if (id == null || !mounted) return;
     if (photos.isEmpty) return _pickBefore(id);
     _pickBefore(photos.first.id);
@@ -145,6 +158,13 @@ class _ShareMyStoryScreenState extends ConsumerState<ShareMyStoryScreen> {
       const SizedBox(height: 12),
       Text(s.pickAfter, style: Theme.of(context).textTheme.titleSmall),
       _PhotoStrip(key: const Key('after_photos'), photos: photos, selected: _after, onPick: _pickAfter),
+      if (_isWrongWayRound(photos)) ...[
+        const SizedBox(height: 4),
+        Row(key: const Key('story_wrong_way_round'), children: [
+          Expanded(child: _Note(icon: Icons.swap_horiz, text: s.wrongWayRound)),
+          TextButton(onPressed: _swap, child: Text(s.swap)),
+        ]),
+      ],
       Align(
         alignment: AlignmentDirectional.centerStart,
         child: TextButton.icon(

@@ -140,6 +140,7 @@ class _ExerciseSheetState extends State<_ExerciseSheet> {
           keyboardType: TextInputType.text,
           // A plan takes a range or a per-set list ("8-12", "12,10,8"), not only one number.
           inputFormatters: const [PlanRepsInputFormatter()],
+          errorText: _draft.isMeasureValid ? null : s.repsError,
           onChanged: (v) => setState(() => _draft.reps = v),
         );
 }

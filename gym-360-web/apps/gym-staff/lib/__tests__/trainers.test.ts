@@ -43,7 +43,7 @@ const CREATE = 'POST /identity/users/staff-create-trainer';
 
 test('adding a coach creates the account, puts them in this gym and hands back the first password', async () => {
   const sent = fakeNetwork(apiClient, { [CREATE]: { userId: 'u1', initialPassword: 'pw' } });
-  const { data, refreshed } = await runMutation(useCreateTrainer, { name: ' Omar  Adel Said ', email: 'omar@x.com', phone: '0100' });
+  const { data, refreshed } = await runMutation(useCreateTrainer, { firstName: ' Omar ', lastName: 'Adel  Said ', email: 'omar@x.com', phone: '0100' });
   expect(sent).toEqual([
     { method: 'POST', url: '/identity/users/staff-create-trainer', body: { firstName: 'Omar', lastName: 'Adel Said', phone: '0100', email: 'omar@x.com' } },
     { method: 'POST', url: URL, body: { trainerId: 'u1' } },
@@ -56,17 +56,17 @@ test('adding a coach creates the account, puts them in this gym and hands back t
 test("a new coach the gym's list refuses still comes back with their password, and the reason", async () => {
   const busy = new ApiFailure(409, { errors: [{ code: 'Gyms.ChangedMeanwhile.Conflict', message: 'Please try again.' }] });
   fakeNetwork(apiClient, { [CREATE]: { userId: 'u1', initialPassword: 'pw' }, [`POST ${URL}`]: busy });
-  expect((await runMutation(useCreateTrainer, { name: 'Omar', email: 'o@x.com', phone: '0' })).data)
+  expect((await runMutation(useCreateTrainer, { firstName: 'Omar', lastName: '', email: 'o@x.com', phone: '0' })).data)
     .toEqual({ userId: 'u1', initialPassword: 'pw', listError: 'Please try again.' });
   fakeNetwork(apiClient, { [CREATE]: { userId: 'u1', initialPassword: null }, [`POST ${URL}`]: busy });
-  await expect(runMutation(useCreateTrainer, { name: 'Omar', email: 'o@x.com', phone: '0' })).rejects.toThrow();
+  await expect(runMutation(useCreateTrainer, { firstName: 'Omar', lastName: '', email: 'o@x.com', phone: '0' })).rejects.toThrow();
 });
 
 test('a coach who already has an account has no new password; no account back is an error', async () => {
   fakeNetwork(apiClient, { [CREATE]: { id: 'u1' } });
-  expect((await runMutation(useCreateTrainer, { name: 'Omar', email: 'o@x.com', phone: '0' })).data).toEqual({ userId: 'u1', initialPassword: null });
+  expect((await runMutation(useCreateTrainer, { firstName: 'Omar', lastName: '', email: 'o@x.com', phone: '0' })).data).toEqual({ userId: 'u1', initialPassword: null });
   const sent = fakeNetwork(apiClient, { [CREATE]: null });
-  await expect(runMutation(useCreateTrainer, { name: 'Omar', email: 'o@x.com', phone: '0' })).rejects.toThrow('did not return a user id');
+  await expect(runMutation(useCreateTrainer, { firstName: 'Omar', lastName: '', email: 'o@x.com', phone: '0' })).rejects.toThrow('did not return a user id');
   expect(sent).toHaveLength(1);
 });
 

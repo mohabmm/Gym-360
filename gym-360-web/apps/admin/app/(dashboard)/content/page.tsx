@@ -40,6 +40,10 @@ interface ExerciseRow {
   isActive: boolean;
 }
 
+const openDemoVideo = (url: string) => {
+  if (url) window.open(url, '_blank', 'noopener,noreferrer');
+};
+
 export default function ContentPage() {
   const [muscleGroupFilter, setMuscleGroupFilter] = useState('all');
 
@@ -63,14 +67,10 @@ export default function ContentPage() {
     }));
   }, [exercisesData]);
 
-  const openDemoVideo = (url: string) => {
-    if (!url) return;
-    window.open(url, '_blank', 'noopener,noreferrer');
-  };
-
   const columns: ColumnDef<ExerciseRow, unknown>[] = [
     {
-      accessorKey: 'name',
+      id: 'name',
+      accessorFn: (exercise) => `${exercise.name} ${exercise.nameAr}`.trim(), // both names are searched
       header: 'Exercise',
       cell: ({ row }) => (
         <div>

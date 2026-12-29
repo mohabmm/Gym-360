@@ -49,7 +49,11 @@ internal sealed class GetSessionDetailQueryHandler
             session.MemberConfirmation.ToString(),
             session.IsQuickLog,
             session.DisputeReason,
-            session.DayLabel);
+            session.DayLabel,
+            session.MayBeUndoneOn(GymLocalTime.DayAt(DateTime.UtcNow)))
+        {
+            TakenBackByCoach = session.TakenBackBy == session.TrainerId,
+        };
 
         return Result.Success(detail);
     }

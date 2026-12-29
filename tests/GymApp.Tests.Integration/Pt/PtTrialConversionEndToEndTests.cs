@@ -49,6 +49,11 @@ public sealed class PtTrialConversionEndToEndTests : BaseIntegrationTest
         recap.GetProperty("recommendedSessions").GetInt32().Should().Be(12);
         recap.GetProperty("trialFinished").GetBoolean().Should().BeTrue();
 
+        // The coach's app reads back what was sent, on any phone.
+        var sent = (await DataAsync(coach, "api/v1/billing/trials/recaps")).EnumerateArray().Single();
+        sent.GetProperty("packageId").GetGuid().Should().Be(trialId);
+        sent.GetProperty("note").GetString().Should().Be("Great start, 3x a week");
+
         // Trainee taps "I'm interested" twice: one lead; desk and coach are told.
         (await DataAsync(trainee, "api/v1/billing/package-interest/mine")).GetProperty("pending").GetBoolean()
             .Should().BeFalse("nothing was requested yet");

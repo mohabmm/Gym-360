@@ -19,4 +19,7 @@ public sealed record MySessionPackageDto(
     DateTime AssignedAt,
     DateTime? ExpiresAt,
     DateTime? LastUsedAt,
-    bool IsTrial = false);
+    bool IsTrial = false,
+    // The desk cancelled what was left: how many sessions, and when. The ones taken stay counted.
+    int CancelledSessions = 0,
+    DateTime? CancelledAt = null);

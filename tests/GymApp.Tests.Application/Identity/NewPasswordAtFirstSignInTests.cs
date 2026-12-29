@@ -70,7 +70,7 @@ public class NewPasswordAtFirstSignInTests
     private static FirstPasswordPolicy Policy(params (string Key, string Value)[] saved) => FirstPasswordSwitches.Policy(saved);
 
     private async Task<UserResponse> SignInAsync(User user, string password, FirstPasswordPolicy? policy = null) =>
-        (await new LoginCommandHandler(new LoginAuthenticator(_users, _hasher, _gate), _unitOfWork, _jwt, Me(policy))
+        (await new LoginCommandHandler(new LoginAuthenticator(_users, _hasher, _gate, Substitute.For<ISignInTries>()), _unitOfWork, _jwt, Me(policy))
             .Handle(new LoginCommand(user.Email.Value, password), default)).Value.User;
 
     private LoginUserResponseBuilder Me(FirstPasswordPolicy? policy) =>
@@ -85,7 +85,7 @@ public class NewPasswordAtFirstSignInTests
             .Handle(new ChangePasswordCommand(user.Id, current, next) { KeepSession = "rt-old" }, default);
 
     private Task<Result> ResetAsync(User user, string next) =>
-        new ResetPasswordCommandHandler(_users, _codes, _unitOfWork, _hasher)
+        new ResetPasswordCommandHandler(_users, _codes, _unitOfWork, _hasher, Substitute.For<ISignInTries>())
             .Handle(new ResetPasswordCommand(user.Email.Value, Code, next), default);
 
     [Fact]

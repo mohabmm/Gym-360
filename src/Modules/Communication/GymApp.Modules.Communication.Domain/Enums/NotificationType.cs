@@ -49,5 +49,14 @@ public enum NotificationType
     SessionRecap = 26,
 
     /// <summary>pt.success_stories: a member shared a before/after (desk) or theirs was approved (member).</summary>
-    SuccessStory = 27
+    SuccessStory = 27,
+
+    /// <summary>Something one of the coach's members did or said that the coach should know.</summary>
+    MemberNews = 28,
+
+    /// <summary>The desk opened a package for the member: how many sessions, with whom.</summary>
+    PackageOpened = 29,
+
+    /// <summary>The person's own account, like a new password. It cannot be switched off.</summary>
+    Account = 30
 }

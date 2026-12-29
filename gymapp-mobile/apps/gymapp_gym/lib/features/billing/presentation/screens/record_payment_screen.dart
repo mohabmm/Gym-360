@@ -166,7 +166,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
           loading: () => const LinearProgressIndicator(),
           error: (_, __) => DeskLoadFailed(
             isArabic ? 'تعذر تحميل باقات العضو' : "Could not load the member's packages",
-            onRetry: () => ref.invalidate(memberBoughtPackagesProvider(_member!.id)),
+            onRetry: () => ref.invalidate(memberAllPackagesProvider(_member!.id)),
           ),
         ),
       );

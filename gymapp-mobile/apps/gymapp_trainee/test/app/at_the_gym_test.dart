@@ -110,6 +110,23 @@ void _planTests() {
     expect(find.byKey(const Key('plan-see-exercises')), findsNothing);
   });
 
+  memberTest('on the plan page the card of the next session opens its exercises, not the same page again', (tester, app) async {
+    await app.open(tester);
+    await app.go(tester, PlanRoutes.plan);
+
+    await app.tap(tester, find.descendant(of: find.byKey(const Key('plan-today-card')), matching: find.text('فول بادي للمبتدئين')));
+
+    expect(app.at, '/plan/day/w1a');
+  });
+
+  memberTest('on the plan page a finished plan has no arrow to nowhere', (tester, app) async {
+    app.server.answers[ApiEndpoints.myPlan] = myPlanJson(nextDayKey: null, lastDoneIndex: 3);
+    await app.open(tester);
+    await app.go(tester, PlanRoutes.plan);
+
+    expect(find.descendant(of: find.byKey(const Key('plan-today-card')), matching: find.byIcon(Icons.chevron_right)), findsNothing);
+  });
+
   memberTest('the next day opens from home, with how long it takes', (tester, app) async {
     await app.open(tester);
     // Two sets of 40 s and one hold of 30 s, with their rests: a little over 4 minutes.

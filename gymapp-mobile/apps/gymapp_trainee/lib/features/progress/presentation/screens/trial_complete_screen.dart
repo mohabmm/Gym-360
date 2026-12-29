@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -26,6 +27,12 @@ final trialSourcePackageIdProvider = Provider.autoDispose<String?>((ref) {
   final recap = ref.watch(myTrialRecapProvider).valueOrNull;
   if (recap != null) return recap.packageId;
   return all.where((p) => p.isTrial).firstOrNull?.id;
+});
+
+/// The free trial this page is about, running or used up.
+final _trialProvider = Provider.autoDispose<SessionPackageModel?>((ref) {
+  final all = ref.watch(allPackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
+  return ref.watch(finishedTrialProvider) ?? all.where((p) => p.isTrial).firstOrNull;
 });
 
 String? _clean(String? s) => s == null || s.trim().isEmpty ? null : s.trim();
@@ -91,31 +98,43 @@ class TrialCompleteScreen extends ConsumerStatefulWidget {
 class _TrialCompleteScreenState extends ConsumerState<TrialCompleteScreen> {
   String? _selected;
 
+  /// The coach may send the plan before the last free session: the trial is not over then.
+  String _title({required bool renewing, required SessionPackageModel? trial}) {
+    if (renewing) return _t(context, 'جدّد باقتك', 'Renew your package');
+    if ((trial?.remainingSessions ?? 0) > 0) return _t(context, 'خطتك بعد التجربة', 'Your plan after the trial');
+    return _t(context, 'خلصت التجربة 🎉', 'Trial complete 🎉');
+  }
+
+  static (DateTime?, int?, String?) _request(MyPackageInterest? mine) =>
+      (mine?.createdAt, mine?.requestedSessions, mine?.requestedPackageName);
+
   @override
   Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final recap = ref.watch(trialRecapInPlayProvider);
     final coach = ref.watch(trialCoachNameProvider);
     final board = ref.watch(myExerciseProgressProvider).valueOrNull;
-    final templates = ref.watch(gymPackageTemplatesProvider);
-    final source = ref.watch(trialSourcePackageIdProvider);
-    final mine = ref.watch(myPackageInterestProvider).valueOrNull;
     final text = Theme.of(context).textTheme;
     // A member who already bought a package is renewing: nothing here says "trial" to them.
     final renewing = ref.watch(trialStageOverProvider);
+    final trial = ref.watch(_trialProvider);
+    // The desk has the request as it is now: the ring stands on that, not on an older press.
+    ref.listen(myPackageInterestProvider, (before, now) {
+      if (!now.isLoading && _request(before?.valueOrNull) != _request(now.valueOrNull)) setState(() => _selected = null);
+    });
 
     return RtlScaffold(
       isArabic: isArabic,
       appBar: AppBar(
         title: Text(
-          renewing ? _t(context, 'جدّد باقتك', 'Renew your package') : _t(context, 'خلصت التجربة 🎉', 'Trial complete 🎉'),
+          _title(renewing: renewing, trial: trial),
           key: const Key('trial_complete_title'),
         ),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          if (board != null && !renewing) _TrialSummary(board: board),
+          if (board != null && !renewing) _TrialSummary(board: board, trial: trial),
           if (recap != null) ...[
             const SizedBox(height: 12),
             _CoachPlan(recap: recap, coach: coach),
@@ -128,47 +147,7 @@ class _TrialCompleteScreenState extends ConsumerState<TrialCompleteScreen> {
           Text(_t(context, 'اختار باقتك', 'Pick your package'),
               style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
-          templates.when(
-            loading: () =>
-                const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
-            error: (_, __) => AppErrorWidget(
-              message: "Couldn't load the packages",
-              messageAr: 'تعذر تحميل الباقات',
-              onRetry: () => ref.invalidate(gymPackageTemplatesProvider),
-            ),
-            data: (list) {
-              final active = list.where((t) => t.isActive).toList()
-                ..sort((a, b) => a.sessionCount.compareTo(b.sessionCount));
-              if (active.isEmpty) {
-                return _NoPackages(coach: coach, trialPackageId: source);
-              }
-              final pick = active.where((t) => t.sessionCount == recap?.recommendedSessions).firstOrNull;
-              final asked = mine?.pending == true ? matchingTemplate(active, mine!) : null;
-              final selected = _selected ?? asked?.id ?? pick?.id ?? active[active.length ~/ 2].id;
-              return Column(children: [
-                for (final t in active)
-                  GymPackageOption(
-                    keyPrefix: 'trial_package_',
-                    template: t,
-                    selected: t.id == selected,
-                    coachPick: identical(t, pick),
-                    onTap: () => setState(() => _selected = t.id),
-                  ),
-                const SizedBox(height: 8),
-                if (source != null)
-                  InterestButton(
-                    key: const Key('trial_continue'),
-                    packageId: source,
-                    templateId: selected,
-                    label: () {
-                      final base = _continueLabel(context, coach);
-                      final chosen = active.where((t) => t.id == selected).firstOrNull;
-                      return chosen == null ? base : '$base · ${packageDisplayName(chosen.name, isArabic)}';
-                    }(),
-                  ),
-              ]);
-            },
-          ),
+          _packages(context),
           const SizedBox(height: 4),
           _AskCoachFirst(coach: coach),
           const SizedBox(height: 16),
@@ -176,6 +155,55 @@ class _TrialCompleteScreenState extends ConsumerState<TrialCompleteScreen> {
         ],
       ),
     );
+  }
+
+  Widget _packages(BuildContext context) => ref.watch(gymPackageTemplatesProvider).when(
+        loading: () => const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
+        error: (_, __) => AppErrorWidget(
+          message: "Couldn't load the packages",
+          messageAr: 'ماقدرناش نحمّل الباقات',
+          onRetry: () => ref.invalidate(gymPackageTemplatesProvider),
+        ),
+        data: (list) => _choices(context, list),
+      );
+
+  String _label(BuildContext context, String? coach, SessionPackageTemplateModel? chosen) {
+    final base = _continueLabel(context, coach);
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    return chosen == null ? base : '$base · ${packageDisplayName(chosen.name, isArabic)}';
+  }
+
+  Widget _choices(BuildContext context, List<SessionPackageTemplateModel> list) {
+    final coach = ref.watch(trialCoachNameProvider);
+    final source = ref.watch(trialSourcePackageIdProvider);
+    final mine = ref.watch(myPackageInterestProvider).valueOrNull;
+    final recommended = ref.watch(trialRecapInPlayProvider)?.recommendedSessions;
+    final active = list.where((t) => t.isActive).toList()
+      ..sort((a, b) => a.sessionCount.compareTo(b.sessionCount));
+    if (active.isEmpty) {
+      return _NoPackages(coach: coach, trialPackageId: source);
+    }
+    final pick = active.where((t) => t.sessionCount == recommended).firstOrNull;
+    final asked = mine?.pending == true ? matchingTemplate(active, mine!) : null;
+    final selected = _selected ?? asked?.id ?? pick?.id ?? active[active.length ~/ 2].id;
+    return Column(children: [
+      for (final t in active)
+        GymPackageOption(
+          keyPrefix: 'trial_package_',
+          template: t,
+          selected: t.id == selected,
+          coachPick: identical(t, pick),
+          onTap: () => setState(() => _selected = t.id),
+        ),
+      const SizedBox(height: 8),
+      if (source != null)
+        InterestButton(
+          key: const Key('trial_continue'),
+          packageId: source,
+          templateId: selected,
+          label: _label(context, coach, active.where((t) => t.id == selected).firstOrNull),
+        ),
+    ]);
   }
 }
 
@@ -237,14 +265,18 @@ class _AskAtTheGym extends StatelessWidget {
 
 class _TrialSummary extends StatelessWidget {
   final ExerciseProgressModel board;
+  final SessionPackageModel? trial;
 
-  const _TrialSummary({required this.board});
+  const _TrialSummary({required this.board, required this.trial});
+
+  /// Every session taken from the trial: the board holds only the ones with exercises written.
+  int _done(int onTheBoard) => math.max(onTheBoard, (trial?.totalSessions ?? 0) - (trial?.remainingSessions ?? 0));
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final trial = board.sessions.where((s) => s.isTrialSession).toList();
-    final ids = trial.map((s) => s.sessionId).toSet();
+    final ids = {for (final s in board.sessions) if (s.isTrialSession) s.sessionId};
+    final done = _done(ids.length);
     final entries = board.exercises.expand((e) => e.entries).where((e) => ids.contains(e.sessionId));
     final kg = entries.fold(0.0, (sum, e) => sum + (e.volume ?? 0));
     final records = entries.where((e) => e.isPersonalBest).length;
@@ -264,7 +296,7 @@ class _TrialSummary extends StatelessWidget {
             style: text.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
         const SizedBox(height: 12),
         Row(children: [
-          stat('${trial.length}', _t(context, ArabicCount.sessions.noun(trial.length), trial.length == 1 ? 'session' : 'sessions')),
+          stat('$done', _t(context, ArabicCount.sessions.noun(done), done == 1 ? 'session' : 'sessions')),
           stat(kg > 0 ? strings.thousands(kg) : '-', _t(context, 'كجم رفعتها', 'kg lifted')),
           stat('$records', _t(context, ArabicCount.records.noun(records), records == 1 ? 'record' : 'records')),
         ]),
@@ -298,7 +330,7 @@ class _CoachPlan extends StatelessWidget {
         Text(
             _t(context, 'المقترح: ${sessionsAr(recap.recommendedSessions)}',
                 'Recommended: ${recap.recommendedSessions} sessions'),
-            style: text.labelLarge?.copyWith(color: AppColors.primary, fontWeight: FontWeight.w700)),
+            style: text.labelLarge?.copyWith(color: context.accentText, fontWeight: FontWeight.w700)),
       ]),
     );
   }

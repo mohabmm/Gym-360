@@ -50,6 +50,20 @@ public sealed class WaterLog : Entity
         return Result.Success();
     }
 
+    /// <summary>A glass added by mistake leaves the day, and the day's total with it.</summary>
+    public Result TakeBack(Guid entryId)
+    {
+        var entry = _entries.Find(e => e.Id == entryId);
+        if (entry is null)
+            return Result.Failure(NutritionErrors.WaterEntryNotFound(entryId));
+
+        _entries.Remove(entry);
+        TotalMl -= entry.AmountMl;
+        UpdatedAt = DateTime.UtcNow;
+
+        return Result.Success();
+    }
+
     public Result SetTarget(int ml)
     {
         if (ml <= 0)

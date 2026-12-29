@@ -14,12 +14,12 @@ test("the manager's morning view: members, money, visits and coaches of this gym
   await expect(card(page, "Today's Check-ins")).toContainText('1');
   await expect(card(page, 'Active Trainers')).toContainText('1');
   await expect(box(page, 'Coach of the Month')).toContainText('Omar Fathy');
-  await expect(box(page, 'Recent Activity')).toContainText('Ali Hassan - session package');
+  await expect(box(page, 'Recent Activity')).toContainText('Ali Hassan - Session Package');
 });
 
 test("the desk's home shows no income, asks for none, and offers only pages the desk can open", async ({ page, room, enter }) => {
   await enter('receptionist', '/');
-  await expect(box(page, 'Recent Activity')).toContainText('Ali Hassan - session package');
+  await expect(box(page, 'Recent Activity')).toContainText('Ali Hassan - Session Package');
   await expect(card(page, 'Active Members')).toContainText('1');
   await expect(card(page, 'Monthly Revenue')).toHaveCount(0);
   await expect(page.getByText('Revenue Trend')).toHaveCount(0);
@@ -70,18 +70,33 @@ test('a coach waiting for approval and a frozen member are flagged', async ({ pa
   await expect(box(page, 'Needs Attention')).toContainText('1 member account frozen');
 });
 
+test('everything that waits for somebody is under "Needs Attention", each line leading to its page', async ({ page, room, enter }) => {
+  await room.answers({
+    'GET /billing/package-interest': [{ id: 'l1', memberName: 'Ali Hassan' }],
+    'GET /scheduling/sessions/review': [{ id: 's1', memberId: 'm1', trainerId: 't1', scheduledAt: '2026-12-20T16:00:00Z', memberConfirmation: 'Disputed' }],
+  });
+  await enter('manager', '/');
+  const waiting = box(page, 'Needs Attention');
+  await expect(waiting.getByRole('link', { name: /Disputed sessions/ })).toHaveAttribute('href', '/pt/review');
+  await expect(waiting.getByRole('link', { name: /Interested in a package/ })).toHaveAttribute('href', '/pt/interests');
+  await expect(page.getByText('All caught up')).toHaveCount(0);
+  await waiting.getByRole('link', { name: /Disputed sessions/ }).click();
+  await expect(page).toHaveURL(/\/pt\/review$/);
+});
+
 test('the desk lists who to call: interested members, finished trials, disputed sessions', async ({ page, room, enter }) => {
   await room.answers({ 'GET /billing/package-interest': [{ id: 'l1', memberName: 'Ali Hassan' }, { id: 'l2', memberName: 'Mona Adel' }] });
   await enter('receptionist', '/');
-  await expect(page.getByRole('heading', { name: 'Today at the desk' })).toBeVisible();
-  await expect(page.locator('main a[href="/pt/interests"]')).toContainText('2');
-  await expect(page.locator('main a[href="/pt/trials"]')).toContainText('0');
-  await expect(page.locator('main a[href="/pt/dashboard"]')).toHaveCount(0);
+  const desk = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Today at the desk' }) });
+  await expect(desk.locator('a[href="/pt/interests"]')).toContainText('2');
+  await expect(desk.locator('a[href="/pt/trials"]')).toContainText('0');
+  await expect(desk.locator('a[href="/pt/finished"]')).toContainText('0');
+  await expect(desk.locator('a[href="/pt/dashboard"]')).toHaveCount(0);
 });
 
 test('the dashboard is Arabic for whoever works in Arabic', async ({ page, enter }) => {
   await enter('manager', '/', { lang: 'ar' });
-  await expect(page.getByRole('heading', { name: 'اليوم في الاستقبال' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'شغل النهارده' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
 });
 

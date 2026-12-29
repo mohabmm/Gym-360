@@ -23,9 +23,11 @@ internal static class ApiCalls
         response.StatusCode.Should().Be(expected, await response.Content.ReadAsStringAsync());
     }
 
-    public static async Task<string> ErrorCodeAsync(this Task<HttpResponseMessage> call)
+    public static async Task<string> ErrorCodeAsync(this Task<HttpResponseMessage> call) => await (await call).ErrorCodeAsync();
+
+    public static async Task<string> ErrorCodeAsync(this HttpResponseMessage response)
     {
-        var body = await (await call).Content.ReadAsStringAsync();
+        var body = await response.Content.ReadAsStringAsync();
         return JsonDocument.Parse(body).RootElement.GetProperty("errors")[0].GetProperty("code").GetString()!;
     }
 

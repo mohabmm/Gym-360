@@ -32,4 +32,6 @@ internal sealed class StaffRoleRepository : IStaffRoleRepository
     {
         await _dbContext.StaffRoles.AddAsync(staffRole, cancellationToken);
     }
+
+    public void Remove(StaffRole staffRole) => _dbContext.StaffRoles.Remove(staffRole);
 }

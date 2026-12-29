@@ -3,6 +3,7 @@ using GymApp.Common.Application.FeatureFlags;
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Billing.Application.Services;
+using GymApp.Modules.Billing.Application.Queries.FinishedPackages;
 using GymApp.Modules.Billing.Domain.Repositories;
 using GymApp.Modules.Identity.Shared;
 
@@ -12,18 +13,18 @@ internal sealed class GetNotConvertedTrialsQueryHandler
     : IQueryHandler<GetNotConvertedTrialsQuery, IReadOnlyList<NotConvertedTrialDto>>
 {
     private readonly ISessionPackageRepository _packages;
-    private readonly IUserDisplayLookup _users;
+    private readonly IUserProfileLookup _profiles;
     private readonly IFeatureFlagService _featureFlags;
     private readonly IDateTimeProvider _clock;
 
     public GetNotConvertedTrialsQueryHandler(
         ISessionPackageRepository packages,
-        IUserDisplayLookup users,
+        IUserProfileLookup profiles,
         IFeatureFlagService featureFlags,
         IDateTimeProvider clock)
     {
         _packages = packages;
-        _users = users;
+        _profiles = profiles;
         _featureFlags = featureFlags;
         _clock = clock;
     }
@@ -37,25 +38,23 @@ internal sealed class GetNotConvertedTrialsQueryHandler
         var packages = await _packages.GetByGymWithUsageAsync(request.GymId, cancellationToken);
         var trials = PtMetricsCalculator.NotConverted(PtFacts.Packages(packages), _clock.UtcNow);
 
-        var names = await _users.GetDisplayNamesAsync(
+        var people = await _profiles.GetProfilesAsync(
             trials.SelectMany(t => new[] { t.MemberId, t.TrainerId }).Distinct(), cancellationToken);
 
         IReadOnlyList<NotConvertedTrialDto> result = trials
             .Select(t => new NotConvertedTrialDto(
                 t.PackageId,
                 t.MemberId,
-                NameOf(names, t.MemberId),
+                people.FullNameOf(t.MemberId),
                 t.TrainerId,
-                NameOf(names, t.TrainerId),
+                people.FullNameOf(t.TrainerId),
                 t.TrialStartedAtUtc,
                 t.FinishedAtUtc,
                 t.DaysSinceFinished,
-                t.ConversionWindowClosed))
+                t.ConversionWindowClosed,
+                people.GetValueOrDefault(t.MemberId)?.PhoneNumber))
             .ToList();
 
         return Result.Success(result);
     }
-
-    private static string NameOf(IReadOnlyDictionary<Guid, UserDisplay> names, Guid id) =>
-        names.TryGetValue(id, out var d) ? d.FullName : string.Empty;
 }

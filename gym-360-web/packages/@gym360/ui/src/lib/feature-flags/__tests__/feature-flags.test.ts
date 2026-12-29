@@ -35,7 +35,11 @@ const serverKeys = () =>
 /** The keys the server's registry turns on in the pt_module preset (its `Pt(K.…)` entries). */
 const serverPresetKeys = () => {
   const keys = serverKeys();
-  return [...serverFile('FeatureRegistry.cs').matchAll(/\bPt\(K\.(\w+),/g)].map((m) => keys[m[1]]).sort();
+  const registry = serverFile('FeatureRegistry.cs');
+  // A setting that is on in every gym is written out in full, with InPtModule: true.
+  const settings = registry.split(/\n {8}new\(K\./).slice(1).filter((text) => text.split('FeatureKind')[0].includes('InPtModule: true'));
+  return [...[...registry.matchAll(/\bPt\(K\.(\w+),/g)].map((m) => m[1]), ...settings.map((text) => text.split(',')[0])]
+    .map((name) => keys[name]).sort();
 };
 
 test.describe('fail-safe defaults', () => {

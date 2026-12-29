@@ -8,7 +8,9 @@ import '../../../../core/desk_refresh.dart';
 import '../../../../core/permissions.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
+import '../../../success_stories/data/stories.dart';
 import '../providers/pt_providers.dart';
+import '../../../notices/presentation/notices_bell.dart';
 import 'pt_dashboard_card.dart';
 
 /// Dashboard for PT gyms (analytics off): what the desk does every day — assign a
@@ -20,100 +22,105 @@ class PtDeskHome extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ar = Localizations.localeOf(context).languageCode == 'ar';
-    final flags = ref.watch(featureFlagsProvider);
-    final auth = ref.watch(authProvider).valueOrNull;
-    final canAssign =
-        auth?.hasPermission(StaffPermission.assignPackage) ?? false;
-    final canAddMember = auth?.hasPermission(StaffPermission.addMember) ?? false;
+    final followUps = _followUps(context, ref, ar);
     // The owner's numbers: owner and manager, the same roles that may open the PT dashboard.
-    final isOwnerOrManager = auth?.hasPermission(StaffPermission.viewAnalytics) ?? false;
-    final pagePad = context.responsivePagePadding;
-
-    final trials = flags.isEnabled(FeatureFlagKeys.ptTrialEndAlerts)
-        ? ref.watch(notConvertedTrialsProvider)
-        : null;
-    final interests = flags.isEnabled(FeatureFlagKeys.ptPackageInterest)
-        ? ref.watch(pendingInterestsProvider)
-        : null;
-    final disputed = flags.isEnabled(FeatureFlagKeys.ptDualSessionLogging)
-        ? ref.watch(disputedSessionsProvider)
-        : null;
-
-    final hasFollowUps = [interests, trials, disputed].any((list) => list != null);
-
+    final seesNumbers = _may(ref, StaffPermission.viewAnalytics) && _has(ref, FeatureFlagKeys.ptOwnerDashboard);
     return Scaffold(
-      appBar: AppBar(title: Text(ar ? 'الرئيسية' : 'Home')),
+      appBar: AppBar(title: Text(ar ? 'الرئيسية' : 'Home'), actions: const [NoticesBell()]),
       body: TabletBody(child: RefreshIndicator(
         onRefresh: () async => refreshAfterPackageChange(ref),
         child: ListView(
-          padding: EdgeInsets.all(pagePad),
+          padding: EdgeInsets.all(context.responsivePagePadding),
           children: [
-            // The desk's most common job: a walk-in. One tap to the Add Member form
-            // (member, coach and sessions in one step) instead of hunting through the list.
-            if (canAddMember)
-              _ActionTile(
-                key: const ValueKey('desk-new-member'),
-                icon: Icons.person_add,
-                primary: true,
-                title: ar ? 'عضو جديد' : 'New member',
-                subtitle: ar
-                    ? 'سجّل العضو واختار مدربه وعدد الحصص'
-                    : 'Add the member, pick their coach and sessions',
-                onTap: () => context.push(RoutePaths.addMember),
-              ),
-            if (canAssign && flags.isEnabled(FeatureFlagKeys.ptPackages))
-              _ActionTile(
-                icon: Icons.person_add_alt_1,
-                title: ar ? 'تعيين تجربة أو باقة' : 'Assign a trial or package',
-                subtitle: ar
-                    ? 'اختر المتدرب ثم «تعيين مدرب»'
-                    : 'Pick the trainee, then “Assign trainer”',
-                onTap: () => context.go('/members'),
-              ),
-            if (hasFollowUps)
-              DeskSectionLabel(ar ? 'للمتابعة اليوم' : 'To follow up today'),
-            // Hottest leads first: trainees who asked for a package.
-            if (interests != null)
-              _ActionTile(
-                icon: Icons.thumb_up_alt_outlined,
-                title: ar ? 'مهتمون بالباقات' : 'Interested in a package',
-                subtitle: ar
-                    ? 'ضغطوا «مهتم» — تواصل معهم الآن'
-                    : 'They tapped “I’m interested” — contact them now',
-                waiting: interests,
-                onTap: () => context.push('/pt/interests'),
-              ),
-            if (trials != null)
-              _ActionTile(
-                icon: Icons.hourglass_bottom,
-                title: ar
-                    ? 'أنهوا التجربة ولم يشتركوا'
-                    : 'Finished trial, not converted',
-                subtitle: ar
-                    ? 'تواصل معهم لعرض الباقات'
-                    : 'Follow up and offer a package',
-                waiting: trials,
-                onTap: () => context.push('/pt/trials'),
-              ),
-            if (disputed != null)
-              _ActionTile(
-                icon: Icons.fact_check_outlined,
-                title: ar ? 'حصص للمراجعة' : 'Sessions to review',
-                subtitle: ar
-                    ? 'حصص قال المتدرب إنها لم تتم'
-                    : 'Sessions a trainee says did not happen',
-                waiting: disputed,
-                onTap: () => context.push('/pt/review'),
-              ),
-            if (isOwnerOrManager &&
-                flags.isEnabled(FeatureFlagKeys.ptOwnerDashboard)) ...[
-              const SizedBox(height: 6),
-              const PtDashboardCard(),
-            ],
+            ..._sales(context, ref, ar),
+            if (followUps.isNotEmpty) DeskSectionLabel(ar ? 'للمتابعة اليوم' : 'To follow up today'),
+            ...followUps,
+            ..._stories(context, ref, ar),
+            if (seesNumbers) ...const [SizedBox(height: 6), PtDashboardCard()],
           ],
         ),
       )),
     );
+  }
+
+  static bool _has(WidgetRef ref, String feature) => ref.watch(featureFlagsProvider).isEnabled(feature);
+
+  static bool _may(WidgetRef ref, StaffPermission permission) =>
+      ref.watch(authProvider).valueOrNull?.hasPermission(permission) ?? false;
+
+  static String _t(bool isArabic, String arabic, String english) => isArabic ? arabic : english;
+
+  List<Widget> _sales(BuildContext context, WidgetRef ref, bool ar) => [
+        // The desk's most common job: a walk-in. One tap to the Add Member form
+        // (member, coach and sessions in one step) instead of hunting through the list.
+        if (_may(ref, StaffPermission.addMember))
+          _ActionTile(
+            key: const ValueKey('desk-new-member'),
+            icon: Icons.person_add,
+            primary: true,
+            title: _t(ar, 'عضو جديد', 'New member'),
+            subtitle: _t(ar, 'سجّل العضو واختار مدربه وعدد الحصص', 'Add the member, pick their coach and sessions'),
+            onTap: () => context.push(RoutePaths.addMember),
+          ),
+        if (_may(ref, StaffPermission.assignPackage) && _has(ref, FeatureFlagKeys.ptPackages))
+          _ActionTile(
+            icon: Icons.person_add_alt_1,
+            title: _t(ar, 'بيع باقة أو تجربة', 'Sell a package or a trial'),
+            subtitle: _t(ar, 'اختار العضو والمدرب والباقة', 'Pick the member, the coach and the package'),
+            onTap: () => context.push(RoutePaths.assignPackage),
+          ),
+      ];
+
+  List<Widget> _followUps(BuildContext context, WidgetRef ref, bool ar) => [
+        // Hottest leads first: trainees who asked for a package.
+        if (_has(ref, FeatureFlagKeys.ptPackageInterest))
+          _ActionTile(
+            icon: Icons.thumb_up_alt_outlined,
+            title: _t(ar, 'مهتمون بالباقات', 'Interested in a package'),
+            subtitle: _t(ar, 'ضغطوا «مهتم» — تواصل معهم الآن', 'They tapped “I’m interested” — contact them now'),
+            waiting: ref.watch(pendingInterestsProvider),
+            onTap: () => context.push(RoutePaths.ptInterests),
+          ),
+        if (_has(ref, FeatureFlagKeys.ptTrialEndAlerts))
+          _ActionTile(
+            icon: Icons.hourglass_bottom,
+            title: _t(ar, 'أنهوا التجربة ولم يشتركوا', 'Finished trial, not converted'),
+            subtitle: _t(ar, 'تواصل معهم لعرض الباقات', 'Follow up and offer a package'),
+            waiting: ref.watch(notConvertedTrialsProvider),
+            onTap: () => context.push(RoutePaths.ptTrials),
+          ),
+        if (_has(ref, FeatureFlagKeys.ptPackages))
+          _ActionTile(
+            icon: Icons.autorenew,
+            title: _t(ar, 'خلصوا ومجددوش', 'Finished, not renewed'),
+            subtitle: _t(ar, 'باقتهم خلصت. ده وقت التجديد', 'Their package is used up. Time to renew'),
+            waiting: ref.watch(finishedPackagesProvider),
+            onTap: () => context.push(RoutePaths.ptFinished),
+          ),
+        if (_has(ref, FeatureFlagKeys.ptDualSessionLogging))
+          _ActionTile(
+            icon: Icons.fact_check_outlined,
+            title: _t(ar, 'حصص للمراجعة', 'Sessions to review'),
+            subtitle: _t(ar, 'حصص قال العضو إنها لم تتم', 'Sessions a trainee says did not happen'),
+            waiting: ref.watch(disputedSessionsProvider),
+            onTap: () => context.push(RoutePaths.ptReview),
+          ),
+      ];
+
+  /// Only when one waits: it is not a job of every day.
+  List<Widget> _stories(BuildContext context, WidgetRef ref, bool ar) {
+    if (!_may(ref, StaffPermission.moderateTestimonials) || !_has(ref, FeatureFlagKeys.ptSuccessStories)) return const [];
+    final stories = ref.watch(pendingStoriesProvider);
+    return [
+      if (stories.valueOrNull?.isNotEmpty ?? false)
+        _ActionTile(
+          icon: Icons.auto_awesome_outlined,
+          title: _t(ar, 'قصص نجاح مستنية موافقتك', 'Success stories to approve'),
+          subtitle: _t(ar, 'شوف الصور قبل ما الأعضاء يشوفوها', 'See the photos before members do'),
+          waiting: stories,
+          onTap: () => context.push(RoutePaths.moderateStories),
+        ),
+    ];
   }
 }
 

@@ -3,6 +3,7 @@ import '../progress_journey/progress_journey_model.dart';
 import 'exercise_days.dart';
 import 'exercise_insights.dart';
 import 'exercise_progress_model.dart';
+import 'progress_amounts.dart';
 
 /// Arabic-first labels for the exercise board (pt.exercise_progress).
 class ExerciseProgressStrings {
@@ -103,16 +104,24 @@ class ExerciseProgressStrings {
         '${unit(c.first)} → ${unit(c.latest)} in ${c.sessions} sessions$pct');
   }
 
-  /// What the member did, set by set: "12×60 · 10×70 · 8×80 kg", "45s · 40s · 30s",
-  /// or "3 × 10,8,8 @ 60 kg" when every set had the same weight.
+  /// What the member did, set by set: "12×60 · 10×70 · 8×80 kg", "45s · 40s · 30s", "12 · 10 reps".
   String entryLine(ExerciseEntryModel e) {
-    final sets = e.setEntries;
-    if (sets.isEmpty) return setLine(e.sets, e.reps, e.weight);
+    final sets = e.setEntries.isEmpty ? _setsOf(e) : e.setEntries;
+    if (sets.isEmpty) return _prescription('${e.sets} × ${e.reps}', e.weight);
     if (e.isTimed) return sets.map(_timedSet).join(' · ');
-    final weights = sets.map((s) => s.weight).toSet();
-    if (weights.length == 1) return setLine(sets.length, sets.map((s) => s.reps ?? 0).join(','), weights.first);
-    return '${sets.map((s) => s.weight == null ? '${s.reps}' : '${s.reps}×${number(s.weight!)}').join(' · ')} ${_t('كجم', 'kg')}';
+    final unit = sets.any((s) => s.weight != null) ? _t('كجم', 'kg') : _t(ArabicNoun.reps.beside(sets.last.reps ?? 0), 'reps');
+    return '${sets.map((s) => _pair(s)).join(' · ')} $unit';
   }
+
+  /// The sets of an old row, kept as "10,8,8" or as one count for all; none when it says a range.
+  List<ExerciseSetEntryModel> _setsOf(ExerciseEntryModel e) {
+    final counts = e.reps.split(',').map((r) => int.tryParse(r.trim())).toList();
+    if (e.isTimed || counts.contains(null)) return const [];
+    final each = counts.length == 1 ? List.filled(e.sets, counts.single) : counts;
+    return [for (final reps in each) ExerciseSetEntryModel(reps: reps, weight: e.weight)];
+  }
+
+  String _pair(ExerciseSetEntryModel s) => s.weight == null ? '${s.reps ?? 0}' : repsByKilos(s.reps ?? 0, s.weight!);
 
   /// The coach's per-set remarks: "S2 (10×70 kg): last 2 reps assisted" — one per set that has one.
   List<String> setNotes(ExerciseEntryModel e) => [
@@ -122,7 +131,7 @@ class ExerciseProgressStrings {
 
   String _oneSet(ExerciseSetEntryModel s, bool timed) {
     if (timed) return _timedSet(s);
-    return s.weight == null ? '${s.reps ?? 0}' : '${s.reps ?? 0}×${kg(s.weight)}';
+    return s.weight == null ? _pair(s) : '${_pair(s)} ${_t('كجم', 'kg')}';
   }
 
   String _timedSet(ExerciseSetEntryModel s) {
@@ -130,15 +139,15 @@ class ExerciseProgressStrings {
     return s.weight == null ? time : '$time +${kg(s.weight)}';
   }
 
-  /// "3 × 10,8,8 @ 60 kg"
-  String setLine(int sets, String reps, double? weight) =>
-      weight == null ? '$sets × $reps' : '$sets × $reps @ ${kg(weight)}';
+  /// "3 × 8-10 · 60 kg", as the plan writes it too.
+  String target(ExerciseTargetModel t) => _prescription(
+        t.sets != null || (t.reps?.isNotEmpty ?? false) || t.seconds != null
+            ? '${t.sets ?? '-'} × ${t.seconds != null ? duration(t.seconds!) : t.reps ?? '-'}'
+            : null,
+        t.weight,
+      );
 
-  String target(ExerciseTargetModel t) => [
-        if (t.sets != null || (t.reps?.isNotEmpty ?? false) || t.seconds != null)
-          '${t.sets ?? '-'} × ${t.seconds != null ? duration(t.seconds!) : t.reps ?? '-'}',
-        if (t.weight != null) kg(t.weight),
-      ].join(' @ ');
+  String _prescription(String? sets, double? weight) => [sets, if (weight != null) kg(weight)].nonNulls.join(' · ');
 
   /// 45 → "45s" / "45ث"; 90 → "1:30".
   String duration(int seconds) {

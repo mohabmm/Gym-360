@@ -22,10 +22,12 @@ import 'memory_boxes.dart';
 /// Every feature the desk app has a page or a button for.
 const everyDeskFeature = {
   FeatureFlagKeys.ptPackages,
+  FeatureFlagKeys.ptAutoExpiry,
   FeatureFlagKeys.ptTrialSessions,
   FeatureFlagKeys.ptTrialEndAlerts,
   FeatureFlagKeys.ptPackageInterest,
   FeatureFlagKeys.ptDualSessionLogging,
+  FeatureFlagKeys.ptDeskCorrections,
   FeatureFlagKeys.ptOwnerDashboard,
   FeatureFlagKeys.ptTrainingPlan,
   FeatureFlagKeys.memFirstMonthChallenge,
@@ -52,10 +54,30 @@ class TestPushes extends FCMService {
 
   final _suspensions = StreamController<bool>.broadcast();
   final _configs = StreamController<void>.broadcast();
+  final _notices = StreamController<Map<String, dynamic>>.broadcast();
   final joined = <String>{};
+  Map<String, dynamic>? _tapped;
+
+  /// A notice reaches the phone while the app is open.
+  void arrive(Map<String, dynamic> data) => _notices.add(data);
+
+  /// The person taps a notice of the phone.
+  void tapNotice(Map<String, dynamic> data) {
+    _tapped = {...data, '_tapped': true};
+    _notices.add(_tapped!);
+  }
 
   void suspend(bool suspended) => _suspensions.add(suspended);
   void planChanged() => _configs.add(null);
+
+  @override
+  Stream<Map<String, dynamic>> get onMessage => _notices.stream;
+  @override
+  Map<String, dynamic>? takePendingTap() {
+    final tapped = _tapped;
+    _tapped = null;
+    return tapped;
+  }
 
   @override
   Stream<bool> get onGymSuspensionChanged => _suspensions.stream;

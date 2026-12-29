@@ -130,7 +130,7 @@ class _DateTile extends StatelessWidget {
                 height: 1.1,
                 fontFeatures: const [FontFeature.tabularFigures()],
               )),
-          Text(month, style: theme.textTheme.labelSmall?.copyWith(color: accent, fontWeight: FontWeight.w700)),
+          Text(month, style: theme.textTheme.labelSmall?.copyWith(color: context.accentText, fontWeight: FontWeight.w700)),
         ],
       ),
     );

@@ -155,7 +155,7 @@ void _permissionTests() {
     };
     expect(table['حذف عضو'], [true, false, false]);
     expect(table['عرض الإيرادات'], [true, true, false]);
-    expect(table['تعيين باقة'], [true, true, true]);
+    expect(table['بيع باقة'], [true, true, true]);
     expect(table.keys.where((label) => RegExp('[A-Za-z]').hasMatch(label!)), isEmpty, reason: 'every row is in Arabic');
   });
 }

@@ -469,6 +469,28 @@ public sealed class SessionTests
     }
 
     [Fact]
+    public void After_one_tap_on_how_hard_it_was_the_member_can_still_write_a_note_without_rating_anyone()
+    {
+        var session = CreateCompletedSession();
+        session.LogMemberSession(new MemberLogDetails { PerceivedExertion = 9 });
+
+        session.LogMemberSession(new MemberLogDetails { PerceivedExertion = 9, PersonalNotes = "ركبتي وجعتني" }).IsSuccess.Should().BeTrue();
+
+        (session.MemberLog!.Rating, session.MemberLog.PersonalNotes).Should().Be((null, "ركبتي وجعتني"));
+    }
+
+    [Fact]
+    public void A_note_written_after_the_rating_keeps_the_stars()
+    {
+        var session = CreateCompletedSession();
+        session.LogMemberSession(ValidMemberLog with { Rating = 4, Satisfaction = 3, PersonalNotes = null });
+
+        session.LogMemberSession(new MemberLogDetails { PerceivedExertion = 7, PersonalNotes = "شكرًا" }).IsSuccess.Should().BeTrue();
+
+        (session.MemberLog!.Rating, session.MemberLog.Satisfaction, session.MemberLog.PersonalNotes).Should().Be((4, 3, "شكرًا"));
+    }
+
+    [Fact]
     public void LogMemberSession_DuplicateLog_ShouldFail()
     {
         var session = CreateCompletedSession();

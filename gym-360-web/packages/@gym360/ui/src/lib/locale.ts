@@ -24,6 +24,13 @@ export function directionFor(locale: Locale): Direction {
   return locale === 'ar' ? 'rtl' : 'ltr';
 }
 
+/** The language of the page on screen. Where there is no page (a script, a test) it is English. */
+export function pageLocale(): Locale {
+  if (typeof document === 'undefined') return 'en';
+  const { lang } = document.documentElement;
+  return isLocale(lang) ? lang : DEFAULT_LOCALE;
+}
+
 /** Parse a cookie header or document.cookie string for the locale. */
 export function readLocaleFromCookie(
   cookieHeader: string | null | undefined,

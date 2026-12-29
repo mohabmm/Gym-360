@@ -30,6 +30,8 @@ import '../features/members/presentation/screens/add_member_screen.dart';
 import '../features/members/presentation/screens/edit_member_screen.dart';
 import '../features/members/presentation/screens/member_detail_screen.dart';
 import '../features/members/presentation/screens/member_list_screen.dart';
+import '../features/members/presentation/widgets/deleted_account.dart';
+import '../features/settings/presentation/screens/edit_gym_screen.dart';
 import '../features/settings/presentation/screens/amenities_screen.dart';
 import '../features/settings/presentation/screens/branding_screen.dart';
 import '../features/settings/presentation/screens/gym_profile_screen.dart';
@@ -48,11 +50,15 @@ import '../features/trainers/presentation/screens/trainer_detail_screen.dart';
 import '../features/trainers/presentation/screens/trainer_list_screen.dart';
 import '../features/pt/presentation/screens/not_converted_trials_screen.dart';
 import '../features/pt/presentation/screens/challenge_awards_screen.dart';
+import '../features/notices/presentation/notice_taps.dart';
+import '../features/notices/presentation/notices_screen.dart';
+import 'desk_refresh.dart';
+import 'more_menu.dart';
+import '../features/pt/presentation/screens/finished_packages_screen.dart';
 import '../features/pt/presentation/screens/package_interests_screen.dart';
 import '../features/pt/presentation/screens/pt_dashboard_screen.dart';
 import '../features/pt/presentation/screens/session_review_screen.dart';
 import 'feature_flags.dart';
-import 'permissions.dart';
 import 'providers.dart';
 import 'role_guard.dart';
 
@@ -79,7 +85,16 @@ abstract class RoutePaths {
   static const String recordPayment = '/billing/record';
   static const String packageTemplates = '/billing/templates';
   static const String assignPackage = '/billing/assign';
+  /// The sale with the member picked, and the coach and the package they asked for when known.
+  static String saleTo(String memberId, {String? trainerId, String? templateId}) => Uri(path: assignPackage, queryParameters: {
+        'memberId': memberId,
+        if (trainerId != null && trainerId.isNotEmpty) 'trainerId': trainerId,
+        if (templateId != null) 'templateId': templateId,
+      }).toString();
+
   static const String activePackages = '/billing/packages';
+  static const String ptFinished = '/pt/finished';
+  static const String notices = '/notices';
   static const String revenueDashboard = '/billing/revenue';
   static const String announcements = '/announcements';
   static const String createAnnouncement = '/announcements/create';
@@ -100,6 +115,7 @@ abstract class RoutePaths {
   static const String sessionPolicies = '/settings/policies';
   static const String kioskPin = '/settings/kiosk-pin';
   static const String testingMode = '/settings/testing-mode';
+  static const String editGym = '/settings/gym-details';
 
   // PT module
   static const String ptTrials = '/pt/trials';
@@ -183,7 +199,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: RoutePaths.addMember,
-            builder: (context, state) => const AddMemberScreen(),
+            builder: (context, state) => AddMemberScreen(
+              start: state.extra is NewMemberStart ? state.extra! as NewMemberStart : null,
+            ),
           ),
           GoRoute(
             path: RoutePaths.memberDetail,
@@ -269,7 +287,19 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: RoutePaths.assignPackage,
             builder: (context, state) =>
-                AssignPackageScreen(initialMemberId: state.uri.queryParameters['memberId']),
+                AssignPackageScreen(
+              initialMemberId: state.uri.queryParameters['memberId'],
+              initialTemplateId: state.uri.queryParameters['templateId'],
+              initialTrainerId: state.uri.queryParameters['trainerId'],
+            ),
+          ),
+          GoRoute(
+            path: RoutePaths.ptFinished,
+            builder: (context, state) => const FinishedPackagesScreen(),
+          ),
+          GoRoute(
+            path: RoutePaths.notices,
+            builder: (context, state) => const NoticesScreen(),
           ),
           GoRoute(
             path: RoutePaths.activePackages,
@@ -364,6 +394,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: RoutePaths.testingMode,
             builder: (context, state) => const TestingModeScreen(),
+          ),
+          GoRoute(
+            path: RoutePaths.editGym,
+            builder: (context, state) => const EditGymScreen(),
           ),
           GoRoute(
             path: RoutePaths.ptTrials,
@@ -494,14 +528,14 @@ class _MainShellState extends ConsumerState<MainShell> {
     }
 
     return Scaffold(
-      body: body,
+      body: DeskStaysFresh(child: NoticeTaps(child: body)),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
         onDestinationSelected: (index) {
           if (index < mainRoutes.length) {
             context.go(mainRoutes[index]);
           } else {
-            _showMoreMenu(context, isArabic);
+            showMoreMenu(context, ref);
           }
           setState(() => _currentIndex = index);
         },
@@ -519,250 +553,6 @@ class _MainShellState extends ConsumerState<MainShell> {
           ),
         ],
       ),
-    );
-  }
-
-  void _showMoreMenu(BuildContext context, bool isArabic) {
-    final role = ref.read(staffRoleProvider) ?? '';
-    final flags = ref.read(featureFlagsProvider);
-    bool on(String key) => flags.isEnabled(key);
-    final isOwnerOrManager = StaffPermissions.hasPermission(role, StaffPermission.viewAnalytics);
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      // A handle to drag, and never under the status bar or the notch.
-      showDragHandle: true,
-      useSafeArea: true,
-      builder: (context) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (StaffPermissions.hasPermission(
-                      role, StaffPermission.viewExercises) &&
-                  on(FeatureFlagKeys.trainingWorkouts))
-                _MoreMenuItem(
-                  icon: Icons.sports_gymnastics,
-                  label: isArabic ? 'التمارين' : 'Exercises',
-                  onTap: () {
-                    Navigator.pop(context);
-                    context.push(RoutePaths.exercises);
-                  },
-                ),
-              if (StaffPermissions.hasPermission(
-                      role, StaffPermission.viewRevenue) &&
-                  on(FeatureFlagKeys.gymFinance))
-                _MoreMenuItem(
-                  icon: Icons.monetization_on_outlined,
-                  label: isArabic ? 'لوحة الإيرادات' : 'Revenue Dashboard',
-                  onTap: () {
-                    Navigator.pop(context);
-                    context.push(RoutePaths.revenueDashboard);
-                  },
-                ),
-              if (StaffPermissions.hasPermission(
-                      role, StaffPermission.recordPayment) &&
-                  on(FeatureFlagKeys.gymFinance))
-                _MoreMenuItem(
-                  icon: Icons.attach_money,
-                  label: isArabic ? 'تسجيل دفع' : 'Record Payment',
-                  onTap: () {
-                    Navigator.pop(context);
-                    context.push(RoutePaths.recordPayment);
-                  },
-                ),
-              if (StaffPermissions.hasPermission(
-                      role, StaffPermission.viewPayments) &&
-                  on(FeatureFlagKeys.ptPackages))
-                _MoreMenuItem(
-                  icon: Icons.card_membership_outlined,
-                  label: isArabic ? 'الباقات النشطة' : 'Active Packages',
-                  onTap: () {
-                    Navigator.pop(context);
-                    context.push(RoutePaths.activePackages);
-                  },
-                ),
-              if (StaffPermissions.hasPermission(
-                      role, StaffPermission.assignPackage) &&
-                  on(FeatureFlagKeys.ptPackages))
-                _MoreMenuItem(
-                  icon: Icons.assignment_outlined,
-                  label: isArabic ? 'تعيين باقة' : 'Assign Package',
-                  onTap: () {
-                    Navigator.pop(context);
-                    context.push(RoutePaths.assignPackage);
-                  },
-                ),
-              if (StaffPermissions.hasPermission(
-                      role, StaffPermission.managePackageTemplates) &&
-                  on(FeatureFlagKeys.ptPackages))
-                _MoreMenuItem(
-                  icon: Icons.layers_outlined,
-                  label: isArabic ? 'قوالب الباقات' : 'Package Templates',
-                  onTap: () {
-                    Navigator.pop(context);
-                    context.push(RoutePaths.packageTemplates);
-                  },
-                ),
-              if (StaffPermissions.hasPermission(
-                      role, StaffPermission.viewAnnouncements) &&
-                  on(FeatureFlagKeys.communicationAnnouncements))
-                _MoreMenuItem(
-                  icon: Icons.campaign_outlined,
-                  label: isArabic ? 'الإعلانات' : 'Announcements',
-                  onTap: () {
-                    Navigator.pop(context);
-                    context.push(RoutePaths.announcements);
-                  },
-                ),
-              if (StaffPermissions.hasPermission(
-                      role, StaffPermission.viewCheckInLog) &&
-                  on(FeatureFlagKeys.gymAttendance))
-                _MoreMenuItem(
-                  icon: Icons.qr_code_scanner,
-                  label: isArabic ? 'تسجيل الحضور' : 'Check-in',
-                  onTap: () {
-                    Navigator.pop(context);
-                    context.push(RoutePaths.checkInLog);
-                  },
-                ),
-              if (StaffPermissions.hasPermission(
-                      role, StaffPermission.viewLeaderboards) &&
-                  on(FeatureFlagKeys.coachLeaderboard))
-                _MoreMenuItem(
-                  icon: Icons.leaderboard_outlined,
-                  label: isArabic ? 'لوحة المدربين' : 'Coach Leaderboard',
-                  onTap: () {
-                    Navigator.pop(context);
-                    context.push(RoutePaths.coachLeaderboard);
-                  },
-                ),
-              if (StaffPermissions.hasPermission(
-                      role, StaffPermission.viewLeaderboards) &&
-                  on(FeatureFlagKeys.gamificationMemberLeaderboard))
-                _MoreMenuItem(
-                  icon: Icons.emoji_events_outlined,
-                  label: isArabic ? 'ترتيب الأعضاء' : 'Member Leaderboard',
-                  onTap: () {
-                    Navigator.pop(context);
-                    context.push(RoutePaths.memberLeaderboard);
-                  },
-                ),
-              if (StaffPermissions.hasPermission(
-                      role, StaffPermission.moderateTestimonials) &&
-                  on(FeatureFlagKeys.coachTestimonials))
-                _MoreMenuItem(
-                  icon: Icons.reviews_outlined,
-                  label: isArabic
-                      ? 'مراجعة آراء العملاء'
-                      : 'Moderate Testimonials',
-                  onTap: () {
-                    Navigator.pop(context);
-                    context.push(RoutePaths.moderateTestimonials);
-                  },
-                ),
-              if (StaffPermissions.hasPermission(
-                      role, StaffPermission.moderateTestimonials) &&
-                  on(FeatureFlagKeys.ptSuccessStories))
-                _MoreMenuItem(
-                  icon: Icons.auto_awesome_outlined,
-                  label: isArabic ? 'قصص النجاح' : 'Success stories',
-                  onTap: () {
-                    Navigator.pop(context);
-                    context.push(RoutePaths.moderateStories);
-                  },
-                ),
-              if (on(FeatureFlagKeys.ptTrialEndAlerts))
-                _MoreMenuItem(
-                  icon: Icons.hourglass_bottom,
-                  label: isArabic
-                      ? 'أنهوا التجربة ولم يشتركوا'
-                      : 'Finished trials',
-                  onTap: () {
-                    Navigator.pop(context);
-                    context.push(RoutePaths.ptTrials);
-                  },
-                ),
-              if (on(FeatureFlagKeys.ptPackageInterest))
-                _MoreMenuItem(
-                  icon: Icons.thumb_up_alt_outlined,
-                  label: isArabic ? 'مهتمون بالباقات' : 'Interested in a package',
-                  onTap: () {
-                    Navigator.pop(context);
-                    context.push(RoutePaths.ptInterests);
-                  },
-                ),
-              if (on(FeatureFlagKeys.ptTrainingPlan) && on(FeatureFlagKeys.memFirstMonthChallenge))
-                _MoreMenuItem(
-                  icon: Icons.emoji_events_outlined,
-                  label: isArabic ? 'مكافآت الشهر الأول' : 'First-month rewards',
-                  onTap: () {
-                    Navigator.pop(context);
-                    context.push(RoutePaths.ptChallenge);
-                  },
-                ),
-              if (on(FeatureFlagKeys.ptDualSessionLogging))
-                _MoreMenuItem(
-                  icon: Icons.fact_check_outlined,
-                  label: isArabic ? 'حصص للمراجعة' : 'Sessions to review',
-                  onTap: () {
-                    Navigator.pop(context);
-                    context.push(RoutePaths.ptReview);
-                  },
-                ),
-              if (isOwnerOrManager && on(FeatureFlagKeys.ptOwnerDashboard))
-                _MoreMenuItem(
-                  icon: Icons.insights_outlined,
-                  label: isArabic ? 'لوحة التدريب الشخصي' : 'PT dashboard',
-                  onTap: () {
-                    Navigator.pop(context);
-                    context.push(RoutePaths.ptDashboard);
-                  },
-                ),
-              if (StaffPermissions.hasPermission(
-                  role, StaffPermission.viewStaff))
-                _MoreMenuItem(
-                  icon: Icons.admin_panel_settings_outlined,
-                  label: isArabic ? 'الموظفين' : 'Staff',
-                  onTap: () {
-                    Navigator.pop(context);
-                    context.push(RoutePaths.staff);
-                  },
-                ),
-              _MoreMenuItem(
-                icon: Icons.settings_outlined,
-                label: isArabic ? 'الإعدادات' : 'Settings',
-                onTap: () {
-                  Navigator.pop(context);
-                  context.push(RoutePaths.gymProfile);
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MoreMenuItem extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  const _MoreMenuItem({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      leading: Icon(icon),
-      title: Text(label),
-      onTap: onTap,
     );
   }
 }

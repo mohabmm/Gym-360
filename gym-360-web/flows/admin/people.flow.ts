@@ -16,6 +16,13 @@ test('users are found by name and by role', async ({ page, enter }) => {
   await expect(row(page, 'salma@x.com')).toHaveCount(0);
 });
 
+test('when each person last signed in is shown; one the server never saw is not called "never"', async ({ page, room, enter }) => {
+  await room.answers({ 'GET /admin/users': [ME, { ...OWNER, lastLoginAt: '2026-12-27T10:00:00Z' }] });
+  await enter('/users');
+  await expect(row(page, 'samy@x.com')).toContainText('Dec 27, 2026');
+  await expect(row(page, 'head@x.com')).toContainText('None recorded yet');
+});
+
 test('the admin cannot suspend or delete themselves', async ({ page, enter }) => {
   await enter('/users');
   await expect(row(page, 'samy@x.com').getByRole('button')).toHaveText(['New password', 'Suspend', 'Delete']);
@@ -110,8 +117,9 @@ test('the admin team: adding a helper and removing one after a question', async 
   await room.sent('DELETE /admin/users/a2');
 });
 
-test('no switch promises a protection that is not there', async ({ page, enter }) => {
+test('no switch promises a protection that is not there, and no page claims a law is followed', async ({ page, enter }) => {
   await enter('/settings');
+  await expect(page.getByText(/PDPL|Compliance/)).toHaveCount(0);
   await button(page, 'Security').click();
   await expect(page.locator('main')).toContainText('Two-factor sign-in and a list of allowed addresses are not built yet');
   await expect(page.locator('main').getByRole('button', { name: /Toggle/ })).toHaveCount(0);

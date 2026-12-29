@@ -17,22 +17,26 @@ class _Decision {
   final String Function(String sessionId) route;
   final _Wording title;
   final _Wording body;
+
+  /// What the button that decides says: the decision itself, next to «رجوع».
+  final _Wording yes;
   final _Wording done;
 
   /// What a 404 means for this decision when it is not "the session was not found": a
   /// server that does not have the route yet.
   final _Wording? routeMissing;
 
-  const _Decision({required this.route, required this.title, required this.body, required this.done, this.routeMissing});
+  const _Decision({required this.route, required this.title, required this.body, required this.yes, required this.done, this.routeMissing});
 
   /// The trainee is right: the session stops counting and goes back to the package.
   static const reverse = _Decision(
     route: ApiEndpoints.sessionReverse,
-    title: (ar: 'إلغاء احتساب الحصة؟', en: 'Reverse this session?'),
+    title: (ar: 'ترجع الحصة للباقة؟', en: 'Give this session back?'),
     body: (
-      ar: 'لن تُحتسب الحصة وستعود إلى باقة المتدرب.',
+      ar: 'الحصة مش هتتحسب، وهترجع لباقة العضو.',
       en: "The session will no longer count and goes back to the trainee's package.",
     ),
+    yes: (ar: 'رجّع الحصة', en: 'Give it back'),
     done: (ar: 'تمت إعادة الحصة للباقة', en: 'Session given back'),
   );
 
@@ -41,9 +45,10 @@ class _Decision {
     route: sessionDisputeRejectPath,
     title: (ar: 'الحصة حصلت فعلاً؟', en: 'Did the session happen?'),
     body: (
-      ar: 'الحصة هتفضل محسوبة من باقة المتدرب، وهتتشال من قايمة المراجعة.',
+      ar: 'الحصة هتفضل محسوبة من باقة العضو، وهتتشال من قايمة المراجعة.',
       en: "The session stays counted on the trainee's package and leaves the review list.",
     ),
+    yes: (ar: 'أيوه، حصلت', en: 'Yes, it happened'),
     done: (ar: 'تمام، الحصة فضلت محسوبة', en: 'Done. The session stays counted.'),
     routeMissing: (
       ar: 'الاختيار ده لسه مش متاح. جرّب تاني بعد شوية.',
@@ -108,6 +113,8 @@ class _SessionReviewScreenState extends ConsumerState<SessionReviewScreen> {
   /// comes, so the same session is not decided twice.
   final Set<String> _deciding = {};
 
+  DateFormat get _timeFormat => DateFormat('EEE d MMM · h:mm a', _isArabic ? 'ar' : 'en');
+
   bool get _isArabic => Localizations.localeOf(context).languageCode == 'ar';
 
   /// Asks the short question, sends the decision, then says how it went.
@@ -115,7 +122,7 @@ class _SessionReviewScreenState extends ConsumerState<SessionReviewScreen> {
     final ask = (session: session, decision: decision, isArabic: _isArabic);
     final messenger = ScaffoldMessenger.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
-    final confirmed = await _confirm(decision);
+    final confirmed = await _confirm(session, decision);
     if (!confirmed || !mounted) return;
     setState(() => _deciding.add(session.id));
     final outcome = await _sendDecision(container, ask);
@@ -123,16 +130,22 @@ class _SessionReviewScreenState extends ConsumerState<SessionReviewScreen> {
     if (mounted) setState(() => _deciding.remove(session.id));
   }
 
-  Future<bool> _confirm(_Decision decision) async {
+  /// Whose session and which day stand in the question: two cards are a finger apart.
+  Future<bool> _confirm(SessionModel session, _Decision decision) async {
     final isArabic = _isArabic;
+    final member = ref.read(memberDetailProvider(session.memberId)).valueOrNull;
+    final which = [
+      if (member != null) '${member.firstName} ${member.lastName}'.trim(),
+      _timeFormat.format(session.scheduledAt),
+    ].join(' · ');
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(decision.title.pick(isArabic)),
-        content: Text(decision.body.pick(isArabic)),
+        content: Text('$which\n\n${decision.body.pick(isArabic)}'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(isArabic ? 'إلغاء' : 'Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(isArabic ? 'تأكيد' : 'Confirm')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(isArabic ? 'رجوع' : 'Back')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(decision.yes.pick(isArabic))),
         ],
       ),
     );
@@ -154,7 +167,7 @@ class _SessionReviewScreenState extends ConsumerState<SessionReviewScreen> {
   Widget build(BuildContext context) {
     final isArabic = _isArabic;
     final sessions = ref.watch(disputedSessionsProvider);
-    final format = DateFormat('EEE d MMM · h:mm a', isArabic ? 'ar' : 'en');
+    final format = _timeFormat;
 
     return Scaffold(
       appBar:
@@ -162,6 +175,7 @@ class _SessionReviewScreenState extends ConsumerState<SessionReviewScreen> {
       body: TabletBody(child: RefreshIndicator(
         onRefresh: () => ref.refresh(disputedSessionsProvider.future),
         child: sessions.when(
+          skipError: true,
           data: (list) => list.isEmpty
               ? ListView(children: [
                   const SizedBox(height: 60),
@@ -170,7 +184,7 @@ class _SessionReviewScreenState extends ConsumerState<SessionReviewScreen> {
                     title:
                         isArabic ? 'لا توجد اعتراضات' : 'No disputed sessions',
                     subtitle: isArabic
-                        ? 'يظهر هنا ما يعترض عليه المتدرب.'
+                        ? 'يظهر هنا ما يعترض عليه العضو.'
                         : 'Sessions a trainee disputes show up here.',
                   ),
                 ])
@@ -211,7 +225,7 @@ class _DisputedCard extends ConsumerWidget {
   /// The member's name, looked up by id; a plain "Trainee" until it loads.
   String _memberName(WidgetRef ref) {
     final member = ref.watch(memberDetailProvider(session.memberId)).valueOrNull;
-    if (member == null) return isArabic ? 'متدرب' : 'Trainee';
+    if (member == null) return isArabic ? 'عضو' : 'Member';
     return '${member.firstName} ${member.lastName}'.trim();
   }
 
@@ -259,7 +273,7 @@ class _DisputedCard extends ConsumerWidget {
               spacing: 8,
               children: [
                 TextButton(onPressed: onHappened, child: Text(isArabic ? 'الحصة حصلت' : 'Session happened')),
-                TextButton(onPressed: onReverse, child: Text(isArabic ? 'إلغاء الاحتساب' : 'Reverse')),
+                TextButton(onPressed: onReverse, child: Text(isArabic ? 'رجّع الحصة' : 'Give it back')),
               ],
             ),
           ),

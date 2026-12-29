@@ -7,6 +7,7 @@ import { listData, postData, putData, useGymId, useGymMutation } from './query-h
 import { assignPackageBody, type PackageSale } from '@/lib/assign-package';
 import { paymentNumbers } from '@/lib/send-once';
 import type { PackagePrice } from '@/lib/package-money';
+import { correctionsOf, type PackageCorrections } from '@/lib/package-corrections';
 
 export interface MembershipPlan {
   id: string; name: string; durationDays: number;
@@ -18,32 +19,37 @@ export interface SessionPackageTemplate {
   totalPrice: number; validityDays: number | null; isActive: boolean;
 }
 
-export interface ActivePackage extends PackagePrice {
-  id: string; memberName: string; templateName: string;
-  remaining: number; total: number; expiresAt: string;
+export interface ActivePackage extends PackagePrice, PackageCorrections {
+  id: string; trainerName: string; memberId: string; memberName: string; templateName: string;
+  /** They were removed from the gym; what they owe is still to come. */
+  memberLeft: boolean;
+  remaining: number; total: number; expiresAt: string; status: string;
 }
 
 /** A list of the picked gym; the key holds the gym, so another gym never shows it. */
-function useGymList<T>(key: string, url: string, params: object) {
+function useGymList<T>(key: string, url: string, params: object, enabled = true) {
   const gymId = useGymId();
-  return useQuery<T[]>({ queryKey: [key, gymId], queryFn: async () => listData<T>(await apiClient.get(url, { params })) });
+  return useQuery<T[]>({ queryKey: [key, gymId], enabled, queryFn: async () => listData<T>(await apiClient.get(url, { params })) });
 }
 
 const FIRST_50 = { page: 1, pageSize: 50 };
 
 export const useMembershipPlans = () => useGymList<MembershipPlan>('billing-plans', '/billing/plans', FIRST_50);
 
-export const useSessionPackageTemplates = () =>
-  useGymList<SessionPackageTemplate>('package-templates', '/billing/package-templates', { ...FIRST_50, includeInactive: true });
+export const useSessionPackageTemplates = (enabled = true) =>
+  useGymList<SessionPackageTemplate>('package-templates', '/billing/package-templates', { ...FIRST_50, includeInactive: true }, enabled);
 
-interface RawPackage extends PackagePrice {
-  id: string; memberName?: string | null; name: string;
-  remainingSessions: number; totalSessions: number; expiresAt: string | null;
+interface RawPackage extends PackagePrice, PackageCorrections {
+  id: string; trainerName?: string | null; memberId?: string; memberName?: string | null; memberLeft?: boolean; name: string;
+  remainingSessions: number; totalSessions: number; expiresAt: string | null; status?: string;
 }
 
 const toActivePackage = (p: RawPackage): ActivePackage => ({
   id: p.id,
+  trainerName: p.trainerName ?? '',
+  memberId: p.memberId ?? '',
   memberName: p.memberName ?? '—',
+  memberLeft: p.memberLeft ?? false,
   templateName: p.name,
   remaining: p.remainingSessions,
   total: p.totalSessions,
@@ -51,6 +57,9 @@ const toActivePackage = (p: RawPackage): ActivePackage => ({
   totalPrice: p.totalPrice,
   paidAmount: p.paidAmount,
   moneyState: p.moneyState,
+  amountDue: p.amountDue,
+  status: p.status ?? 'Active',
+  ...correctionsOf(p),
 });
 
 function useGymPackages(which: string, params: object, enabled = true) {
@@ -63,10 +72,13 @@ function useGymPackages(which: string, params: object, enabled = true) {
   });
 }
 
-export const useActivePackages = () => useGymPackages('active', { status: 'Active' });
+export const useActivePackages = (enabled = true) => useGymPackages('active', { status: 'Active' }, enabled);
 
-/** Packages with money still to come, also the ones whose sessions are all used. */
-export const useOwedPackages = (enabled: boolean) => useGymPackages('owed', { owes: true }, enabled);
+/** Packages with money still to come, also when the sessions are all used or the member was removed. */
+export const useOwedPackages = (enabled: boolean) => useGymPackages('owed', { owes: true, withLeft: true }, enabled);
+
+/** Packages whose rest the desk cancelled: what was put right can be found again. */
+export const useCancelledPackages = (enabled: boolean) => useGymPackages('cancelled', { status: 'Cancelled' }, enabled);
 
 // BE returns enum names in PascalCase (e.g. "Completed", "SessionPackage", "BankTransfer")
 // and uses purpose/paymentMethod field names. The UI compares lowercase tokens and renders
@@ -124,7 +136,7 @@ export function usePayments(pageSize = 50, enabled = true) {
   });
 }
 
-function useRefreshMoney() {
+export function useRefreshMoney() {
   const qc = useQueryClient();
   return () => {
     qc.invalidateQueries({ queryKey: ['payments'] });
@@ -189,12 +201,13 @@ export function useUpdateMembershipPlan() {
 
 export function useCreatePackageTemplate() {
   return useGymMutation(
-    (data: { name: string; sessionCount: number; pricePerSession: number; validityDays?: number | null }, { gymId }) =>
+    (data: { name: string; sessionCount: number; pricePerSession: number; totalPrice?: number; validityDays?: number | null }, { gymId }) =>
       postData('/billing/package-templates', {
         gymId,
         name: data.name,
         sessionCount: data.sessionCount,
         pricePerSession: data.pricePerSession,
+        ...(data.totalPrice ? { totalPrice: data.totalPrice } : {}),
         validityDays: data.validityDays ?? null,
       }),
     () => ['package-templates'],
@@ -212,9 +225,17 @@ export function useVoidPayment() {
   });
 }
 
+/** Only a package nobody bought: the server refuses (409) one that was sold. */
+export function useDeletePackageTemplate() {
+  return useGymMutation(
+    (id: string) => apiClient.delete(`/billing/package-templates/${id}`),
+    () => ['package-templates'],
+  );
+}
+
 export function useUpdatePackageTemplate() {
   return useGymMutation(
-    ({ id, ...data }: { id: string; name?: string; sessionCount?: number; pricePerSession?: number; validityDays?: number | null; isActive?: boolean }) =>
+    ({ id, ...data }: { id: string; name?: string; sessionCount?: number; pricePerSession?: number; totalPrice?: number; validityDays?: number | null; clearValidity?: boolean; isActive?: boolean }) =>
       putData(`/billing/package-templates/${id}`, data),
     () => ['package-templates'],
   );

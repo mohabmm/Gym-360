@@ -137,7 +137,7 @@ function GymRow({ gym, presetLabel, checked, onToggle }: {
         </Link>
       </td>
       <td className="px-4 py-3">
-        <StatusBadge variant={gym.status.toLowerCase()} label={gym.status} />
+        <StatusBadge variant={gym.status.toLowerCase()} />
       </td>
       <td className="px-4 py-3">{presetLabel}</td>
       <td className="px-4 py-3">{gym.overrideCount}</td>

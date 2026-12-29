@@ -58,7 +58,7 @@ class PtSessionsScreen extends ConsumerWidget {
               loading: () => const [_HistoryLoading()],
               error: (_, __) => [
                 AppErrorWidget(
-                  message: isArabic ? 'تعذر تحميل الحصص.' : 'Could not load sessions.',
+                  message: isArabic ? 'ماقدرناش نحمّل الحصص.' : 'Could not load sessions.',
                   onRetry: () => ref.invalidate(mySessionsAllProvider),
                 ),
               ],
@@ -85,6 +85,12 @@ class _HistoryState extends ConsumerState<_History> {
   static const _step = 30;
   int _shown = _step;
 
+  /// One that was taken back says by whom and when; a confirmed one needs no word.
+  static String _status(SessionModel s, bool isArabic) {
+    if (s.takenBack case final back?) return takenBackText(back, isArabic: isArabic);
+    return s.memberConfirmation == 'Confirmed' ? '' : confirmationLabel(s.memberConfirmation, isArabic);
+  }
+
   @override
   Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
@@ -109,7 +115,7 @@ class _HistoryState extends ConsumerState<_History> {
             child: SessionHistoryCard(
               glance: book.glance(s),
               // A confirmed session is the normal case: only the other states get a chip.
-              status: s.memberConfirmation == 'Confirmed' ? '' : confirmationLabel(s.memberConfirmation, isArabic),
+              status: _status(s, isArabic),
               onTap: () => context.push('/schedule/sessions/${s.id}'),
             ),
           ),

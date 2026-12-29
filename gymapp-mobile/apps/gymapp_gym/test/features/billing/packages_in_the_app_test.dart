@@ -153,14 +153,14 @@ void _sellTests() {
     expect({for (final card in tester.widgetList<TemplateCard>(find.byType(TemplateCard))) card.template.id: card.selected},
         {'tpl-1': false, 'tpl-8': true});
     await app.tap(find.byKey(const ValueKey('assign-package')));
-    expect(find.text('8 حصص مع الكابتن ${_name('عمر سعيد')} للعضو ${_name('منى علي')} مقابل 1,300 ج.م.'), findsOneWidget);
+    expect(find.text('8 حصص مع ${_name('كابتن عمر سعيد')} للعضو ${_name('منى علي')} مقابل 1,300 ج.م.'), findsOneWidget);
     await app.tapText('رجوع');
     expect(app.server.writes, isEmpty);
 
     await app.tap(find.byKey(const ValueKey('assign-package')));
     await app.tapText('تأكيد');
     expect(app.server.lastSent, {'gymId': kGymId, 'memberId': kMemberId, 'trainerId': kCoachId, 'templateId': 'tpl-8', 'paymentMethod': 'Cash'});
-    expect(find.text('تم تعيين الباقة'), findsOneWidget);
+    expect(find.text('اتباعت الباقة'), findsOneWidget);
     await app.close();
   });
 
@@ -172,7 +172,7 @@ void _sellTests() {
     await app.tapText('تأكيد');
 
     expect(find.text('ليس لديك صلاحية لتنفيذ هذا الإجراء.'), findsOneWidget);
-    expect(find.text('تم تعيين الباقة'), findsNothing);
+    expect(find.text('اتباعت الباقة'), findsNothing);
     expect(app.address, RoutePaths.assignPackage);
     await app.close();
   });

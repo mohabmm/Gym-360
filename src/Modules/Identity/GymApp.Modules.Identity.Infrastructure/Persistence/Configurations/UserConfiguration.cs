@@ -64,6 +64,9 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.OnFirstPassword)
             .HasColumnName("on_first_password")
             .HasDefaultValue(false);
+
+        builder.Property(u => u.LastLoginAt)
+            .HasColumnName("last_login_at");
     }
 
     private static void ConfigurePersonalDetails(EntityTypeBuilder<User> builder)

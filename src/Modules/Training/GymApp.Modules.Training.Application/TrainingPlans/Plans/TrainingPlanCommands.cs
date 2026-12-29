@@ -25,6 +25,12 @@ public sealed record UpdateTrainingPlanCommand(
     int? ExpectedVersion,
     PlanContentInput Content) : ICommand<TrainingPlanDto>;
 
+/// <summary>
+/// Stops a trainee's active plan with none in its place: it was given to the wrong client, or its time
+/// is over. It stays in the history with what they did of it. No notification.
+/// </summary>
+public sealed record StopTrainingPlanCommand(PlanActor Actor, Guid PlanId) : ICommand<Guid>;
+
 /// <summary>Saves a trainee's plan as a new template (the plan itself is untouched).</summary>
 public sealed record SavePlanAsTemplateCommand(
     PlanActor Actor,

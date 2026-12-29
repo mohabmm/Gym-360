@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_trainee/features/gamification/presentation/providers/gamification_providers.dart';
 import 'package:gymapp_trainee/features/scheduling/presentation/screens/class_schedule_screen.dart';
 import 'package:gymapp_trainee/features/scheduling/presentation/screens/session_feedback_screen.dart';
 
@@ -32,56 +33,79 @@ Map<String, dynamic> _doneSession(Map<String, dynamic>? memberLog) => {
     };
 
 /// MemberLogDto: one tap on "how hard was it" leaves [rating] empty.
-Map<String, dynamic> _memberLog({int? rating}) => {
+Map<String, dynamic> _memberLog({int? rating, String? note}) => {
       'id': 'log-1',
       'rating': rating,
       'perceivedExertion': 9,
-      'personalNotes': null,
+      'personalNotes': note,
       'discomfort': null,
       'satisfaction': rating,
       'loggedAt': '2026-12-20T18:00:00Z',
     };
 
-Future<MemberScreen> _openFeedback(WidgetTester tester, {int? rating, bool refuses = false}) async {
+Future<MemberScreen> _openFeedback(WidgetTester tester,
+    {int? rating, String? note, bool refuses = false, bool ratings = true}) async {
   final app = MemberScreen();
   app.server
-    ..onGet(_sessionPath, respond: (_) => app.server.ok(_doneSession(_memberLog(rating: rating))))
+    ..onGet(_sessionPath, respond: (_) => app.server.ok(_doneSession(_memberLog(rating: rating, note: note))))
     ..onPost(_ratingPath, respond: (_) => refuses ? app.server.error(500) : app.server.noContent());
-  await app.open(tester, const SessionFeedbackScreen(sessionId: 's1'));
+  await app.open(
+    tester,
+    const SessionFeedbackScreen(sessionId: 's1'),
+    overrides: [coachRatingsOnProvider.overrideWithValue(ratings)],
+  );
   return app;
 }
 
 void _feedbackTests() {
-  final send = find.text('إرسال التقييم');
+  final send = find.text('ابعت لمدربك');
+  const note = 'ملاحظة لمدربك (اختياري)';
 
-  testWidgets('after one tap on the effort the form is still offered and starts from that effort', (tester) async {
-    await _openFeedback(tester);
+  testWidgets('no star is filled in for the member, and nothing goes out until they say something', (tester) async {
+    final app = await _openFeedback(tester);
 
-    expect(find.text('مستوى الجهد (RPE): 9/10'), findsOneWidget);
-    expect(send, findsOneWidget);
+    expect(find.byIcon(Icons.star), findsNothing);
+    await tapAndSettle(tester, send);
+    expect(app.sent('POST', _ratingPath), isEmpty);
   });
 
-  testWidgets('sends the rating, the satisfaction, the effort and the note, then closes', (tester) async {
+  testWidgets('sends the stars and the note, with the effort already tapped, then closes', (tester) async {
     final app = await _openFeedback(tester);
-    await tester.tap(find.byType(IconButton).at(2));
-    await fillFields(tester, {'ملاحظات (اختياري)': 'حصة قوية'});
+    await tester.tap(find.byKey(const Key('star_3')));
+    await fillFields(tester, {note: 'حصة قوية'});
     await tapAndSettle(tester, send);
 
     expect(app.sent('POST', _ratingPath), [
-      {'rating': 3, 'satisfaction': 4, 'perceivedExertion': 9, 'personalNotes': 'حصة قوية'},
+      {'rating': 3, 'perceivedExertion': 9, 'personalNotes': 'حصة قوية'},
     ]);
     expect(MemberScreen.closed, findsOneWidget);
   });
 
-  testWidgets('a session already rated is not asked about again', (tester) async {
-    await _openFeedback(tester, rating: 4);
+  testWidgets('where the gym does not rate its coaches there are no stars, and the note still goes', (tester) async {
+    final app = await _openFeedback(tester, ratings: false);
+    expect(find.byKey(const Key('star_1')), findsNothing);
+    expect(find.textContaining('تقييم'), findsNothing);
 
-    expect(send, findsNothing);
-    expect(find.text('تم تسجيل تقييمك مسبقاً ولا يمكن تعديله'), findsOneWidget);
+    await fillFields(tester, {note: 'ركبتي وجعتني'});
+    await tester.pump();
+    await tapAndSettle(tester, send);
+
+    expect(app.sent('POST', _ratingPath), [
+      {'perceivedExertion': 9, 'personalNotes': 'ركبتي وجعتني'},
+    ]);
   });
 
-  testWidgets('a rating the server did not keep says so and leaves the form open', (tester) async {
+  testWidgets('a session already rated and written about shows what was sent, not the form', (tester) async {
+    await _openFeedback(tester, rating: 4, note: 'حصة قوية');
+
+    expect(send, findsNothing);
+    expect(find.text('«حصة قوية»'), findsOneWidget);
+  });
+
+  testWidgets('a note the server did not keep says so and leaves the form open', (tester) async {
     await _openFeedback(tester, refuses: true);
+    await tester.tap(find.byKey(const Key('star_5')));
+    await tester.pump();
     await tapAndSettle(tester, send);
 
     expect(find.text(failedAr), findsOneWidget);

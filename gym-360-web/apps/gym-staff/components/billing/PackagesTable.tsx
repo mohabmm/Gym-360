@@ -1,14 +1,22 @@
 'use client';
 
 import { useState } from 'react';
-import { Plus } from 'lucide-react';
-import { formatDate } from '@gym360/ui';
-import { type ActivePackage, useActivePackages, useOwedPackages } from '@/lib/hooks/useBilling';
+import Link from 'next/link';
+import { FEATURE_FLAG_KEYS as K, formatDate } from '@gym360/ui';
+import { useStaffFlags } from '@/lib/feature-flags';
+import { type ActivePackage, useActivePackages, useCancelledPackages, useOwedPackages } from '@/lib/hooks/useBilling';
+import { packageName, useMemberText } from '@/lib/members-text';
+import { usePackageText } from '@/lib/package-text';
+import { useCorrectionText } from '@/lib/corrections-text';
+import type { CorrectablePackage } from '@/lib/package-corrections';
 import { usePtText } from '@/lib/pt-text';
-import { PackageMoney } from './PackageMoney';
+import { PtCell, PtState, PtTable } from '@/components/pt/PtTable';
+import { PackageMoneyButton } from './PackageMoneyButton';
+import { CorrectionLines, WrongSaleButton } from './WrongSale';
 
-const HEAD = 'text-left py-2.5 px-4 font-semibold text-muted-foreground';
-const CELL = 'py-2.5 px-4';
+type Shown = 'active' | 'owed' | 'cancelled';
+
+const correctable = ({ remaining, total, ...pkg }: ActivePackage): CorrectablePackage => ({ ...pkg, remainingSessions: remaining, totalSessions: total });
 
 function SessionsLeft({ pkg }: { pkg: ActivePackage }) {
   const pt = usePtText();
@@ -22,56 +30,65 @@ function SessionsLeft({ pkg }: { pkg: ActivePackage }) {
   );
 }
 
-function Rows({ packages }: { packages: ActivePackage[] }) {
-  return packages.map((pk) => (
-    <tr key={pk.id} className="border-b last:border-0 hover:bg-muted/50">
-      <td className={`${CELL} font-medium`}>{pk.memberName}</td>
-      <td className={CELL}>{pk.templateName}</td>
-      <td className={CELL}><SessionsLeft pkg={pk} /></td>
-      <td className={CELL}><PackageMoney pkg={pk} /></td>
-      <td className={CELL}>{formatDate(pk.expiresAt)}</td>
+/** Their page, unless they were removed: then only the name, and that they left. */
+function MemberName({ pkg }: { pkg: ActivePackage }) {
+  const t = usePackageText();
+  if (pkg.memberId && !pkg.memberLeft) return <Link href={`/members/${pkg.memberId}`} className="hover:underline">{pkg.memberName}</Link>;
+  return <>{pkg.memberName}{pkg.memberLeft && <span className="block text-xs text-muted-foreground">{t.noLongerMember}</span>}</>;
+}
+
+function Row({ pkg, withEnd }: { pkg: ActivePackage; withEnd: boolean }) {
+  const m = useMemberText();
+  return (
+    <tr className="hover:bg-muted/50">
+      <PtCell className="font-medium"><MemberName pkg={pkg} /></PtCell>
+      <PtCell>{packageName(pkg.templateName, m)}</PtCell>
+      <PtCell>{pkg.status === 'Cancelled' ? <CorrectionLines pkg={correctable(pkg)} /> : <SessionsLeft pkg={pkg} />}</PtCell>
+      <PtCell><PackageMoneyButton pkg={pkg} /><WrongSaleButton pkg={correctable(pkg)} /></PtCell>
+      {withEnd && <PtCell>{pkg.expiresAt ? formatDate(pkg.expiresAt) : '—'}</PtCell>}
     </tr>
-  ));
+  );
 }
 
-/** The gym's running packages, or everybody with money still to pay (also after the last session). */
-function useShownPackages(onlyOwed: boolean) {
+/** The gym's running packages, everybody with money still to pay (also after the last session), or the cancelled ones. */
+function useShownPackages(shown: Shown) {
   const active = useActivePackages();
-  const owed = useOwedPackages(onlyOwed);
-  return onlyOwed ? owed : active;
+  const owed = useOwedPackages(shown === 'owed');
+  const cancelled = useCancelledPackages(shown === 'cancelled');
+  return { active, owed, cancelled }[shown];
 }
 
-export function PackagesTable({ onSell }: { onSell: () => void }) {
+function OnlyThese({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <label className="flex items-center gap-2 text-sm font-medium">
+      <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} />
+      {label}
+    </label>
+  );
+}
+
+export function PackagesTable() {
   const pt = usePtText();
-  const [onlyOwed, setOnlyOwed] = useState(false);
-  const { data: packages = [], isLoading, isError } = useShownPackages(onlyOwed);
-  const nothing = isError ? 'Could not load the packages. Refresh the page to try again.' : 'Nobody owes anything on a package.';
+  const t = usePackageText();
+  const withEnd = useStaffFlags().isEnabled(K.PT_AUTO_EXPIRY);
+  const c = useCorrectionText();
+  const [shown, setShown] = useState<Shown>('active');
+  const { data: packages = [], isLoading, isLoadingError: isError } = useShownPackages(shown);
+  const head = [t.member, t.package, pt.sessions, t.paid, ...(withEnd ? [t.expires] : [])];
 
   return (
-    <div>
+    <section>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <h3 className="text-sm font-semibold">{onlyOwed ? 'Still to pay' : 'Active Packages'} ({packages.length})</h3>
-        <div className="flex items-center gap-4">
-          <label className="flex items-center gap-2 text-xs font-medium">
-            <input type="checkbox" checked={onlyOwed} onChange={(e) => setOnlyOwed(e.target.checked)} />
-            Only who still owes
-          </label>
-          <button onClick={onSell} className="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium hover:bg-accent">
-            <Plus className="h-3.5 w-3.5" /> Assign to member
-          </button>
+        <h3 className="text-sm font-semibold">{{ active: t.active, owed: t.owed, cancelled: c.onlyCancelled }[shown]} ({packages.length})</h3>
+        <div className="flex flex-wrap gap-4">
+          <OnlyThese label={t.onlyOwed} on={shown === 'owed'} onChange={(on) => setShown(on ? 'owed' : 'active')} />
+          <OnlyThese label={c.onlyCancelled} on={shown === 'cancelled'} onChange={(on) => setShown(on ? 'cancelled' : 'active')} />
         </div>
       </div>
-      <div className="rounded-xl border bg-card shadow-sm overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b bg-muted/50">
-              {['Member', 'Template', pt.sessions, 'Paid', 'Expires'].map((name) => <th key={name} className={HEAD}>{name}</th>)}
-            </tr>
-          </thead>
-          <tbody><Rows packages={packages} /></tbody>
-        </table>
-        {(onlyOwed || isError) && !isLoading && packages.length === 0 && <p className="p-4 text-sm text-muted-foreground">{nothing}</p>}
-      </div>
-    </div>
+      {isLoading && <PtState text="…" />}
+      {isError && <PtState text={t.loadError} />}
+      {shown !== 'active' && !isLoading && !isError && packages.length === 0 && <PtState text={shown === 'owed' ? t.nobodyOwes : c.nobodyCancelled} />}
+      {packages.length > 0 && <PtTable head={head}>{packages.map((p) => <Row key={p.id} pkg={p} withEnd={withEnd} />)}</PtTable>}
+    </section>
   );
 }

@@ -33,6 +33,9 @@ internal sealed class ProgressGoalConfiguration : IEntityTypeConfiguration<Progr
         builder.Property(e => e.ExpectedMinKg).HasPrecision(5, 2);
         builder.Property(e => e.ExpectedMaxKg).HasPrecision(5, 2);
         builder.Property(e => e.ExpectedSetBy);
+        builder.Property(e => e.ExpectedForGoal).HasConversion<string>().HasMaxLength(20);
+        builder.Property(e => e.ExpectedForDate);
+        builder.Property(e => e.ExpectedSetAt);
         builder.Ignore(e => e.Event);
         builder.Ignore(e => e.Expected);
 

@@ -12,4 +12,15 @@ public sealed record GetSessionsQuery(
     string? Status,
     int Page,
     int PageSize,
-    string? MemberConfirmation = null) : IQuery<PagedResponse<SessionDto>>;
+    string? MemberConfirmation = null) : IQuery<PagedResponse<SessionDto>>
+{
+    /// <summary>Who reads the list. What only the staff may read is left out unless it is said to be them.</summary>
+    public SessionReader Reader { get; init; } = SessionReader.Member;
+}
+
+public enum SessionReader
+{
+    Member,
+    Coach,
+    Desk,
+}

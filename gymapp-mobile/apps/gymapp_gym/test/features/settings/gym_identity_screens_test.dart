@@ -14,7 +14,7 @@ final _branding = ApiEndpoints.gymBranding(kGym);
 const _notifications = ApiEndpoints.notificationPreferences;
 
 void main() {
-  useMemoryBoxes([StorageKeys.gymBox, StorageKeys.planFeaturesBox]);
+  useMemoryBoxes([StorageKeys.gymBox, StorageKeys.planFeaturesBox, StorageKeys.settingsBox]);
   _profileTests();
   _brandingTests();
   _notificationTests();

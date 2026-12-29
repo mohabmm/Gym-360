@@ -41,6 +41,7 @@ const _pages = [
   RoutePaths.addStaff,
   RoutePaths.permissionMatrix,
   RoutePaths.gymProfile,
+  RoutePaths.editGym,
   RoutePaths.branding,
   RoutePaths.amenities,
   RoutePaths.notificationSettings,
@@ -54,10 +55,15 @@ const _pages = [
   RoutePaths.ptDashboard,
   RoutePaths.ptInterests,
   RoutePaths.ptChallenge,
+  RoutePaths.ptFinished,
+  RoutePaths.notices,
 ];
 
 /// What may stay in Latin letters on an Arabic page: addresses, codes and a password.
 final _sameInBoth = RegExp(r'\S+@\S+|QR|PIN|JSON|https?://\S*|#[0-9A-F]{6}|[A-Za-z0-9]{10}$');
+
+/// In the choice of language each one is called by its own name, for whoever cannot read the other.
+const _languages = {'العربية', 'English'};
 final _latin = RegExp('[A-Za-z]{2,}');
 final _arabic = RegExp('[\u0600-\u06FF]{2,}');
 
@@ -82,7 +88,7 @@ void main() {
         expect(find.byType(AppErrorWidget), findsNothing, reason: page);
         leaks.addAll([
           for (final text in _readable(tester))
-            if (wrong.hasMatch(text.replaceAll(_sameInBoth, ''))) '$page: $text',
+            if (!_languages.contains(text) && wrong.hasMatch(text.replaceAll(_sameInBoth, ''))) '$page: $text',
         ]);
       }
       expect(leaks, isEmpty);

@@ -38,7 +38,7 @@ internal sealed class GetRevenueByTrainerQueryHandler : IQueryHandler<GetRevenue
             .GroupBy(p => trainerOfPackage[p.ReferenceId!.Value])
             .Select(g => new TrainerRevenueDto(
                 g.Key,
-                g.Count(),
+                g.Count(p => !p.IsGivenBack),
                 g.Sum(p => p.Amount.Amount),
                 "EGP"))
             .ToList();

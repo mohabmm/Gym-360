@@ -11,5 +11,6 @@ internal sealed class AssignSessionPackageCommandValidator : AbstractValidator<A
         RuleFor(x => x.MemberId).NotEmpty();
         RuleFor(x => x.TemplateId).NotEmpty();
         RuleFor(x => x.AssignedBy).NotEmpty();
+        RuleFor(x => x.PaidAmount).GreaterThan(0);
     }
 }

@@ -41,14 +41,14 @@ public class SessionLateCancelledIntegrationEventHandlerTests
     [Fact]
     public async Task It_takes_one_session_off_the_package_and_sends_the_renewal_reminder_that_falls_due()
     {
-        var package = CurrentPackage(sessions: 4);
+        var package = CurrentPackage(sessions: 2);
 
         await LateCancelAsync();
 
-        package.RemainingSessions.Should().Be(3);
+        package.RemainingSessions.Should().Be(1);
         package.UsageHistory.Should().ContainSingle(u => u.SessionId == SessionId && u.UsageType == PackageUsageType.LateCancelled);
         _packages.Received(1).Update(package);
-        _events.Received(1).Enqueue(Arg.Is<SessionPackageMilestoneReachedIntegrationEvent>(e => e.PackageId == package.Id && e.Remaining == 3));
+        _events.Received(1).Enqueue(Arg.Is<SessionPackageMilestoneReachedIntegrationEvent>(e => e.PackageId == package.Id && e.Remaining == 1));
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 

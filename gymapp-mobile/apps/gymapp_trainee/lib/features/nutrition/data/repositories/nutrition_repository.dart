@@ -25,6 +25,8 @@ class NutritionRepository {
   Future<String> addWaterEntry(WaterEntryRequest request) =>
       _remoteDataSource.addWaterEntry(request);
 
+  /// Takes back one glass, added by mistake.
+  Future<void> deleteWaterEntry(String entryId) => _remoteDataSource.deleteWaterEntry(entryId);
 
   Future<List<FoodItemModel>> searchFoodItems(String query) =>
       _remoteDataSource.searchFoodItems(query);

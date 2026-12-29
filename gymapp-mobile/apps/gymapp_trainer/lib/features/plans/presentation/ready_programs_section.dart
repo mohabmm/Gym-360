@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../data/plan_api.dart';
+import '../data/plan_draft.dart';
 import 'trainer_plan_strings.dart';
 
 /// "Ready programs" (برامج جاهزة): the built-in programs with a category filter. Used by the
@@ -11,7 +12,10 @@ class ReadyProgramsSection extends ConsumerStatefulWidget {
   final TrainerPlanStrings strings;
   final ValueChanged<PlanProgramSummaryModel> onTap;
 
-  const ReadyProgramsSection({super.key, required this.strings, required this.onTap});
+  /// The part of a program the client gets, when it is not all of it.
+  final PlanLimit? Function(PlanProgramSummaryModel program)? cutTo;
+
+  const ReadyProgramsSection({super.key, required this.strings, required this.onTap, this.cutTo});
 
   @override
   ConsumerState<ReadyProgramsSection> createState() => _ReadyProgramsSectionState();
@@ -40,7 +44,7 @@ class _ReadyProgramsSectionState extends ConsumerState<ReadyProgramsSection> {
         error: (_, __) => PlansLoadFailed(onRetry: () => ref.invalidate(planProgramsProvider)),
         data: (list) => Column(children: [
           for (final p in list.where((p) => _category == null || p.category == _category))
-            ReadyProgramTile(program: p, strings: s, onTap: () => widget.onTap(p)),
+            ReadyProgramTile(program: p, strings: s, cutTo: widget.cutTo?.call(p), onTap: () => widget.onTap(p)),
         ]),
       ),
     ]);
@@ -58,7 +62,10 @@ class ReadyProgramTile extends StatelessWidget {
   final TrainerPlanStrings strings;
   final VoidCallback onTap;
 
-  const ReadyProgramTile({super.key, required this.program, required this.strings, required this.onTap});
+  /// The part of it the client gets, when it is not all of it.
+  final PlanLimit? cutTo;
+
+  const ReadyProgramTile({super.key, required this.program, required this.strings, required this.onTap, this.cutTo});
 
   @override
   Widget build(BuildContext context) {
@@ -71,6 +78,7 @@ class ReadyProgramTile extends StatelessWidget {
         subtitle: Text([
           p.displayDescription(s.isArabic),
           '${s.level(p.isBeginner)} · ${s.goal(p.goal)} · ${s.daysPerWeek(p.daysPerWeek)} · ${s.weeks(p.durationWeeks)}',
+          if (cutTo case final length?) s.firstPartOnly(length),
         ].where((line) => line.isNotEmpty).join('\n')),
         isThreeLine: true,
         onTap: onTap,

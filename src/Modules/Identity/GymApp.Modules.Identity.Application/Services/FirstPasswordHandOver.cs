@@ -1,3 +1,4 @@
+using GymApp.Modules.Identity.Application.Contracts;
 using GymApp.Common.Application.Messaging;
 using GymApp.Modules.Identity.Application.Abstractions;
 using GymApp.Modules.Identity.Application.Commands.GiveFirstPassword;
@@ -14,12 +15,14 @@ internal sealed class FirstPasswordHandOver
     private readonly FirstPasswordIssuer _issuer;
     private readonly IIdentityUnitOfWork _unitOfWork;
     private readonly IIntegrationEventPublisher _events;
+    private readonly ISignInTries _tries;
 
-    public FirstPasswordHandOver(FirstPasswordIssuer issuer, IIdentityUnitOfWork unitOfWork, IIntegrationEventPublisher events)
+    public FirstPasswordHandOver(FirstPasswordIssuer issuer, IIdentityUnitOfWork unitOfWork, IIntegrationEventPublisher events, ISignInTries tries)
     {
         _issuer = issuer;
         _unitOfWork = unitOfWork;
         _events = events;
+        _tries = tries;
     }
 
     public async Task<GivenFirstPassword> GiveAsync(User person, PasswordGiver giver, CancellationToken cancellationToken)
@@ -33,6 +36,8 @@ internal sealed class FirstPasswordHandOver
             _events.Enqueue(new FirstPasswordGivenIntegrationEvent(person.Id, gymId, DateTime.UtcNow));
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+        // They tried the lost one until they were told to wait: the new one works at once.
+        await _tries.ForgetAsync(person.Email.Value, cancellationToken);
         return new GivenFirstPassword(person.Email.Value, password.Text);
     }
 }

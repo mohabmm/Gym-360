@@ -7,11 +7,12 @@ import { useGyms, usePlatformAnalytics, useBulkSuspendGyms } from '@/lib/hooks';
 import { PlanDistributionChart } from '@/components/plan-distribution-chart';
 import { AreaTrendCard, BarTrendCard, measured, thousands } from '@/components/charts';
 import { LoadErrorBanner } from '@/components/plans/load-error-banner';
-import { AtRiskGyms, PaymentAlertsBar, RecentRegistrations, TopGymsTable, gyms as gymCount } from '@/components/dashboard-panels';
+import { AtRiskGyms, PaymentAlertsBar, RecentRegistrations, TopGymsTable } from '@/components/dashboard-panels';
+import { useAdminText, type AdminText } from '@/lib/admin-text';
 
-function bulkSuspendMessage(successCount: number, failCount: number) {
-  const done = `Suspended ${gymCount(successCount)}.`;
-  return failCount > 0 ? `${done} ${failCount} failed: they are still open.` : done;
+function bulkSuspendMessage(successCount: number, failCount: number, t: AdminText) {
+  const done = t.suspendedNow(successCount);
+  return failCount > 0 ? `${done} ${t.notSuspended(failCount)}` : done;
 }
 
 // Lists derived from the gym registry for the dashboard panels + payment alerts.
@@ -33,6 +34,7 @@ function dashboardLists(gyms: GymListItem[]) {
 }
 
 function useBulkSuspendOverdue(suspendableIds: string[]) {
+  const t = useAdminText();
   const bulkSuspend = useBulkSuspendGyms();
   const [showBulkSuspend, setShowBulkSuspend] = useState(false);
   const [bulkResult, setBulkResult] = useState<string | null>(null);
@@ -45,7 +47,7 @@ function useBulkSuspendOverdue(suspendableIds: string[]) {
         gymIds: suspendableIds,
         reason: 'Bulk suspend — payment overdue',
       });
-      setBulkResult(bulkSuspendMessage(successCount, failCount));
+      setBulkResult(bulkSuspendMessage(successCount, failCount, t));
     } finally {
       setBulkSuspending(false);
       setShowBulkSuspend(false);
@@ -63,18 +65,20 @@ function useBulkSuspendOverdue(suspendableIds: string[]) {
 }
 
 function DashboardKpis({ gyms, kpis }: { gyms: GymListItem[]; kpis: PlatformKpis }) {
+  const t = useAdminText();
   const openGyms = gyms.filter((g) => g.status !== 'terminated').length;
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-      <KpiCard value={openGyms} label="Total Gyms" change={measured(kpis.activeGymsChange)} icon={<Building2 className="h-5 w-5" />} variant="info" />
-      <KpiCard value={formatNumber(kpis.totalMembers)} label="Total Members" change={measured(kpis.memberGrowthRate)} icon={<Users className="h-5 w-5" />} variant="success" />
-      <KpiCard value={formatCurrency(kpis.mrr)} label="Plan Prices per Month" change={measured(kpis.mrrChange)} icon={<DollarSign className="h-5 w-5" />} />
-      <KpiCard value={kpis.totalTrainers} label="Total Trainers" change={measured(kpis.trainerGrowthRate)} icon={<Dumbbell className="h-5 w-5" />} />
+      <KpiCard value={openGyms} label={t.totalGyms} change={measured(kpis.activeGymsChange)} icon={<Building2 className="h-5 w-5" />} variant="info" />
+      <KpiCard value={formatNumber(kpis.totalMembers)} label={t.totalMembers} change={measured(kpis.memberGrowthRate)} icon={<Users className="h-5 w-5" />} variant="success" />
+      <KpiCard value={formatCurrency(kpis.mrr)} label={t.planPrices} change={measured(kpis.mrrChange)} icon={<DollarSign className="h-5 w-5" />} />
+      <KpiCard value={kpis.totalTrainers} label={t.totalTrainers} change={measured(kpis.trainerGrowthRate)} icon={<Dumbbell className="h-5 w-5" />} />
     </div>
   );
 }
 
 export default function DashboardPage() {
+  const t = useAdminText();
   const gymsQuery = useGyms();
   const analyticsQuery = usePlatformAnalytics();
   const gyms = gymsQuery.data?.data ?? [];
@@ -83,16 +87,13 @@ export default function DashboardPage() {
   const bulk = useBulkSuspendOverdue(suspendableIds);
 
   if (gymsQuery.isError || analyticsQuery.isError) {
-    return <LoadErrorBanner message="Could not load the dashboard. Its numbers are not shown rather than shown as zero." onRetry={() => { void gymsQuery.refetch(); void analyticsQuery.refetch(); }} />;
+    return <LoadErrorBanner message={t.homeFailed} onRetry={() => { void gymsQuery.refetch(); void analyticsQuery.refetch(); }} />;
   }
   if (gymsQuery.isLoading || !analytics) return <PageSkeleton />;
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Dashboard"
-        description="Platform overview and key metrics"
-      />
+      <PageHeader title={t.menu.dashboard} description={t.overview} />
 
       <PaymentAlertsBar
         overdueCount={overdueCount}
@@ -111,9 +112,9 @@ export default function DashboardPage() {
         open={bulk.showBulkSuspend}
         onClose={bulk.closeBulkSuspend}
         onConfirm={bulk.bulkSuspendOverdue}
-        title="Bulk Suspend Overdue Gyms"
-        description={`Suspend ${gymCount(suspendableIds.length)} whose payment is overdue? They lose access at once. No message is sent: tell the owners yourself.`}
-        confirmLabel="Suspend all overdue"
+        title={t.bulkTitle}
+        description={t.bulkQuestion(suspendableIds.length)}
+        confirmLabel={t.bulkYes}
         variant="warning"
         isLoading={bulk.bulkSuspending}
       />
@@ -124,16 +125,16 @@ export default function DashboardPage() {
       {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <AreaTrendCard
-          title="Revenue Trend"
-          subtitle="Monthly recurring revenue (EGP)"
+          title={t.revenueTrend}
+          subtitle={t.revenueHint}
           data={analytics.revenueTrend}
           gradientId="colorRevenue"
           yTickFormatter={thousands}
           valueFormatter={formatCurrency}
         />
         <BarTrendCard
-          title="Gym Growth"
-          subtitle="Total active gyms per month"
+          title={t.growth}
+          subtitle={t.growthHint}
           data={analytics.gymGrowth}
           color="#3B82F6"
         />

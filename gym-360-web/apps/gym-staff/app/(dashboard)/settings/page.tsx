@@ -7,6 +7,8 @@ import { useGym, useUpdateGym, useUpdateBranding, type GymProfile } from '@/lib/
 import { useStaffFlags } from '@/lib/feature-flags';
 import { FEATURE_FLAG_KEYS as K } from '@gym360/ui';
 import { apiErrorMessage } from '@/lib/api-error';
+import { gymProblem } from '@/lib/gym-profile';
+import { useSettingsText } from '@/lib/settings-text';
 import { BrandingSection } from '@/components/settings/BrandingSection';
 import { EMPTY_PROFILE, GymProfileSection, type GymProfileForm } from '@/components/settings/GymProfileSection';
 import { AmenitiesSection } from '@/components/settings/AmenitiesSection';
@@ -77,6 +79,7 @@ async function saved(work: Promise<unknown>, refusedText: string) {
 }
 
 function useSaveSettings(gym: GymProfile | null | undefined, form: SettingsForm) {
+  const t = useSettingsText();
   const updateGym = useUpdateGym();
   const updateBranding = useUpdateBranding();
 
@@ -91,7 +94,7 @@ function useSaveSettings(gym: GymProfile | null | undefined, form: SettingsForm)
       logoUrl: gym?.logoUrl,
       coverPhotoUrl: gym?.coverPhotoUrl,
     };
-    const isSaved = await saved(updateBranding.mutateAsync(branding), 'Profile saved, but branding colors need a Pro plan.');
+    const isSaved = await saved(updateBranding.mutateAsync(branding), t.colorsNeedPlan);
     if (isSaved) form.colorsSaved();
     return isSaved;
   };
@@ -99,14 +102,20 @@ function useSaveSettings(gym: GymProfile | null | undefined, form: SettingsForm)
   // Profile save first — independent of branding so a Pro-gated branding
   // failure can't mask a successful profile save.
   const save = async () => {
-    if (!(await saved(updateGym.mutateAsync(form.profile), 'Failed to save settings.'))) return;
-    if (await saveBrandingIfTouched()) toast.success('Settings saved successfully!');
+    const problem = gymProblem(form.profile, t);
+    if (problem) {
+      toast.error(problem);
+      return;
+    }
+    if (!(await saved(updateGym.mutateAsync(form.profile), t.saveFailed))) return;
+    if (await saveBrandingIfTouched()) toast.success(t.saved);
   };
 
   return { save, saving: updateGym.isPending || updateBranding.isPending };
 }
 
 export default function SettingsPage() {
+  const t = useSettingsText();
   const { data: gym } = useGym();
   const showBranding = useStaffFlags().isEnabled(K.GYM_BRANDING);
   const form = useSettingsForm(gym);
@@ -114,7 +123,7 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Settings" description="Manage your gym profile and preferences" />
+      <PageHeader title={t.title} description={t.description} />
       <GymProfileSection profile={form.profile} onChange={form.updateField} onSave={save} saveDisabled={!form.isFilled || saving} />
       <OperatingHoursSection />
       {showBranding && (

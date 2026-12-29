@@ -60,6 +60,11 @@ internal sealed class DietEndpoints : IEndpoint
             .WithSummary("Write your client's diet meal by meal, or change the one they follow (they are notified)")
             .Produces<ApiResponse<MealPlanDetailDto>>(StatusCodes.Status200OK);
 
+        coach.MapDelete("clients/{clientId:guid}/diet", (Guid clientId, HttpContext http, ISender sender) =>
+            DietRequests.SendAsync(http, (gymId, coachId) => new StopDietCommand(new DietCoach(gymId, coachId), clientId), sender))
+            .WithSummary("Stop the diet your client follows, with none in its place (they are not notified)")
+            .Produces<ApiResponse<Guid>>(StatusCodes.Status200OK);
+
         coach.MapGet("clients/{clientId:guid}/diet", (Guid clientId, HttpContext http, ISender sender) =>
             DietRequests.SendAsync(http, (gymId, coachId) => new GetClientDietQuery(new DietCoach(gymId, coachId), clientId), sender))
             .WithSummary("Your client's current diet and how many meals they ticked each of the last 7 days")

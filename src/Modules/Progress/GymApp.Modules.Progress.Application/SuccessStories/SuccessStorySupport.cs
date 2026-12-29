@@ -36,18 +36,6 @@ internal static class StoryFacts
 {
     public const int NearbyDays = 14;
 
-    /// <summary>"First name + initial" ("Mohamed A."); null when the name is unknown.</summary>
-    public static string? ShortName(string? fullName)
-    {
-        var parts = (fullName ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return parts.Length switch
-        {
-            0 => null,
-            1 => parts[0],
-            _ => $"{parts[0]} {parts[^1][0]}.",
-        };
-    }
-
     /// <summary>End minus start weight in kg (1 decimal); null without two different weigh-ins.</summary>
     public static decimal? Change(BodyMetricEntry? start, BodyMetricEntry? end)
     {

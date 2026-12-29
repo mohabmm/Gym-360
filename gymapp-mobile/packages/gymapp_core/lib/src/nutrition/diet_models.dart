@@ -491,6 +491,9 @@ class TodayMealsModel {
 
   int get doneCount => meals.where((m) => m.done).length;
 
+  /// Whether the meal at [index] is ticked.
+  bool isDone(int index) => meals.any((m) => m.index == index && m.done);
+
   /// The coach set a calorie target; without one the day is counted in meals only.
   bool get hasTarget => targetCalories > 0;
 

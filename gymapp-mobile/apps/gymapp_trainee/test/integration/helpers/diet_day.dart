@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:gymapp_core/gymapp_core.dart';
 
 import 'test_api_client.dart';
@@ -30,24 +32,28 @@ class DietDay {
   /// The server answers nothing: ticks, undos and loads fail.
   bool isDown = false;
 
+  /// The server keeps the tick, and the connection drops before its answer arrives.
+  bool losesAnswers = false;
+
   DietDay(List<(Map<String, dynamic>, Map<String, dynamic>?)> plates, {this.target = 1800, Set<int> eaten = const {}})
       : meals = [
           for (final (i, (meal, swap)) in plates.indexed)
             {'index': i, 'meal': meal, 'alternative': swap, 'done': eaten.contains(i), 'ateAlternative': false},
         ] {
-    api.adapter.onGet(ApiEndpoints.myMealsToday, respond: (_) => isDown ? api.adapter.error(500) : api.adapter.ok(_json()));
+    api.adapter.onGet(ApiEndpoints.myMealsToday, respond: (_) => isDown ? api.adapter.error(500) : api.adapter.ok(today()));
     for (var i = 0; i < meals.length; i++) {
       api.adapter.onPost(ApiEndpoints.myMealDone(i), respond: (r) {
         if (planChanged || isDown) return api.adapter.error(isDown ? 500 : 409);
         meals[i]
           ..['done'] = true
           ..['ateAlternative'] = r.bodyAsMap?['alternative'];
-        return api.adapter.ok(_json());
+        if (losesAnswers) throw const SocketException('connection lost');
+        return api.adapter.ok(today());
       });
       api.adapter.onDelete(ApiEndpoints.myMealDone(i), respond: (_) {
         if (isDown) return api.adapter.error(500);
         meals[i]['done'] = false;
-        return api.adapter.ok(_json());
+        return api.adapter.ok(today());
       });
     }
   }
@@ -76,7 +82,8 @@ class DietDay {
         return sum + (plate['totalCalories'] as double);
       });
 
-  Map<String, dynamic> _json() => {
+  /// The day as the server sends it now.
+  Map<String, dynamic> today() => {
         'planId': planId,
         'planName': 'تخسيس بأكل مصري',
         'targetCalories': target,

@@ -64,9 +64,9 @@ void main() {
             [for (final (i, state) in states.indexed) loggedSession('x$i', DateTime(2026, 11, 1 + i, 18), confirmation: state)]),
       ]);
 
-      for (final (i, label) in ['بانتظار تأكيدك', null, 'قيد المراجعة', 'ملغاة'].indexed) {
+      for (final (i, label) in ['بانتظار تأكيدك', null, 'قيد المراجعة', 'اترجّعت'].indexed) {
         final card = find.byKey(Key('session_card_x$i'));
-        for (final known in ['بانتظار تأكيدك', 'مؤكدة', 'قيد المراجعة', 'ملغاة']) {
+        for (final known in ['بانتظار تأكيدك', 'مؤكدة', 'قيد المراجعة', 'اترجّعت']) {
           expect(find.descendant(of: card, matching: find.text(known)), known == label ? findsOneWidget : findsNothing,
               reason: '${states[i]}: $known');
         }
@@ -78,7 +78,7 @@ void main() {
         mySessionsAllProvider.overrideWith((ref) async => throw const ApiException(message: 'down', statusCode: 500)),
       ]);
 
-      expect(find.text('تعذر تحميل الحصص.'), findsOneWidget);
+      expect(find.text('ماقدرناش نحمّل الحصص.'), findsOneWidget);
       expect(find.text('لا توجد حصص بعد'), findsNothing);
     });
 

@@ -26,7 +26,30 @@ class ExpectedResult {
   final bool fromCoach;
   final bool isGain;
 
-  const ExpectedResult({required this.minKg, required this.maxKg, required this.fromCoach, this.isGain = false});
+  /// The day the coach said it and the date it is for, as they were then.
+  final DateTime? saidOn;
+  final DateTime? forDate;
+
+  const ExpectedResult({
+    required this.minKg,
+    required this.maxKg,
+    required this.fromCoach,
+    this.isGain = false,
+    this.saidOn,
+    this.forDate,
+  });
+
+  /// The coach's range with the goal and date it was given for; null when they gave none.
+  static ExpectedResult? ofCoach(ProgressGoalModel goal) => goal.hasCoachRange
+      ? ExpectedResult(
+          minKg: goal.expectedMinKg!,
+          maxKg: goal.expectedMaxKg!,
+          fromCoach: true,
+          isGain: (goal.expectedForGoal ?? goal.goal) == ProgressGoalType.buildMuscle,
+          saidOn: goal.expectedSetAt,
+          forDate: goal.expectedForDate,
+        )
+      : null;
 }
 
 /// pt.goal_roadmap: weeks until the member's event, the phases, and what to expect by then.
@@ -45,6 +68,9 @@ class GoalRoadmap {
   final List<RoadmapPhaseSpan> phases;
   final ExpectedResult? expected;
 
+  /// What the coach expected of the goal or date the member had before changing it.
+  final ExpectedResult? beforeTheChange;
+
   const GoalRoadmap({
     required this.eventType,
     required this.eventDate,
@@ -53,6 +79,7 @@ class GoalRoadmap {
     this.daysLeft,
     required this.phases,
     this.expected,
+    this.beforeTheChange,
   });
 
   /// The event is today: a day to enjoy, not to be told what is still to lose.
@@ -74,6 +101,7 @@ class GoalRoadmap {
       daysLeft: days,
       phases: days == 0 ? const [] : phasesFor(weeks, trial: trial),
       expected: days == 0 ? null : expectedFor(goal, journey.currentWeight, weeks),
+      beforeTheChange: days == 0 || goal.coachRangeFits ? null : ExpectedResult.ofCoach(goal),
     );
   }
 
@@ -102,13 +130,11 @@ class GoalRoadmap {
     return spans;
   }
 
-  /// The coach's range when set; otherwise a safe automatic estimate capped at the distance to
+  /// The coach's range while it is about this goal and date; otherwise a safe automatic estimate capped at the distance to
   /// the target weight. Null for general fitness or when the target is already reached.
   static ExpectedResult? expectedFor(ProgressGoalModel goal, double? currentKg, int weeks) {
     final gain = goal.goal == ProgressGoalType.buildMuscle;
-    if (goal.hasCoachRange) {
-      return ExpectedResult(minKg: goal.expectedMinKg!, maxKg: goal.expectedMaxKg!, fromCoach: true, isGain: gain);
-    }
+    if (goal.coachRangeFits) return ExpectedResult.ofCoach(goal);
     final rate = switch (goal.goal) {
       ProgressGoalType.loseFat => lossPerWeek,
       ProgressGoalType.buildMuscle => gainPerWeek,

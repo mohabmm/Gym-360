@@ -1,4 +1,4 @@
 namespace GymApp.Modules.Scheduling.Domain.ValueObjects;
 
-/// <summary>A session the member came to, and its day.</summary>
-public sealed record AttendedSession(Guid Id, DateOnly Date);
+/// <summary>A session the member came to, its day and who trained them.</summary>
+public sealed record AttendedSession(Guid Id, DateOnly Date, Guid TrainerId = default);

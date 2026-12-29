@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import apiClient from '../api-client';
 import {
-  useCreateMember, useDeleteMember, useLinkExistingMember, useLookupMemberByPhone, useMember, useMemberPackages, useMembers,
+  useCreateMember, useDeleteMember, useLinkExistingMember, useLookupMember, useMember, useMemberPackages, useMembers,
   useMembersPaged, useQuickAssignTrainer, useUpdateMember,
 } from '../hooks/useMembers';
 import { ApiFailure, DESK, GYM, fakeNetwork, runMutation, runQuery } from './support';
@@ -91,10 +91,10 @@ test('nothing is asked for before a gym is chosen', async () => {
   expect((await runQuery(() => useMemberPackages('m1'))).enabled).toBe(true);
 });
 
-const MONA = { name: ' Mona Ahmed Ali ', email: ' mona@x.com ', phone: '01112223334', section: 'Womens' };
+const MONA = { firstName: ' Mona ', lastName: ' Ahmed  Ali ', email: ' mona@x.com ', phone: '01112223334', section: 'Womens' };
 const CREATE = 'POST /identity/users/staff-create';
 
-test('adding a member splits the name, trims the email and sends the national ID only when given', async () => {
+test('adding a member keeps both names as typed, trims the email and sends the national ID only when given', async () => {
   const sent = fakeNetwork(apiClient, { [CREATE]: { userId: 'u1' } });
   const { refreshed } = await runMutation(useCreateMember, MONA);
   expect(sent).toEqual([{
@@ -102,9 +102,20 @@ test('adding a member splits the name, trims the email and sends the national ID
     body: { firstName: 'Mona', lastName: 'Ahmed Ali', phone: '01112223334', email: 'mona@x.com', section: 'Womens' },
   }]);
   expect(refreshed).toEqual([['members', GYM]]);
-  await runMutation(useCreateMember, { ...MONA, name: 'Mona', nationalId: '29001011234567' });
-  expect(sent[1].body).toMatchObject({ firstName: 'Mona', lastName: 'Mona', nationalId: '29001011234567' });
+  await runMutation(useCreateMember, { ...MONA, nationalId: '29001011234567' });
+  expect(sent[1].body).toMatchObject({ nationalId: '29001011234567' });
 });
+
+for (const [typed, sentName] of [
+  [{ firstName: 'عبد الرحمن', lastName: 'محمد' }, { firstName: 'عبد الرحمن', lastName: 'محمد' }],
+  [{ firstName: 'دينا', lastName: '' }, { firstName: 'دينا', lastName: '' }],
+]) {
+  test(`«${typed.firstName}» is added as typed: not cut at the space, not written twice`, async () => {
+    const sent = fakeNetwork(apiClient, { [CREATE]: { userId: 'u1' } });
+    await runMutation(useCreateMember, { ...MONA, ...typed });
+    expect(sent[0].body).toMatchObject(sentName);
+  });
+}
 
 test('adding a member is not called a success when the server gives no account back', async () => {
   fakeNetwork(apiClient, { [CREATE]: null });
@@ -125,12 +136,12 @@ test('a phone already registered is looked up and that person is linked, not cre
     'POST /identity/users/staff-link-existing': { userId: 'u9', memberNumber: '0031', email: 'mona@x.com' },
   });
   await expect(runMutation(useCreateMember, MONA)).rejects.toMatchObject({ message: 'Phone already registered.', response: { status: 409 } });
-  expect((await runMutation(useLookupMemberByPhone, '01112223334')).data).toMatchObject({ userId: 'u9' });
-  const { data, refreshed } = await runMutation(useLinkExistingMember, { phone: '01112223334', section: 'Womens' });
+  expect((await runMutation(useLookupMember, { phone: '01112223334', email: 'mona@x.com' })).data).toMatchObject({ userId: 'u9' });
+  const { data, refreshed } = await runMutation(useLinkExistingMember, { phone: '01112223334', email: 'mona@x.com', section: 'Womens' });
   expect(data).toMatchObject({ memberNumber: '0031', email: 'mona@x.com' });
   expect(sent.slice(1)).toEqual([
-    { method: 'GET', url: '/identity/users/staff-lookup', params: { phone: '01112223334' } },
-    { method: 'POST', url: '/identity/users/staff-link-existing', body: { phone: '01112223334', section: 'Womens' } },
+    { method: 'GET', url: '/identity/users/staff-lookup', params: { phone: '01112223334', email: 'mona@x.com' } },
+    { method: 'POST', url: '/identity/users/staff-link-existing', body: { phone: '01112223334', email: 'mona@x.com', section: 'Womens' } },
   ]);
   expect(refreshed).toEqual([['members', GYM]]);
 });
@@ -138,10 +149,10 @@ test('a phone already registered is looked up and that person is linked, not cre
 test('editing and removing a member touch that member and refresh the list and their page', async () => {
   const sent = fakeNetwork(apiClient);
   const both = [['members', GYM], ['members', GYM, 'm1']];
-  expect((await runMutation(useUpdateMember, { id: 'm1', phone: '01000000000' })).refreshed).toEqual(both);
+  expect((await runMutation(useUpdateMember, { id: 'm1', firstName: 'عبد الرحمن', lastName: 'محمد', phone: '01000000000' })).refreshed).toEqual(both);
   expect((await runMutation(useDeleteMember, 'm1')).refreshed).toEqual(both);
   expect(sent).toEqual([
-    { method: 'PATCH', url: `/gyms/${GYM}/members/m1`, body: { phone: '01000000000' } },
+    { method: 'PATCH', url: `/gyms/${GYM}/members/m1`, body: { firstName: 'عبد الرحمن', lastName: 'محمد', phone: '01000000000' } },
     { method: 'DELETE', url: `/gyms/${GYM}/members/m1` },
   ]);
   await expect(runMutation(useDeleteMember, 'm1', { user: { id: 'x' } })).rejects.toThrow('No gym selected.');

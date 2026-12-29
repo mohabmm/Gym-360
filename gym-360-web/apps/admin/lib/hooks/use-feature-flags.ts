@@ -58,6 +58,7 @@ function useInvalidateFlags() {
     invalidate([KEYS.gym]);
     invalidate([KEYS.presets]);
     invalidate([KEYS.audit]);
+    invalidate(['plan-features']); // a features set brings its own limits
   };
 }
 

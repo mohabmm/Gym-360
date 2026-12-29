@@ -49,9 +49,25 @@ internal sealed class CreatePackageTemplateCommandHandler : ICommandHandler<Crea
             ValidityDays = request.ValidityDays
         });
 
+        if (await SameOneOfferedAsync(template, cancellationToken) is { } offered)
+            return Result.Success(offered.Id);
+
         await _templateRepository.AddAsync(template, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success(template.Id);
     }
+
+    /// <summary>
+    /// A package the gym already offers, the same in everything: the desk pressed "add" again because
+    /// the first answer never came. Two of them side by side help nobody.
+    /// </summary>
+    private async Task<SessionPackageTemplate?> SameOneOfferedAsync(
+        SessionPackageTemplate wanted, CancellationToken cancellationToken) =>
+        (await _templateRepository.GetByGymIdAsync(wanted.GymId, includeInactive: false, cancellationToken))
+        .FirstOrDefault(t => TermsOf(t) == TermsOf(wanted));
+
+    // The price of one session is worked out from the total, and is rounded once it is saved.
+    private static (string, int, decimal, int?) TermsOf(SessionPackageTemplate t) =>
+        (t.Name.Trim(), t.SessionCount, decimal.Round(t.TotalPrice.Amount, 2), t.ValidityDays);
 }

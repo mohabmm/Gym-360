@@ -16,4 +16,7 @@ public interface IUserLockoutCache
     Task MarkDeletedAsync(Guid userId, CancellationToken cancellationToken = default);
 
     Task ClearAsync(Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>They stopped working at the gym: whether they may act there is asked again on their next request.</summary>
+    Task ForgetGymAsync(Guid userId, Guid gymId, CancellationToken cancellationToken = default);
 }

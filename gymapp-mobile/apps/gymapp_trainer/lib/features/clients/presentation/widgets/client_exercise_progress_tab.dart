@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/coach_lists.dart';
 import '../../../../core/router.dart';
 import '../../../sessions/presentation/pt/exercises/exercise_progress_providers.dart';
 import '../../../sessions/presentation/pt/exercises/session_exercises_draft.dart';
@@ -25,7 +26,7 @@ class ClientExerciseProgressTab extends ConsumerWidget {
         : null;
     return RefreshIndicator(
       onRefresh: () => ref.refresh(clientExerciseProgressProvider(clientId).future),
-      child: ref.watch(clientExerciseProgressProvider(clientId)).when(
+      child: ref.watch(clientExerciseProgressProvider(clientId)).whenLastData(
             data: (board) => ListView(
               padding: const EdgeInsets.all(16),
               children: [

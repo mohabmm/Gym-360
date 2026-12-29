@@ -18,6 +18,7 @@ internal sealed class AssignSessionPackageEndpoint : IEndpoint
         public DateTime? ExpiresAt { get; init; }
         public string? PaymentMethod { get; init; }
         public bool? NotPaidYet { get; init; }
+        public decimal? PaidAmount { get; init; }
     }
 
     public void MapEndpoint(IEndpointRouteBuilder app)
@@ -38,7 +39,7 @@ internal sealed class AssignSessionPackageEndpoint : IEndpoint
                 request.TemplateId,
                 assignedBy,
                 request.ExpiresAt,
-                request.PaymentMethod) { NotPaidYet = request.NotPaidYet ?? false };
+                request.PaymentMethod) { NotPaidYet = request.NotPaidYet ?? false, PaidAmount = request.PaidAmount };
 
             var result = await sender.Send(command);
 
@@ -48,7 +49,7 @@ internal sealed class AssignSessionPackageEndpoint : IEndpoint
         })
         .RequireAuthorization("gym_staff")
         .WithSummary("Assign session package to member")
-        .WithDescription("Creates a session package for a member based on a template, linking the trainer and optional expiry date. The assigning staff member is taken from the JWT. Rejected while the member has sessions left with a different coach (one coach at a time); renewing with the same coach is allowed. When `paymentMethod` is given, the package price is recorded as paid in the same transaction; `notPaidYet` says the money is still to come, so the package is listed as owed until it is recorded.")
+        .WithDescription("Creates a session package for a member based on a template, linking the trainer and optional expiry date. The assigning staff member is taken from the JWT. Rejected while the member has sessions left with a different coach (one coach at a time); renewing with the same coach is allowed. When `paymentMethod` is given, the package price is recorded as paid in the same transaction; `notPaidYet` says the money is still to come, so the package is listed as owed until it is recorded. `paidAmount` is what was received now when it is only a part of the price.")
         .WithTags("Billing")
         .Produces<ApiResponse<Guid>>(201)
         .Produces<ApiResponse<object>>(400)

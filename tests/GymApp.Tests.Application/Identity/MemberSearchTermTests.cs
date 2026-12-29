@@ -33,6 +33,17 @@ public class MemberSearchTermTests
     public void Fold_WritesVariantsOfTheSameTextTheSameWay(string text, string expected) =>
         SearchText.Fold(text).Should().Be(expected);
 
+    // Egyptians write these names with and without the space; the desk then added him a second time.
+    [Theory]
+    [InlineData("عبدالرحمن", "عبد الرحمن", "الشناوي")]
+    [InlineData("عبد الرحمن", "عبدالرحمن", "الشناوي")]
+    [InlineData("عبدالله الشناوي", "عبد الله", "الشناوي")]
+    [InlineData("ابوبكر", "أبو بكر", "حسن")]
+    [InlineData("رؤوف", "رووف", "حسن")]
+    [InlineData("وايل", "وائل", "حسن")]
+    public void Matches_a_name_written_with_or_without_its_space(string term, string first, string last) =>
+        Finds(term, new MemberSearchFields(first, last, null, null)).Should().BeTrue();
+
     [Theory]
     [InlineData("أحمد محمد")]          // first + start of last: the reported case
     [InlineData("احمد محمد علي")]      // the full name, typed without hamza

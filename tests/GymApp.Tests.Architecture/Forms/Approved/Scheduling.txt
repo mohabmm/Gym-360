@@ -103,8 +103,10 @@ RetrySessionVoiceTranscriptCommand
   SessionId: optional
   TrainerId: optional
 ReverseSessionCommand
-  SessionId: optional
+  SessionId: needed, a real one
   GymId: optional
+  Reason: optional, up to 500 letters
+  StaffId: optional
 SetAvailabilityCommand
   TrainerId: needed, a real one
   GymId: needed, a real one
@@ -119,6 +121,8 @@ UnblockDateCommand
   TrainerId: needed, a real one
   GymId: needed, a real one
   Date: optional, any day
+UndoSessionCommand
+  SessionId: optional
 UpdateSessionExerciseLogCommand
   SessionId: needed, a real one
   LogId: needed, a real one

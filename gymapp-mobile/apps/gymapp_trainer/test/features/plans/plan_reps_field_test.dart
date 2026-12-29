@@ -36,6 +36,18 @@ void main() {
     expect(saved?.reps, '8-10');
   });
 
+  // "-5" was kept, and the client read "3 × -5" in the plan.
+  for (final typed in ['-5', '8-', '0', '12,,8']) {
+    testWidgets('reps of "$typed" are not taken, and the field says what to write', (tester) async {
+      expect(await _saveTyped(tester, ExerciseDraft(name: 'Squat', reps: '12'), ('Reps (e.g. 8-10)', typed)), isNull);
+      expect(find.text('A number or a range, like 10 or 8-12'), findsOneWidget);
+    });
+  }
+
+  test('a plan that already says "max" can still be edited and saved', () {
+    expect(ExerciseDraft(name: 'Push-up', reps: 'max').isValid, isTrue);
+  });
+
   testWidgets('seconds typed on an Arabic keyboard (٠-٩) are saved, not dropped', (tester) async {
     final saved = await _saveTyped(tester, ExerciseDraft(name: 'Plank', seconds: 30), ('Time (seconds)', '٤٥'));
 

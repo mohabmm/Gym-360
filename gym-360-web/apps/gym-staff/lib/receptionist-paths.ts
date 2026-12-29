@@ -1,5 +1,5 @@
 // Pages (and their sub-pages) a receptionist may open.
-const RECEPTIONIST_PATHS = ['/', '/members', '/check-ins', '/billing', '/pt/trials', '/pt/review', '/pt/interests'];
+const RECEPTIONIST_PATHS = ['/', '/members', '/check-ins', '/billing', '/packages', '/pt/finished', '/pt/trials', '/pt/review', '/pt/interests'];
 
 // Pages a receptionist may open exactly, but not their sub-pages: /trainers lets the
 // desk add a coach; trainer detail pages (edit profile, rates) stay owner/manager.

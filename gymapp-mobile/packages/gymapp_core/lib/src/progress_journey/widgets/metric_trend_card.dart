@@ -153,20 +153,17 @@ class _TrendChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The chart draws from left to right; in Arabic the first day is on the right.
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    // From left to right in Arabic too, like every other chart of the app: turned round, losing
+    // weight looked like gaining it.
     final drawn = [
       for (final l in lines)
-        if (l.points.isNotEmpty) isRtl ? _TrendLine(l.metric, l.points.reversed.toList()) : l,
+        if (l.points.isNotEmpty) l,
     ];
     if (drawn.isEmpty) {
       return SizedBox(height: 180, child: Center(child: Text(strings.baselineSetHint)));
     }
     final line = context.goodText;
-    final axis = _TimeAxis(
-      origin: [for (final l in drawn) ...l.points.map((p) => p.date)].reduce((a, b) => a.isBefore(b) ? a : b),
-      isRtl: isRtl,
-    );
+    final axis = _TimeAxis([for (final l in drawn) ...l.points.map((p) => p.date)].reduce((a, b) => a.isBefore(b) ? a : b));
     final values = [for (final l in drawn) ...l.points.map((p) => p.value)];
     final pad = _padding(values);
     return Column(
@@ -175,7 +172,7 @@ class _TrendChart extends StatelessWidget {
           label: [
             for (final l in lines)
               if (l.points.isNotEmpty) strings.chartLabel(l.metric, l.points)
-          ].join(isRtl ? '، ' : ', '),
+          ].join(strings.isArabic ? '، ' : ', '),
           excludeSemantics: true,
           child: SizedBox(
             height: 170,
@@ -294,18 +291,15 @@ class _TrendChart extends StatelessWidget {
   }
 }
 
-/// Days since the first point, growing towards the end of a line of text: to the left in Arabic.
+/// Days since the first point.
 class _TimeAxis {
   final DateTime origin;
-  final bool isRtl;
 
-  const _TimeAxis({required this.origin, required this.isRtl});
+  const _TimeAxis(this.origin);
 
-  int get _way => isRtl ? -1 : 1;
+  double at(DateTime date) => date.difference(origin).inHours / 24;
 
-  double at(DateTime date) => _way * date.difference(origin).inHours / 24;
-
-  DateTime dateAt(double x) => origin.add(Duration(hours: (_way * x * 24).round()));
+  DateTime dateAt(double x) => origin.add(Duration(hours: (x * 24).round()));
 }
 
 /// The number of a point: where it stands from the dot, over (-1) or under (1) it, and to its

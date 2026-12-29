@@ -116,6 +116,9 @@ class GymAppTrainee extends ConsumerWidget {
     ref.watch(trialCompleteAutoOpenProvider);
     // Coming back to the app (or a push arriving) reloads what the coach may have logged.
     ref.watch(refreshOnReturnProvider);
+    // The net coming back does the same, and a member the gym removed is told so.
+    ref.watch(refreshWhenBackOnlineProvider);
+    ref.watch(gymStandingProvider);
     // Another member signing in never sees the previous member's data.
     ref.watch(memberDataResetProvider);
 

@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { Building2, Check, ChevronDown } from 'lucide-react';
+import { stateText, uiText } from '../lib/ui-text';
 import { cn, getInitials } from '../lib/utils';
 
 export interface GymOption {
@@ -62,13 +63,14 @@ function TriggerLabel({ gym }: { gym: GymOption }) {
 }
 
 function GymOptionDetails({ gym }: { gym: GymOption }) {
+  const t = uiText.use();
   return (
     <div className="flex-1 min-w-0">
       <div className="flex items-center gap-2">
         <p className="truncate font-medium">{gym.name}</p>
         {gym.suspended && (
           <span className="rounded-full bg-red-100 px-1.5 py-0.5 text-[9px] font-semibold text-red-700">
-            suspended
+            {stateText('suspended', t)}
           </span>
         )}
       </div>
@@ -90,7 +92,7 @@ function GymOptionRow({ gym, active, onSelect }: { gym: GymOption; active: boole
         aria-selected={active}
         onClick={onSelect}
         className={cn(
-          'flex w-full items-start gap-2.5 px-3 py-2.5 text-left text-sm transition-colors hover:bg-accent',
+          'flex w-full items-start gap-2.5 px-3 py-2.5 text-start text-sm transition-colors hover:bg-accent',
           active && 'bg-primary/5',
         )}
       >
@@ -115,6 +117,7 @@ function GymOptionRow({ gym, active, onSelect }: { gym: GymOption; active: boole
  * When only one gym is available, renders a read-only badge.
  */
 export function GymSwitcher({ gyms, currentGymId, onSwitch, className }: GymSwitcherProps) {
+  const t = uiText.use();
   const [open, setOpen] = React.useState(false);
   const ref = React.useRef<HTMLDivElement>(null);
   const current = gyms.find((g) => g.id === currentGymId) ?? gyms[0];
@@ -151,10 +154,10 @@ export function GymSwitcher({ gyms, currentGymId, onSwitch, className }: GymSwit
       {open && (
         <div
           role="listbox"
-          className="absolute right-0 top-full z-50 mt-2 w-72 overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-lg"
+          className="absolute end-0 top-full z-50 mt-2 w-72 overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-lg"
         >
           <div className="border-b border-border px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Switch gym ({gyms.length})
+            {t.switchGym(gyms.length)}
           </div>
           <ul className="max-h-80 overflow-y-auto py-1">
             {gyms.map((g) => (

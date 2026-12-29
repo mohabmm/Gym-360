@@ -5,6 +5,9 @@ class ApiException implements Exception {
   final String? errorCode;
   final List<String> errors;
 
+  /// What the server sent with a refusal for the app to ask about (a 409): e.g. which session is in the way.
+  final Map<String, dynamic>? details;
+
   /// The message of a failure that has nothing better to say: an error reply that is not the
   /// API's JSON envelope, or an unexpected error inside the app. Screens do not show it as it
   /// is: `AppErrorWidget` and the apps' error-text helpers swap it for a localised line.
@@ -22,6 +25,7 @@ class ApiException implements Exception {
     this.statusCode,
     this.errorCode,
     this.errors = const [],
+    this.details,
   });
 
   @override

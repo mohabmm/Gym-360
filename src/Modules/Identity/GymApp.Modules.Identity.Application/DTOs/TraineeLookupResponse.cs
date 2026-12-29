@@ -20,14 +20,23 @@ public sealed record TraineeLookupResponse
     /// </summary>
     public required Guid? ActiveGymId { get; init; }
 
+    /// <summary>The desk typed their email and another phone.</summary>
+    public bool FoundByEmail { get; init; }
+
     /// <summary>Every gym they are or were a member of.</summary>
     public required IReadOnlyCollection<Guid> Gyms { get; init; }
 
     /// <summary>
     /// What the desk of <paramref name="gymId"/> may read. A gym the person never belonged to gets only
-    /// enough to ask "is this you?": first name, first letter of the last one, and a masked email.
+    /// enough to ask "is this you?": first name, first letter of the last one, and a masked email. The phone
+    /// is the one the desk typed; found by the email it is masked too, down to its last three digits.
     /// </summary>
     public TraineeLookupResponse SeenBy(Guid gymId) => Gyms.Contains(gymId)
         ? this
-        : this with { LastName = $"{LastName.FirstOrDefault()}.", Email = $"{Email[0]}***{Email[Email.IndexOf('@')..]}" };
+        : this with
+        {
+            LastName = LastName.Length == 0 ? "" : $"{LastName[0]}.",
+            Email = $"{Email[0]}***{Email[Email.IndexOf('@')..]}",
+            Phone = FoundByEmail ? $"***{Phone[^3..]}" : Phone,
+        };
 }

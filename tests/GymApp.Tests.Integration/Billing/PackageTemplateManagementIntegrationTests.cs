@@ -58,6 +58,55 @@ public sealed class PackageTemplateManagementIntegrationTests : BaseIntegrationT
         ids.Should().Contain(shown).And.NotContain(hidden);
     }
 
+    // The answer to the first "add" was lost and the desk pressed again: two of the same in the list.
+    [Fact]
+    public async Task The_same_package_added_again_is_the_one_already_there()
+    {
+        var gymId = await PtTestGym.RegisterAsync(Factory.Services, _traineeId);
+        var owner = Scoped(CreateGymOwnerClient(gymId: gymId), gymId);
+
+        Task<JsonElement> AddAsync(decimal total) =>
+            owner.CreateAsync(TemplatesUrl, new { gymId, name = "7 حصص", sessionCount = 7, pricePerSession = total / 7, totalPrice = total });
+
+        var first = (await AddAsync(3000m)).GetGuid();
+        var again = (await AddAsync(3000m)).GetGuid();
+        var dearer = (await AddAsync(3500m)).GetGuid();
+
+        again.Should().Be(first);
+        dearer.Should().NotBe(first);
+    }
+
+    [Fact]
+    public async Task A_package_added_by_mistake_is_deleted_and_one_that_was_sold_stays()
+    {
+        var gymId = await PtTestGym.RegisterAsync(Factory.Services, _traineeId);
+        var owner = Scoped(CreateGymOwnerClient(gymId: gymId), gymId);
+        var mistake = await CreateAsync(owner, gymId, new Offer("40 sessions", 40, 200m));
+        var sold = await CreateAsync(owner, gymId, new Offer("4 sessions", 4, 200m));
+        await owner.CreateAsync("api/v1/billing/packages/assign", new { gymId, trainerId = Guid.NewGuid(), memberId = _traineeId, templateId = sold });
+
+        (await owner.DeleteAsync($"{TemplatesUrl}/{mistake}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await owner.DeleteAsync($"{TemplatesUrl}/{sold}")).StatusCode.Should().Be(HttpStatusCode.Conflict);
+
+        var left = await PtTestGym.DataAsync(owner, $"{TemplatesUrl}?includeInactive=true");
+        left.Column<Guid>("id").Should().Equal(sold);
+    }
+
+    // Packages in this gym never end by date, and the member read "valid for 60 days".
+    [Fact]
+    public async Task Days_that_are_not_applied_are_not_promised_to_who_buys()
+    {
+        var gymId = await PtTestGym.RegisterAsync(Factory.Services, _traineeId);
+        var owner = Scoped(CreateGymOwnerClient(gymId: gymId), gymId);
+        await owner.CreateAsync(TemplatesUrl, new { gymId, name = "8 حصص", sessionCount = 8, pricePerSession = 325m, totalPrice = 2600m, validityDays = 60 });
+
+        var forSale = await PtTestGym.DataAsync(Scoped(CreateTraineeClient(_traineeId, gymId), gymId), TemplatesUrl);
+        var managed = await PtTestGym.DataAsync(owner, $"{TemplatesUrl}?includeInactive=true");
+
+        forSale[0].GetProperty("validityDays").ValueKind.Should().Be(JsonValueKind.Null);
+        managed[0].GetProperty("validityDays").GetInt32().Should().Be(60);
+    }
+
     [Theory]
     [InlineData("Manager")]
     [InlineData("Receptionist")]

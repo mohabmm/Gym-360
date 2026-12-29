@@ -64,6 +64,12 @@ public sealed class Session : Entity
     public DateTime? MemberRespondedAt { get; private set; }
     public string? DisputeReason { get; private set; }
 
+    /// <summary>
+    /// Who took the session back: its coach, or somebody at the desk. When and why are in
+    /// <see cref="CancelledAt"/> and <see cref="CancellationReason"/>. Null for the ones from before this was kept.
+    /// </summary>
+    public Guid? TakenBackBy { get; private set; }
+
     public static Session Create(
         SessionParticipants participants,
         SessionSchedule schedule,
@@ -102,22 +108,23 @@ public sealed class Session : Entity
         return session;
     }
 
-    /// <summary>Trainee confirms the coach's log.</summary>
+    /// <summary>Trainee confirms the coach's log, also after a "not me" the desk has not answered yet.</summary>
     public Result ConfirmByMember(MemberResponse response)
     {
-        var check = EnsureAwaiting(response);
+        var check = EnsureStillOpen(response, MemberConfirmationStatus.Pending, MemberConfirmationStatus.Disputed);
         if (check.IsFailure)
             return check;
 
         MemberConfirmation = MemberConfirmationStatus.Confirmed;
         MemberRespondedAt = response.AtUtc;
+        DisputeReason = null;
         return Result.Success();
     }
 
     /// <summary>Trainee says the session did not happen; the desk reviews it.</summary>
     public Result DisputeByMember(MemberResponse response)
     {
-        var check = EnsureAwaiting(response);
+        var check = EnsureStillOpen(response, MemberConfirmationStatus.Pending);
         if (check.IsFailure)
             return check;
 
@@ -127,12 +134,45 @@ public sealed class Session : Entity
         return Result.Success();
     }
 
-    /// <summary>Desk accepts a dispute: the session no longer counts and its package session is restored.</summary>
-    public Result ReverseDisputed()
+    /// <summary>
+    /// The desk takes a session back: one the trainee disputed as it is, any other with a written
+    /// <paramref name="reason"/> (the wrong client, the wrong day), also after the trainee confirmed it.
+    /// </summary>
+    public Result TakeBack(string? reason = null, Guid? staffId = null)
     {
-        if (MemberConfirmation != MemberConfirmationStatus.Disputed)
+        if (MemberConfirmation != MemberConfirmationStatus.Disputed && string.IsNullOrWhiteSpace(reason))
             return Result.Failure(SchedulingErrors.SessionNotDisputed);
 
+        return Reverse(staffId, reason);
+    }
+
+    /// <summary>The coach undoes a session recorded by mistake, on the day it was recorded.</summary>
+    public Result UndoByCoach(GymDay today) =>
+        !IsRecorded || MayBeUndoneOn(today) ? Reverse(TrainerId, reason: null) : Result.Failure(SchedulingErrors.SessionUndoTooLate);
+
+    /// <summary>The coach may still undo this session himself; after today it is the desk's to take back.</summary>
+    public bool MayBeUndoneOn(GymDay today) => IsRecorded && IsRecordedOn(today);
+
+    /// <summary>It happened and counts: done, and not taken back.</summary>
+    private bool IsRecorded =>
+        Status == SessionStatus.Completed && MemberConfirmation != MemberConfirmationStatus.Reversed;
+
+    /// <summary>A booked session was made days before it happened: it is recorded on its own day.</summary>
+    private bool IsRecordedOn(GymDay today) =>
+        IsQuickLog ? CreatedAt >= today.StartedAtUtc : ScheduledDate >= today.Date;
+
+    /// <summary>It counts and was going on during <paramref name="time"/>.</summary>
+    public bool TookPlaceDuring(SessionSchedule time) =>
+        IsRecorded && new SessionSchedule(ScheduledDate, ScheduledTime, DurationMinutes).Overlaps(time);
+
+    private Result Reverse(Guid? takenBackBy, string? reason)
+    {
+        if (!IsRecorded)
+            return Result.Failure(SchedulingErrors.SessionNotRecorded);
+
+        CancellationReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        CancelledAt = DateTime.UtcNow;
+        TakenBackBy = takenBackBy;
         MemberConfirmation = MemberConfirmationStatus.Reversed;
         RaiseDomainEvent(new SessionReversedDomainEvent(Id, TrainerId, MemberId, GymId));
         return Result.Success();
@@ -151,12 +191,12 @@ public sealed class Session : Entity
         return Result.Success();
     }
 
-    private Result EnsureAwaiting(MemberResponse response)
+    private Result EnsureStillOpen(MemberResponse response, params MemberConfirmationStatus[] open)
     {
         if (response.MemberId != MemberId)
             return Result.Failure(SchedulingErrors.NotSessionParticipant);
 
-        return MemberConfirmation is MemberConfirmationStatus.Pending
+        return open.Contains(MemberConfirmation)
             ? Result.Success()
             : Result.Failure(SchedulingErrors.MemberConfirmationNotPending);
     }
@@ -285,8 +325,7 @@ public sealed class Session : Entity
         if (Status != SessionStatus.Completed)
             return Result.Failure(SchedulingErrors.MemberLogRequiresCompletedSession);
 
-        var addsRating = MemberLog is { Rating: null } && details.Rating is not null;
-        if (MemberLog is not null && !addsRating)
+        if (MemberLog is not null && !MemberLog.IsCompletedBy(details))
             return Result.Failure(SchedulingErrors.MemberLogAlreadyExists);
 
         var validation = ValidateMemberLog(details);
@@ -295,7 +334,7 @@ public sealed class Session : Entity
 
         if (MemberLog is not null)
         {
-            MemberLog.AddRating(details);
+            MemberLog.Complete(details);
             return Result.Success();
         }
 

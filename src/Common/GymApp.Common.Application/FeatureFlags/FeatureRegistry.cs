@@ -143,6 +143,11 @@ public static class FeatureRegistry
                 "When on, a coach earns their session rate when a member cancels too late. When off, the member still loses the session and the coach earns nothing.",
                 "عند التفعيل ياخد الكابتن سعر الحصة لو العميل لغى متأخر. عند الإيقاف تتخصم الحصة من العميل والكابتن ما ياخدش عليها حاجة."),
             Staff, InPtModule: false, FeatureKind.Setting),
+        new(K.PtDeskCorrections, "pt",
+            new FeatureText("Reception corrects sales and sessions", "الريسبشن يلغي باقة أو يرجّع حصة",
+                "When on, a receptionist can cancel what is left of a package sold by mistake, put its price right, and take back a session. When off, only the manager and the owner can.",
+                "عند التفعيل يقدر الريسبشن يلغي الباقي من باقة اتباعت غلط، ويصلّح سعرها، ويرجّع حصة. عند الإيقاف ده للمدير والمالك بس."),
+            Staff, InPtModule: true, FeatureKind.Setting),
 
         // ---- Every other module (OFF in pt_module) ----
         Off(K.GymMemberships, "gym", FeatureApps.Trainee | Staff, new(

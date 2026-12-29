@@ -3,6 +3,7 @@ using GymApp.Common.Application.Abstractions;
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Scheduling.Application.Abstractions;
+using GymApp.Modules.Scheduling.Domain.Enums;
 using GymApp.Modules.Scheduling.Domain.Errors;
 using GymApp.Modules.Scheduling.Domain.Repositories;
 using GymApp.Modules.Scheduling.IntegrationEvents;
@@ -34,6 +35,7 @@ internal sealed class RespondToSessionCommandHandler : ICommandHandler<RespondTo
         if (session is null)
             return Result.Failure(SchedulingErrors.SessionNotFound(request.SessionId));
 
+        var wasDisputed = session.MemberConfirmation == MemberConfirmationStatus.Disputed;
         var response = new MemberResponse(request.MemberId, _clock.UtcNow, request.Reason);
         var result = request.Confirmed
             ? session.ConfirmByMember(response)
@@ -44,10 +46,11 @@ internal sealed class RespondToSessionCommandHandler : ICommandHandler<RespondTo
         _sessions.Update(session);
 
         if (!request.Confirmed)
-        {
             _integrationEvents.Enqueue(new SessionDisputedIntegrationEvent(
                 session.Id, session.TrainerId, session.MemberId, session.GymId));
-        }
+        else if (wasDisputed)
+            _integrationEvents.Enqueue(new SessionDisputeTakenBackIntegrationEvent(
+                session.Id, session.TrainerId, session.MemberId, session.GymId));
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success();

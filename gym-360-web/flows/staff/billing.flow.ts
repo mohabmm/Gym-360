@@ -15,7 +15,7 @@ test("the page shows this month's money and every payment", async ({ page, room,
   await expect(card(page, 'Total Revenue (This Month)')).toContainText('12,500');
   await expect(card(page, 'Completed Payments')).toContainText('1');
   await expect(card(page, 'Voided Payments')).toContainText('1');
-  await expect(row(page, 'Ali Hassan')).toContainText('session package');
+  await expect(row(page, 'Ali Hassan')).toContainText('Session Package');
   await expect(row(page, 'Ali Hassan')).toContainText('3,000');
   await expect(row(page, 'Mona Adel').getByRole('button')).toHaveCount(0);
 });
@@ -98,7 +98,7 @@ test('the packages list can show only who still owes', async ({ page, room, ente
   await expect(row(page, 'Ali Hassan')).toContainText('Not paid yet');
   await page.getByLabel('Only who still owes').check();
   await expect(page.getByRole('heading', { name: 'Still to pay (1)' })).toBeVisible();
-  expect((await room.calls('GET /billing/packages')).at(-1)?.query).toMatchObject({ owes: 'true' });
+  expect((await room.calls('GET /billing/packages')).at(-1)?.query).toMatchObject({ owes: 'true', withLeft: 'true' });
 });
 
 test('a double click on "Record Payment" takes the money once', async ({ page, room, enter }) => {
@@ -162,75 +162,99 @@ test('a payment the server refuses is not shown as voided', async ({ page, room,
   await expect(page.getByText('Payment voided.')).toHaveCount(0);
 });
 
-test('a package is sold with the member, the coach and the template', async ({ page, room, enter }) => {
+/** Opens the sale window on the packages page. */
+async function saleOn(page: Page) {
+  await button(page, /Sell a package/).click();
+  return dialog(page, 'Sell a package');
+}
+
+async function pickSale(window: ReturnType<typeof dialog>) {
+  for (const [label, value] of [['Member', 'm1'], ['Coach', 't1'], ['Package', 'tpl1']]) await field(window, label).selectOption(value);
+}
+
+test('a package is sold with the member, the coach and the package', async ({ page, room, enter }) => {
   await room.answers({ [SELL]: 'pk9' });
-  await enter('receptionist', '/billing');
-  await button(page, 'Packages').click();
+  await enter('receptionist', '/packages');
   await expect(row(page, 'Ali Hassan')).toContainText('12 sessions');
   await expect(row(page, 'Ali Hassan')).toContainText('5 left of 12');
-  await button(page, /Assign to member/).click();
-  const window = dialog(page, 'Assign Package to Member');
-  await button(window, 'Assign').click();
-  await expect(page.getByText('Select a member, a trainer and a template.')).toBeVisible();
-  await field(window, 'Member').selectOption('m1');
-  await field(window, 'Trainer').selectOption('t1');
-  await field(window, 'Template').selectOption('tpl1');
+  const window = await saleOn(page);
+  await button(window, 'Sell a package').click();
+  await expect(window.getByRole('alert')).toContainText('Pick the member, the coach and the package.');
+  await pickSale(window);
   await field(window, 'Paid by').selectOption('Card');
-  await button(window, 'Assign').click();
-  await expect(page.getByText('Package assigned.')).toBeVisible();
+  await button(window, 'Sell a package').click();
+  await expect(page.getByText('Package sold.')).toBeVisible();
   expect(await room.bodySent(SELL)).toEqual({ gymId: 'gym-1', memberId: 'm1', trainerId: 't1', templateId: 'tpl1', paymentMethod: 'Card' });
+});
+
+test('a part of the price can be received with the sale, never more than the price', async ({ page, room, enter }) => {
+  await room.answers({ [SELL]: 'pk9' });
+  await enter('receptionist', '/packages');
+  const window = await saleOn(page);
+  await pickSale(window);
+  await field(window, 'Received now').fill('4000');
+  await button(window, 'Sell a package').click();
+  await expect(window.getByRole('alert')).toContainText('not more than the price');
+  await field(window, 'Received now').fill('1000');
+  await button(window, 'Sell a package').click();
+  expect(await room.bodySent(SELL)).toMatchObject({ paymentMethod: 'Cash', paidAmount: 1000 });
 });
 
 test('a refused sale says why and keeps what was picked', async ({ page, room, enter }) => {
   await room.refuses(SELL, 'This member already has an open package with this coach.');
-  await enter('receptionist', '/billing');
-  await button(page, 'Packages').click();
-  await button(page, /Assign to member/).click();
-  const window = dialog(page, 'Assign Package to Member');
-  for (const [label, value] of [['Member', 'm1'], ['Trainer', 't1'], ['Template', 'tpl1']]) await field(window, label).selectOption(value);
-  await button(window, 'Assign').click();
-  await expect(page.getByText('This member already has an open package with this coach.')).toBeVisible();
-  await expect(field(window, 'Template')).toHaveValue('tpl1');
-  await expect(page.getByText('Package assigned.')).toHaveCount(0);
+  await enter('receptionist', '/packages');
+  const window = await saleOn(page);
+  await pickSale(window);
+  await button(window, 'Sell a package').click();
+  await expect(window.getByRole('alert')).toContainText('This member already has an open package with this coach.');
+  await expect(field(window, 'Package')).toHaveValue('tpl1');
+  await expect(page.getByText('Package sold.')).toHaveCount(0);
+});
+
+const RECEIVE = 'POST /billing/packages/pk1/payments';
+
+test('the desk receives the rest of a package, and sees what was written down', async ({ page, room, enter }) => {
+  await room.answers({ [RECEIVE]: 'pay9', 'GET /billing/packages/pk1/payments': [{ id: 'pay1', amount: 2000, currency: 'EGP', paymentMethod: 'Cash', status: 'Completed', paidAt: '2026-12-20T10:00:00Z', recordedByName: 'Nour Samir', voidReason: null, voidedAt: null, voidedByName: null }] });
+  await enter('receptionist', '/packages');
+  await button(row(page, 'Ali Hassan'), 'Received the money').click();
+  const window = dialog(page, /Ali Hassan/);
+  await expect(window).toContainText('by Nour Samir');
+  await expect(field(window, 'Amount')).toHaveValue('1000');
+  await button(window, 'Write it down').click();
+  await expect(page.getByText('Written down.')).toBeVisible();
+  expect(await room.bodySent(RECEIVE)).toEqual({ paymentId: expect.any(String), amount: 1000, paymentMethod: 'Cash', paidBefore: 2000 });
 });
 
 test('in Arabic the desk reads how many sessions are left, not a bare 5/12', async ({ page, enter }) => {
-  await enter('receptionist', '/billing', { lang: 'ar' });
-  await button(page, 'Packages').click();
+  await enter('receptionist', '/packages', { lang: 'ar' });
   await expect(row(page, 'Ali Hassan')).toContainText('باقي 5 من 12');
 });
 
 test('only approved coaches and packages on sale are offered', async ({ page, room, enter }) => {
   await room.answers({ 'GET /billing/package-templates': [TEMPLATE, { ...TEMPLATE, id: 'old', name: 'Old offer', isActive: false }] });
-  await enter('receptionist', '/billing');
-  await button(page, 'Packages').click();
-  await button(page, /Assign to member/).click();
-  const window = dialog(page, 'Assign Package to Member');
-  await expect(field(window, 'Trainer').getByRole('option')).toHaveText(['Select trainer...', 'Omar Fathy']);
-  await expect(field(window, 'Template').getByRole('option')).toHaveCount(2);
+  await enter('receptionist', '/packages');
+  const window = await saleOn(page);
+  await expect(field(window, 'Coach').getByRole('option')).toHaveText(['…', 'Omar Fathy']);
+  await expect(field(window, 'Package').getByRole('option')).toHaveCount(2);
 });
 
-test('a new package: sessions, price per session and how long it is valid', async ({ page, room, enter }) => {
+test('a new package is typed with its sessions and the price of all of it', async ({ page, room, enter }) => {
   await room.answers({ 'POST /billing/package-templates': 'tpl2' });
-  await enter('manager', '/billing');
-  await button(page, 'Packages').click();
-  await button(page, /New Template/).click();
-  const window = dialog(page, 'New Template');
-  for (const [label, value] of [['Name', '8 sessions'], ['Sessions', '8'], ['Price/session', '300'], ['Valid (days)', '45']]) await field(window, label).fill(value);
-  await expect(window).toContainText('2,400');
-  await button(window, 'Save').click();
-  await expect(page.getByText('Template created.')).toBeVisible();
-  expect(await room.bodySent('POST /billing/package-templates')).toMatchObject({ name: '8 sessions', sessionCount: 8, pricePerSession: 300, validityDays: 45 });
+  await enter('manager', '/packages');
+  await button(page, 'New template').click();
+  const window = dialog(page, 'New template');
+  for (const [label, value] of [['Name', '8 sessions'], ['Sessions', '8'], ['Price of the package', '2400']]) await field(window, label).fill(value);
+  await expect(window).toContainText('300');
+  await button(window, 'New template').click();
+  await expect(page.getByText('Saved.')).toBeVisible();
+  expect(await room.bodySent('POST /billing/package-templates')).toMatchObject({ name: '8 sessions', sessionCount: 8, pricePerSession: 300, totalPrice: 2400 });
 });
 
-test('a package is hidden from members after a question', async ({ page, room, enter }) => {
+test('a package is hidden from members', async ({ page, room, enter }) => {
   await room.answers({ [TPL_1]: {} });
-  await enter('manager', '/billing');
-  await button(page, 'Packages').click();
-  const asked = answerBox(page);
-  await button(page, /Deactivate/).click();
-  await expect(page.getByText('Template deactivated.')).toBeVisible();
-  expect(asked[0]).toContain('Active member packages keep working');
+  await enter('manager', '/packages');
+  await button(page, 'Hide').click();
+  await expect(page.getByText('Saved.')).toBeVisible();
   expect(await room.bodySent(TPL_1)).toEqual({ isActive: false });
 });
 

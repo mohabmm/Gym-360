@@ -52,6 +52,8 @@ internal sealed class MealPlanConfiguration : IEntityTypeConfiguration<MealPlan>
         builder.Property(e => e.UpdatedAt)
             .IsRequired();
 
+        builder.Property(e => e.StoppedAt);
+
         builder.HasMany(e => e.Days)
             .WithOne()
             .HasForeignKey(d => d.MealPlanId)

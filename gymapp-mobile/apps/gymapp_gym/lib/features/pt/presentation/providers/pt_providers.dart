@@ -8,6 +8,7 @@ class NotConvertedTrial {
   final String packageId;
   final String memberId;
   final String memberName;
+  final String? memberPhone;
   final String trainerName;
   final DateTime finishedAt;
   final int daysSinceFinished;
@@ -17,6 +18,7 @@ class NotConvertedTrial {
     required this.packageId,
     required this.memberId,
     required this.memberName,
+    this.memberPhone,
     required this.trainerName,
     required this.finishedAt,
     required this.daysSinceFinished,
@@ -28,6 +30,7 @@ class NotConvertedTrial {
         packageId: j['packageId'] as String? ?? '',
         memberId: j['memberId'] as String? ?? '',
         memberName: j['memberName'] as String? ?? '',
+        memberPhone: j['memberPhone'] as String?,
         trainerName: j['trainerName'] as String? ?? '',
         finishedAt: DateTime.tryParse(j['finishedAt'] as String? ?? '') ??
             DateTime.now(),
@@ -35,6 +38,38 @@ class NotConvertedTrial {
         windowClosed: j['conversionWindowClosed'] == true,
       );
 }
+
+/// A member whose paid package is used up and who has not bought the next one.
+class FinishedPackage {
+  final String packageId;
+  final String memberId;
+  final String memberName;
+  final String? memberPhone;
+  final String trainerId;
+  final String trainerName;
+  final int totalSessions;
+  final DateTime finishedAt;
+  final int daysSinceFinished;
+
+  FinishedPackage.fromJson(Map<String, dynamic> j)
+      : packageId = j['packageId'] as String? ?? '',
+        memberId = j['memberId'] as String? ?? '',
+        memberName = j['memberName'] as String? ?? '',
+        memberPhone = j['memberPhone'] as String?,
+        trainerId = j['trainerId'] as String? ?? '',
+        trainerName = j['trainerName'] as String? ?? '',
+        totalSessions = (j['totalSessions'] as num?)?.toInt() ?? 0,
+        finishedAt = (DateTime.tryParse(j['finishedAt'] as String? ?? '') ?? DateTime.now()).toLocal(),
+        daysSinceFinished = (j['daysSinceFinished'] as num?)?.toInt() ?? 0;
+}
+
+/// Who finished a paid package and did not renew, the latest first.
+final finishedPackagesProvider = FutureProvider.autoDispose<List<FinishedPackage>>((ref) =>
+    ref.watch(apiClientProvider).get<List<FinishedPackage>>(
+          ApiEndpoints.finishedPackages,
+          parser: (data) =>
+              [for (final row in data as List) FinishedPackage.fromJson(Map<String, dynamic>.from(row as Map))],
+        ));
 
 /// One coach row of the PT owner dashboard (pt.owner_dashboard).
 class PtCoachRow {
@@ -135,14 +170,18 @@ final disputedSessionsProvider =
       );
 });
 
+/// Today only, for closing the till in the evening.
+const ptToday = 1;
+
 /// The period value that means "since the first day of this month" instead of a number of days.
 const ptThisMonth = 0;
 
 /// When the period [days] starts for a dashboard read at [now] (the device's own time, so
 /// "this month" is the month the owner sees on the wall): [ptThisMonth] starts on the 1st at
-/// midnight, any other value that many days back.
+/// midnight, any other value is that many calendar days with today as the last: 7 days counted 8, the
+/// half of today and the half of the same day a week ago included.
 DateTime ptPeriodStart(int days, DateTime now) =>
-    days == ptThisMonth ? DateTime(now.year, now.month) : now.subtract(Duration(days: days));
+    days == ptThisMonth ? DateTime(now.year, now.month) : DateTime(now.year, now.month, now.day - (days - 1));
 
 /// PT owner dashboard for the last [days] days, or this month so far for [ptThisMonth].
 final ptDashboardProvider =

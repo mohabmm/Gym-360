@@ -5,11 +5,12 @@ import '../features/communication/presentation/providers/communication_providers
 import 'router.dart';
 
 /// Notifications whose tap opens the screen in their `route`, and the part of the app it must be in:
-/// the member's profile (pt.starter_plan) or the chats.
+/// the member's profile (pt.starter_plan), the chats or the settings.
 const _routedTypes = {
   'new_client_assigned': '/clients/',
   'plan_programs_unlocked': '/clients/',
   'chat_message': '/more/chat',
+  'new_password': AppRoutes.settings,
 };
 
 /// A member id as the API sends it (a GUID): nothing that could change the path.

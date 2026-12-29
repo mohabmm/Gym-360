@@ -6,8 +6,10 @@ import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { Loader2 } from 'lucide-react';
 import { firstPage } from '@gym360/ui/lib/new-password';
+import { useAdminText } from '@/lib/admin-text';
 
 export default function LoginPage() {
+  const t = useAdminText();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -19,15 +21,11 @@ export default function LoginPage() {
     setIsLoading(true);
     setError('');
 
-    const result = await signIn('credentials', {
-      email,
-      password,
-      redirect: false,
-    });
+    const result = await signIn('credentials', { email, password, redirect: false });
 
     if (result?.error) {
       // next-auth's own word for a wrong password or someone who is no admin; anything else is a reason lib/auth.ts gives.
-      setError(result.error === 'CredentialsSignin' ? 'Invalid credentials or insufficient permissions' : result.error);
+      setError(result.error === 'CredentialsSignin' ? t.wrong : result.error);
       setIsLoading(false);
       return;
     }
@@ -40,7 +38,7 @@ export default function LoginPage() {
       <div className="w-full max-w-md space-y-8 px-6">
         <div className="text-center">
           <div className="flex justify-center mb-4">
-            <div className="flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-2xl bg-emerald-500/10 p-3">
+            <div className="flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-2xl bg-white p-3">
               <Image
                 src="/logo.svg"
                 alt="Gym 360"
@@ -51,8 +49,8 @@ export default function LoginPage() {
               />
             </div>
           </div>
-          <h1 className="text-2xl font-bold text-white font-heading">Gym 360 Admin</h1>
-          <p className="mt-2 text-sm text-slate-400">Sign in to the platform administration dashboard</p>
+          <h1 className="text-2xl font-bold text-white font-heading">{t.signInTitle}</h1>
+          <p className="mt-2 text-sm text-slate-400">{t.signInHint}</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -62,9 +60,10 @@ export default function LoginPage() {
             </div>
           )}
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-1.5">Email</label>
+            <label className="block text-sm font-medium text-slate-300 mb-1.5">{t.email}</label>
             <input
               type="email"
+              dir="ltr"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="admin@gym-360.com"
@@ -73,12 +72,13 @@ export default function LoginPage() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-1.5">Password</label>
+            <label className="block text-sm font-medium text-slate-300 mb-1.5">{t.password}</label>
             <input
               type="password"
+              dir="ltr"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your password"
+              placeholder={t.typePassword}
               required
               className="w-full h-10 rounded-lg border border-slate-600 bg-slate-800/50 px-3 text-sm text-white placeholder:text-slate-500 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none"
             />
@@ -89,12 +89,12 @@ export default function LoginPage() {
             className="w-full h-10 rounded-lg bg-emerald-600 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50 flex items-center justify-center gap-2"
           >
             {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {isLoading ? 'Signing in...' : 'Sign In'}
+            {isLoading ? t.signingIn : t.signIn}
           </button>
         </form>
 
         <p className="text-center text-xs text-slate-500">
-          Platform administrators only. Contact super admin for access.
+          {t.adminsOnly}
         </p>
       </div>
     </div>

@@ -101,7 +101,7 @@ class PermissionMatrixScreen extends ConsumerWidget {
         case StaffPermission.recordPayment: return 'تسجيل دفع';
         case StaffPermission.viewPayments: return 'عرض المدفوعات';
         case StaffPermission.managePackageTemplates: return 'إدارة باقات الحصص';
-        case StaffPermission.assignPackage: return 'تعيين باقة';
+        case StaffPermission.assignPackage: return 'بيع باقة';
         case StaffPermission.viewRevenue: return 'عرض الإيرادات';
         case StaffPermission.viewAnnouncements: return 'عرض الإعلانات';
         case StaffPermission.createAnnouncement: return 'إنشاء إعلان';

@@ -8,7 +8,8 @@ namespace GymApp.Modules.Communication.Application.IntegrationEventHandlers;
 
 /// <summary>
 /// pt.dual_session_logging: the desk kept a disputed session. The member who objected is answered, and
-/// the tap opens the session itself; without it they only saw their objection disappear.
+/// the tap opens the session itself; without it they only saw their objection disappear. The coach, who
+/// was told of the objection, is told how it ended.
 /// </summary>
 internal sealed class SessionDisputeRejectedIntegrationEventHandler
     : INotificationHandler<SessionDisputeRejectedIntegrationEvent>
@@ -37,6 +38,12 @@ internal sealed class SessionDisputeRejectedIntegrationEventHandler
         await _notifier.SendAsync(
             new PtNotification(e.GymId, new[] { e.MemberId }, NotificationType.SessionDisputed,
                 PtNotificationTexts.SessionKeptForMember(), MemberScreens.Opening(MemberScreens.Session(e.SessionId), data)),
+            cancellationToken);
+
+        var memberName = await _notifier.DisplayNameAsync(e.MemberId, cancellationToken);
+        await _notifier.SendAsync(
+            new PtNotification(e.GymId, new[] { e.TrainerId }, NotificationType.SessionDisputed,
+                PtNotificationTexts.SessionKeptForCoach(memberName), data),
             cancellationToken);
     }
 }

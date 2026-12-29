@@ -1,6 +1,7 @@
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Scheduling.Application.Abstractions;
+using GymApp.Modules.Scheduling.Domain.Enums;
 using GymApp.Modules.Scheduling.Domain.Errors;
 using GymApp.Modules.Scheduling.Domain.Repositories;
 using GymApp.Modules.Scheduling.IntegrationEvents;
@@ -29,13 +30,15 @@ internal sealed class ReverseSessionCommandHandler : ICommandHandler<ReverseSess
         if (session is null || session.GymId != request.GymId)
             return Result.Failure(SchedulingErrors.SessionNotFound(request.SessionId));
 
-        var result = session.ReverseDisputed();
+        var isDisputed = session.MemberConfirmation == MemberConfirmationStatus.Disputed;
+        var result = session.TakeBack(request.Reason, request.StaffId);
         if (result.IsFailure)
             return result;
 
         _sessions.Update(session);
         _integrationEvents.Enqueue(new SessionReversedIntegrationEvent(
-            session.Id, session.TrainerId, session.MemberId, session.GymId));
+            session.Id, session.TrainerId, session.MemberId, session.GymId,
+            isDisputed ? null : new SessionTakenBack(ByCoach: false, session.ScheduledDate, session.CancellationReason)));
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success();

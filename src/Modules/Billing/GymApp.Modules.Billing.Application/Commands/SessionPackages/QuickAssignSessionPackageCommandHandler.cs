@@ -88,7 +88,7 @@ internal sealed class QuickAssignSessionPackageCommandHandler
 
         // The money is written with the package, so revenue dashboards, member payment history and
         // trainer earnings reflect the sale in the same transaction.
-        var paid = await _book.SellAsync(package, new SaleMoney(request.PaymentMethod), cancellationToken);
+        var paid = await _book.SellAsync(package, MoneyOf(request), cancellationToken);
         if (paid.IsFailure)
             return Result.Failure<Guid>(paid.Error);
 
@@ -100,7 +100,7 @@ internal sealed class QuickAssignSessionPackageCommandHandler
     private async Task<Result<Guid>> AnswerRepeatAsync(
         SessionPackage sold, QuickAssignSessionPackageCommand request, CancellationToken cancellationToken)
     {
-        var paid = await _book.TakeMoneyForAsync(sold, new SaleMoney(request.PaymentMethod), cancellationToken);
+        var paid = await _book.TakeMoneyForAsync(sold, MoneyOf(request), cancellationToken);
         if (paid.IsFailure)
             return Result.Failure<Guid>(paid.Error);
 
@@ -139,6 +139,9 @@ internal sealed class QuickAssignSessionPackageCommandHandler
             ? _rules.HasSessionsLeftAsync(asked, cancellationToken)
             : _rules.HasOtherCoachAsync(asked, cancellationToken);
     }
+
+    private static SaleMoney MoneyOf(QuickAssignSessionPackageCommand request) =>
+        new(request.PaymentMethod) { Received = request.PaidAmount };
 
     private static PackageParticipants ParticipantsOf(QuickAssignSessionPackageCommand request) =>
         new(request.GymId, request.MemberId, request.TrainerId);

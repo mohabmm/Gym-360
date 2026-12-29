@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using GymApp.Modules.Billing.Infrastructure.Data;
 using GymApp.Modules.Gyms.Domain.Entities;
 using GymApp.Modules.Gyms.Domain.ValueObjects;
 using GymApp.Modules.Gyms.Infrastructure.Data;
@@ -16,7 +17,8 @@ namespace GymApp.Tests.Integration.Pt;
 /// </summary>
 public sealed class RecordPastSessionIntegrationTests : BaseIntegrationTest
 {
-    private const string QuickLogUrl = "api/v1/scheduling/sessions/quick-log";
+    private const string Sessions = "api/v1/scheduling/sessions";
+    private const string QuickLogUrl = $"{Sessions}/quick-log";
 
     private readonly Guid _coachId = Guid.NewGuid();
     private readonly Guid _traineeId = Guid.NewGuid();
@@ -91,6 +93,92 @@ public sealed class RecordPastSessionIntegrationTests : BaseIntegrationTest
         (await RecordAsync(coach, CairoToday().AddDays(-1), "18:00:00")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
+    // Wrong client, wrong day, pressed twice: nobody at the gym could take a session back unless the
+    // member himself opened his app and said it was not his.
+    [Fact]
+    public async Task A_session_recorded_by_mistake_is_undone_by_the_coach_today_or_taken_back_by_the_desk_with_a_reason()
+    {
+        var coach = await ArrangeAsync(sessions: 4);
+        var gym = coach.DefaultRequestHeaders.GetValues("X-Gym-Id").Single();
+        var desk = CreateStaffClient(_deskId, Guid.Parse(gym));
+        var yesterday = CairoToday().AddDays(-1);
+        var first = (await DataAsync(await RecordAsync(coach, yesterday, "18:00:00"))).GetProperty("sessionId").GetGuid();
+        var second = (await DataAsync(await RecordAsync(coach, yesterday, "20:00:00"))).GetProperty("sessionId").GetGuid();
+
+        (await desk.PostAsync($"{Sessions}/{first}/undo", null)).StatusCode.Should().Be(HttpStatusCode.Forbidden, "undo is the coach's own");
+        (await coach.PostAsync($"{Sessions}/{first}/undo", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await coach.PostAsync($"{Sessions}/{first}/undo", null)).StatusCode.Should().Be(HttpStatusCode.Conflict, "once");
+
+        (await desk.PostAsync($"{Sessions}/{second}/reverse", null).ErrorCodeAsync()).Should().Be("Scheduling.SessionNotDisputed");
+        (await desk.PostAsJsonAsync($"{Sessions}/{second}/reverse", new { reason = "عميل تاني" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var again = await DataAsync(await RecordAsync(coach, yesterday, "18:00:00"));
+        again.GetProperty("alreadyLogged").GetBoolean().Should().BeFalse("the undone one did not happen");
+        again.GetProperty("remainingSessions").GetInt32().Should().Be(3, "both sessions are back in the package");
+    }
+
+    // The last session, on the wrong day: he undoes it and records the right one in the same breath,
+    // seconds before the package has it back.
+    [Fact]
+    public async Task The_last_session_undone_can_be_recorded_right_at_once()
+    {
+        var coach = await ArrangeAsync(sessions: 1);
+        var yesterday = CairoToday().AddDays(-1);
+        var wrong = (await DataAsync(await RecordAsync(coach, yesterday, "18:00:00"))).GetProperty("sessionId").GetGuid();
+        await UntilTakenOffAsync(wrong);
+
+        (await coach.PostAsync($"{Sessions}/{wrong}/undo", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var right = await RecordAsync(coach, yesterday, "20:00:00");
+
+        right.StatusCode.Should().Be(HttpStatusCode.OK, await right.Content.ReadAsStringAsync());
+        (await DataAsync(right)).GetProperty("remainingSessions").GetInt32().Should().Be(0);
+    }
+
+    [Fact]
+    public async Task A_time_inside_another_session_of_the_client_is_asked_about_and_recorded_on_a_yes()
+    {
+        var coach = await ArrangeAsync(sessions: 4);
+        var yesterday = CairoToday().AddDays(-1);
+        await RecordAsync(coach, yesterday, "20:00:00");
+
+        var asked = await RecordAskingAsync(coach, yesterday, "20:30:00", askIfOverlaps: true);
+        asked.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await asked.Content.ReadAsStringAsync()).Should().Contain("Scheduling.QuickLog.Overlaps").And.Contain("20:00:00");
+
+        var backToBack = await RecordAskingAsync(coach, yesterday, "21:00:00", askIfOverlaps: true);
+        backToBack.StatusCode.Should().Be(HttpStatusCode.OK, "one session after the other is an ordinary evening");
+
+        var yes = await DataAsync(await RecordAskingAsync(coach, yesterday, "20:30:00", askIfOverlaps: false));
+        yes.GetProperty("remainingSessions").GetInt32().Should().Be(1);
+    }
+
+    // Apps from before the question keep what they have: the session is recorded.
+    [Fact]
+    public async Task An_older_app_that_cannot_ask_records_as_before()
+    {
+        var coach = await ArrangeAsync(sessions: 4);
+        var yesterday = CairoToday().AddDays(-1);
+        await RecordAsync(coach, yesterday, "20:00:00");
+
+        (await RecordAsync(coach, yesterday, "20:30:00")).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    private Task UntilTakenOffAsync(Guid sessionId) => ApiCalls.EventuallyAsync(async () =>
+    {
+        using var scope = Factory.Services.CreateScope();
+        var billing = scope.ServiceProvider.GetRequiredService<BillingDbContext>();
+        return await billing.SessionPackages.AnyAsync(p => p.UsageHistory.Any(u => u.SessionId == sessionId));
+    }, "the package counts the session");
+
+    private Task<HttpResponseMessage> RecordAskingAsync(HttpClient coach, DateOnly day, string start, bool askIfOverlaps) =>
+        coach.PostAsJsonAsync(QuickLogUrl, new
+        {
+            memberId = _traineeId,
+            date = day.ToString("yyyy-MM-dd"),
+            startTime = start,
+            askIfOverlaps,
+        });
+
     private Task RemoveCoachFromAsync(Guid gymId) =>
         GymSeed.SaveAsync(Factory.Services, GymTrainerRequest.CreateRejected(gymId, _coachId));
 
@@ -144,6 +232,26 @@ public sealed class RecordPastSessionIntegrationTests : BaseIntegrationTest
         answers.Select(a => a.GetProperty("sessionId").GetGuid()).Distinct().Should().ContainSingle();
         answers.Count(a => !a.GetProperty("alreadyLogged").GetBoolean()).Should().Be(1, "one session was recorded");
         answers.Should().OnlyContain(a => a.GetProperty("remainingSessions").GetInt32() == 4);
+    }
+
+    // One of the copies sometimes got "something went wrong" (500): two of them waited for each other
+    // in the database, and it stopped one. The coach tapped again without knowing what was saved.
+    [Fact]
+    public async Task However_many_copies_of_a_tap_arrive_together_every_one_is_answered()
+    {
+        const int taps = 25, copies = 12;
+        var coach = await ArrangeAsync(sessions: taps);
+
+        for (var tap = 0; tap < taps; tap++)
+        {
+            var (day, start) = (CairoToday().AddDays(-1 - tap / 8), $"{6 + tap % 8 * 2:00}:00:00");
+            var answers = await Task.WhenAll(Enumerable.Range(0, copies).Select(_ => RecordAsync(coach, day, start)));
+
+            answers.Select(a => a.StatusCode).Should().OnlyContain(status => status == HttpStatusCode.OK, $"tap {tap + 1} of {taps}");
+            var recorded = await Task.WhenAll(answers.Select(DataAsync));
+            recorded.Select(a => a.GetProperty("sessionId").GetGuid()).Distinct().Should().ContainSingle();
+            recorded.Should().OnlyContain(a => a.GetProperty("remainingSessions").GetInt32() == taps - tap - 1);
+        }
     }
 
     // The package is only counted down some seconds later. A coach catching up at the end of the day

@@ -42,31 +42,7 @@ public static class IdentityModuleRegistration
         services.AddScoped<IOtpCodeRepository, OtpCodeRepository>();
         services.AddScoped<IPlatformSettingsRepository, PlatformSettingsRepository>();
 
-        // Register services
-        services.AddScoped<IPasswordHasher, PasswordHasher>();
-        services.AddScoped<Application.Contracts.IJwtTokenService, IdentityJwtTokenService>();
-        services.AddScoped<IOtpSender, OtpSender>();
-        services.AddScoped<IDataExportService, DataExportService>();
-        services.AddScoped<IUserDataProvider, GymApp.Modules.Identity.Application.Services.UserDataProvider>();
-        services.AddScoped<IGymMemberLookup, GymMemberLookup>();
-        services.AddScoped<IImportedMemberCheck, ImportedMemberCheck>();
-        services.AddScoped<IUserDisplayLookup, UserDisplayLookup>();
-        services.AddScoped<IUserProfileLookup, UserProfileLookup>();
-        services.AddScoped<IUserProfileUpdater, Application.Services.UserProfileUpdater>();
-        services.AddScoped<UserAccessGuard>();
-        services.AddScoped<IUserAccessGuard>(sp => sp.GetRequiredService<UserAccessGuard>());
-        services.AddScoped<Application.Abstractions.IUserLockoutCache>(sp => sp.GetRequiredService<UserAccessGuard>());
-        services.AddScoped<Application.Abstractions.IUserDataPurger, UserDataPurger>();
-        services.AddScoped<Application.Queries.GetProfile.AssignedTrainerResolver>();
-        services.AddScoped<Application.Commands.Login.LoginUserResponseBuilder>();
-        services.AddScoped<Application.Commands.Login.LoginAuthenticator>();
-        services.AddScoped<Application.Services.RemovedCoachGate>();
-        services.AddScoped<Application.Services.FirstPasswordPolicy>();
-        services.AddScoped<Application.Services.FirstPasswordIssuer>();
-        services.AddScoped<Application.Services.FirstPasswordHandOver>();
-        services.AddScoped<Application.Services.PasswordReach>();
-        services.AddScoped<Application.Services.SessionUserResponses>();
-        services.AddScoped<Application.Contracts.ICoachGymStanding, CoachGymStanding>();
+        services.AddIdentityServices();
 
         // Register MediatR handlers from Application assembly.
         // Pipeline behaviors are added per-module because MediatR's open behaviors only
@@ -83,5 +59,41 @@ public static class IdentityModuleRegistration
             includeInternalTypes: true);
 
         return services;
+    }
+
+    private static void AddIdentityServices(this IServiceCollection services)
+    {
+        services.AddScoped<IPasswordHasher, PasswordHasher>();
+        services.AddScoped<Application.Contracts.IJwtTokenService, IdentityJwtTokenService>();
+        services.AddSingleton<SignInTries.RedisTryStore>();
+        services.AddSingleton<SignInTries.MemoryTryStore>();
+        services.AddSingleton<ISignInTries, SignInTries.WrongPasswordTries>();
+        services.AddScoped<IOtpSender, OtpSender>();
+        services.AddScoped<IDataExportService, DataExportService>();
+        services.AddScoped<IUserDataProvider, GymApp.Modules.Identity.Application.Services.UserDataProvider>();
+        services.AddScoped<IGymMemberLookup, GymMemberLookup>();
+        services.AddScoped<IImportedMemberCheck, ImportedMemberCheck>();
+        services.AddScoped<IUserDisplayLookup, UserDisplayLookup>();
+        services.AddScoped<IUserProfileLookup, UserProfileLookup>();
+        services.AddScoped<IUserProfileUpdater, Application.Services.UserProfileUpdater>();
+        services.AddScoped<UserAccessGuard>();
+        services.AddScoped<IUserAccessGuard>(sp => sp.GetRequiredService<UserAccessGuard>());
+        services.AddScoped<Application.Abstractions.IUserLockoutCache>(sp => sp.GetRequiredService<UserAccessGuard>());
+        services.AddScoped<IGymJobs, GymJobs>();
+        services.AddScoped<IGymOwnerLookup, GymOwnerLookup>();
+        services.AddScoped<Application.Abstractions.IUserDataPurger, UserDataPurger>();
+        services.AddScoped<IUserDataEraser, ProfilePhotoEraser>();
+        services.AddScoped<Application.Queries.GetProfile.AssignedTrainerResolver>();
+        services.AddScoped<Application.Commands.Login.LoginUserResponseBuilder>();
+        services.AddScoped<Application.Commands.Login.LoginAuthenticator>();
+        services.AddScoped<Application.Services.RemovedCoachGate>();
+        services.AddScoped<Application.Services.FirstPasswordPolicy>();
+        services.AddScoped<Application.Services.FirstPasswordIssuer>();
+        services.AddScoped<Application.Services.FirstPasswordHandOver>();
+        services.AddScoped<Application.Services.TrainerEnrolment>();
+        services.AddScoped<Application.Services.LivingAccount>();
+        services.AddScoped<Application.Services.PasswordReach>();
+        services.AddScoped<Application.Services.SessionUserResponses>();
+        services.AddScoped<Application.Contracts.ICoachGymStanding, CoachGymStanding>();
     }
 }

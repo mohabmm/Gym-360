@@ -11,6 +11,7 @@ internal sealed record MemberSearchFields(string? FirstName, string? LastName, s
 /// <list type="bullet">
 /// <item>name: the whole term inside "first last", or every word of the term inside the first
 /// or the last name (so «أحمد محمد» finds first «أحمد» + last «محمد علي», in either order);</item>
+/// <item>spaces do not count: «عبدالرحمن» finds «عبد الرحمن», and the other way round;</item>
 /// <item>letters are compared after <see cref="SearchText.Fold"/>, so «احمد» finds «أحمد»;</item>
 /// <item>phone: by digits, so "0100 000", «٠١٠٠٠٠٠» and "+20100000" all find "+201000000123".</item>
 /// </list>
@@ -18,12 +19,14 @@ internal sealed record MemberSearchFields(string? FirstName, string? LastName, s
 internal sealed class MemberSearchTerm
 {
     private readonly string _text;
+    private readonly string _joined;
     private readonly string[] _words;
     private readonly string[] _phoneDigits;
 
     private MemberSearchTerm(string text)
     {
         _text = text;
+        _joined = Joined(text);
         _words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         _phoneDigits = PhoneDigitForms(text);
     }
@@ -38,10 +41,13 @@ internal sealed class MemberSearchTerm
         var first = SearchText.Fold(member.FirstName);
         var last = SearchText.Fold(member.LastName);
 
-        return $"{first} {last}".Contains(_text, StringComparison.Ordinal)
-            || _words.All(word => first.Contains(word, StringComparison.Ordinal)
-                                  || last.Contains(word, StringComparison.Ordinal));
+        var (firstJoined, lastJoined) = (Joined(first), Joined(last));
+        return (firstJoined + lastJoined).Contains(_joined, StringComparison.Ordinal)
+            || _words.All(word => firstJoined.Contains(word, StringComparison.Ordinal)
+                                  || lastJoined.Contains(word, StringComparison.Ordinal));
     }
+
+    private static string Joined(string text) => text.Replace(" ", string.Empty, StringComparison.Ordinal);
 
     private bool MatchesEmail(string? email) =>
         SearchText.Fold(email).Contains(_text, StringComparison.Ordinal);

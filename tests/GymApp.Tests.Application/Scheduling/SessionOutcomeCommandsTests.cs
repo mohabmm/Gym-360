@@ -6,6 +6,7 @@ using GymApp.Modules.Scheduling.Application.Commands.CompleteSession;
 using GymApp.Modules.Scheduling.Application.Commands.MarkNoShow;
 using GymApp.Modules.Scheduling.Application.Commands.RespondToSession;
 using GymApp.Modules.Scheduling.Application.Commands.ReverseSession;
+using GymApp.Modules.Scheduling.Application.Commands.UndoSession;
 using GymApp.Modules.Scheduling.Domain.Entities;
 using GymApp.Modules.Scheduling.Domain.Enums;
 using GymApp.Modules.Scheduling.Domain.Errors;
@@ -71,8 +72,11 @@ public sealed class SessionOutcomeCommandsTests
         new RespondToSessionCommandHandler(_sessions, _clock, _events, _unitOfWork)
             .Handle(new RespondToSessionCommand(s.Id, by, confirmed, confirmed ? null : "I was not there"), CancellationToken.None);
 
-    private Task<Result> GiveBack(Session s, Guid gym) =>
-        new ReverseSessionCommandHandler(_sessions, _events, _unitOfWork).Handle(new ReverseSessionCommand(s.Id, gym), CancellationToken.None);
+    private Task<Result> GiveBack(Session s, Guid gym, string? reason = null) =>
+        new ReverseSessionCommandHandler(_sessions, _events, _unitOfWork).Handle(new ReverseSessionCommand(s.Id, gym, reason), CancellationToken.None);
+
+    private Task<Result> Undo(Session s) =>
+        new UndoSessionCommandHandler(_sessions, _clock, _events, _unitOfWork).Handle(new UndoSessionCommand(s.Id), CancellationToken.None);
 
     private async Task ShouldBeSaved(Session session)
     {
@@ -137,6 +141,32 @@ public sealed class SessionOutcomeCommandsTests
         await ShouldBeSaved(session);
     }
 
+    // «ليست لي» sits next to the green button, and pressing it by mistake could not be taken back.
+    [Fact]
+    public async Task A_member_who_said_no_by_mistake_takes_it_back_until_the_desk_has_answered()
+    {
+        var session = Disputed();
+
+        (await Respond(session, Member, confirmed: true)).IsSuccess.Should().BeTrue();
+
+        session.MemberConfirmation.Should().Be(MemberConfirmationStatus.Confirmed);
+        session.DisputeReason.Should().BeNull();
+        _events.Received(1).Enqueue(new SessionDisputeTakenBackIntegrationEvent(session.Id, Coach, Member, Gym));
+        (await GiveBack(session, Gym)).IsFailure.Should().BeTrue("nothing is waiting for the desk any more");
+        await ShouldBeSaved(session);
+    }
+
+    [Fact]
+    public async Task What_the_desk_decided_stays_decided()
+    {
+        var session = Disputed();
+        await GiveBack(session, Gym);
+
+        (await Respond(session, Member, confirmed: true)).Error.Should().Be(SchedulingErrors.MemberConfirmationNotPending);
+
+        session.MemberConfirmation.Should().Be(MemberConfirmationStatus.Reversed);
+    }
+
     [Fact]
     public async Task Someone_else_cannot_answer_for_the_member()
     {
@@ -159,6 +189,45 @@ public sealed class SessionOutcomeCommandsTests
         session.MemberConfirmation.Should().Be(MemberConfirmationStatus.Reversed);
         _events.Received(1).Enqueue(new SessionReversedIntegrationEvent(session.Id, Coach, Member, Gym));
         await ShouldBeSaved(session);
+    }
+
+    [Fact]
+    public async Task The_desk_takes_back_a_session_recorded_by_mistake_and_everyone_can_say_which_day_and_why()
+    {
+        var session = Logged();
+        await Respond(session, Member, confirmed: true);
+        _unitOfWork.ClearReceivedCalls();
+        _sessions.ClearReceivedCalls();
+
+        (await GiveBack(session, Gym, "The wrong client")).IsSuccess.Should().BeTrue();
+
+        _events.Received(1).Enqueue(new SessionReversedIntegrationEvent(session.Id, Coach, Member, Gym,
+            new SessionTakenBack(ByCoach: false, new DateOnly(2026, 12, 31), "The wrong client")));
+        await ShouldBeSaved(session);
+    }
+
+    [Fact]
+    public async Task The_coach_undoes_what_he_recorded_today_and_the_session_goes_back()
+    {
+        _clock.UtcNow.Returns(DateTime.UtcNow);
+        var session = Logged();
+
+        (await Undo(session)).IsSuccess.Should().BeTrue();
+
+        _events.Received(1).Enqueue(new SessionReversedIntegrationEvent(session.Id, Coach, Member, Gym,
+            new SessionTakenBack(ByCoach: true, new DateOnly(2026, 12, 31), null)));
+        await ShouldBeSaved(session);
+    }
+
+    [Fact]
+    public async Task The_day_after_the_coach_is_sent_to_the_desk()
+    {
+        _clock.UtcNow.Returns(DateTime.UtcNow.AddDays(1));
+        var session = Logged();
+
+        (await Undo(session)).Error.Should().Be(SchedulingErrors.SessionUndoTooLate);
+
+        await NothingHappened();
     }
 
     [Fact]

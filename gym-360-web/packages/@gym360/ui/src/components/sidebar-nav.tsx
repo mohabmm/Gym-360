@@ -1,10 +1,11 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { stateText, uiText } from '../lib/ui-text';
 import { cn, getInitials } from '../lib/utils';
-import { LogOut, Menu, X } from 'lucide-react';
+import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 
 export interface NavItem {
   label: string;
@@ -27,6 +28,9 @@ interface SidebarNavProps {
   onSignOut?: () => void;
   variant?: 'admin' | 'staff';
   className?: string;
+  /** On a phone or a tablet the menu is a drawer: whether it is out, and how it is put away. */
+  open: boolean;
+  onClose: () => void;
 }
 
 type SidebarVariant = NonNullable<SidebarNavProps['variant']>;
@@ -99,7 +103,7 @@ function NavLink({ item, active, collapsed, theme }: NavLinkProps) {
       {active && (
         <div
           className={cn(
-            'absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full',
+            'absolute start-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-e-full',
             theme.activeBorder
           )}
         />
@@ -125,7 +129,7 @@ function NavLink({ item, active, collapsed, theme }: NavLinkProps) {
       {collapsed && showBadge && (
         <span
           className={cn(
-            'absolute -top-1 -right-1 text-[9px] font-bold text-white w-4 h-4 rounded-full flex items-center justify-center',
+            'absolute -top-1 -end-1 text-[9px] font-bold text-white w-4 h-4 rounded-full flex items-center justify-center',
             theme.badge
           )}
         >
@@ -143,7 +147,7 @@ interface NavSectionsProps {
 }
 
 function NavSections({ sections, collapsed, theme }: NavSectionsProps) {
-  const active = activeHref(usePathname(), sections);
+  const active = activeHref(usePathname() ?? '', sections);
   return (
     <nav className="flex-1 overflow-y-auto py-4 px-2">
       {sections.map((section) => (
@@ -184,6 +188,7 @@ interface UserBlockProps {
 }
 
 function UserDetails({ userName, userRole, onSignOut, theme }: Omit<UserBlockProps, 'collapsed'>) {
+  const t = uiText.use();
   return (
     <>
       <div className="flex-1 min-w-0">
@@ -192,12 +197,12 @@ function UserDetails({ userName, userRole, onSignOut, theme }: Omit<UserBlockPro
         </p>
         {userRole && (
           <p className={cn('text-xs truncate capitalize', theme.userRole)}>
-            {userRole.replace(/_/g, ' ')}
+            {stateText(userRole, t)}
           </p>
         )}
       </div>
       {onSignOut && (
-        <button onClick={onSignOut} aria-label="Sign out" className={cn('p-1.5 rounded-lg transition-colors', theme.signOut)}>
+        <button onClick={onSignOut} aria-label={t.signOut} className={cn('p-1.5 rounded-lg transition-colors', theme.signOut)}>
           <LogOut className="h-4 w-4" />
         </button>
       )}
@@ -216,6 +221,57 @@ function UserBlock({ collapsed, ...details }: UserBlockProps) {
   );
 }
 
+/** Puts the drawer away once it did its work: another page is open, or Escape was pressed. */
+function useDrawer(open: boolean, onClose: () => void) {
+  const pathname = usePathname();
+  useEffect(() => {
+    onClose();
+    // Only when the page changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+}
+
+const ICON_BUTTON = 'ms-auto p-1.5 rounded-lg transition-colors';
+
+/** Out of sight, and out of the way of the Tab key, until it is asked for; from 1024 on it stands beside the page. */
+const DRAWER = {
+  shut: 'invisible ltr:-translate-x-full rtl:translate-x-full lg:visible lg:ltr:translate-x-0 lg:rtl:translate-x-0',
+  out: 'visible translate-x-0 shadow-2xl lg:shadow-none',
+};
+
+/** The button of a small screen that opens the menu; it stands in the page's top bar. */
+export function MenuButton({ onClick }: { onClick: () => void }) {
+  const t = uiText.use();
+  return (
+    <button type="button" onClick={onClick} aria-label={t.openMenu} className="me-auto rounded-lg p-2 hover:bg-accent lg:hidden">
+      <Menu className="h-5 w-5" />
+    </button>
+  );
+}
+
+function MenuToggles({ narrow, setNarrow, onClose, theme }: { narrow: boolean; setNarrow: (narrow: boolean) => void; onClose: () => void; theme: SidebarTheme }) {
+  const t = uiText.use();
+  return (
+    <>
+      <button type="button" onClick={onClose} aria-label={t.closeMenu} className={cn(ICON_BUTTON, 'lg:hidden', theme.toggle)}>
+        <X className="h-4 w-4" />
+      </button>
+      <button type="button" onClick={() => setNarrow(!narrow)} aria-label={narrow ? t.wideMenu : t.narrowMenu} className={cn(ICON_BUTTON, 'hidden lg:block', theme.toggle)}>
+        {narrow ? <PanelLeftOpen className="h-4 w-4 rtl:rotate-180" /> : <PanelLeftClose className="h-4 w-4 rtl:rotate-180" />}
+      </button>
+    </>
+  );
+}
+
+/** The menu: beside the page on a computer, where it can be made narrow; a drawer over the page on anything smaller. */
 export function SidebarNav({
   sections,
   logo,
@@ -225,45 +281,40 @@ export function SidebarNav({
   onSignOut,
   variant = 'admin',
   className,
+  open,
+  onClose,
 }: SidebarNavProps) {
-  const [collapsed, setCollapsed] = useState(false);
+  const [narrow, setNarrow] = useState(false);
   const theme = THEMES[variant];
+  // The drawer is always as wide as its words.
+  const collapsed = narrow && !open;
+  useDrawer(open, onClose);
 
   return (
-    <aside
-      className={cn(
-        'fixed inset-y-0 left-0 z-30 flex flex-col border-r transition-all duration-300',
-        theme.aside,
-        collapsed ? 'w-[72px]' : 'w-[260px]',
-        className
-      )}
-    >
-      {/* Logo */}
-      <div className={cn('flex items-center gap-3 px-4 h-16 border-b shrink-0', theme.divider)}>
-        {collapsed ? (logoCollapsed ?? logo) : logo}
-        <button
-          onClick={() => setCollapsed(!collapsed)}
-          className={cn('ml-auto p-1.5 rounded-lg transition-colors', theme.toggle)}
-        >
-          {collapsed ? <Menu className="h-4 w-4" /> : <X className="h-4 w-4" />}
-        </button>
-      </div>
-
-      {/* Navigation */}
-      <NavSections sections={sections} collapsed={collapsed} theme={theme} />
-
-      {/* Footer / User */}
-      <div className={cn('border-t p-3 shrink-0', theme.divider)}>
-        {userName && (
-          <UserBlock
-            userName={userName}
-            userRole={userRole}
-            onSignOut={onSignOut}
-            collapsed={collapsed}
-            theme={theme}
-          />
+    <>
+      {open && <div className="fixed inset-0 z-30 bg-black/50 lg:hidden" onClick={onClose} />}
+      <aside
+        className={cn(
+          'fixed inset-y-0 start-0 z-40 flex w-[260px] max-w-[85vw] flex-col border-e transition-all duration-300 lg:sticky lg:top-0 lg:z-30 lg:h-screen lg:shrink-0',
+          theme.aside,
+          open ? DRAWER.out : DRAWER.shut,
+          collapsed && 'lg:w-[72px]',
+          className
         )}
-      </div>
-    </aside>
+      >
+        <div className={cn('flex items-center gap-3 px-4 h-16 border-b shrink-0', theme.divider)}>
+          {collapsed ? (logoCollapsed ?? logo) : logo}
+          <MenuToggles narrow={narrow} setNarrow={setNarrow} onClose={onClose} theme={theme} />
+        </div>
+
+        <NavSections sections={sections} collapsed={collapsed} theme={theme} />
+
+        <div className={cn('border-t p-3 shrink-0', theme.divider)}>
+          {userName && (
+            <UserBlock userName={userName} userRole={userRole} onSignOut={onSignOut} collapsed={collapsed} theme={theme} />
+          )}
+        </div>
+      </aside>
+    </>
   );
 }

@@ -16,6 +16,7 @@ String staffErrorText(Object error, {bool? isArabic}) {
   final arabic = isArabic ?? _savedLocaleIsArabic();
   if (error is! ApiException) return _ownErrorText(error, arabic);
   return ConnectionErrorText.of(error, isArabic: arabic) ??
+      SignInRefusal.of(error, isArabic: arabic) ??
       _known(error)?.pick(arabic) ??
       _serverSentence(error, arabic) ??
       (_byStatus[_statusGroup(error.statusCode)] ?? _generic).pick(arabic);
@@ -114,6 +115,46 @@ const Map<int, _Wording> _byStatus = {
 /// The server's error codes (src/Modules/*/Domain/*Errors.cs) the desk meets day to day,
 /// and the codes the app raises itself.
 const Map<String, _Wording> _byCode = {
+  'Billing.PaidMoreThanOwed': (
+    ar: 'المبلغ أكبر من الباقي على الباقة.',
+    en: 'This is more than what is still owed for the package.',
+  ),
+  'Billing.PackageMoney.Conflict': (
+    ar: 'اتسجلت فلوس على الباقة دي من شوية. راجع المكتوب تحت قبل ما تسجّل تاني.',
+    en: 'Money was written down for this package a moment ago. Look at it below before you add more.',
+  ),
+  'Billing.PackageSessions.Conflict': (
+    ar: 'عدد الحصص الباقية اتغيّر من شوية. راجع الأرقام فوق، وبعدين دوس تاني.',
+    en: 'The number of sessions left changed a moment ago. Look at the numbers above, then press again.',
+  ),
+  'Billing.PackageCancelled.Conflict': (
+    ar: 'الباقي من الباقة دي اتلغى خلاص. هتلاقي مين وليه مكتوبين على الباقة.',
+    en: 'The rest of this package was already cancelled. The package says who did it and why.',
+  ),
+  'Billing.SessionUnderReview.Conflict': (
+    ar: 'فيه حصة من الباقة دي عليها اعتراض مستني رد. رد عليه الأول، وبعدين الغي الباقي.',
+    en: "A session of this package has the member's objection waiting for an answer. Answer it first, then cancel the rest.",
+  ),
+  'Billing.NothingLeftToCancel': (
+    ar: 'كل حصص الباقة دي اتاخدت، فمفيش حاجة تتلغي. لو حصة منهم غلط، رجّعها من «آخر الحصص».',
+    en: 'Every session of this package was taken, so nothing is left to cancel. If one was recorded by mistake, take it back.',
+  ),
+  'Billing.GivenBackMoreThanPaid': (
+    ar: 'المبلغ ده أكبر من اللي اتدفع في الباقة.',
+    en: 'This is more than what was paid for the package.',
+  ),
+  'Billing.PriceBelowPaid': (
+    ar: 'السعر ده أقل من اللي اتدفع. لو الدفعة هي اللي غلط، صلّحها الأول من المدفوعات.',
+    en: 'This price is below what was paid. If the payment is wrong, correct it first in the payments.',
+  ),
+  'Billing.TemplateSold.Conflict': (
+    ar: 'الباقة دي اتباعت لأعضاء قبل كده. تقدر تخفيها بدل ما تمسحها.',
+    en: 'Members already bought this package. You can hide it instead of deleting it.',
+  ),
+  'Billing.MemberDeletedAccount.Conflict': (
+    ar: 'الحساب ده اتمسح، فمفيش حاجة تتباع عليه. اعمل حساب جديد بنفس الموبايل الأول.',
+    en: 'This account was deleted, so nothing can be sold on it. Make a new account with the same phone first.',
+  ),
   'Billing.CoachNotInGym': (
     ar: 'المدرب ده مابقاش في الجيم. اختر مدرب تاني.',
     en: 'This coach left the gym. Pick another coach.',
@@ -142,8 +183,8 @@ const Map<String, _Wording> _byCode = {
     en: 'This phone number is used by another account (a coach, staff or an owner). Use a different number.',
   ),
   'User.AlreadyActiveInAnotherGym': (
-    ar: 'الشخص ده مشترك في جيم تاني دلوقتي. لازم يتشال من الجيم التاني الأول.',
-    en: 'This person is active at another gym. They have to be removed from that gym first.',
+    ar: 'الشخص ده في جيم تاني دلوقتي. لازم الجيم التاني يعلّم إنه ساب الأول.',
+    en: 'This person is in another gym now. That gym has to mark that they left first.',
   ),
   'User.AlreadyInGymInAnotherRole.Conflict': (
     ar: 'الشخص ده موجود في الجيم بدور تاني (مدرب أو موظف). استخدم رقم وإيميل مختلفين.',
@@ -179,6 +220,34 @@ const Map<String, _Wording> _byCode = {
   'Gyms.TrainerAlreadyAdded': (ar: 'المدرب مضاف للجيم بالفعل.', en: 'The coach is already added to this gym.'),
   'Gyms.TrainerAlreadyApproved': (ar: 'المدرب اتوافق عليه قبل كده.', en: 'This coach was already approved.'),
   'Gyms.TrainerAlreadyRejected': (ar: 'طلب المدرب ده اترفض قبل كده.', en: 'This coach request was already rejected.'),
+  'Gyms.ClientsNeedACoach.Conflict': (
+    ar: 'المدرب معاه عملاء لسه باقي لهم حصص. اختار مين هيكمل معاهم.',
+    en: 'This coach has clients with sessions left. Pick who goes on with them.',
+  ),
+  'Gyms.NextCoachNotInGym': (
+    ar: 'المدرب اللي اخترته مابقاش في الجيم. اختار مدرب تاني.',
+    en: 'The coach you picked is no longer in the gym. Pick another one.',
+  ),
+  'Gyms.CannotLetGo.Forbidden': (
+    ar: 'المالك بس اللي يقدر يعمل كده للمدير.',
+    en: 'Only the owner can do this for a manager.',
+  ),
+  'Gyms.CannotLetGoOfYourself.Forbidden': (
+    ar: 'مينفعش تعملها لنفسك. اطلبها من المالك.',
+    en: 'You cannot do this for yourself. Ask the owner.',
+  ),
+  'User.StaffHere.AlreadyExists': (
+    ar: 'الإيميل ده لموظف عندك بالفعل، هتلاقيه في صفحة الموظفون. لو محتاج كلمة مرور، دوس على المفتاح اللي جنب اسمه.',
+    en: 'This email belongs to somebody already on your staff: see the Staff page. If they need a password, press the key next to their name.',
+  ),
+  'User.RegisteredCoachNotFound': (
+    ar: 'مفيش مدرب سجّل بالرقم أو الإيميل ده. راجعه معاه، أو ضيفه من «إضافة مدرب».',
+    en: 'No coach signed up with this phone or email. Check it with them, or use “Add Trainer”.',
+  ),
+  'User.AlreadyHasActiveMembership': (
+    ar: 'الإيميل ده لموظف في جيم تاني دلوقتي. لو سابه، لازم الجيم التاني يعلّم إنه ساب الأول.',
+    en: 'This email belongs to somebody working at another gym now. If they left it, that gym has to mark it first.',
+  ),
   'Billing.Trial.AlreadyExists': (
     ar: 'العضو ده أخد حصص تجريبية مجانية قبل كده. التجربة مرة واحدة بس.',
     en: 'This member already had a free trial. A trial is given once.',
@@ -189,6 +258,10 @@ const Map<String, _Wording> _byCode = {
     en: 'This package no longer exists. Pick another one.',
   ),
   'Scheduling.SessionNotDisputed': _sessionReviewed,
+  'Scheduling.SessionNotRecorded.Conflict': (
+    ar: 'الحصة دي رجعت للباقة قبل كده.',
+    en: 'This session is already back in the package.',
+  ),
   'FEATURE_DISABLED': _featureOff,
   'FEATURE_GATED': _featureOff,
   // The API's PLAN.LIMIT_EXCEEDED: no seat left for one more member, coach or desk account.

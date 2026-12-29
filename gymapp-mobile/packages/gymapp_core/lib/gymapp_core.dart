@@ -5,6 +5,7 @@
 library gymapp_core;
 
 // Constants
+export 'src/coach_page/coach_page.dart';
 export 'src/constants/api_endpoints.dart';
 export 'src/constants/app_constants.dart';
 export 'src/constants/storage_keys.dart';
@@ -119,6 +120,9 @@ export 'src/exercise_progress/widgets/recap_exercise_card.dart';
 export 'src/exercise_progress/widgets/milestone_sheet.dart';
 export 'src/exercise_progress/widgets/next_session_plan_card.dart';
 export 'src/exercise_progress/widgets/exercise_card.dart';
+export 'src/corrections/correction_texts.dart';
+export 'src/corrections/taken_back_note.dart';
+export 'src/session_answer/session_answer.dart';
 export 'src/voice_note/session_voice_note.dart';
 export 'src/voice_note/voice_note_strings.dart';
 export 'src/voice_note/widgets/voice_note_player.dart';
@@ -135,6 +139,7 @@ export 'src/network/interceptors/date_time_interceptor.dart';
 export 'src/network/interceptors/error_interceptor.dart';
 export 'src/network/api_exceptions.dart';
 export 'src/network/connection_error_text.dart';
+export 'src/network/sign_in_refusal.dart';
 
 // Services
 export 'src/services/fcm_service.dart';
@@ -196,4 +201,5 @@ export 'src/widgets/upgrade_prompt.dart';
 export 'src/widgets/rtl_scaffold.dart';
 export 'src/widgets/tablet_width.dart';
 export 'src/widgets/pdpl_settings_section.dart';
+export 'src/widgets/saves_once.dart';
 export 'src/ocr/ocr_line.dart';

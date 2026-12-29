@@ -2222,7 +2222,7 @@ namespace GymApp.Modules.Training.Infrastructure.Persistence.Migrations
                             IsActive = true,
                             MuscleGroups = "Core",
                             Name = "Dead Bug",
-                            NameAr = "تمرين الحشرة الميتة",
+                            NameAr = "ديد باج",
                             Scope = "Global"
                         },
                         new

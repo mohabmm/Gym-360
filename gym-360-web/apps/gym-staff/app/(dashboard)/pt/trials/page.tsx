@@ -4,12 +4,13 @@ import Link from 'next/link';
 import { PageHeader, StatusBadge, formatDate } from '@gym360/ui';
 import { useNotConvertedTrials } from '@/lib/hooks/usePt';
 import { usePtText } from '@/lib/pt-text';
+import { ContactLinks } from '@/components/pt/ContactLinks';
 import { PtCell, PtState, PtTable } from '@/components/pt/PtTable';
 
 /** pt.trial_end_alerts — the desk's "finished trial, not converted" list. */
 export default function NotConvertedTrialsPage() {
   const t = usePtText();
-  const { data: trials = [], isLoading, isError } = useNotConvertedTrials();
+  const { data: trials = [], isLoading, isLoadingError: isError } = useNotConvertedTrials();
 
   return (
     <div className="space-y-6">
@@ -33,7 +34,8 @@ export default function NotConvertedTrialsPage() {
                   label={trial.conversionWindowClosed ? t.windowClosed : t.windowOpen}
                 />
               </PtCell>
-              <PtCell className="text-end">
+              <PtCell className="text-end whitespace-nowrap space-x-3 rtl:space-x-reverse">
+                <ContactLinks phone={trial.memberPhone} />
                 <Link href={`/members/${trial.memberId}`} className="text-sm font-medium text-primary hover:underline">
                   {t.openProfile}
                 </Link>

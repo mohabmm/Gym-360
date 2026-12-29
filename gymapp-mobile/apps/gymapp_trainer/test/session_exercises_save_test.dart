@@ -86,19 +86,7 @@ void main() {
     expect(find.text('ضغط صدر'), findsOneWidget);
     expect(tester.widget<FilledButton>(_save).onPressed, isNotNull);
   });
-
-  testWidgets('two quick taps on Save send the exercises once', (tester) async {
-    t.adapter.onPost(_logs, respond: (_) => t.adapter.ok(null));
-    await _open(tester);
-
-    final button = tester.getCenter(_save);
-    await tester.tapAt(button);
-    await tester.pump();
-    await tester.tapAt(button);
-    await tester.pumpAndSettle();
-
-    expect(_saves(), hasLength(1));
-  });
+  _tappedTwiceTests();
 
   testWidgets('what is already recorded could not load: no empty form that would be saved over it', (tester) async {
     var online = false;
@@ -117,6 +105,33 @@ void main() {
 
   _writtenByHandTests();
   _leavingTests();
+}
+
+void _tappedTwiceTests() {
+  testWidgets('two quick taps on Save send the exercises once', (tester) async {
+    t.adapter.onPost(_logs, respond: (_) => t.adapter.ok(null));
+    await _open(tester);
+
+    final button = tester.getCenter(_save);
+    await tester.tapAt(button);
+    await tester.pump();
+    await tester.tapAt(button);
+    await tester.pumpAndSettle();
+
+    expect(_saves(), hasLength(1));
+  });
+
+  testWidgets('two taps in the same instant save every exercise once and leave the client page open', (tester) async {
+    t.adapter.onPost(_logs, respond: (_) => t.adapter.ok(null));
+    await _open(tester);
+
+    await tester.tap(_save);
+    await tester.tap(_save);
+    await tester.pumpAndSettle();
+
+    expect(_saves(), hasLength(1));
+    expect(find.text('the client'), findsOneWidget);
+  });
 }
 
 Future<void> _type(WidgetTester tester, String label, String text) async {

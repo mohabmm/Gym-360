@@ -22,15 +22,6 @@ Future<PhotoServer> _openPhotos(WidgetTester tester, [List<Map<String, dynamic>>
   return server;
 }
 
-/// Types [day] in the open calendar, the way the phone's language writes it, and accepts it.
-Future<void> _pickDay(WidgetTester tester, DateTime day) async {
-  Finder inCalendar(Finder what) => find.descendant(of: find.byType(DatePickerDialog), matching: what);
-  await tapAndSettle(tester, inCalendar(find.byIcon(Icons.edit_outlined)));
-  final words = MaterialLocalizations.of(tester.element(find.byType(DatePickerDialog)));
-  await tester.enterText(inCalendar(find.byType(TextField)), words.formatCompactDate(day));
-  await tapAndSettle(tester, inCalendar(find.text(words.okButtonLabel)));
-}
-
 final _year = DateTime.now().year;
 
 /// The address of every picture on the screen.
@@ -161,7 +152,7 @@ void _photoTests() {
     final server = await _openPhotos(tester);
     await tapAndSettle(tester, find.byIcon(Icons.add_a_photo));
     await tapAndSettle(tester, find.text('متصورة النهارده'));
-    await _pickDay(tester, DateTime(2026, 9, 3));
+    await pickDay(tester, DateTime(2026, 9, 3));
     await tapAndSettle(tester, find.text('من قدام'));
 
     expect(server.photos.single['date'], '2026-09-03');
@@ -171,7 +162,7 @@ void _photoTests() {
     final server = await _openPhotos(tester, [photoDto('p1', 'Front', '$_year-12-20')]);
     await tapAndSettle(tester, find.text('20/12'));
     await tapAndSettle(tester, find.byTooltip('عدّل يوم الصورة'));
-    await _pickDay(tester, DateTime(_year - 1, 9, 3));
+    await pickDay(tester, DateTime(_year - 1, 9, 3));
 
     expect(server.photos.single['date'], '${_year - 1}-09-03');
     expect(find.text('03/09/${_year - 1}'), findsOneWidget);
@@ -182,7 +173,7 @@ void _photoTests() {
     final server = await _openPhotos(tester, [photoDto('p1', 'Front', '${_year + 2}-01-05')]);
     await tapAndSettle(tester, find.text('05/01/${_year + 2}'));
     await tapAndSettle(tester, find.byTooltip('عدّل يوم الصورة'));
-    await _pickDay(tester, DateTime(_year - 1, 9, 3));
+    await pickDay(tester, DateTime(_year - 1, 9, 3));
 
     expect(server.photos.single['date'], '${_year - 1}-09-03');
   });
@@ -192,7 +183,7 @@ void _photoTests() {
     server.refuses = true;
     await tapAndSettle(tester, find.text('20/12'));
     await tapAndSettle(tester, find.byTooltip('عدّل يوم الصورة'));
-    await _pickDay(tester, DateTime(_year - 1, 9, 3));
+    await pickDay(tester, DateTime(_year - 1, 9, 3));
 
     expect(find.text(failedAr), findsOneWidget);
     expect(find.text('20/12'), findsOneWidget);

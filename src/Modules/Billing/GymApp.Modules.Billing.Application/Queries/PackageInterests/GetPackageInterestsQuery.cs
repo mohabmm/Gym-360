@@ -20,7 +20,9 @@ public sealed record PackageInterestDto(
     string State,
     DateTime CreatedAt,
     int? RequestedSessions = null,
-    string? RequestedPackageName = null);
+    string? RequestedPackageName = null,
+    // The package they picked from the gym's list, so the desk's sale starts from it.
+    Guid? RequestedTemplateId = null);
 
 public static class PackageInterestStates
 {

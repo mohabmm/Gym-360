@@ -3,34 +3,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../gamification/presentation/providers/gamification_providers.dart';
 import '../../../../core/reloads.dart';
 import '../../../../core/router.dart';
 import '../../../scheduling/presentation/providers/scheduling_providers.dart';
+import '../../../scheduling/presentation/screens/session_feedback_screen.dart';
+import '../../../scheduling/presentation/widgets/feel_choices.dart';
 import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
 import 'my_progress_widgets.dart';
 
 bool _ar(BuildContext context) => Localizations.localeOf(context).languageCode == 'ar';
 
 /// One tap on how the session felt; sent as how hard it was (RPE) and nothing else: a
-/// rating the member never gave is not made up for them. "More detail" opens the full form.
+/// rating the member never gave is not made up for them. "Write a note" opens the full form.
 class SessionFeelRow extends ConsumerStatefulWidget {
   final String sessionId;
 
-  /// The member already sent feedback for this session.
-  final bool alreadySent;
+  /// What the member already said about this session (null = nothing yet).
+  final SessionMemberLogModel? said;
 
-  /// The member already rated the coach for it. How it felt is not a rating: that is still asked.
-  final bool alreadyRated;
-
-  const SessionFeelRow({super.key, required this.sessionId, this.alreadySent = false, this.alreadyRated = false});
-
-  /// Label → RPE (1–10) sent to the API.
-  static const feels = <(String, String, String, int)>[
-    ('😌', 'سهلة', 'Easy', 3),
-    ('🙂', 'كويسة', 'Good', 5),
-    ('😤', 'صعبة', 'Tough', 7),
-    ('🔥', 'نار', 'Brutal', 9),
-  ];
+  const SessionFeelRow({super.key, required this.sessionId, this.said});
 
   @override
   ConsumerState<SessionFeelRow> createState() => _SessionFeelRowState();
@@ -41,6 +33,13 @@ class _SessionFeelRowState extends ConsumerState<SessionFeelRow> {
   bool _sent = false;
 
   void _openFeedback() => context.push(AppRoutes.sessionFeedback.replaceFirst(':sessionId', widget.sessionId));
+
+  /// How it felt is not all: stars where the gym rates its coaches, and one note.
+  String? get _moreToSay {
+    final isArabic = _ar(context);
+    if (widget.said.canRate(ratingsOn: ref.watch(coachRatingsOnProvider))) return isArabic ? 'قيّم مدربك' : 'Rate your coach';
+    return widget.said.hasNote ? null : (isArabic ? 'اكتب ملاحظة' : 'Write a note');
+  }
 
   Future<void> _send(int rpe) async {
     final isArabic = _ar(context);
@@ -66,7 +65,7 @@ class _SessionFeelRowState extends ConsumerState<SessionFeelRow> {
   Widget build(BuildContext context) {
     final isArabic = _ar(context);
     final text = Theme.of(context).textTheme;
-    if (_sent || widget.alreadySent) {
+    if (_sent || widget.said != null) {
       return Container(
         key: const Key('feel_thanks'),
         padding: const EdgeInsets.all(12),
@@ -79,12 +78,8 @@ class _SessionFeelRowState extends ConsumerState<SessionFeelRow> {
           const Icon(Icons.check_circle, color: AppColors.success, size: 20),
           const SizedBox(width: 8),
           Expanded(child: Text(isArabic ? 'شكرًا، وصل رأيك لمدربك' : 'Thanks, sent to your coach', style: text.bodyMedium)),
-          if (!widget.alreadyRated)
-            TextButton(
-              key: const Key('feel_rate_coach'),
-              onPressed: _openFeedback,
-              child: Text(isArabic ? 'قيّم مدربك' : 'Rate your coach'),
-            ),
+          if (_moreToSay case final label?)
+            TextButton(key: const Key('feel_rate_coach'), onPressed: _openFeedback, child: Text(label)),
         ]),
       );
     }
@@ -97,33 +92,13 @@ class _SessionFeelRowState extends ConsumerState<SessionFeelRow> {
           Text(isArabic ? 'الحصة كانت عاملة إزاي؟' : 'How did it feel?',
               style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              for (final (emoji, ar, en, rpe) in SessionFeelRow.feels)
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 3),
-                    child: OutlinedButton(
-                      key: Key('feel_$rpe'),
-                      style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 10)),
-                      onPressed: _sending == null ? () => _send(rpe) : null,
-                      child: _sending == rpe
-                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                          : Column(mainAxisSize: MainAxisSize.min, children: [
-                              Text(emoji, style: const TextStyle(fontSize: 20)),
-                              Text(isArabic ? ar : en, style: text.labelSmall, maxLines: 1),
-                            ]),
-                    ),
-                  ),
-                ),
-            ],
-          ),
+          FeelChoices(sending: _sending, onPick: (feel) => _send(feel.exertion)),
           Align(
             alignment: AlignmentDirectional.centerEnd,
             child: TextButton(
               key: const Key('feel_more_detail'),
               onPressed: _openFeedback,
-              child: Text(isArabic ? 'تفاصيل أكتر' : 'More detail'),
+              child: Text(isArabic ? 'اكتب ملاحظة' : 'Write a note'),
             ),
           ),
         ],

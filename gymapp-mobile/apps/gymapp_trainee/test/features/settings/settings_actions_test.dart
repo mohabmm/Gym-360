@@ -99,11 +99,27 @@ void _deleteTests() {
     await settings.open(tester);
 
     await settings.tapRow(tester, 'حذف الحساب');
-    expect(find.textContaining('مش هينفع ترجعه، وحصصك الجاية هتتلغي'), findsOneWidget);
+    expect(find.textContaining('مش هيرجع تاني، والحصص الجاية هتتلغي'), findsOneWidget);
     await _answer(tester, 'إلغاء');
 
     expect(settings.sent('DELETE'), isEmpty);
     expect(settings.member.signedOut, isFalse);
+  });
+
+  testWidgets('says how many sessions go with the account, before anything is deleted', (tester) async {
+    final settings = _Settings();
+    settings.server.onGet(ApiEndpoints.myPackages,
+        respond: (_) => settings.server.ok([
+              {'id': 'p-1', 'totalSessions': 8, 'remainingSessions': 2, 'status': 'Active'},
+              {'id': 'p-2', 'totalSessions': 4, 'remainingSessions': 1, 'status': 'Active'},
+            ]));
+    await settings.open(tester);
+
+    await settings.tapRow(tester, 'حذف الحساب');
+
+    expect(find.textContaining('باقي 3 حصص في باقتك وهتضيع مع الحساب'), findsOneWidget);
+    expect(find.textContaining('مكالمة للاستقبال الأول'), findsOneWidget);
+    expect(settings.sent('DELETE'), isEmpty);
   });
 
   testWidgets('a yes deletes it on the server, then signs the member out', (tester) async {
@@ -139,36 +155,30 @@ void _notificationTests() {
           respond: (_) => settings.server.ok({
                 'preferences': [
                   {'notificationType': 'SessionReminder', 'pushEnabled': true},
-                  {'notificationType': 'General', 'pushEnabled': false},
+                  {'notificationType': 'PackageLow', 'pushEnabled': false},
                 ],
+                'quietHoursStart': '22:00:00',
+                'quietHoursEnd': '07:00:00',
               }))
       ..onPut(ApiEndpoints.notificationPreferences,
           respond: (_) => saves ? settings.server.noContent() : settings.server.error(500));
     return settings;
   }
 
-  testWidgets('open as they were saved, and turning reminders off saves that and nothing else', (tester) async {
+  testWidgets('open as they were saved, and turning one off saves that and nothing else', (tester) async {
     final settings = withSaved(saves: true);
     await settings.open(tester);
     await settings.tapRow(tester, 'تفضيلات الإشعارات');
-    expect((_switch(tester, 'تذكيرات الحصص').value, _switch(tester, 'العروض').value), (true, false));
+    expect((_switch(tester, 'حصصك').value, _switch(tester, 'باقتك').value), (true, false));
 
-    await tester.tap(find.text('تذكيرات الحصص'));
+    await tester.tap(find.text('حصصك'));
     await letNetworkAnswer(tester);
 
     final body = settings.sent('PUT').single.bodyAsMap!;
     final saved = {for (final p in body['preferences'] as List) p['notificationType']: p['pushEnabled']};
-    expect(body['gymId'], 'g1');
-    expect(saved, {
-      'SessionReminder': false,
-      'MembershipExpiry': true,
-      'Announcement': true,
-      'Message': true,
-      'General': false,
-      'WorkoutAssigned': true,
-      'Achievement': true,
-    });
-    expect(_switch(tester, 'تذكيرات الحصص').value, isFalse);
+    expect((body['gymId'], body['quietHoursStart'], body['quietHoursEnd']), ('g1', '22:00:00', '07:00:00'));
+    expect(saved, {'SessionReminder': false, 'SessionRecap': false});
+    expect(_switch(tester, 'حصصك').value, isFalse);
   });
 
   testWidgets('a choice the server did not save goes back to what is saved', (tester) async {
@@ -176,10 +186,10 @@ void _notificationTests() {
     await settings.open(tester);
     await settings.tapRow(tester, 'تفضيلات الإشعارات');
 
-    await tester.tap(find.text('تذكيرات الحصص'));
+    await tester.tap(find.text('حصصك'));
     await letNetworkAnswer(tester);
 
-    expect(_switch(tester, 'تذكيرات الحصص').value, isTrue, reason: 'the reminders still come');
+    expect(_switch(tester, 'حصصك').value, isTrue, reason: 'the notices still come');
   });
 }
 

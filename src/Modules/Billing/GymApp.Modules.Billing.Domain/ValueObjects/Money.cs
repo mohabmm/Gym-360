@@ -22,5 +22,8 @@ public sealed record Money
         return new Money(amount, currency);
     }
 
+    /// <summary>The same money going the other way: given back.</summary>
+    public Money Reversed() => new(-Amount, Currency);
+
     public static Money Zero(string currency = "EGP") => new(0, currency);
 }

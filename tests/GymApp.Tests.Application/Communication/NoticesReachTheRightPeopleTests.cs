@@ -1,6 +1,7 @@
 using GymApp.Common.Application.Abstractions;
 using GymApp.Common.Application.FeatureFlags;
 using GymApp.Modules.Billing.IntegrationEvents;
+using GymApp.Modules.Billing.Shared;
 using GymApp.Modules.Communication.Application.Abstractions;
 using GymApp.Modules.Communication.Application.Commands.MarkMessagesRead;
 using GymApp.Modules.Communication.Application.Commands.MarkNotificationRead;
@@ -12,7 +13,9 @@ using GymApp.Modules.Communication.Domain.Entities;
 using GymApp.Modules.Communication.Domain.Enums;
 using GymApp.Modules.Communication.Domain.Events;
 using GymApp.Modules.Communication.Domain.Repositories;
+using GymApp.Modules.Gyms.IntegrationEvents;
 using GymApp.Modules.Gyms.Shared;
+using GymApp.Modules.Identity.IntegrationEvents;
 using GymApp.Modules.Identity.Shared;
 using GymApp.Modules.Scheduling.IntegrationEvents;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -68,7 +71,18 @@ public class NoticesReachTheRightPeopleTests
         _received.Should().OnlyContain(n => n.Body.Contains("Ahmed Ali") && n.Type == NotificationType.SessionDisputed);
         _received.Should().OnlyContain(n => n.Data["type"] == "session_disputed", "the tap opens the review list");
         _received.Single(n => n.UserId == Coach).Body.Should()
-            .NotContain("قائمة المراجعة", "the coach has none").And.Contain("سيراجعها الاستقبال");
+            .NotContain("المراجعة", "the coach has no such list").And.Contain("الاستقبال هيراجعها");
+    }
+
+    [Fact]
+    public async Task An_objection_taken_back_is_told_to_everyone_who_heard_of_it()
+    {
+        await new SessionDisputedIntegrationEventHandler(_flags, _desk, _notifier)
+            .Handle(new SessionDisputeTakenBackIntegrationEvent(Guid.NewGuid(), Coach, Member, Gym), CancellationToken.None);
+
+        ToldInOrder.Should().BeEquivalentTo(new[] { Desk, Coach });
+        _received.Should().OnlyContain(n => n.Body.Contains("Ahmed Ali") && n.Body.Contains("اتأكدت"));
+        _received.Should().NotContain(n => n.Data["type"] == "session_disputed", "there is nothing left to review");
     }
 
     [Fact]
@@ -105,7 +119,7 @@ public class NoticesReachTheRightPeopleTests
         await (flag switch
         {
             FeatureKeys.PtDualSessionLogging => new SessionDisputedIntegrationEventHandler(_flags, _desk, _notifier)
-                .Handle(new(Guid.NewGuid(), Coach, Member, Gym), default),
+                .Handle(new SessionDisputedIntegrationEvent(Guid.NewGuid(), Coach, Member, Gym), default),
             FeatureKeys.PtPackageInterest => new PackageInterestCreatedIntegrationEventHandler(_flags, _desk, _notifier)
                 .Handle(new(Guid.NewGuid(), Gym, Member, Coach, "Renewal", 8), default),
             _ => new TrialRecapSentIntegrationEventHandler(_flags, _notifier)
@@ -119,21 +133,15 @@ public class NoticesReachTheRightPeopleTests
     [Theory]
     [InlineData(true, NotificationType.SessionConfirmation)]
     [InlineData(false, NotificationType.SessionReminder)]
-    public async Task A_logged_session_is_told_to_the_coach_and_to_the_member(bool memberConfirms, NotificationType memberNotice)
+    public async Task A_logged_session_is_told_to_the_member_and_not_to_the_coach_who_logged_it(bool memberConfirms, NotificationType memberNotice)
     {
         if (!memberConfirms) SwitchedOff(FeatureKeys.PtDualSessionLogging);
         var handler = new SessionCompletedIntegrationEventHandler(_flags, _notifier);
 
         await handler.Handle(new SessionCompletedIntegrationEvent(Guid.NewGuid(), Coach, Member, Gym), CancellationToken.None);
 
-        _received.Select(n => (n.UserId, n.Type)).Should().BeEquivalentTo(new[]
-        {
-            (Coach, NotificationType.TrainerFeedback), (Member, memberNotice),
-        });
-        // Eight sessions a day gave eight identical rows that opened nothing.
-        var coachRow = _received.Single(n => n.UserId == Coach);
-        coachRow.Body.Should().Contain("Ahmed Ali");
-        coachRow.Data["memberId"].Should().Be(Member.ToString(), "the tap opens this client");
+        // C-25: 20 of the 26 on his bell were his own sessions, and he stopped looking.
+        _received.Select(n => (n.UserId, n.Type)).Should().Equal((Member, memberNotice));
         _received.Single(n => n.UserId == Member).Data.Values.Contains("session_confirm").Should().Be(memberConfirms, "the tap opens the confirm screen");
         await _push.ReceivedWithAnyArgs(memberConfirms ? 1 : 0).SendAsync(default, default!, default);
         await _unitOfWork.Received().SaveChangesAsync(Arg.Any<CancellationToken>());
@@ -202,6 +210,21 @@ public class NoticesReachTheRightPeopleTests
         await ShouldReachAsync(expected);
     }
 
+    // With "offers" off, a member never read that somebody gave them a new password.
+    [Fact]
+    public async Task A_notice_about_the_persons_own_account_has_no_switch()
+    {
+        var preference = NotificationPreference.Create(Member, Gym);
+        foreach (var type in Enum.GetValues<NotificationType>())
+            preference.SetPreference(type, pushEnabled: false, inAppEnabled: false);
+        _preferences.GetByUserAsync(Member, Gym, Arg.Any<CancellationToken>()).Returns(preference);
+
+        await new FirstPasswordGivenIntegrationEventHandler(_notifier)
+            .Handle(new FirstPasswordGivenIntegrationEvent(Member, Gym, DateTime.UtcNow), CancellationToken.None);
+
+        _received.Should().ContainSingle(n => n.UserId == Member);
+    }
+
     [Fact]
     public async Task A_notice_goes_only_where_it_belongs()
     {
@@ -259,5 +282,21 @@ public class NoticesReachTheRightPeopleTests
         chat.Messages.Select(m => (m.SenderId, m.IsRead)).Should().Equal((Coach, true), (Member, false));
         await live.Received(1).NotifyMessagesReadAsync(chat.Id, Member, Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // 1,050 pounds of sessions went with the account, and neither the desk nor the coach heard of it.
+    [Fact]
+    public async Task An_account_deleted_with_sessions_left_is_told_to_the_desk_with_the_number_and_to_the_coach()
+    {
+        var left = Substitute.For<ISessionsLeftLookup>();
+        left.GetAsync(Gym, Member, Arg.Any<CancellationToken>()).Returns(new[] { new SessionsLeft(Coach, 3, IsTrial: false) });
+
+        await new MemberDeletedAccountIntegrationEventHandler(left, _desk, _notifier)
+            .Handle(new MemberDeletedAccountIntegrationEvent(Gym, Member), default);
+
+        ToldInOrder.Should().Equal(Desk, Coach);
+        _received.Should().OnlyContain(n => n.Title.Contains("Ahmed Ali"));
+        _received[0].Body.Should().Contain("3 حصص مع كابتن Bassem");
+        _received[1].Data.Should().NotContainKey("memberId", "the client is no longer on the coach's list");
     }
 }

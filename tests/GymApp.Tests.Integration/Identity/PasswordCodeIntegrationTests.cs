@@ -43,8 +43,18 @@ public sealed class PasswordCodeIntegrationTests : BaseIntegrationTest
             .OrderBy(c => c.CreatedAt).Select(c => c.Code).ToListAsync();
     }
 
+    /// <summary>The codes sent so far were sent two minutes earlier than they were.</summary>
+    private async Task TwoMinutesPassAsync()
+    {
+        using var scope = Factory.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<IdentityDbContext>().OtpCodes
+            .Where(c => c.UserId == _member.Id)
+            .ExecuteUpdateAsync(c => c.SetProperty(o => o.CreatedAt, o => o.CreatedAt.AddMinutes(-2)));
+    }
+
     private async Task<string> SendAndReadAsync()
     {
+        await TwoMinutesPassAsync();
         await AskForCodeAsync();
         return (await CodesAsync())[^1];
     }
@@ -89,11 +99,23 @@ public sealed class PasswordCodeIntegrationTests : BaseIntegrationTest
             new { userId = _member.Id, code = emailCode, purpose = "EmailVerification" }).ShouldBeAsync(HttpStatusCode.OK);
     }
 
+    // N-3: pressed again and again, each press was one more mail.
+    [Fact]
+    public async Task Pressing_again_at_once_sends_no_second_mail_and_the_first_code_works()
+    {
+        var code = await SendAndReadAsync();
+        await AskForCodeAsync();
+        await AskForCodeAsync();
+
+        (await CodesAsync()).Should().Equal(code);
+        await ResetWithAsync(code).ShouldBeAsync(HttpStatusCode.OK);
+    }
+
     [Fact]
     public async Task Nobody_can_ask_for_more_than_five_codes_an_hour()
     {
         for (var i = 0; i < 7; i++)
-            await AskForCodeAsync();
+            await SendAndReadAsync();
 
         (await CodesAsync()).Should().HaveCount(5, "each code is five more guesses, and one more mail in the inbox");
     }

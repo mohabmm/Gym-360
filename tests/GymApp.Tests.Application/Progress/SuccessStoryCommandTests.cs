@@ -35,6 +35,7 @@ public sealed class SuccessStoryCommandTests
     private readonly IBodyMetricEntryRepository _metrics = Substitute.For<IBodyMetricEntryRepository>();
     private readonly IProgressGoalRepository _goals = Substitute.For<IProgressGoalRepository>();
     private readonly ITrainerAssignmentLookup _assignments = Substitute.For<ITrainerAssignmentLookup>();
+    private readonly ITimeWithGymLookup _timeWithGym = Substitute.For<ITimeWithGymLookup>();
     private readonly IUserDisplayLookup _users = Substitute.For<IUserDisplayLookup>();
     private readonly IIntegrationEventPublisher _events = Substitute.For<IIntegrationEventPublisher>();
     private readonly IProgressUnitOfWork _unitOfWork = Substitute.For<IProgressUnitOfWork>();
@@ -46,6 +47,7 @@ public sealed class SuccessStoryCommandTests
     {
         _clock.UtcNow.Returns(Now);
         TheGymHasStories(on: true);
+        StartedHere(Before.AddDays(-30), sessions: 20);
         _beforePhoto = PhotoOf(Before);
         _afterPhoto = PhotoOf(After);
         _assignments.GetAssignedTrainersAsync(_member, Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
@@ -60,6 +62,23 @@ public sealed class SuccessStoryCommandTests
 
     private void TheGymHasStories(bool on) =>
         _flags.IsEnabledAsync(_gym, FeatureKeys.PtSuccessStories, Arg.Any<CancellationToken>()).Returns(on);
+
+    private void StartedHere(DateOnly day, int sessions) =>
+        _timeWithGym.GetAsync(_gym, _member, Arg.Any<CancellationToken>()).Returns(new TimeWithGym(day, sessions));
+
+    // He joined that day, trained once, and the gym showed «6 أسابيع تمرين» to everybody.
+    [Fact]
+    public async Task The_weeks_are_those_with_this_gym_and_the_staff_read_how_long_that_is()
+    {
+        StartedHere(After, sessions: 1);
+
+        (await Share()).Value.Weeks.Should().Be(0, "the photo before is older than the membership");
+
+        _stories.GetByStatusAsync(_gym, SuccessStoryStatus.Pending, Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(_saved);
+        var toReview = await new GetPendingSuccessStoriesQueryHandler(_stories, _flags, _timeWithGym)
+            .Handle(new GetPendingSuccessStoriesQuery(_gym), default);
+        toReview.Value.Single().Should().Match<SuccessStoryDto>(s => s.WithGymSince == After && s.SessionsTaken == 1);
+    }
 
     private Guid PhotoOf(DateOnly date)
     {
@@ -81,7 +100,7 @@ public sealed class SuccessStoryCommandTests
 
     private Task<Result<SuccessStoryDto>> Share(bool anonymous = false, Guid? after = null)
     {
-        var builder = new StorySubmissionBuilder(_photos, new StoryFactsReader(_metrics, _goals, _assignments, _users), _clock);
+        var builder = new StorySubmissionBuilder(_photos, new StoryFactsReader(_metrics, _goals, _assignments, _users), _timeWithGym, _clock);
         return new SubmitSuccessStoryCommandHandler(_stories, builder, _flags, _events, _unitOfWork)
             .Handle(new SubmitSuccessStoryCommand(_member, _gym, _beforePhoto, after ?? _afterPhoto, anonymous, "أوافق"), default);
     }
@@ -100,6 +119,26 @@ public sealed class SuccessStoryCommandTests
 
         story.DisplayName.Should().Be("محمد ح.");
         await IsSavedAndWaiting(story);
+    }
+
+    // «محمود عبد الرحمن» was shown as «محمود ا.»: the first letter of "الرحمن", which says nothing.
+    [Theory]
+    [InlineData("محمود عبد الرحمن", "محمود ع.")]
+    [InlineData("محمود عبدالرحمن", "محمود ع.")]
+    [InlineData("سارة محمد أبو العلا", "سارة أ.")]
+    [InlineData("محمد السيد", "محمد س.")]
+    [InlineData("Ahmed Abdel Rahman", "Ahmed A.")]
+    [InlineData("Ahmed El-Sayed", "Ahmed S.")]
+    [InlineData("محمد ال", "محمد ا.")]
+    [InlineData("عبد الرحمن", "عبد الرحمن")]
+    [InlineData("عبد الرحمن حسن", "عبد الرحمن ح.")]
+    [InlineData("منى", "منى")]
+    public async Task The_short_name_starts_the_family_name_as_people_say_it(string fullName, string shown)
+    {
+        _users.GetDisplayNamesAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, UserDisplay> { [_member] = new(_member, fullName, null) });
+
+        (await Share()).Value.DisplayName.Should().Be(shown);
     }
 
     [Fact]
@@ -171,6 +210,7 @@ public sealed class SuccessStoryCommandTests
         TheGymHasStories(on: false);
         (await TakeBack(by: _member)).IsSuccess.Should().BeTrue("consent can be taken back even with stories off");
         TheGymHasStories(on: true);
+        StartedHere(Before.AddDays(-30), sessions: 20);
 
         _saved[0].Status.Should().Be(SuccessStoryStatus.Withdrawn);
         (await Share()).IsSuccess.Should().BeTrue();

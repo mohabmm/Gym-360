@@ -189,6 +189,16 @@ void _undoTests() {
     expect(_next(2), findsOneWidget);
   });
 
+  testWidgets('an answer lost on the way back: the meal is ticked and it does not say "not logged"', (tester) async {
+    final day = DietDay.three()..losesAnswers = true;
+    await _pump(tester, day.api);
+    await _tap(tester, 'today-meal-ate-0');
+
+    expect(find.text('اتسجلت، بالهنا والشفا'), findsOneWidget);
+    expect(find.text('ماتسجلتش، جرّب تاني'), findsNothing);
+    expect(_next(1), findsOneWidget);
+  });
+
   testWidgets('the snackbar goes away by itself: tomorrow it would take back another meal', (tester) async {
     await _pump(tester, DietDay.three().api);
     await _tap(tester, 'today-meal-ate-0');

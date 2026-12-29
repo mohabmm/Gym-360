@@ -47,6 +47,17 @@ export function useGymSubscription(gymId: string) {
   );
 }
 
+/** How many people a gym may have now: by its features set where it has one, else by its plan. -1 is "no limit". */
+export interface GymLimits {
+  memberLimit: number;
+  trainerLimit: number;
+  staffLimit: number;
+}
+
+export function useGymLimits(gymId: string) {
+  return useApiQuery<GymLimits>(['plan-features', gymId], BILLING.MY_FEATURES, { gymId }, { enabled: !!gymId });
+}
+
 /** A plan's name and price are also shown on every gym that is on it: those are read again too. */
 export function useInvalidatePlans() {
   const { invalidate } = useInvalidateQueries();
@@ -96,6 +107,7 @@ export function useChangePlan() {
       invalidate(['subscriptions']);
       invalidate(['gyms']);
       invalidate(['plan-change-log']);
+      invalidate(['plan-features']);
     },
   });
 }
