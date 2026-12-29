@@ -11,7 +11,10 @@ class AmountField extends StatelessWidget {
   final bool isArabic;
   final VoidCallback? onChanged;
 
-  const AmountField({super.key, required this.controller, required this.most, required this.isArabic, this.onChanged});
+  /// Another title than "amount received", for money that goes back.
+  final String? label;
+
+  const AmountField({super.key, required this.controller, required this.most, required this.isArabic, this.onChanged, this.label});
 
   String? _check(String? text) {
     final amount = PackageNumbers.price(text ?? '');
@@ -25,7 +28,7 @@ class AmountField extends StatelessWidget {
         key: const ValueKey('received-amount'),
         controller: controller,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        decoration: InputDecoration(labelText: isArabic ? 'المبلغ اللي اتدفع (ج.م)' : 'Amount received (EGP)'),
+        decoration: InputDecoration(labelText: label ?? (isArabic ? 'المبلغ اللي اتدفع (ج.م)' : 'Amount received (EGP)')),
         validator: _check,
         onChanged: (_) => onChanged?.call(),
       );
@@ -37,14 +40,17 @@ class MethodField extends StatelessWidget {
   final bool isArabic;
   final ValueChanged<String> onChanged;
 
-  const MethodField({super.key, required this.value, required this.isArabic, required this.onChanged});
+  /// Another title than "payment method", for money that goes back.
+  final String? label;
+
+  const MethodField({super.key, required this.value, required this.isArabic, required this.onChanged, this.label});
 
   @override
   Widget build(BuildContext context) => DropdownButtonFormField<String>(
         key: const ValueKey('received-method'),
         initialValue: value,
         isExpanded: true,
-        decoration: InputDecoration(labelText: isArabic ? 'طريقة الدفع' : 'Payment method'),
+        decoration: InputDecoration(labelText: label ?? (isArabic ? 'طريقة الدفع' : 'Payment method')),
         items: [
           for (final MapEntry(key: method, value: (ar, en)) in kAssignPaymentMethods.entries)
             DropdownMenuItem(value: method, child: Text(isArabic ? ar : en)),

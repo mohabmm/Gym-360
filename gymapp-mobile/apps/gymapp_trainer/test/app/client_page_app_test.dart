@@ -295,6 +295,24 @@ void _answeredSessionTests() {
       expect(find.text('Completed'), findsNothing);
     });
   }
+
+  testWidgets('one the desk took back says who, when and why', (tester) async {
+    t.adapter.onGet(ApiEndpoints.sessions,
+        respond: (_) => t.adapter.ok({
+              'items': [
+                {
+                  ..._session(DateTime(2026, 12, 3, 18, 30), 'Completed'),
+                  'memberConfirmation': 'Reversed',
+                  'takenBack': {'at': '2020-12-29T12:00:00Z', 'byCoach': false, 'afterObjection': false, 'reason': 'Wrong day'},
+                },
+              ],
+            }));
+    await _open(tester);
+    await _openTab(tester, 'Sessions');
+
+    expect(find.text('Taken back · the front desk · 29 Dec 2020'), findsOneWidget);
+    expect(find.text('Reason: Wrong day'), findsOneWidget);
+  });
 }
 
 void _progressTests() {

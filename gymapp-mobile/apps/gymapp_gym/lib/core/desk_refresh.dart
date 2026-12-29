@@ -42,6 +42,7 @@ List<ProviderOrFamily> _deskNumbers(String? memberId) => [
       dashboardProvider,
       activePackagesProvider,
       owedPackagesProvider,
+      cancelledPackagesProvider,
       notConvertedTrialsProvider,
       finishedPackagesProvider,
       pendingInterestsProvider,

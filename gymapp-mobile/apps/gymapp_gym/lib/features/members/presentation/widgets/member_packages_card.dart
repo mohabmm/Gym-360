@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/desk_ui.dart';
+import '../../../billing/presentation/corrections/package_correction_texts.dart';
+import '../../../billing/presentation/corrections/wrong_sale_sheet.dart';
 import '../../../billing/presentation/package_money.dart';
 import '../../../billing/presentation/widgets/package_money_sheet.dart';
 import 'current_coach.dart';
@@ -70,12 +72,15 @@ class MemberPackageRow extends StatelessWidget {
     return Column(key: ValueKey('member-package-${package.id}'), crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(_name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
       const SizedBox(height: 4),
-      Text(
-        packageStateText(package, isArabic: isArabic),
-        style: theme.textTheme.bodyMedium?.copyWith(color: running ? sessionsLeftColor(package) : AppColors.grey500),
-      ),
+      if (!package.isCancelled)
+        Text(
+          packageStateText(package, isArabic: isArabic),
+          style: theme.textTheme.bodyMedium?.copyWith(color: running ? sessionsLeftColor(package) : AppColors.grey500),
+        ),
+      PackageCorrectionLines(package),
       const SizedBox(height: 4),
       PackageMoneyRow(package),
+      WrongSaleButton(package),
     ]);
   }
 }

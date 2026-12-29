@@ -106,14 +106,14 @@ class RevenueDashboardScreen extends ConsumerWidget {
                         title: Text(
                           (p.memberName != null && p.memberName!.isNotEmpty)
                               ? p.memberName!
-                              : moneyText(p.amount, isArabic: isArabic),
+                              : givenBackText(p.amount, isArabic: isArabic),
                           style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         subtitle: Text(
                           [
-                            moneyText(p.amount, isArabic: isArabic),
+                            givenBackText(p.amount, isArabic: isArabic),
                             if (p.purpose.isNotEmpty)
                               _purposeLabel(p.purpose, isArabic),
                             if (p.day != null)

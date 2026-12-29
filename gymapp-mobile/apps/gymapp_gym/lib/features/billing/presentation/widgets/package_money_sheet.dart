@@ -6,7 +6,10 @@ import '../../../../core/desk_refresh.dart';
 import '../../../../core/desk_ui.dart';
 import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
+import '../../data/package_corrections.dart';
 import '../../data/package_payments.dart';
+import '../corrections/correct_price_dialog.dart';
+import '../corrections/package_correction_texts.dart';
 import '../package_numbers.dart';
 import 'correct_payment_dialog.dart';
 import 'money_fields.dart';
@@ -70,25 +73,37 @@ class _Account extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final price = package.totalPrice?.amount ?? 0;
+    final price = package.amountDue ?? package.totalPrice?.amount ?? 0;
     final paid = paidOf(payments);
     final left = price - paid;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _line(context, isArabic ? 'السعر' : 'Price', price),
+      _line(context, _priceLabel, price),
+      if (package.canBeCorrected && !package.isTrial) _PriceIsWrong(package),
       _line(context, isArabic ? 'اتدفع' : 'Paid', paid),
-      _line(context, isArabic ? 'الباقي' : 'Still to pay', left, strong: true),
+      if (package.isCancelled && left < 0)
+        _line(context, isArabic ? 'فاضل للعضو' : 'Still to give back', -left, strong: true)
+      else
+        _line(context, isArabic ? 'الباقي' : 'Still to pay', left, strong: true),
       const SizedBox(height: 16),
       if (left > 0)
-        _ReceiveForm(package: package, paid: paid, left: left)
+        _MoneyForm(package: package, paid: paid, left: left)
+      else if (package.isCancelled && left < 0)
+        _MoneyForm(package: package, paid: paid, left: -left, goesBack: true)
       else
         Align(
           alignment: AlignmentDirectional.centerStart,
-          child: DeskPill(isArabic ? 'مدفوعة بالكامل' : 'Paid in full', color: AppColors.success, icon: Icons.check_circle_outline),
+          child: DeskPill(_settled, color: AppColors.success, icon: Icons.check_circle_outline),
         ),
       if (payments.isNotEmpty) DeskSectionLabel(isArabic ? 'اللي اتسجل قبل كده' : 'Written down so far'),
-      for (final p in payments) _PaymentRow(package: package, payment: p, left: left, isArabic: isArabic),
+      for (final p in payments) _PaymentRow(package: package, payment: p, paid: paid, left: left, isArabic: isArabic),
     ]);
   }
+
+  String get _priceLabel => package.isCancelled
+      ? (isArabic ? 'ثمن الحصص اللي اتاخدت' : 'The sessions taken')
+      : (isArabic ? 'السعر' : 'Price');
+
+  String get _settled => package.isCancelled ? balanceText(0, isArabic: isArabic) : (isArabic ? 'مدفوعة بالكامل' : 'Paid in full');
 
   Widget _line(BuildContext context, String label, double amount, {bool strong = false}) {
     final style = strong
@@ -104,19 +119,48 @@ class _Account extends StatelessWidget {
   }
 }
 
-/// "I received the money": the whole of what is left is filled in; a part is typed over it.
-class _ReceiveForm extends ConsumerStatefulWidget {
+/// Beside the price, for who may put a wrong sale right.
+class _PriceIsWrong extends ConsumerWidget {
+  final SessionPackageModel package;
+
+  const _PriceIsWrong(this.package);
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(mayCorrectProvider)) return const SizedBox.shrink();
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: TextButton(
+        key: const ValueKey('price-is-wrong'),
+        style: TextButton.styleFrom(padding: EdgeInsets.zero),
+        // The price shown here is the old one once it is corrected, so this sheet closes first.
+        onPressed: () {
+          final page = Navigator.of(context);
+          page.pop();
+          showCorrectPrice(page.context, package);
+        },
+        child: Text(isArabic ? 'السعر غلط؟ صلّحه' : 'Wrong price? Correct it'),
+      ),
+    );
+  }
+}
+
+/// "I received the money", or "I gave it back" for a cancelled package: the whole of what is left is
+/// filled in; a part is typed over it.
+class _MoneyForm extends ConsumerStatefulWidget {
   final SessionPackageModel package;
   final double paid;
   final double left;
+  final bool goesBack;
 
-  const _ReceiveForm({required this.package, required this.paid, required this.left});
+  const _MoneyForm({required this.package, required this.paid, required this.left, this.goesBack = false});
 
   @override
-  ConsumerState<_ReceiveForm> createState() => _ReceiveFormState();
+  ConsumerState<_MoneyForm> createState() => _MoneyFormState();
 }
 
-class _ReceiveFormState extends ConsumerState<_ReceiveForm> {
+class _MoneyFormState extends ConsumerState<_MoneyForm> {
   final _form = GlobalKey<FormState>();
   late final _amount = TextEditingController(text: plainAmount(widget.left));
   String _method = 'Cash';
@@ -130,7 +174,7 @@ class _ReceiveFormState extends ConsumerState<_ReceiveForm> {
   /// The money was written down (by this try, an earlier one or a colleague): the box asks for what
   /// is left now. Only "someone wrote money down since" is still worth reading.
   @override
-  void didUpdateWidget(_ReceiveForm old) {
+  void didUpdateWidget(_MoneyForm old) {
     super.didUpdateWidget(old);
     if (old.paid == widget.paid) return;
     _amount.text = plainAmount(widget.left);
@@ -154,7 +198,7 @@ class _ReceiveFormState extends ConsumerState<_ReceiveForm> {
       _error = null;
     });
     try {
-      await receivePackageMoney(ref.read(apiClientProvider), widget.package.id, money: money, paidBefore: widget.paid);
+      await _send(money);
     } catch (e) {
       _changedSince = e is ApiException && e.statusCode == 409;
       if (mounted) setState(() => _error = staffErrorText(e, isArabic: isArabic));
@@ -165,11 +209,24 @@ class _ReceiveFormState extends ConsumerState<_ReceiveForm> {
     }
   }
 
+  Future<void> _send(MoneyTyped money) {
+    final (api, id) = (ref.read(apiClientProvider), widget.package.id);
+    return widget.goesBack
+        ? givePackageMoneyBack(api, id, money)
+        : receivePackageMoney(api, id, money: money, paidBefore: widget.paid);
+  }
+
+  String? get _backLabel => widget.goesBack ? (_isArabic ? 'المبلغ اللي رجع للعضو (ج.م)' : 'Amount given back (EGP)') : null;
+
+  String get _done => widget.goesBack
+      ? (_isArabic ? 'رجّعت الفلوس' : 'I gave the money back')
+      : (_isArabic ? 'استلمت الفلوس' : 'I received the money');
+
   @override
   Widget build(BuildContext context) => Form(
         key: _form,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          AmountField(controller: _amount, most: widget.left, isArabic: _isArabic),
+          AmountField(controller: _amount, most: widget.left, isArabic: _isArabic, label: _backLabel),
           const SizedBox(height: 12),
           MethodField(value: _method, isArabic: _isArabic, onChanged: (v) => setState(() => _method = v)),
           if (_error case final error?) ...[
@@ -179,7 +236,7 @@ class _ReceiveFormState extends ConsumerState<_ReceiveForm> {
           const SizedBox(height: 16),
           AppButton(
             key: const ValueKey('receive-money'),
-            text: _isArabic ? 'استلمت الفلوس' : 'I received the money',
+            text: _done,
             icon: Icons.payments_outlined,
             isLoading: _busy,
             onPressed: _busy ? null : _receive,
@@ -192,16 +249,21 @@ class _ReceiveFormState extends ConsumerState<_ReceiveForm> {
 class _PaymentRow extends StatelessWidget {
   final SessionPackageModel package;
   final PackagePayment payment;
+  final double paid;
   final double left;
   final bool isArabic;
 
-  const _PaymentRow({required this.package, required this.payment, required this.left, required this.isArabic});
+  const _PaymentRow({required this.package, required this.payment, required this.paid, required this.left, required this.isArabic});
 
   String get _details => [
         methodText(payment.method, isArabic: isArabic),
         if (payment.paidAt case final day?) DateFormatter.formatShort(day),
         if ((payment.recordedBy ?? '').isNotEmpty) asName(payment.recordedBy!),
       ].join(' · ');
+
+  /// The largest sum this line could have been: with what is left to pay or, for money that went
+  /// back, with what the gym still keeps.
+  double get _most => payment.amount < 0 ? paid - payment.amount : (left > 0 ? left : 0) + payment.amount;
 
   @override
   Widget build(BuildContext context) {
@@ -213,7 +275,7 @@ class _PaymentRow extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
-              moneyText(payment.amount, isArabic: isArabic),
+              givenBackText(payment.amount, isArabic: isArabic),
               style: theme.textTheme.titleSmall?.copyWith(decoration: cancelled ? TextDecoration.lineThrough : null),
             ),
             Text(_details, style: theme.textTheme.bodySmall?.copyWith(color: AppColors.grey500)),
@@ -227,7 +289,7 @@ class _PaymentRow extends StatelessWidget {
         if (!cancelled)
           TextButton(
             key: ValueKey('correct-${payment.id}'),
-            onPressed: () => showCorrectPayment(context, package, payment, most: left + payment.amount),
+            onPressed: () => showCorrectPayment(context, package, payment, most: _most),
             child: Text(isArabic ? 'تصليح' : 'Correct'),
           ),
       ]),

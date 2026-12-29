@@ -27,6 +27,7 @@ const everyDeskFeature = {
   FeatureFlagKeys.ptTrialEndAlerts,
   FeatureFlagKeys.ptPackageInterest,
   FeatureFlagKeys.ptDualSessionLogging,
+  FeatureFlagKeys.ptDeskCorrections,
   FeatureFlagKeys.ptOwnerDashboard,
   FeatureFlagKeys.ptTrainingPlan,
   FeatureFlagKeys.memFirstMonthChallenge,

@@ -4,6 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../../../core/desk_ui.dart';
+import '../../../billing/presentation/corrections/package_correction_texts.dart';
 import '../../../trainers/presentation/providers/trainers_provider.dart';
 import '../providers/member_sessions.dart';
 import 'take_session_back.dart';
@@ -72,7 +73,6 @@ class _SessionLine extends ConsumerWidget {
   const _SessionLine({required this.session, required this.isArabic});
 
   static const _states = <String, ({String ar, String en})>{
-    'reversed': (ar: 'رجعت للباقة', en: 'Back in the package'),
     'disputed': (ar: 'عليها اعتراض', en: 'Disputed'),
     'confirmed': (ar: 'متأكدة', en: 'Confirmed'),
   };
@@ -95,10 +95,11 @@ class _SessionLine extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (about.isNotEmpty) Text(about),
+          if (isTakenBack) TakenBackNote(session.takenBack ?? const SessionTakenBackModel()),
           SessionAnswerView(exertion: session.memberExertion, note: session.memberNote),
         ],
       ),
-      trailing: isTakenBack
+      trailing: isTakenBack || !ref.watch(mayCorrectProvider)
           ? null
           : TextButton(
               key: ValueKey('take-back-${session.id}'),

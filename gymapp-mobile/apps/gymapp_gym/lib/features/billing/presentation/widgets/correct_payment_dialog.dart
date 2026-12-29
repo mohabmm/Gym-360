@@ -28,13 +28,16 @@ class _CorrectPaymentDialog extends ConsumerStatefulWidget {
 
 class _CorrectPaymentDialogState extends ConsumerState<_CorrectPaymentDialog> {
   final _form = GlobalKey<FormState>();
-  late final _amount = TextEditingController(text: plainAmount(widget.payment.amount));
+  late final _amount = TextEditingController(text: plainAmount(widget.payment.amount.abs()));
   final _reason = TextEditingController();
   late String _method = widget.payment.method;
   bool _neverPaid = false;
   MoneyTyped? _sent;
   bool _busy = false;
   String? _error;
+
+  /// Money the gym gave back of a cancelled package.
+  bool get _wentBack => widget.payment.amount < 0;
 
   bool get _isArabic => Localizations.localeOf(context).languageCode == 'ar';
 
@@ -68,11 +71,21 @@ class _CorrectPaymentDialogState extends ConsumerState<_CorrectPaymentDialog> {
     }
   }
 
+  String get _title {
+    final money = moneyText(widget.payment.amount.abs(), isArabic: _isArabic);
+    if (_wentBack) return _isArabic ? 'تصليح مبلغ رجع للعضو: $money' : 'Correct $money given back';
+    return _isArabic ? 'تصليح دفعة $money' : 'Correct a payment of $money';
+  }
+
+  String get _neverText => _wentBack
+      ? (_isArabic ? 'الفلوس دي ما رجعتش للعضو' : 'This money was never given back')
+      : (_isArabic ? 'الفلوس دي ما اتدفعتش' : 'This money was never paid');
+
   @override
   Widget build(BuildContext context) => PopScope(
         canPop: !_busy,
         child: AlertDialog(
-          title: Text(_isArabic ? 'تصليح دفعة ${moneyText(widget.payment.amount, isArabic: true)}' : 'Correct a payment of ${moneyText(widget.payment.amount, isArabic: false)}'),
+          title: Text(_title),
           content: Form(
             key: _form,
             child: SingleChildScrollView(
@@ -96,11 +109,15 @@ class _CorrectPaymentDialogState extends ConsumerState<_CorrectPaymentDialog> {
           key: const ValueKey('never-paid'),
           contentPadding: EdgeInsets.zero,
           value: _neverPaid,
-          title: Text(_isArabic ? 'الفلوس دي ما اتدفعتش' : 'This money was never paid'),
+          title: Text(_neverText),
           onChanged: (v) => setState(() => _neverPaid = v),
         ),
         if (!_neverPaid) ...[
-          AmountField(controller: _amount, most: widget.most, isArabic: _isArabic),
+          AmountField(
+              controller: _amount,
+              most: widget.most,
+              isArabic: _isArabic,
+              label: _wentBack ? (_isArabic ? 'المبلغ اللي رجع للعضو (ج.م)' : 'Amount given back (EGP)') : null),
           const SizedBox(height: 12),
           MethodField(value: _method, isArabic: _isArabic, onChanged: (v) => setState(() => _method = v)),
         ],

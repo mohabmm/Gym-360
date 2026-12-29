@@ -12,7 +12,7 @@ const _member = MemberId('m-1');
 final _reverse = ApiEndpoints.sessionReverse('s-2');
 final _confirm = find.byKey(const ValueKey('take-back-confirm'));
 
-Map<String, dynamic> _session(String id, int day, {String confirmation = 'Confirmed'}) => {
+Map<String, dynamic> _session(String id, int day, {String confirmation = 'Confirmed', Map<String, dynamic>? takenBack}) => {
       'id': id,
       'gymId': 'gym-1',
       'trainerId': 't-1',
@@ -23,15 +23,30 @@ Map<String, dynamic> _session(String id, int day, {String confirmation = 'Confir
       'status': 'Completed',
       'createdAt': '2026-12-${day}T18:00:00.000Z',
       'memberConfirmation': confirmation,
+      'packageId': 'p-1',
+      'takenBack': takenBack,
     };
 
-DeskServer _server() => DeskServer()
+const _takenBack = {'at': '2020-12-29T12:00:00Z', 'byCoach': false, 'afterObjection': false, 'reason': 'اليوم غلط', 'byName': 'نهى سمير'};
+
+/// A package of 10 the session was taken from.
+Map<String, dynamic> _package({String status = 'Active', int left = 7}) => {
+      'id': 'p-1',
+      'memberId': 'm-1',
+      'name': 'باقة الصيف',
+      'totalSessions': 10,
+      'remainingSessions': left,
+      'cancelledSessions': status == 'Cancelled' ? 7 : 0,
+      'status': status,
+    };
+
+DeskServer _server({List<Object> packages = const []}) => DeskServer()
   ..answersGet(ApiEndpoints.gymMemberById(kGym, _member),
       {'memberId': 'm-1', 'firstName': 'منى', 'lastName': 'علي', 'email': 'mona@gym.eg', 'role': 'trainee'})
-  ..answersGet(ApiEndpoints.sessionPackages, <Object>[])
+  ..answersGet(ApiEndpoints.sessionPackages, packages)
   ..answersGet(ApiEndpoints.billingMemberPayments(_member), <Object>[])
   ..answersGet(ApiEndpoints.sessions, {
-    'items': [_session('s-1', 10, confirmation: 'Reversed'), _session('s-2', 12)],
+    'items': [_session('s-1', 10, confirmation: 'Reversed', takenBack: _takenBack), _session('s-2', 12)],
     'totalPages': 1,
   });
 
@@ -54,8 +69,28 @@ void main() {
 
     expect(server.lastSent, {'reason': 'كانت لعضو تاني'});
     expect(_confirm, findsNothing);
-    expect(find.text('الحصة رجعت للباقة'), findsOneWidget);
+    expect(find.text('الحصة اترجّعت ومابقتش محسوبة'), findsOneWidget);
   });
+
+  for (final (what, package, says) in [
+    ('how many are left now and after it', _package(), 'باقي دلوقتي 7 من 10، وهيبقى الباقي 8'),
+    ('that nothing goes back to a package whose rest was cancelled', _package(status: 'Cancelled', left: 0), 'مفيش حصة هترجع لها'),
+  ]) {
+    testWidgets('the question says $what', (tester) async {
+      await _server(packages: [package]).open(tester, const MemberDetailScreen(memberId: 'm-1'));
+      await _tap(tester, find.byKey(const ValueKey('take-back-s-2')));
+
+      expect(find.textContaining(says), findsOneWidget);
+    });
+  }
+
+  for (final (role, sees) in [('receptionist', findsNothing), ('manager', findsOneWidget)]) {
+    testWidgets('where the gym keeps it for the manager: the button for a $role', (tester) async {
+      await _server().open(tester, const MemberDetailScreen(memberId: 'm-1'),
+          flags: {FeatureFlagKeys.ptDeskCorrections: false}, role: role);
+      expect(find.byKey(const ValueKey('take-back-s-2')), sees);
+    });
+  }
 
   testWidgets('a usual reason is one tap; a refusal is said in the window, which stays', (tester) async {
     final server = _server()..refusesPost(_reverse, 409, 'Scheduling.SessionNotRecorded.Conflict');
@@ -70,7 +105,8 @@ void main() {
 
   testWidgets('one already taken back says so and is not offered again; without the feature nothing shows', (tester) async {
     await _server().open(tester, const MemberDetailScreen(memberId: 'm-1'));
-    expect(find.textContaining('رجعت للباقة'), findsOneWidget);
+    expect(find.textContaining('اترجّعت · \u2068نهى سمير\u2069 · 29 ديسمبر'), findsOneWidget);
+    expect(find.text('السبب: اليوم غلط'), findsOneWidget);
     expect(find.byKey(const ValueKey('take-back-s-1')), findsNothing);
 
     await _server().open(tester, const MemberDetailScreen(memberId: 'm-1'), flags: {FeatureFlagKeys.ptDualSessionLogging: false});

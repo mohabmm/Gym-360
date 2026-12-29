@@ -122,6 +122,30 @@ const Map<String, _Wording> _byCode = {
     ar: 'اتسجلت فلوس على الباقة دي من شوية. راجع المكتوب تحت قبل ما تسجّل تاني.',
     en: 'Money was written down for this package a moment ago. Look at it below before you add more.',
   ),
+  'Billing.PackageSessions.Conflict': (
+    ar: 'عدد الحصص الباقية اتغيّر من شوية. راجع الأرقام فوق، وبعدين دوس تاني.',
+    en: 'The number of sessions left changed a moment ago. Look at the numbers above, then press again.',
+  ),
+  'Billing.PackageCancelled.Conflict': (
+    ar: 'الباقي من الباقة دي اتلغى خلاص. هتلاقي مين وليه مكتوبين على الباقة.',
+    en: 'The rest of this package was already cancelled. The package says who did it and why.',
+  ),
+  'Billing.SessionUnderReview.Conflict': (
+    ar: 'فيه حصة من الباقة دي عليها اعتراض مستني رد. رد عليه الأول، وبعدين الغي الباقي.',
+    en: "A session of this package has the member's objection waiting for an answer. Answer it first, then cancel the rest.",
+  ),
+  'Billing.NothingLeftToCancel': (
+    ar: 'كل حصص الباقة دي اتاخدت، فمفيش حاجة تتلغي. لو حصة منهم غلط، رجّعها من «آخر الحصص».',
+    en: 'Every session of this package was taken, so nothing is left to cancel. If one was recorded by mistake, take it back.',
+  ),
+  'Billing.GivenBackMoreThanPaid': (
+    ar: 'المبلغ ده أكبر من اللي اتدفع في الباقة.',
+    en: 'This is more than what was paid for the package.',
+  ),
+  'Billing.PriceBelowPaid': (
+    ar: 'السعر ده أقل من اللي اتدفع. لو الدفعة هي اللي غلط، صلّحها الأول من المدفوعات.',
+    en: 'This price is below what was paid. If the payment is wrong, correct it first in the payments.',
+  ),
   'Billing.TemplateSold.Conflict': (
     ar: 'الباقة دي اتباعت لأعضاء قبل كده. تقدر تخفيها بدل ما تمسحها.',
     en: 'Members already bought this package. You can hide it instead of deleting it.',

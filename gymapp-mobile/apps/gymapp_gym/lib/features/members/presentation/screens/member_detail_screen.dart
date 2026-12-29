@@ -247,7 +247,7 @@ class MemberDetailScreen extends ConsumerWidget {
                             contentPadding: EdgeInsets.zero,
                             leading: const Icon(Icons.receipt),
                             title: Text(
-                              moneyText(p.amount, isArabic: isArabic),
+                              givenBackText(p.amount, isArabic: isArabic),
                             ),
                             subtitle: p.day != null
                                 ? Text(DateFormatter.formatShort(p.day!))
