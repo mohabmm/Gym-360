@@ -1,6 +1,6 @@
 'use client';
 
-import { useDocumentLocale, type Locale } from '@gym360/ui';
+import { arabicCount, useDocumentLocale, type Locale } from '@gym360/ui';
 
 /** Arabic + English words of the Packages page and of a package's money. */
 const TEXT = {
@@ -50,6 +50,7 @@ const TEXT = {
     close: 'Close',
     cancel: 'Cancel',
     methods: { Cash: 'Cash', Card: 'Card', BankTransfer: 'Bank Transfer', Online: 'Mobile Wallet / InstaPay' },
+    purposes: { membership: 'Membership', session_package: 'Session Package', product: 'Product' } as Record<string, string>,
     free: 'Free',
     paidInFull: 'Paid in full',
     paidPart: (paid: string, price: string) => `Paid ${paid} of ${price}`,
@@ -106,7 +107,7 @@ const TEXT = {
     coach: 'المدرب',
     sold: 'اتباعت الباقة.',
     saleFailed: 'البيع ما تمّش. جرّب تاني.',
-    loadError: 'تعذر تحميل الباقات. حدّث الصفحة وجرّب تاني.',
+    loadError: 'ما قدرناش نحمّل الباقات. حدّث الصفحة وجرّب تاني.',
     active: 'الباقات النشطة',
     owed: 'عليهم فلوس',
     onlyOwed: 'اللي لسه عليهم فلوس بس',
@@ -142,6 +143,7 @@ const TEXT = {
     close: 'إغلاق',
     cancel: 'إلغاء',
     methods: { Cash: 'نقدي', Card: 'بطاقة', BankTransfer: 'تحويل بنكي', Online: 'محفظة الكترونية / انستاباي' },
+    purposes: { membership: 'اشتراك الجيم', session_package: 'باقة حصص', product: 'منتج' } as Record<string, string>,
     free: 'مجانية',
     paidInFull: 'مدفوعة بالكامل',
     paidPart: (paid: string, price: string) => `مدفوع ${paid} من ${price}`,
@@ -151,7 +153,7 @@ const TEXT = {
     allOfIt: 'المبلغ كله',
     badReceived: 'المدفوع لازم يكون أكبر من صفر ومش أكبر من السعر.',
     notPaidYet: 'لسه ما اتدفعش',
-    freeQuestion: (n: number) => `من غير سعر: ${n} حصة هتبقى مجانية. نكمّل؟`,
+    freeQuestion: (n: number) => `من غير سعر: ${arabicCount(n, ['حصة واحدة', 'حصتين', 'حصص', 'حصة'])} هتبقى مجانية. نكمّل؟`,
     giveFree: 'أيوه، مجانية',
     templates: (n: number) => `أسعار الباقات (${n})`,
     newTemplate: 'باقة جديدة',
@@ -161,7 +163,7 @@ const TEXT = {
     perSession: 'سعر الحصة',
     total: 'السعر',
     valid: 'الصلاحية',
-    validDays: (n: number) => `${n} يوم`,
+    validDays: (n: number) => arabicCount(n, ['يوم واحد', 'يومين', 'أيام', 'يوم']),
     noLimit: 'من غير حد',
     edit: 'تعديل',
     hide: 'إخفاء',
@@ -192,6 +194,12 @@ export type PackageText = (typeof TEXT)['en'];
 
 /** The ways to pay as choices; the id is the server's own word. */
 export const payChoices = (t: PackageText) => Object.entries(t.methods).map(([id, name]) => ({ id, name }));
+
+/** A way to pay in words, whichever way the server or a page writes it (BankTransfer, bank_transfer). */
+export function payChoiceName(method: string | undefined, t: PackageText): string {
+  const plain = (id: string) => id.replace(/_/g, '').toLowerCase();
+  return payChoices(t).find((m) => plain(m.id) === plain(method ?? ''))?.name ?? method ?? '';
+}
 
 export const packageText = (locale: Locale): PackageText => TEXT[locale] as PackageText;
 

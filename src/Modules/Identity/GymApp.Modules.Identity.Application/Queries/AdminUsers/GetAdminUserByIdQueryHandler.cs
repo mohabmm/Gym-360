@@ -67,7 +67,7 @@ internal sealed class GetAdminUserByIdQueryHandler : IQueryHandler<GetAdminUserB
             AdminRole: adminRole,
             Status: MapStatus(user.Status),
             CreatedAt: user.CreatedAt.ToString("O"),
-            LastLoginAt: null,
+            LastLoginAt: AdminUserDto.When(user.LastLoginAt),
             IsYou: false,
             Gyms: gyms);
 

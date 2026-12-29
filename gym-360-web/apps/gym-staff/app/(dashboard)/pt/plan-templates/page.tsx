@@ -14,7 +14,7 @@ import { PlanSettingsCard } from '@/components/pt/plans/PlanSettingsCard';
 /** pt.training_plan — the gym's plan templates (owner and managers). Coaches use them in the trainer app. */
 export default function PlanTemplatesPage() {
   const t = usePlanText();
-  const { data = [], isLoading, isError } = usePlanTemplates();
+  const { data = [], isLoading, isLoadingError: isError } = usePlanTemplates();
   const gymTemplates = data.filter((x) => x.scope === 'Gym');
   const isEmpty = !isLoading && !isError && gymTemplates.length === 0;
 

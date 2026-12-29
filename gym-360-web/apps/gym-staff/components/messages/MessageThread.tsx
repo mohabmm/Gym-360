@@ -1,7 +1,8 @@
 import type { RefObject } from 'react';
-import { formatDate } from '@gym360/ui';
+import { formatDate, stateText, uiText } from '@gym360/ui';
 import { Send } from 'lucide-react';
 import type { ChatMessage, ChatParticipant } from '@/lib/hooks/useChat';
+import { useMessageText } from '@/lib/messages-text';
 
 function MessageBubble({ message: m, mine }: { message: ChatMessage; mine: boolean }) {
   return (
@@ -16,7 +17,7 @@ function MessageBubble({ message: m, mine }: { message: ChatMessage; mine: boole
         {!mine && (
           <p className="text-[10px] font-medium opacity-70 mb-0.5">{m.senderName}</p>
         )}
-        <p className="whitespace-pre-wrap break-words">{m.content}</p>
+        <p className="whitespace-pre-wrap break-words" dir="auto">{m.content}</p>
         <p className="text-[10px] opacity-60 mt-1">{formatDate(m.sentAt)}</p>
       </div>
     </div>
@@ -35,12 +36,14 @@ interface Props {
 }
 
 export function MessageThread({ other, messages, myUserId, scrollRef, draft, onDraftChange, onSend, sending }: Props) {
+  const t = useMessageText();
+  const states = uiText.use();
   return (
     <>
       <div className="p-3 border-b">
         <p className="text-sm font-semibold">{other?.name}</p>
         <p className="text-xs text-muted-foreground">
-          {other?.role ?? '—'}
+          {other?.role ? stateText(other.role, states) : '—'}
         </p>
       </div>
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3">
@@ -49,7 +52,7 @@ export function MessageThread({ other, messages, myUserId, scrollRef, draft, onD
         ))}
         {messages.length === 0 && (
           <p className="text-center text-sm text-muted-foreground py-8">
-            No messages yet — say hello.
+            {t.sayHello}
           </p>
         )}
       </div>
@@ -57,7 +60,8 @@ export function MessageThread({ other, messages, myUserId, scrollRef, draft, onD
         <input
           value={draft}
           onChange={(e) => onDraftChange(e.target.value)}
-          placeholder="Type a message..."
+          dir="auto"
+          placeholder={t.write}
           className="flex-1 h-10 rounded-lg border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
         />
         <button
@@ -66,7 +70,7 @@ export function MessageThread({ other, messages, myUserId, scrollRef, draft, onD
           className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
         >
           <Send className="h-4 w-4" />
-          {sending ? 'Sending...' : 'Send'}
+          {sending ? t.sending : t.send}
         </button>
       </form>
     </>

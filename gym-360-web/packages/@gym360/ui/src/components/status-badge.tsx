@@ -1,5 +1,6 @@
 'use client';
 
+import { stateText, uiText } from '../lib/ui-text';
 import { cn } from '../lib/utils';
 
 type BadgeVariant =
@@ -69,7 +70,8 @@ interface StatusBadgeProps {
 }
 
 export function StatusBadge({ variant, label, className, dot = false }: StatusBadgeProps) {
-  const displayLabel = label ?? variant.replace(/_/g, ' ');
+  const t = uiText.use();
+  const displayLabel = label ?? stateText(variant, t);
   const classes = variantClasses[variant] ?? variantClasses['default'];
 
   return (

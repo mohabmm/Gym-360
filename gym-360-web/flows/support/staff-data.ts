@@ -48,6 +48,7 @@ const MONTHLY = { id: 'plan1', gymId: GYM_ID, name: 'Monthly', durationDays: 30,
 /** A working gym: what every page of the staff site reads when nothing special is going on. */
 export const quietGym = () => ({
   ...flags(),
+  [`GET ${GYM}`]: { id: GYM_ID, name: 'First Gym', status: 'Active', contact: { phone: '01012345678', email: 'gym@x.com' }, address: null, amenities: ['Parking'], branding: null },
   [`GET ${GYM}/members`]: page([ALI, MONA]),
   [`GET ${GYM}/trainers`]: [OMAR, NEW_COACH],
   [`GET ${GYM}/classes`]: [],
@@ -69,6 +70,8 @@ export const quietGym = () => ({
   'GET /billing/package-interest': [],
   'GET /billing/trials/not-converted': [],
   'GET /scheduling/sessions/review': [],
+  'GET /progress/stories/pending': [],
+  'GET /progress/stories': [],
   'GET /billing/pt-dashboard': { totals: { trialsFinished: 4, trialsConverted: 3, conversionRate: 75, renewals: 2, newPaidPackages: 3, sessionsLogged: 41 }, coaches: [] },
   'GET /gamification/trainers/leaderboard': [{ trainerId: 't1', normalizedScore: 91, totalRatings: 12, uniqueClients: 9, sessionCount: 30, isCoachOfTheMonth: true, averageRating: 4.6 }],
   'GET /training/reports/plan-summary': { activePlans: 7, workoutsThisMonth: 33, membersTrainingThisMonth: 6, challengeEnabled: false, challengeReached: 0, challengeAwaitingDelivery: 0 },

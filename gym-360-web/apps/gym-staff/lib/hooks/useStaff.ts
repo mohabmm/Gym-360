@@ -1,6 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
+import { pageLocale } from '@gym360/ui/lib/locale';
 import apiClient from '@/lib/api-client';
+import { siteText } from '@/lib/site-text';
 import type { StaffMember, StaffSubRole } from '@gym360/ui';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -54,7 +56,7 @@ export function useCreateStaff() {
       firstName: string; lastName: string; email: string; phone: string;
       staffSubRole: string; permissions?: string[];
     }) => {
-      if (!gymId) throw new Error('No gym selected. Pick a gym before adding staff.');
+      if (!gymId) throw new Error(siteText(pageLocale()).noGym);
       // /gyms/{id}/staff/create provisions the user + assigns the StaffRole atomically.
       // The plain /gyms/{id}/staff endpoint requires an existing UserId, which the
       // staff web "Add Staff" flow does not have.

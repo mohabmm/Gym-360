@@ -12,6 +12,7 @@ import {
   type ColumnFiltersState,
   type PaginationState,
 } from '@tanstack/react-table';
+import { uiText } from '../lib/ui-text';
 import { cn } from '../lib/utils';
 import { DataTablePagination, DataTableToolbar, DesktopTable, MobileCards } from './data-table-parts';
 import { displayedRowCount, exportRowsToCsv, searchBinding, serverPageCount } from './data-table-utils';
@@ -23,6 +24,9 @@ interface DataTableProps<TData> {
   searchColumn?: string;
   pageSize?: number;
   enableExport?: boolean;
+  /** Where the list is longer than this page: how the whole of it is saved, and what the button says. */
+  onExport?: () => void;
+  exportLabel?: string;
   onRowClick?: (row: TData) => void;
   emptyMessage?: string;
   className?: string;
@@ -124,12 +128,14 @@ function useDataTableState<TData>({
 export function DataTable<TData>({
   data,
   columns,
-  searchPlaceholder = 'Search...',
+  searchPlaceholder,
   searchColumn,
   pageSize = 10,
   enableExport = false,
+  onExport,
+  exportLabel,
   onRowClick,
-  emptyMessage = 'No data found.',
+  emptyMessage,
   className,
   toolbar,
   isLoading = false,
@@ -140,6 +146,7 @@ export function DataTable<TData>({
   searchValue,
   page,
 }: DataTableProps<TData>) {
+  const t = uiText.use();
   const { table, ...filters } = useDataTableState({
     data,
     columns,
@@ -151,19 +158,19 @@ export function DataTable<TData>({
   });
   const rows = table.getRowModel().rows;
   const search = searchBinding({ onSearchChange, searchValue, searchColumn, ...filters });
-  const bodyProps = { rows, isLoading, pageSize, emptyMessage, onRowClick };
+  const bodyProps = { rows, isLoading, pageSize, emptyMessage: emptyMessage ?? t.noData, onRowClick };
 
   return (
     <div className={cn('space-y-4', className)}>
       {/* Toolbar */}
       <DataTableToolbar
         table={table}
-        searchPlaceholder={searchPlaceholder}
+        searchPlaceholder={searchPlaceholder ?? t.search}
         search={search}
         toolbar={toolbar}
         enableExport={enableExport}
-        exportLabel={serverSidePagination ? 'Export this page' : 'Export'}
-        onExport={() => exportRowsToCsv(table)}
+        exportLabel={exportLabel ?? (serverSidePagination ? t.exportPage : t.exportAll)}
+        onExport={onExport ?? (() => exportRowsToCsv(table))}
       />
 
       <DesktopTable table={table} columnCount={columns.length} {...bodyProps} />

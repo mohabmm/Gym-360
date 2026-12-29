@@ -1,3 +1,7 @@
+'use client';
+
+import { useSiteText } from '@/lib/site-text';
+
 function logoWords(gymName: string): { top: string; bottom: string } {
   const words = (gymName || 'Gym').trim().split(/\s+/).filter(Boolean);
   const top = (words[0] ?? 'GYM').toUpperCase().slice(0, 6);
@@ -17,6 +21,7 @@ function logoInitials(gymName: string): string {
 }
 
 export function GymLogo({ gymName }: { gymName: string }) {
+  const { portal } = useSiteText();
   const { top, bottom } = logoWords(gymName);
   return (
     <div className="flex items-center gap-3">
@@ -26,7 +31,7 @@ export function GymLogo({ gymName }: { gymName: string }) {
       </div>
       <div>
         <div className="font-heading font-bold text-sm leading-tight">{gymName}</div>
-        <p className="text-xs text-muted-foreground">Gym Staff Portal</p>
+        <p className="text-xs text-muted-foreground">{portal}</p>
       </div>
     </div>
   );

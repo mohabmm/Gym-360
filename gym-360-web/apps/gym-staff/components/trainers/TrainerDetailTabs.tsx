@@ -1,7 +1,9 @@
 import Link from 'next/link';
-import { StatusBadge, FEATURE_FLAG_KEYS as K, formatDate } from '@gym360/ui';
+import { StatusBadge, FEATURE_FLAG_KEYS as K, formatDate, formatDateTime } from '@gym360/ui';
 import type { TrainerListItem } from '@gym360/ui';
 import { Star } from 'lucide-react';
+import { UnderlineTabs } from '@/components/UnderlineTabs';
+import { useTrainerText } from '@/lib/trainers-text';
 import type { TrainerClientItem, TrainerRating, TrainerSessionItem } from '@/lib/hooks/useTrainers';
 
 /** The member behind an id; the sessions and the ratings carry ids only. */
@@ -28,28 +30,14 @@ interface TrainerTabBarProps {
 }
 
 export function TrainerTabBar({ tabs, active, onChange }: TrainerTabBarProps) {
-  return (
-    <div className="border-b border-border">
-      <div className="flex gap-1">
-        {tabs.map((tab) => (
-          <button
-            key={tab}
-            onClick={() => onChange(tab)}
-            className={`px-5 py-3 text-sm font-medium border-b-2 -mb-px transition-colors ${
-              active === tab
-                ? 'border-primary text-primary'
-                : 'border-transparent text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            {tab}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
+  const t = useTrainerText();
+  return <UnderlineTabs tabs={tabs} active={active} onChange={onChange} nameOf={(tab) => t.tabs[tab]} />;
 }
 
-const NotProvided = () => <span className="text-muted-foreground italic">Not provided</span>;
+function NotProvided() {
+  const t = useTrainerText();
+  return <span className="text-muted-foreground italic">{t.notProvided}</span>;
+}
 
 function InfoItem({ label, className = 'mt-1 font-medium', wide, children }: { label: string; className?: string; wide?: boolean; children: React.ReactNode }) {
   return (
@@ -61,7 +49,8 @@ function InfoItem({ label, className = 'mt-1 font-medium', wide, children }: { l
 }
 
 function SpecializationChips({ specs }: { specs: string[] }) {
-  if (specs.length === 0) return <span className="text-muted-foreground italic text-xs">None listed.</span>;
+  const t = useTrainerText();
+  if (specs.length === 0) return <span className="text-muted-foreground italic text-xs">{t.noneListed}</span>;
   return (
     <>
       {specs.map((s) => (
@@ -73,15 +62,16 @@ function SpecializationChips({ specs }: { specs: string[] }) {
   );
 }
 
-export function TrainerProfileTab({ trainer }: { trainer: TrainerListItem }) {
+export function TrainerProfileTab({ trainer, isEnabled }: { trainer: TrainerListItem; isEnabled: (key: string) => boolean }) {
+  const t = useTrainerText();
   return (
     <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
-      <h3 className="font-heading font-semibold mb-4">Trainer Information</h3>
+      <h3 className="font-heading font-semibold mb-4">{t.information}</h3>
       <dl className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-6 text-sm">
-        <InfoItem label="Status" className="mt-1">
+        <InfoItem label={t.status} className="mt-1">
           <StatusBadge variant={trainer.status} />
         </InfoItem>
-        <InfoItem label="Email" className="mt-1 font-medium break-all">
+        <InfoItem label={t.email} className="mt-1 font-medium break-all">
           {trainer.email ? (
             <a href={`mailto:${trainer.email}`} className="hover:text-primary hover:underline">
               {trainer.email}
@@ -90,29 +80,31 @@ export function TrainerProfileTab({ trainer }: { trainer: TrainerListItem }) {
             <NotProvided />
           )}
         </InfoItem>
-        <InfoItem label="Phone">
+        <InfoItem label={t.phone}>
           {trainer.phone ? (
-            <a href={`tel:${trainer.phone}`} className="hover:text-primary hover:underline">
+            <a href={`tel:${trainer.phone}`} dir="ltr" className="hover:text-primary hover:underline">
               {trainer.phone}
             </a>
           ) : (
             <NotProvided />
           )}
         </InfoItem>
-        <InfoItem label="Active Clients">{trainer.activeMemberCount}</InfoItem>
-        <InfoItem label="Monthly Score">{trainer.monthlyScore.toFixed(1)}/5</InfoItem>
-        <InfoItem label="Rating" className="mt-1 flex items-center gap-1.5 font-medium">
-          <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
-          {trainer.rating}/5.0
-        </InfoItem>
-        <InfoItem label="Specializations" className="mt-2 flex flex-wrap gap-2" wide>
+        <InfoItem label={t.activeClients}>{trainer.activeMemberCount}</InfoItem>
+        {isEnabled(K.COACH_LEADERBOARD) && <InfoItem label={t.monthlyScore}>{trainer.monthlyScore.toFixed(1)}/5</InfoItem>}
+        {isEnabled(K.PT_COACH_RATINGS) && (
+          <InfoItem label={t.rating} className="mt-1 flex items-center gap-1.5 font-medium">
+            <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+            {trainer.rating}/5.0
+          </InfoItem>
+        )}
+        <InfoItem label={t.specializations} className="mt-2 flex flex-wrap gap-2" wide>
           <SpecializationChips specs={trainer.specializations} />
         </InfoItem>
-        <InfoItem label="Bio" className="mt-1 whitespace-pre-line leading-relaxed" wide>
+        <InfoItem label={t.bio} className="mt-1 whitespace-pre-line leading-relaxed" wide>
           {trainer.bio?.trim() ? (
             trainer.bio
           ) : (
-            <span className="text-muted-foreground italic">No bio provided.</span>
+            <span className="text-muted-foreground italic">{t.noBio}</span>
           )}
         </InfoItem>
       </dl>
@@ -139,6 +131,7 @@ function clientContactLine(c: TrainerClientItem) {
 }
 
 function ClientRow({ client: c }: { client: TrainerClientItem }) {
+  const t = useTrainerText();
   return (
     <Link
       href={`/members/${c.id}`}
@@ -149,24 +142,25 @@ function ClientRow({ client: c }: { client: TrainerClientItem }) {
         <p className="text-xs text-muted-foreground mt-0.5">{clientContactLine(c)}</p>
       </div>
       <span className="text-xs text-muted-foreground">
-        Joined {new Date(c.joinedAt).toLocaleDateString()}
+        {t.joined(formatDate(c.joinedAt))}
       </span>
     </Link>
   );
 }
 
 export function TrainerMembersTab({ trainer, clients, loading }: { trainer: TrainerListItem; clients: TrainerClientItem[] | undefined; loading: boolean }) {
+  const t = useTrainerText();
   return (
     <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
       <div className="flex items-center justify-between p-6 border-b border-border">
         <div>
-          <h3 className="font-heading font-semibold">Assigned Clients</h3>
+          <h3 className="font-heading font-semibold">{t.assignedClients}</h3>
           <p className="text-xs text-muted-foreground mt-1">
-            {trainer.activeMemberCount} active client{trainer.activeMemberCount === 1 ? '' : 's'} training with {trainer.name}
+            {t.trainingWith(trainer.activeMemberCount, trainer.name)}
           </p>
         </div>
       </div>
-      <AsyncList items={clients} loading={loading} loadingText="Loading clients…" emptyText="No clients assigned yet.">
+      <AsyncList items={clients} loading={loading} loadingText={t.loadingClients} emptyText={t.noClients}>
         {(items) => items.map((c) => <ClientRow key={c.id} client={c} />)}
       </AsyncList>
     </div>
@@ -174,25 +168,27 @@ export function TrainerMembersTab({ trainer, clients, loading }: { trainer: Trai
 }
 
 function SessionRow({ session: s, member }: { session: TrainerSessionItem; member: string }) {
+  const t = useTrainerText();
   return (
     <div className="flex items-center justify-between px-6 py-3 text-sm">
       <div>
-        <p className="font-medium">{new Date(s.scheduledStart).toLocaleString()}</p>
-        <p className="text-xs text-muted-foreground mt-0.5">{member}{s.type ? ` · ${s.type}` : ''}</p>
+        <p className="font-medium">{formatDateTime(s.scheduledStart)}</p>
+        <p className="text-xs text-muted-foreground mt-0.5"><bdi>{member}</bdi>{s.type ? ` · ${t.sessionKinds[s.type] ?? s.type}` : ''}</p>
       </div>
-      <span className="text-xs px-2 py-0.5 rounded-full bg-muted">{s.status}</span>
+      <StatusBadge variant={s.status.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase()} />
     </div>
   );
 }
 
 export function TrainerSessionsTab({ sessions, loading, nameOf }: { sessions: TrainerSessionItem[] | undefined; loading: boolean; nameOf: NameOf }) {
+  const t = useTrainerText();
   return (
     <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
       <div className="p-6 border-b border-border">
-        <h3 className="font-heading font-semibold">Session History</h3>
-        <p className="text-xs text-muted-foreground mt-1">Sessions completed and upcoming for this trainer</p>
+        <h3 className="font-heading font-semibold">{t.sessionHistory}</h3>
+        <p className="text-xs text-muted-foreground mt-1">{t.sessionHint}</p>
       </div>
-      <AsyncList items={sessions} loading={loading} loadingText="Loading sessions…" emptyText="No sessions recorded yet.">
+      <AsyncList items={sessions} loading={loading} loadingText={t.loadingSessions} emptyText={t.noSessions}>
         {(items) => items.map((s) => <SessionRow key={s.id} session={s} member={nameOf(s.memberId)} />)}
       </AsyncList>
     </div>
@@ -215,13 +211,14 @@ function RatingRow({ rating: r, from }: { rating: TrainerRating; from: string })
 }
 
 export function TrainerRatingsTab({ ratings, loading, nameOf }: { ratings: TrainerRating[] | undefined; loading: boolean; nameOf: NameOf }) {
+  const t = useTrainerText();
   return (
     <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
       <div className="flex items-center justify-between p-6 border-b border-border flex-wrap gap-2">
-        <h3 className="font-heading font-semibold">Client Ratings</h3>
-        <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg">For the owner and the manager only</p>
+        <h3 className="font-heading font-semibold">{t.clientRatings}</h3>
+        <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg">{t.onlyManagers}</p>
       </div>
-      <AsyncList items={ratings} loading={loading} loadingText="Loading ratings…" emptyText="No ratings submitted yet.">
+      <AsyncList items={ratings} loading={loading} loadingText={t.loadingRatings} emptyText={t.noRatings}>
         {(items) => items.map((r) => <RatingRow key={r.id} rating={r} from={nameOf(r.clientId)} />)}
       </AsyncList>
     </div>

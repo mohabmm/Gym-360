@@ -183,14 +183,15 @@ public class CreateTrainerByStaffCommandValidatorTests
         _validator.Validate(With("omar@example.com")).IsValid.Should().BeTrue();
 
     [Fact]
-    public void The_form_needs_a_gym_a_full_name_and_a_phone()
+    public void The_form_needs_a_gym_a_name_and_a_phone()
     {
         var valid = With("omar@example.com");
 
         _validator.Validate(valid with { Phone = "1234567" }).IsValid.Should().BeTrue();
+        _validator.Validate(valid with { LastName = "" }).IsValid.Should().BeTrue("a name of one word is a name");
         new[]
         {
-            valid with { GymId = Guid.Empty }, valid with { FirstName = "" }, valid with { LastName = "" },
+            valid with { GymId = Guid.Empty }, valid with { FirstName = "" }, valid with { LastName = new string('x', 101) },
             valid with { Phone = "" }, valid with { Phone = "123456" },
         }.Should().OnlyContain(c => !_validator.Validate(c).IsValid);
     }

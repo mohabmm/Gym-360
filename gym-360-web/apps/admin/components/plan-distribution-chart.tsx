@@ -91,7 +91,7 @@ export function PlanDistributionChart({
                   {entry.plan}
                 </span>
                 <span className="tabular-nums text-muted-foreground">{entry.count}</span>
-                <span className="w-10 text-right font-semibold tabular-nums">{pct(entry.count)}%</span>
+                <span className="w-10 text-end font-semibold tabular-nums">{pct(entry.count)}%</span>
               </li>
             ))}
           </ul>

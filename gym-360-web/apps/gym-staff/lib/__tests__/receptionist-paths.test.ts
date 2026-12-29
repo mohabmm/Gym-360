@@ -1,10 +1,11 @@
 import { test, expect } from '@playwright/test';
 import { mayOpen, staffNavSections } from '../../components/StaffNav';
 import { ptText } from '../pt-text';
+import { siteText } from '../site-text';
 import { isReceptionistPathAllowed } from '../receptionist-paths';
 
 const menuOf = (subRole: 'owner' | 'manager' | 'receptionist') =>
-  staffNavSections(ptText('en'), subRole, () => true).flatMap((section) => section.items.map((item) => item.href));
+  staffNavSections({ ...ptText('en'), ...siteText('en') }, subRole, () => true).flatMap((section) => section.items.map((item) => item.href));
 
 test("the desk's menu holds only pages the desk can open, and all of them", () => {
   expect(menuOf('receptionist')).toEqual(['/', '/members', '/trainers', '/packages', '/pt/interests', '/pt/trials', '/pt/finished', '/pt/review', '/billing', '/check-ins']);
@@ -12,7 +13,7 @@ test("the desk's menu holds only pages the desk can open, and all of them", () =
 
 test('the owner and the manager have every page in their menu', () => {
   for (const role of ['owner', 'manager'] as const) {
-    for (const path of ['/staff', '/settings', '/analytics', '/pt/dashboard', '/pt/plan-templates', '/billing']) {
+    for (const path of ['/staff', '/settings', '/analytics', '/pt/dashboard', '/pt/stories', '/pt/plan-templates', '/billing']) {
       expect(menuOf(role), path).toContain(path);
       expect(mayOpen(role, path)).toBe(true);
     }

@@ -32,6 +32,9 @@ export interface Member {
 export interface MemberListItem {
   id: string;
   name: string;
+  /** As they stand apart on the server, for the two boxes that change them. */
+  firstName?: string;
+  lastName?: string;
   nameAr: string;
   email: string;
   phone: string;

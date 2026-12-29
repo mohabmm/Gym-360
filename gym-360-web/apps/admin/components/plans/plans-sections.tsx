@@ -57,7 +57,7 @@ export function DeployBar({ pendingChanges, onDeploy }: DeployProps) {
       </p>
       <button
         onClick={onDeploy}
-        className="ml-auto inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
+        className="ms-auto inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
       >
         <Rocket className="h-3.5 w-3.5" /> Deploy Now
       </button>
@@ -147,7 +147,7 @@ export function PlansSection({ plans, onCreate, onEdit, onDelete }: PlansSection
   );
 }
 
-const TH_LEFT = 'text-left py-2.5 px-4 font-semibold text-muted-foreground';
+const TH_LEFT = 'text-start py-2.5 px-4 font-semibold text-muted-foreground';
 
 function FeatureRow({ feature, onEdit }: { feature: Feature; onEdit: (feature: Feature) => void }) {
   return (
@@ -156,7 +156,7 @@ function FeatureRow({ feature, onEdit }: { feature: Feature; onEdit: (feature: F
       <td className="py-2 px-4"><code className="text-xs bg-muted px-1.5 py-0.5 rounded">{feature.code}</code></td>
       <td className="py-2 px-4 text-muted-foreground">{feature.category}</td>
       <td className="py-2 px-4 text-center"><StatusBadge variant={feature.isActive ? 'active' : 'inactive'} /></td>
-      <td className="py-2 px-4 text-right">
+      <td className="py-2 px-4 text-end">
         <button
           onClick={() => onEdit(feature)}
           aria-label={`Edit ${feature.name}`}
@@ -236,7 +236,7 @@ interface MatrixRowProps extends Omit<FeatureMatrixSectionProps, 'features'> {
 function MatrixRow({ feature, plans, featureMatrix, togglingCell, onToggle }: MatrixRowProps) {
   return (
     <tr className="border-b last:border-0 hover:bg-muted/50">
-      <td className="py-2 px-4 font-medium sticky left-0 bg-card">{feature.name}</td>
+      <td className="py-2 px-4 font-medium sticky start-0 bg-card">{feature.name}</td>
       {plans.map(({ id: planId }) => {
         const enabled = featureMatrix[planId]?.[feature.id] ?? false;
         return (
@@ -267,7 +267,7 @@ export function FeatureMatrixSection({ features, ...rowProps }: FeatureMatrixSec
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-muted/50">
-                <th className="text-left py-2.5 px-4 font-semibold text-muted-foreground sticky left-0 bg-muted/50 min-w-[200px]">Feature</th>
+                <th className="text-start py-2.5 px-4 font-semibold text-muted-foreground sticky start-0 bg-muted/50 min-w-[200px]">Feature</th>
                 {rowProps.plans.map((plan) => (
                   <th key={plan.id} className="text-center py-2.5 px-4 font-semibold text-muted-foreground min-w-[100px]">
                     <StatusBadge variant={tierOf(plan)} />

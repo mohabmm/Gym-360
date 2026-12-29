@@ -35,7 +35,7 @@ export function PaymentAlertsBar({ overdueCount, warningCount, suspendableCount,
           </>
         )}
       </p>
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ms-auto flex items-center gap-2">
         {suspendableCount > 0 && mayChange && (
           <button
             onClick={onBulkSuspend}
@@ -109,11 +109,11 @@ export function TopGymsTable({ gyms }: { gyms: GymListItem[] }) {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b">
-              <th className={`text-left ${TH}`}>Gym</th>
-              <th className={`text-left ${TH}`}>Plan</th>
-              <th className={`text-right ${TH}`}>Members</th>
-              <th className={`text-right ${TH}`}>Plan Price</th>
-              <th className={`text-left ${TH}`}>Status</th>
+              <th className={`text-start ${TH}`}>Gym</th>
+              <th className={`text-start ${TH}`}>Plan</th>
+              <th className={`text-end ${TH}`}>Members</th>
+              <th className={`text-end ${TH}`}>Plan Price</th>
+              <th className={`text-start ${TH}`}>Status</th>
             </tr>
           </thead>
           <tbody>
@@ -129,8 +129,8 @@ export function TopGymsTable({ gyms }: { gyms: GymListItem[] }) {
                   </div>
                 </td>
                 <td className="py-2.5 px-3"><PlanBadge name={gym.planName} /></td>
-                <td className="py-2.5 px-3 text-right font-medium">{gym.activeMemberCount}</td>
-                <td className="py-2.5 px-3 text-right font-medium">{formatCurrency(gym.monthlyRevenue)}</td>
+                <td className="py-2.5 px-3 text-end font-medium">{gym.activeMemberCount}</td>
+                <td className="py-2.5 px-3 text-end font-medium">{formatCurrency(gym.monthlyRevenue)}</td>
                 <td className="py-2.5 px-3"><StatusBadge variant={gym.paymentStatus} dot /></td>
               </tr>
             ))}

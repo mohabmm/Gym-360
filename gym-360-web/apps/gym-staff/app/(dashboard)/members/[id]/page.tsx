@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { useSession } from 'next-auth/react';
 import type { Session } from 'next-auth';
 import { PageHeader, StatusBadge, type MemberListItem } from '@gym360/ui';
-import { Edit, Trash2, UserCheck } from 'lucide-react';
+import { Edit, Trash2, ShoppingBag } from 'lucide-react';
 import { useMember, useUpdateMember, useDeleteMember, useMemberPackages } from '@/lib/hooks/useMembers';
 import { useTrainers } from '@/lib/hooks/useTrainers';
 import { useMemberPayments } from '@/lib/hooks/useBilling';
@@ -15,6 +15,9 @@ import { useStaffFlags } from '@/lib/feature-flags';
 import { FEATURE_FLAG_KEYS as K } from '@gym360/ui';
 import { AssignTrainerModal } from '@/components/members/AssignTrainerModal';
 import { GiveFirstPassword } from '@/components/login/GiveFirstPassword';
+import { apiErrorMessage } from '@/lib/api-error';
+import { useMemberText } from '@/lib/members-text';
+import { useSiteText } from '@/lib/site-text';
 import { MonthlyProgramsCard } from '@/components/members/MonthlyProgramsCard';
 import { EditMemberModal, RemoveMemberModal, type EditMemberForm } from '@/components/members/MemberModals';
 
@@ -26,22 +29,22 @@ function isOwnerOrAdmin(session: Session | null) {
   return principalType === 'Owner' || principalType === 'PlatformAdmin' || !!adminRole;
 }
 
-const errorText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
-
 function MemberLoading() {
+  const t = useMemberText();
   return (
     <div className="flex items-center justify-center py-24">
-      <p className="text-muted-foreground text-sm">Loading member…</p>
+      <p className="text-muted-foreground text-sm">{t.loading}</p>
     </div>
   );
 }
 
 function MemberNotFound() {
+  const t = useMemberText();
   return (
     <div className="space-y-6">
-      <PageHeader title="Member Not Found" breadcrumbs={[{ label: 'Members', href: '/members' }, { label: 'Not Found' }]} />
+      <PageHeader title={t.notFoundTitle} breadcrumbs={[{ label: t.title, href: '/members' }, { label: t.notFoundCrumb }]} />
       <div className="rounded-xl border bg-card p-8 text-center shadow-sm">
-        <p className="text-muted-foreground">No member found with this ID.</p>
+        <p className="text-muted-foreground">{t.notFound}</p>
       </div>
     </div>
   );
@@ -56,19 +59,25 @@ interface HeaderActionsProps {
 }
 
 function MemberHeaderActions({ member, canRemove, onAssign, onEdit, onRemove }: HeaderActionsProps) {
+  const t = useMemberText();
+  const site = useSiteText();
+  const { isEnabled } = useStaffFlags();
+  const sellsSessions = isEnabled(K.PT_PACKAGES) || isEnabled(K.PT_TRIAL_SESSIONS);
   return (
-    <div className="flex items-center gap-2">
-      <button
-        onClick={onAssign}
-        className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-700"
-      >
-        <UserCheck className="h-4 w-4" /> Assign Trainer
-      </button>
+    <div className="flex flex-wrap items-center gap-2">
+      {sellsSessions && (
+        <button
+          onClick={onAssign}
+          className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-700"
+        >
+          <ShoppingBag className="h-4 w-4" /> {t.sell}
+        </button>
+      )}
       <button
         onClick={onEdit}
         className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium hover:bg-accent"
       >
-        <Edit className="h-4 w-4" /> Edit
+        <Edit className="h-4 w-4" /> {site.edit}
       </button>
       <GiveFirstPassword person={member} app="member" />
       {canRemove && (
@@ -76,7 +85,7 @@ function MemberHeaderActions({ member, canRemove, onAssign, onEdit, onRemove }: 
           onClick={onRemove}
           className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-100"
         >
-          <Trash2 className="h-4 w-4" /> Remove
+          <Trash2 className="h-4 w-4" /> {site.remove}
         </button>
       )}
     </div>
@@ -84,6 +93,7 @@ function MemberHeaderActions({ member, canRemove, onAssign, onEdit, onRemove }: 
 }
 
 export default function MemberDetailPage() {
+  const t = useMemberText();
   const params = useParams();
   const router = useRouter();
   const { data: session } = useSession();
@@ -97,34 +107,39 @@ export default function MemberDetailPage() {
   const deleteMember = useDeleteMember();
   const { data: trainers = [] } = useTrainers();
   const { data: memberPackages = [], isLoading: packagesLoading } = useMemberPackages(memberId);
-  const trainerNameById = new Map(trainers.map((t) => [t.id, t.name] as const));
+  const trainerNameById = new Map(trainers.map((coach) => [coach.id, coach.name] as const));
   const [activeTab, setActiveTab] = useState<MemberTab>('Profile');
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showAssignModal, setShowAssignModal] = useState(false);
-  const [editForm, setEditForm] = useState<EditMemberForm>({ name: '', phone: '' });
+  const [editForm, setEditForm] = useState<EditMemberForm>({ firstName: '', lastName: '', phone: '' });
 
   const handleConfirmDelete = () => {
     deleteMember.mutate(memberId, {
       onSuccess: () => {
-        toast.success('Member removed.');
+        toast.success(t.removed);
         setShowDeleteModal(false);
         router.push('/members');
       },
-      onError: (e: unknown) => toast.error(errorText(e, 'Failed to remove member.')),
+      onError: (e: unknown) => toast.error(apiErrorMessage(e, t.removeFailed)),
     });
   };
 
   const handleSaveEdit = () => {
+    // The server leaves an emptied name as it was, so "updated" was not true.
+    if (!editForm.firstName.trim() || !editForm.phone.trim()) {
+      toast.error(t.needsName);
+      return;
+    }
     updateMember.mutate(
       { id: memberId, ...editForm },
       {
         onSuccess: () => {
-          toast.success('Member updated.');
+          toast.success(t.updated);
           setShowEditModal(false);
         },
         // The form stays open so nothing typed is lost.
-        onError: (e: unknown) => toast.error(errorText(e, 'Failed to update member.')),
+        onError: (e: unknown) => toast.error(apiErrorMessage(e, t.updateFailed)),
       },
     );
   };
@@ -137,7 +152,7 @@ export default function MemberDetailPage() {
   const shownTab: MemberTab = tabs.includes(activeTab) ? activeTab : 'Profile';
 
   const openEdit = () => {
-    setEditForm({ name: member.name, phone: member.phone });
+    setEditForm({ firstName: member.firstName ?? member.name, lastName: member.lastName ?? '', phone: member.phone });
     setShowEditModal(true);
   };
 
@@ -145,7 +160,7 @@ export default function MemberDetailPage() {
     <div className="space-y-6">
       <PageHeader
         title={member.name}
-        breadcrumbs={[{ label: 'Members', href: '/members' }, { label: member.name }]}
+        breadcrumbs={[{ label: t.title, href: '/members' }, { label: member.name }]}
         actions={
           <MemberHeaderActions
             member={member}
@@ -158,8 +173,8 @@ export default function MemberDetailPage() {
       />
 
       <div className="flex items-center gap-3">
-        <StatusBadge variant={member.status} dot />
-        <span className="text-sm text-muted-foreground">{member.section}</span>
+        {(isEnabled(K.GYM_MEMBERSHIPS) || member.status !== 'active') && <StatusBadge variant={member.status} dot />}
+        <span className="text-sm text-muted-foreground">{t.floors[member.section] ?? member.section}</span>
       </div>
 
       {isEnabled(K.PT_STARTER_PLAN) && <MonthlyProgramsCard memberId={memberId} />}

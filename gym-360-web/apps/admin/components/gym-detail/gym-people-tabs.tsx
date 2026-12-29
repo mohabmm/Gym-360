@@ -6,8 +6,8 @@ import { ROSTER_PAGE, useGymMembers, useGymTrainers, useGymStaff } from '@/lib/h
 import { LoadErrorBanner } from '@/components/plans/load-error-banner';
 import { ChangesOnly } from '@/components/changes-only';
 
-const TH_LEFT = 'text-left py-2 px-3 font-semibold text-muted-foreground';
-const TH_RIGHT = 'text-right py-2 px-3 font-semibold text-muted-foreground';
+const TH_LEFT = 'text-start py-2 px-3 font-semibold text-muted-foreground';
+const TH_RIGHT = 'text-end py-2 px-3 font-semibold text-muted-foreground';
 const ROW = 'border-b last:border-0 hover:bg-muted/50';
 
 function RowsSkeleton() {
@@ -124,8 +124,8 @@ const TRAINERS_TAB: PeopleTabConfig<GymTrainerRow> = {
   columns: [
     { header: 'Name', cellClass: 'py-2 px-3 font-medium', render: (t) => t.name },
     { header: 'Specializations', cellClass: 'py-2 px-3 text-muted-foreground', render: (t) => (t.specializations ?? []).join(', ') || '—' },
-    { header: 'Active Clients', align: 'right', cellClass: 'py-2 px-3 text-right', render: (t) => t.activeMemberCount },
-    { header: 'Rating', align: 'right', cellClass: 'py-2 px-3 text-right', render: (t) => (t.rating ? t.rating.toFixed(1) : '—') },
+    { header: 'Active Clients', align: 'right', cellClass: 'py-2 px-3 text-end', render: (t) => t.activeMemberCount },
+    { header: 'Rating', align: 'right', cellClass: 'py-2 px-3 text-end', render: (t) => (t.rating ? t.rating.toFixed(1) : '—') },
     { header: 'Status', cellClass: 'py-2 px-3', render: (t) => <ActivePill status={t.status} /> },
   ],
 };

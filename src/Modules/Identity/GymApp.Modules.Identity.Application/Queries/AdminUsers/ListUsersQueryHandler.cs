@@ -46,7 +46,7 @@ internal sealed class ListUsersQueryHandler : IQueryHandler<ListUsersQuery, List
                 AdminRole: adminRoles.TryGetValue(u.Id, out var ar) ? MapAdminRole(ar) : null,
                 Status: MapStatus(u.Status),
                 CreatedAt: u.CreatedAt.ToString("O"),
-                LastLoginAt: null,
+                LastLoginAt: AdminUserDto.When(u.LastLoginAt),
                 IsYou: false,
                 Gyms: ResolveGyms(u, gyms)))
             .ToList();

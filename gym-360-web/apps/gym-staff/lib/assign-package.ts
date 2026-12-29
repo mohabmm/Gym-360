@@ -1,3 +1,6 @@
+import { pageLocale } from '@gym360/ui/lib/locale';
+import { siteText } from '@/lib/site-text';
+
 export interface PackageSale {
   memberId: string;
   trainerId: string;
@@ -18,7 +21,7 @@ export function receivedOf(typed: string, price: number): { paidAmount?: number 
 
 /** What the server needs to sell a package: the gym and the coach used to be left out, so every sale was refused. */
 export function assignPackageBody(gymId: string | undefined, sale: PackageSale): Record<string, unknown> {
-  if (!gymId) throw new Error('No gym selected.');
+  if (!gymId) throw new Error(siteText(pageLocale()).noGym);
   const { trainerId, memberId, templateId } = sale;
   return { gymId, trainerId, memberId, templateId, ...howPaid(sale) };
 }

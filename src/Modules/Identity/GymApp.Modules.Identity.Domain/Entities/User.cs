@@ -41,6 +41,9 @@ public sealed class User : Entity
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
 
+    /// <summary>When they last typed their password. Null: not since this is kept.</summary>
+    public DateTime? LastLoginAt { get; private set; }
+
     /// <summary>
     /// Set when this User is the principal of an Owner aggregate (multi-gym tenant root).
     /// Trainees/trainers/staff bind to a single gym via <see cref="GymMemberships"/> instead.
@@ -284,6 +287,7 @@ public sealed class User : Entity
 
     public void RecordLogin()
     {
+        LastLoginAt = DateTime.UtcNow;
         RaiseDomainEvent(new UserLoggedInDomainEvent(Id));
     }
 

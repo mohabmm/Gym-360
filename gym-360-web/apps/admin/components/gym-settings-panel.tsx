@@ -53,7 +53,7 @@ function SaveNotice({ notice }: { notice: Notice | null }) {
   return (
     <div
       role={notice.refused ? 'alert' : 'status'}
-      className={`fixed top-4 right-4 z-50 rounded-lg ${notice.refused ? 'bg-red-600' : 'bg-emerald-600'} px-4 py-2 text-sm font-medium text-white shadow-lg`}
+      className={`fixed top-4 end-4 z-50 rounded-lg ${notice.refused ? 'bg-red-600' : 'bg-emerald-600'} px-4 py-2 text-sm font-medium text-white shadow-lg`}
     >
       {notice.text}
     </div>
@@ -285,7 +285,7 @@ function GymSettingsForm({ gymId, saved }: { gymId: string; saved: LoadedGymSett
  * over made-up values would wipe the gym's own hours, rules or Ramadan times.
  */
 export function GymSettingsPanel({ gymId }: { gymId: string }) {
-  const { data, isError, refetch } = useQuery({ queryKey: ['gym-settings', gymId], queryFn: () => fetchGymSettings(gymId), staleTime: 0, gcTime: 0 });
+  const { data, isError, refetch } = useQuery({ queryKey: ['gym-settings', gymId], queryFn: () => fetchGymSettings(gymId), staleTime: 0, gcTime: 0, refetchInterval: false, refetchOnWindowFocus: false });
   if (isError) return <LoadErrorBanner message="Could not load this gym's settings, so they cannot be changed now." onRetry={() => void refetch()} />;
   return data ? <GymSettingsForm gymId={gymId} saved={data} /> : <CardSkeleton />;
 }

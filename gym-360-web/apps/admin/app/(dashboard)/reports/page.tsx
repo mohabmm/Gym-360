@@ -49,14 +49,14 @@ export default function ReportsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b text-left text-muted-foreground">
+                <tr className="border-b text-start text-muted-foreground">
                   <th className="pb-2 font-medium">#</th>
                   <th className="pb-2 font-medium">Gym</th>
                   <th className="pb-2 font-medium">City</th>
                   <th className="pb-2 font-medium">Plan</th>
-                  <th className="pb-2 font-medium text-right">Members</th>
-                  <th className="pb-2 font-medium text-right">Trainers</th>
-                  <th className="pb-2 font-medium text-right">Plan Price per Month</th>
+                  <th className="pb-2 font-medium text-end">Members</th>
+                  <th className="pb-2 font-medium text-end">Trainers</th>
+                  <th className="pb-2 font-medium text-end">Plan Price per Month</th>
                   <th className="pb-2 font-medium">Payment</th>
                   <th className="pb-2 font-medium">Status</th>
                 </tr>
@@ -72,9 +72,9 @@ export default function ReportsPage() {
                     <td className="py-2.5">
                       <PlanBadge name={g.planName} />
                     </td>
-                    <td className="py-2.5 text-right font-medium">{g.activeMemberCount}</td>
-                    <td className="py-2.5 text-right font-medium">{g.activeTrainerCount}</td>
-                    <td className="py-2.5 text-right font-medium">{formatCurrency(g.monthlyRevenue)}</td>
+                    <td className="py-2.5 text-end font-medium">{g.activeMemberCount}</td>
+                    <td className="py-2.5 text-end font-medium">{g.activeTrainerCount}</td>
+                    <td className="py-2.5 text-end font-medium">{formatCurrency(g.monthlyRevenue)}</td>
                     <td className="py-2.5">
                       <StatusBadge variant={g.paymentStatus} dot />
                     </td>

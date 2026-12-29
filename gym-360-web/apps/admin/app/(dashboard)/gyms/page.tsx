@@ -148,7 +148,7 @@ function GymFilterBar({ filters, onChange, gyms }: GymFilterBarProps) {
       <DateRangePicker
         value={filters.dateRange ?? undefined}
         onChange={(dateRange) => onChange({ dateRange })}
-        className="ml-auto"
+        className="ms-auto"
       />
       {filters.dateRange && (
         <button

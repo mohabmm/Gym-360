@@ -1,6 +1,7 @@
 'use client';
 
 import { type ReactNode } from 'react';
+import { uiText } from '../lib/ui-text';
 import { cn } from '../lib/utils';
 import { TrendingUp, TrendingDown } from 'lucide-react';
 
@@ -34,11 +35,12 @@ export function KpiCard({
   value,
   label,
   change,
-  changeSuffix = 'vs last month',
+  changeSuffix,
   icon,
   variant = 'default',
   className,
 }: KpiCardProps) {
+  const t = uiText.use();
   return (
     <div
       className={cn(
@@ -64,14 +66,14 @@ export function KpiCard({
             )}
           >
             {change >= 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
-            {change >= 0 ? '+' : ''}{change}%
+            <span dir="ltr">{change >= 0 ? '+' : ''}{change}%</span>
           </div>
         )}
       </div>
       <p className="text-2xl font-bold tracking-tight">{value}</p>
       <p className="text-sm text-muted-foreground mt-1">{label}</p>
       {change !== undefined && (
-        <p className="text-xs text-muted-foreground">{changeSuffix}</p>
+        <p className="text-xs text-muted-foreground">{changeSuffix ?? t.vsLastMonth}</p>
       )}
     </div>
   );

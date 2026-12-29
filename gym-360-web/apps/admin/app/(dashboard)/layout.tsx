@@ -1,8 +1,8 @@
 'use client';
 
-import { type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { SidebarNav, type NavSection, LocaleToggle, NewPasswordLink, ThemeToggle } from '@gym360/ui';
+import { MenuButton, SidebarNav, type NavSection, LocaleToggle, NewPasswordLink, ThemeToggle } from '@gym360/ui';
 import Image from 'next/image';
 import {
   LayoutDashboard, Building2, Users, CreditCard, Layers, BarChart3, TrendingDown,
@@ -65,7 +65,7 @@ function Logo() {
 /** A full load of the sign-in page, so nothing the last person read stays in the tab. */
 async function leave() {
   await signOutFully(() => signOut({ redirect: false }), () => getSession());
-  window.location.assign('/login');
+  window.location.replace('/login');
 }
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
@@ -74,13 +74,14 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const { data: session } = useSession();
   const { t: flagsText } = useFlagsText();
   const user = session?.user;
+  const [menuOpen, setMenuOpen] = useState(false);
   const adminRole = user?.adminRole ?? 'analyst';
   const navSections = buildNav(pendingData?.data.length ?? 0, flagsText.navLabel)
     .map((section) => ({ ...section, items: section.items.filter((item) => canOpen(adminRole, item.href)) }))
     .filter((section) => section.items.length > 0);
 
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div className="flex min-h-screen">
       <SidebarNav
         sections={navSections}
         variant="admin"
@@ -91,14 +92,17 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         onSignOut={() => {
           void leave();
         }}
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
       />
-      <main className="flex-1 ml-[260px] overflow-y-auto">
-        <div className="sticky top-0 z-20 flex items-center justify-end gap-2 border-b border-border bg-background/80 px-6 py-3 backdrop-blur">
+      <main className="min-w-0 flex-1">
+        <div className="sticky top-0 z-20 flex items-center justify-end gap-2 border-b border-border bg-background/80 px-3 py-3 backdrop-blur sm:px-6">
+          <MenuButton onClick={() => setMenuOpen(true)} />
           <NewPasswordLink />
           <LocaleToggle onAfterChange={() => router.refresh()} />
           <ThemeToggle />
         </div>
-        <div className="p-6">
+        <div className="p-4 sm:p-6">
           {adminRole === 'super_admin' && <BackupBanner />}
           {children}
         </div>

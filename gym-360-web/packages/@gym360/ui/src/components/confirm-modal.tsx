@@ -1,6 +1,7 @@
 'use client';
 
 import { type ReactNode } from 'react';
+import { uiText } from '../lib/ui-text';
 import { cn } from '../lib/utils';
 import { AlertTriangle, Info, CheckCircle, XCircle } from 'lucide-react';
 import { Modal } from './modal';
@@ -45,12 +46,13 @@ export function ConfirmModal({
   onConfirm,
   title,
   description,
-  confirmLabel = 'Confirm',
-  cancelLabel = 'Cancel',
+  confirmLabel,
+  cancelLabel,
   variant = 'danger',
   isLoading = false,
   children,
 }: ConfirmModalProps) {
+  const t = uiText.use();
   const config = variantConfig[variant];
 
   return (
@@ -66,7 +68,7 @@ export function ConfirmModal({
             disabled={isLoading}
             className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted transition-colors disabled:opacity-50"
           >
-            {cancelLabel}
+            {cancelLabel ?? t.cancel}
           </button>
           <button
             onClick={onConfirm}
@@ -76,7 +78,7 @@ export function ConfirmModal({
               config.buttonClass
             )}
           >
-            {isLoading ? 'Processing...' : confirmLabel}
+            {isLoading ? t.working : confirmLabel ?? t.confirm}
           </button>
         </>
       }

@@ -1,3 +1,5 @@
+using GymApp.Modules.Identity.Application.Commands.UpdateProfile;
+using GymApp.Modules.Identity.Application.Commands.AdminUsers;
 using GymApp.Modules.Identity.Application.Abstractions;
 using GymApp.Modules.Identity.Application.Commands.CreateMemberByStaff;
 using GymApp.Modules.Identity.Application.Common;
@@ -175,13 +177,15 @@ public class CreateMemberByStaffCommandValidatorTests
     {
         Sara with { Phone = "1234567" },
         Sara with { NationalId = "" },
+        // A name of one word is a name: the site used to write it twice, «دينا دينا».
+        Sara with { FirstName = "دينا", LastName = "" },
         Sara with { NationalId = "29805200101234" },
     };
 
     public static TheoryData<CreateMemberByStaffCommand> Incomplete => new()
     {
         Sara with { FirstName = "" },
-        Sara with { LastName = "" },
+        Sara with { LastName = new string('x', 101) },
         Sara with { Phone = "" },
         Sara with { Phone = "123456" },
         Sara with { NationalId = "2980520010123" },
@@ -197,4 +201,29 @@ public class CreateMemberByStaffCommandValidatorTests
     [MemberData(nameof(Incomplete))]
     public void A_form_without_a_name_a_phone_or_with_a_broken_national_id_is_refused(CreateMemberByStaffCommand form) =>
         _validator.Validate(form).IsValid.Should().BeFalse();
+}
+
+public class NewColleagueFormTests
+{
+    [Fact]
+    public void A_colleague_with_a_name_of_one_word_can_be_added()
+    {
+        var nada = new CreateGymStaffCommand(Guid.NewGuid(), "nada@example.com", null, "Nada", "", null);
+
+        new CreateGymStaffCommandValidator().Validate(nada).IsValid.Should().BeTrue();
+        new CreateGymStaffCommandValidator().Validate(nada with { FirstName = "" }).IsValid.Should().BeFalse();
+    }
+}
+
+public class NameOfOneWordProfileTests
+{
+    // Added by the desk as «دينا» alone, she changes her photo in the app: her empty family name goes along.
+    [Fact]
+    public void Someone_with_a_name_of_one_word_can_save_their_own_profile()
+    {
+        var profile = new UpdateProfileCommand(Guid.NewGuid(), "دينا", "", null, null, null, null, null);
+
+        new UpdateProfileCommandValidator().Validate(profile).IsValid.Should().BeTrue();
+        new UpdateProfileCommandValidator().Validate(profile with { FirstName = "" }).IsValid.Should().BeFalse();
+    }
 }

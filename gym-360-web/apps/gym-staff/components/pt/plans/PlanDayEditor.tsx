@@ -1,10 +1,10 @@
 'use client';
 
-import { blankExercise, moveItem, type PlanDay } from '@/lib/plan-draft';
+import { blankExercise, dayTitle, moveItem, type PlanDay } from '@/lib/plan-draft';
 import { type PlanText } from '@/lib/plan-text';
 import { ExerciseRowEditor } from './ExerciseRowEditor';
 
-const INPUT = 'w-full rounded-md border bg-background px-3 py-2 text-sm';
+const INPUT = 'w-full rounded-md border bg-background px-3 py-2 text-sm aria-[invalid=true]:border-destructive';
 
 interface Props {
   day: PlanDay;
@@ -14,10 +14,13 @@ interface Props {
   onChange: (day: PlanDay) => void;
   onDuplicate: () => void;
   onRemove: () => void;
+  /** After a save that was stopped: what is missing is marked. */
+  marked: boolean;
 }
 
 /** One workout day: its names and its exercises in order. */
-export function PlanDayEditor({ day, index, t, isArabic, onChange, onDuplicate, onRemove }: Props) {
+export function PlanDayEditor({ day, index, t, isArabic, onChange, onDuplicate, onRemove, marked }: Props) {
+  const nameMissing = marked && dayTitle(day) === '';
   const setExercises = (exercises: PlanDay['exercises']) => onChange({ ...day, exercises });
   return (
     <section className="rounded-xl border bg-card p-4 space-y-3">
@@ -29,8 +32,8 @@ export function PlanDayEditor({ day, index, t, isArabic, onChange, onDuplicate, 
         </div>
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
-        <input className={INPUT} placeholder={t.dayTitleAr} value={day.titleAr ?? ''} onChange={(e) => onChange({ ...day, titleAr: e.target.value })} />
-        <input className={INPUT} dir="ltr" placeholder={t.dayTitle} value={day.title} onChange={(e) => onChange({ ...day, title: e.target.value })} />
+        <input className={INPUT} aria-invalid={nameMissing} placeholder={t.dayTitleAr} value={day.titleAr ?? ''} onChange={(e) => onChange({ ...day, titleAr: e.target.value })} />
+        <input className={INPUT} aria-invalid={nameMissing} dir="ltr" placeholder={t.dayTitle} value={day.title} onChange={(e) => onChange({ ...day, title: e.target.value })} />
       </div>
       {day.exercises.map((ex, i) => (
         <ExerciseRowEditor
@@ -38,6 +41,7 @@ export function PlanDayEditor({ day, index, t, isArabic, onChange, onDuplicate, 
           exercise={ex}
           t={t}
           isArabic={isArabic}
+          marked={marked}
           onChange={(next) => setExercises(day.exercises.map((x, j) => (j === i ? next : x)))}
           onMove={(delta) => setExercises(moveItem(day.exercises, i, i + delta))}
           onRemove={() => setExercises(day.exercises.filter((_, j) => j !== i))}

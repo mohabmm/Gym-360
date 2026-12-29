@@ -1,3 +1,4 @@
+import { pageLocale } from '@gym360/ui/lib/locale';
 import { useQuery } from '@tanstack/react-query';
 import apiClient from '@/lib/api-client';
 import { toIsoDay } from '@gym360/ui';
@@ -15,7 +16,7 @@ async function monthRevenue(now: Date, monthsAgo: number): Promise<MonthRevenue>
   const first = new Date(now.getFullYear(), now.getMonth() - monthsAgo, 1);
   const last = new Date(first.getFullYear(), first.getMonth() + 1, 0);
   const res = await apiClient.get('/billing/revenue', { params: { from: toIsoDay(first), to: toIsoDay(last) } });
-  return { month: first.toLocaleDateString('en-US', { month: 'short' }), revenue: res.data.data?.totalRevenue ?? 0 };
+  return { month: first.toLocaleDateString(pageLocale() === 'ar' ? 'ar-EG' : 'en-US', { month: 'short' }), revenue: res.data.data?.totalRevenue ?? 0 };
 }
 
 /**

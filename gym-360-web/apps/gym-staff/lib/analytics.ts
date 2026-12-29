@@ -1,3 +1,5 @@
+import { formatTime } from '@gym360/ui/lib/utils';
+
 // C# DayOfWeek: 0=Sunday,1=Monday,...,6=Saturday
 const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 type DayKey = (typeof DAY_KEYS)[number];
@@ -10,11 +12,7 @@ export interface PeakHourBucket {
   count: number;
 }
 
-function hourLabel(hour: number) {
-  const h = hour % 12 || 12;
-  const ampm = hour < 12 ? 'AM' : 'PM';
-  return `${h}:00 ${ampm}`;
-}
+const hourLabel = (hour: number) => formatTime(`${hour}:00`);
 
 const emptyRow = (hour: number): HeatRow =>
   ({ hour: hourLabel(hour), mon: 0, tue: 0, wed: 0, thu: 0, fri: 0, sat: 0, sun: 0 });
