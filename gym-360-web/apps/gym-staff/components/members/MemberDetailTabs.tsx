@@ -3,6 +3,7 @@ import type { MemberListItem, PaymentListItem } from '@gym360/ui';
 import type { MemberPackage } from '@/lib/hooks/useMembers';
 import { PackageMoneyButton } from '@/components/billing/PackageMoneyButton';
 import { CorrectionLines, WrongSaleButton } from '@/components/billing/WrongSale';
+import { useCorrectionText } from '@/lib/corrections-text';
 import { sessionsTaken } from '@/lib/package-corrections';
 import { priceText } from '@/lib/package-money';
 import { MemberSessions } from '@/components/members/MemberSessions';
@@ -58,6 +59,7 @@ function ProfileTab({ member }: { member: MemberListItem }) {
 function PaymentsTab({ payments }: { payments: PaymentListItem[] }) {
   const t = useMemberText();
   const pay = usePackageText();
+  const c = useCorrectionText();
   const ui = uiText.use();
   return (
     <div className="rounded-xl border bg-card p-6 shadow-sm">
@@ -71,7 +73,7 @@ function PaymentsTab({ payments }: { payments: PaymentListItem[] }) {
               <p className="text-xs text-muted-foreground">{formatDate(p.createdAt)} &middot; {payChoiceName(p.method, pay)}</p>
             </div>
             <div className="text-end">
-              <p className="text-sm font-medium">{formatCurrency(p.amount)}</p>
+              <p className="text-sm font-medium">{p.amount < 0 ? c.givenBack(priceText(-p.amount)) : formatCurrency(p.amount)}</p>
               <StatusBadge variant={p.status} className="mt-0.5" />
             </div>
           </div>

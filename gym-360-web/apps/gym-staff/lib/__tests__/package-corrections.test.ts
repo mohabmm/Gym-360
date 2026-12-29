@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { MemberTabContent } from '../../components/members/MemberDetailTabs';
+import { drawPage, wordsOn } from '../../../../test-support/page';
 import apiClient from '../api-client';
 import { useCancelledPackages } from '../hooks/useBilling';
 import { useMemberPackages } from '../hooks/useMembers';
@@ -85,6 +87,14 @@ test('the lists carry what was put right, and the cancelled ones have their own 
   expect([key, sent[0].params]).toEqual([['packages', GYM, 'cancelled'], { status: 'Cancelled' }]);
   expect(data[0]).toMatchObject({ status: 'Cancelled', cancelledByName: 'Noha', amountDue: 600 });
   expect((await runQuery(() => useMemberPackages('m1'))).data[0]).toMatchObject({ cancelledSessions: 7, amountDue: 600 });
+});
+
+test("money given back reads as given back among the member's payments, not as a payment below zero", async () => {
+  const payments = [{ id: 'p1', amount: -1400, method: 'Cash', type: 'session_package', status: 'completed', createdAt: '2026-12-29T12:00:00Z' }];
+  const html = await drawPage(MemberTabContent, { tab: 'Payments', member: { id: 'm1', name: 'علي' }, payments, packages: [], loading: false, trainerNameById: new Map() });
+  const words = wordsOn(html).join(' ');
+  expect(words).toContain('رجع للعضو');
+  expect(words).not.toContain('-');
 });
 
 test('a session taken back says who and why', () => {
