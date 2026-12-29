@@ -37,6 +37,8 @@ export const PAYMENT = {
 export const PACKAGE = {
   id: 'pk1', gymId: GYM_ID, trainerId: 't1', trainerName: 'Omar Fathy', memberId: 'm1', templateId: 'tpl1', name: '12 sessions', totalSessions: 12, remainingSessions: 5,
   pricePerSession: 250, totalPrice: 3000, currency: 'EGP', status: 'Active', expiresAt: null, usageHistory: [], assignedBy: 'desk-1', createdAt: hoursAgo(48), isTrial: false, memberName: 'Ali Hassan', paidAmount: 2000, moneyState: 'PartPaid', coachLeft: false, memberLeft: false, finishedAt: null,
+  cancelledSessions: 0, cancelledAt: null, cancelledByName: null, cancelReason: null, givenBackAmount: 0, amountDue: 3000, takenValue: 1750,
+  priceBefore: null, priceCorrectedByName: null, priceCorrectionReason: null, priceCorrectedAt: null,
 };
 
 export const TEMPLATE = {

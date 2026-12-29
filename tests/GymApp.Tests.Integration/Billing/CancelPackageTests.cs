@@ -1,7 +1,11 @@
 using System.Net;
 using System.Text.Json;
 using GymApp.Common.Application.FeatureFlags;
+using GymApp.Modules.Billing.Domain.Enums;
+using GymApp.Modules.Billing.Infrastructure.Data;
 using GymApp.Tests.Integration.Abstractions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace GymApp.Tests.Integration.Billing;
 
@@ -35,6 +39,13 @@ public sealed class CancelPackageTests : DeskSalesTest
     };
 
     private Task<HttpResponseMessage> CancelAsync(Guid package, object cancel) => Desk.PostAsync($"{Packages}/{package}/cancel", cancel);
+
+    private async Task ShowAsStillRunningAsync(Guid package)
+    {
+        using var scope = Factory.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<BillingDbContext>().SessionPackages.Where(p => p.Id == package)
+            .ExecuteUpdateAsync(p => p.SetProperty(x => x.Status, PackageStatus.Active).SetProperty(x => x.RemainingSessions, 7));
+    }
 
     private async Task<JsonElement> PackageAsync() => (await PackagesAsync()).Single();
 
@@ -122,6 +133,19 @@ public sealed class CancelPackageTests : DeskSalesTest
         var answers = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => CancelAsync(package, cancel)));
 
         answers.Should().OnlyContain(a => a.IsSuccessStatusCode);
+        (await IncomeAsync()).Should().Be(600m);
+    }
+
+    // The second press read the package just before the first one was saved, and its money just after.
+    [Fact]
+    public async Task A_press_that_finds_its_own_money_already_given_back_is_told_it_is_done()
+    {
+        var package = await SellAsync();
+        var cancel = Cancel(number: Guid.NewGuid());
+        await CancelAsync(package, cancel).DataAsync();
+        await ShowAsStillRunningAsync(package);
+
+        (await CancelAsync(package, cancel)).IsSuccessStatusCode.Should().BeTrue();
         (await IncomeAsync()).Should().Be(600m);
     }
 

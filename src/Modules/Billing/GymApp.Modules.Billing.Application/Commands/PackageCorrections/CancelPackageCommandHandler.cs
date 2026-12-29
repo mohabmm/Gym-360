@@ -47,7 +47,8 @@ internal sealed class CancelPackageCommandHandler : ICommandHandler<CancelPackag
         if (account is null)
             return Result.Failure<Guid>(BillingErrors.PackageNotFound);
 
-        if (account.Package.Status == PackageStatus.Cancelled)
+        // Pressed twice at once: this press may see the package as it was and the money as it is now.
+        if (account.Package.Status == PackageStatus.Cancelled || IsGivenBack(account, request))
             return AnswerRepeat(account, request);
 
         var check = await CheckAsync(account.Package, request, cancellationToken);
@@ -59,13 +60,17 @@ internal sealed class CancelPackageCommandHandler : ICommandHandler<CancelPackag
     /// <summary>The same cancel sent again (pressed twice, or its answer was lost) is answered as done; another one is not.</summary>
     private static Result<Guid> AnswerRepeat(PackageAccount account, CancelPackageCommand request)
     {
-        var isTheSame = request.GivenBack is { } back
-            ? account.Find(back.PaymentId) is not null
+        var isTheSame = request.GivenBack is not null
+            ? IsGivenBack(account, request)
             : account.Package.CancelledBy == request.Package.StaffId && account.Package.CancelReason == request.Reason.Trim();
         return isTheSame
             ? Result.Success(account.Package.Id)
             : Result.Failure<Guid>(BillingErrors.PackageAlreadyCancelled);
     }
+
+    /// <summary>The money goes back in the same save as the cancel: where it is written down, the cancel is done.</summary>
+    private static bool IsGivenBack(PackageAccount account, CancelPackageCommand request) =>
+        request.GivenBack is { } back && account.Find(back.PaymentId) is { IsGivenBack: true };
 
     private async Task<Result> CheckAsync(SessionPackage package, CancelPackageCommand request, CancellationToken cancellationToken)
     {

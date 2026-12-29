@@ -29,7 +29,7 @@ export interface CorrectablePackage extends PackagePrice, PackageCorrections {
 
 /** Those fields of the server's answer. */
 export const correctionsOf = (p: PackageCorrections): PackageCorrections => ({
-  cancelledSessions: p.cancelledSessions ?? 0,
+  cancelledSessions: p.cancelledSessions,
   cancelledAt: p.cancelledAt,
   cancelledByName: p.cancelledByName,
   cancelReason: p.cancelReason,

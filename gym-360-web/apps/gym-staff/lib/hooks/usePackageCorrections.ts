@@ -8,8 +8,6 @@ import { postData } from './query-helpers';
 import { useRefreshMoney } from './useBilling';
 import type { MoneyTyped } from './usePackageMoney';
 
-const packageUrl = (packageId: string, what: string) => `/billing/packages/${packageId}/${what}`;
-
 /** The manager and the owner always; the reception while the gym's switch is on (it is, unless turned off). */
 export function useMayCorrect(): boolean {
   const { data: session } = useSession();
@@ -31,7 +29,7 @@ export function useCancelPackage(packageId: string) {
   const [numbers] = useState(() => paymentNumbers());
   return useMutation({
     mutationFn: ({ reason, sessionsLeft, givenBack }: PackageCancel) =>
-      postData(packageUrl(packageId, 'cancel'), {
+      postData(`/billing/packages/${packageId}/cancel`, {
         reason,
         sessionsLeft,
         ...(givenBack && {
@@ -52,7 +50,7 @@ export function useCancelPackage(packageId: string) {
 export function useCorrectPackagePrice(packageId: string) {
   const refreshMoney = useRefreshMoney();
   return useMutation({
-    mutationFn: (price: { totalPrice: number; reason: string }) => postData(packageUrl(packageId, 'price'), price),
+    mutationFn: (price: { totalPrice: number; reason: string }) => postData(`/billing/packages/${packageId}/price`, price),
     onSettled: refreshMoney,
   });
 }
@@ -63,7 +61,7 @@ export function useGivePackageMoneyBack(packageId: string) {
   const [numbers] = useState(() => paymentNumbers());
   return useMutation({
     mutationFn: (money: MoneyTyped) =>
-      postData(packageUrl(packageId, 'refunds'), { paymentId: numbers.numberFor({ packageId, ...money }), ...money }),
+      postData(`/billing/packages/${packageId}/refunds`, { paymentId: numbers.numberFor({ packageId, ...money }), ...money }),
     onSuccess: () => {
       numbers.recorded();
       refreshMoney();

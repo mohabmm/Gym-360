@@ -13,8 +13,6 @@ namespace GymApp.Modules.Billing.Presentation.Endpoints.PackageCorrections;
 /// <summary>A sale that was wrong, put right at the desk: what is left is cancelled, or only the price is corrected.</summary>
 internal sealed class PackageCorrectionEndpoints : IEndpoint
 {
-    private const string Url = "api/v1/billing/packages/{packageId:guid}";
-
     /// <param name="GivenBack">What the member is handed back; 0 or nothing when no money goes back.</param>
     /// <param name="PaymentId">The number the app gives that money before sending it.</param>
     /// <param name="SessionsLeft">How many sessions the question on the page said would be cancelled.</param>
@@ -27,18 +25,18 @@ internal sealed class PackageCorrectionEndpoints : IEndpoint
 
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        ForTheDesk(app.MapPost(Url + "/cancel", CancelAsync))
+        ForTheDesk(app.MapPost("api/v1/billing/packages/{packageId:guid}/cancel", CancelAsync))
             .WithSummary("Cancel what is left of a package sold by mistake")
             .WithDescription("The sessions taken stay counted and only they are still to be paid. `givenBack` is written down with the way it was given and is never more than was paid. 409 when sessions changed since the page (`sessionsLeft`), when the member's objection to a session waits for an answer, or when a colleague cancelled it already. The member and the coach are told.")
             .Produces<ApiResponse<Guid>>()
             .Produces<ApiResponse<object>>(StatusCodes.Status409Conflict);
 
-        ForTheDesk(app.MapPost(Url + "/refunds", GiveBackAsync))
+        ForTheDesk(app.MapPost("api/v1/billing/packages/{packageId:guid}/refunds", GiveBackAsync))
             .WithSummary("Give more money of a cancelled package back")
             .WithDescription("Never more than what is still kept of it. `paymentId` is given by the app: sent again, it is the same money.")
             .Produces<ApiResponse<Guid>>(StatusCodes.Status201Created);
 
-        ForTheDesk(app.MapPost(Url + "/price", CorrectPriceAsync))
+        ForTheDesk(app.MapPost("api/v1/billing/packages/{packageId:guid}/price", CorrectPriceAsync))
             .WithSummary("Put right the total price of a package that goes on")
             .WithDescription("Not below what is written down as paid. The first price, who changed it and why stay on the package.")
             .Produces<ApiResponse<Guid>>();
