@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/load_failed.dart';
 import '../providers/communication_providers.dart';
 import '../sent_at_text.dart';
 import '../../../../core/friendly_error.dart';
@@ -86,7 +87,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             );
           },
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => AppErrorWidget(
+          error: (e, _) => LoadFailed(
             message: isArabic
                 ? 'ماقدرناش نحمّل الإشعارات. جرّب تاني.'
                 : 'Could not load notifications. Please try again.',

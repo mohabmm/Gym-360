@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/load_failed.dart';
 import '../../../../core/reloads.dart';
 import '../../../../core/router.dart';
 import '../../domain/meal_groups.dart';
@@ -68,7 +69,7 @@ class NutritionLogScreen extends ConsumerWidget {
           ),
           loading: () =>
               const Center(child: CircularProgressIndicator()),
-          error: (e, _) => AppErrorWidget(
+          error: (e, _) => LoadFailed(
             message: isArabic
                 ? 'ماقدرناش نحمّل سجل التغذية. جرّب تاني.'
                 : 'Could not load the nutrition log. Please try again.',

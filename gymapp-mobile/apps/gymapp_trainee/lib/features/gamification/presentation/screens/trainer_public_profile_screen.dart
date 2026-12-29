@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/load_failed.dart';
 import '../../../../core/friendly_error.dart';
 import '../../../communication/presentation/open_conversation.dart';
 import '../../../scheduling/domain/session_glance.dart';
@@ -36,7 +37,7 @@ class TrainerPublicProfileScreen extends ConsumerWidget {
         child: ref.watch(coachPageProvider(trainerId)).when(
               data: (coach) => _CoachContent(coach: coach, isArabic: isArabic),
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => AppErrorWidget(
+              error: (e, _) => LoadFailed(
                 message: friendlyError(e, isArabic: isArabic),
                 onRetry: () => ref.invalidate(coachPageProvider(trainerId)),
               ),

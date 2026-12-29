@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:percent_indicator/percent_indicator.dart';
 
+import '../../../../core/load_failed.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/reloads.dart';
 import '../../../home/presentation/providers/home_providers.dart';
@@ -32,7 +33,7 @@ class WaterTrackerScreen extends ConsumerWidget {
         child: waterAsync.when(
           data: (log) => _WaterTrackerContent(log: log, isArabic: isArabic),
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => AppErrorWidget(
+          error: (e, _) => LoadFailed(
             message: isArabic
                 ? 'ماقدرناش نحمّل متابعة الماء. جرّب تاني.'
                 : 'Could not load the water tracker. Please try again.',

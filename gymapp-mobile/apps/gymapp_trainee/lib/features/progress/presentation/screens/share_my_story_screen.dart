@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/load_failed.dart';
 import '../../../../core/friendly_error.dart';
 import '../../../../core/providers.dart';
 import '../providers/progress_providers.dart';
@@ -113,7 +114,7 @@ class _ShareMyStoryScreenState extends ConsumerState<ShareMyStoryScreen> {
   /// [show] once [source] is read; until then a spinner, or what went wrong with another try.
   Widget _whenRead<T>(ProviderBase<AsyncValue<T>> source, Widget Function(T) show) => ref.watch(source).when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => AppErrorWidget(
+        error: (error, _) => LoadFailed(
           message: friendlyError(error, isArabic: _s.isArabic),
           onRetry: () => ref.invalidate(source),
         ),

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/load_failed.dart';
 import '../../../core/reloads.dart';
 import '../data/my_plan_view.dart';
 import '../data/plan_providers.dart';
@@ -73,7 +74,7 @@ class _PlanTab extends ConsumerWidget {
                   ),
           ),
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, __) => AppErrorWidget(message: s.loadError, onRetry: () => ref.invalidate(myPlanProvider), retryLabel: s.retry),
+          error: (_, __) => LoadFailed(message: s.loadError, onRetry: () => ref.invalidate(myPlanProvider), retryLabel: s.retry),
         );
   }
 
@@ -133,7 +134,7 @@ class _ProgressTab extends ConsumerWidget {
           skipError: ref.watch(keepLastDataProvider),
           data: (progress) => _content(context, ref, progress),
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, __) => AppErrorWidget(message: s.loadError, onRetry: () => ref.invalidate(myPlanProgressProvider), retryLabel: s.retry),
+          error: (_, __) => LoadFailed(message: s.loadError, onRetry: () => ref.invalidate(myPlanProgressProvider), retryLabel: s.retry),
         );
   }
 

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/load_failed.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
@@ -149,7 +150,7 @@ class _MySessionsView extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => AppErrorWidget(
+        error: (e, _) => LoadFailed(
           message: isArabic
               ? 'ماقدرناش نحمّل الحصص. جرّب تاني.'
               : 'Could not load sessions. Please try again.',

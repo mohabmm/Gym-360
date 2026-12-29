@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/load_failed.dart';
 import '../../../../core/friendly_error.dart';
 import '../../../../core/last_data.dart';
 import '../../../../core/router.dart';
@@ -96,7 +97,7 @@ class ExerciseLibraryScreen extends ConsumerWidget {
                   ),
                 ),
                 error: (error, _) => SliverToBoxAdapter(
-                  child: AppErrorWidget(
+                  child: LoadFailed(
                     message: friendlyError(error, isArabic: isArabic),
                     onRetry: () => ref.invalidate(exerciseLibraryProvider),
                   ),
@@ -134,7 +135,7 @@ class ExerciseLibraryScreen extends ConsumerWidget {
                     );
                   },
                   loading: () => const SizedBox.shrink(),
-                  error: (error, _) => AppErrorWidget(
+                  error: (error, _) => LoadFailed(
                     compact: true,
                     message: friendlyError(error, isArabic: isArabic),
                     onRetry: () => ref.invalidate(workoutAssignmentsProvider),
@@ -210,7 +211,7 @@ class ExerciseLibraryScreen extends ConsumerWidget {
                   ),
                 ),
                 error: (error, _) => SliverToBoxAdapter(
-                  child: AppErrorWidget(
+                  child: LoadFailed(
                     message: friendlyError(error, isArabic: isArabic),
                     onRetry: () => ref.invalidate(workoutLogsProvider),
                   ),
@@ -261,7 +262,7 @@ class ExerciseLibraryScreen extends ConsumerWidget {
                   ),
                 ),
                 error: (error, _) => SliverToBoxAdapter(
-                  child: AppErrorWidget(
+                  child: LoadFailed(
                     message: friendlyError(error, isArabic: isArabic),
                     onRetry: () => ref.invalidate(exerciseLibraryProvider),
                   ),

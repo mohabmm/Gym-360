@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../../../core/load_failed.dart';
 import '../../../../core/friendly_error.dart';
 import '../../../../core/last_data.dart';
 import '../../../../core/reloads.dart';
@@ -91,7 +92,7 @@ class CheckInScreen extends ConsumerWidget {
                     ),
                   ),
                   error: (e, _) => SliverToBoxAdapter(
-                    child: AppErrorWidget(
+                    child: LoadFailed(
                       compact: true,
                       message: friendlyError(e, isArabic: isArabic),
                       onRetry: () => ref.invalidate(checkInHistoryProvider),

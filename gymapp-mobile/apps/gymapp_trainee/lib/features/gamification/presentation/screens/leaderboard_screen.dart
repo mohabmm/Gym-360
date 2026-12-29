@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/load_failed.dart';
 import '../../../../core/friendly_error.dart';
 import '../providers/gamification_providers.dart';
 
@@ -121,7 +122,7 @@ class LeaderboardScreen extends ConsumerWidget {
                 },
                 loading: () =>
                     const Center(child: CircularProgressIndicator()),
-                error: (e, _) => AppErrorWidget(
+                error: (e, _) => LoadFailed(
                   message: friendlyError(e, isArabic: isArabic),
                   onRetry: () => ref.invalidate(leaderboardProvider),
                 ),

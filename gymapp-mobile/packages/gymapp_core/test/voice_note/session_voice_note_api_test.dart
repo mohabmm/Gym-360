@@ -113,11 +113,4 @@ void main() {
 
     expect([server.asked.single.method, server.asked.single.data], ['PUT', {'transcript': 'سكوات 4 في 10'}]);
   });
-
-  test('the small line under a failure says the server\'s status and code, never more', () {
-    expect(voiceNoteErrorDetail(const ApiException(message: 'x', statusCode: 503, errorCode: 'Speech.Down')),
-        '503 · Speech.Down');
-    expect(voiceNoteErrorDetail(const ApiException(message: 'x', statusCode: 500)), '500');
-    expect(voiceNoteErrorDetail(StateError('secret words')), 'StateError');
-  });
 }

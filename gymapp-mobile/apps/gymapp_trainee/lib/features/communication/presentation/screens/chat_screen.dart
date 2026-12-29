@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/load_failed.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/last_data.dart';
 import '../../../../core/reloads.dart';
@@ -66,7 +67,7 @@ class ChatScreen extends ConsumerWidget {
             );
           },
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => AppErrorWidget(
+          error: (e, _) => LoadFailed(
             message: isArabic
                 ? 'ماقدرناش نحمّل المحادثات. جرّب تاني.'
                 : 'Could not load conversations. Please try again.',
@@ -407,7 +408,7 @@ class _ConversationScreenState extends ConsumerState<_ConversationScreen> {
                   },
                   loading: () =>
                       const Center(child: CircularProgressIndicator()),
-                  error: (e, _) => AppErrorWidget(
+                  error: (e, _) => LoadFailed(
                     message: isArabic
                         ? 'ماقدرناش نحمّل الرسائل. جرّب تاني.'
                         : 'Could not load messages. Please try again.',

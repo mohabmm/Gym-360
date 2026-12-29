@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/load_failed.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
 import '../../../progress/presentation/providers/exercise_progress_providers.dart';
 import '../../domain/session_glance.dart';
@@ -57,7 +58,7 @@ class PtSessionsScreen extends ConsumerWidget {
               data: (sessions) => [_History(sessions: sessions)],
               loading: () => const [_HistoryLoading()],
               error: (_, __) => [
-                AppErrorWidget(
+                LoadFailed(
                   message: isArabic ? 'ماقدرناش نحمّل الحصص.' : 'Could not load sessions.',
                   onRetry: () => ref.invalidate(mySessionsAllProvider),
                 ),

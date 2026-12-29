@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/load_failed.dart';
 import '../../../gamification/presentation/providers/gamification_providers.dart';
 import '../../../../core/router.dart';
 import '../../../gamification/presentation/widgets/coach_link.dart';
@@ -45,7 +46,7 @@ class SessionDetailScreen extends ConsumerWidget {
       body: TabletBody(child: asyncSession.when(
         skipError: ref.watch(keepLastDataProvider),
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => AppErrorWidget(
+        error: (e, _) => LoadFailed(
           message: ConnectionErrorText.of(e, isArabic: false) ?? "Couldn't load this session",
           messageAr: ConnectionErrorText.of(e, isArabic: true) ?? 'ماقدرناش نحمّل الحصة',
           onRetry: () => ref.invalidate(sessionDetailProvider(sessionId)),

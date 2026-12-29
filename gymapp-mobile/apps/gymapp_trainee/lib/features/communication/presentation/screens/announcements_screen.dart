@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/load_failed.dart';
 import '../../../../core/friendly_error.dart';
 import '../../../../core/last_data.dart';
 import '../providers/communication_providers.dart';
@@ -45,7 +46,7 @@ class AnnouncementsScreen extends ConsumerWidget {
           },
           loading: () =>
               const Center(child: CircularProgressIndicator()),
-          error: (e, _) => AppErrorWidget(
+          error: (e, _) => LoadFailed(
             message: friendlyError(e, isArabic: isArabic),
             onRetry: () => ref.invalidate(announcementsProvider),
           ),

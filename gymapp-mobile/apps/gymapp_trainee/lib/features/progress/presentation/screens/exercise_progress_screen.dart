@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/load_failed.dart';
 import '../../../../core/router.dart';
 
 import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
@@ -77,7 +78,7 @@ class _ExerciseProgressScreenState extends ConsumerState<ExerciseProgressScreen>
                 ],
               ),
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (_, __) => AppErrorWidget(
+              error: (_, __) => LoadFailed(
                 message: "Couldn't load your exercise progress",
                 messageAr: 'ماقدرناش نحمّل تقدم التمارين',
                 onRetry: () => ref.invalidate(myExerciseProgressProvider),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/load_failed.dart';
 import '../../../../core/providers.dart';
 import '../../data/models/scheduling_requests.dart';
 import '../providers/scheduling_providers.dart';
@@ -124,7 +125,7 @@ class ClassScheduleView extends ConsumerWidget {
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => AppErrorWidget(
+              error: (e, _) => LoadFailed(
                 message: isArabic
                     ? 'ماقدرناش نحمّل الحصص. جرّب تاني.'
                     : 'Could not load classes. Please try again.',

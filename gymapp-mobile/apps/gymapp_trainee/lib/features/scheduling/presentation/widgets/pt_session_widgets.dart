@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/load_failed.dart';
 import '../../../../core/last_data.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/reloads.dart';
@@ -193,7 +194,7 @@ class PackageSummaryCard extends ConsumerWidget {
     final loaded = ref.watch(activePackagesProvider);
     if (loaded.hasError && !(loaded.hasValue && ref.watch(keepLastDataProvider))) {
       // Nothing here would read as "you have no sessions left".
-      return AppErrorWidget(
+      return LoadFailed(
         compact: true,
         message: "Couldn't load your packages",
         messageAr: 'ماقدرناش نحمّل باقاتك',

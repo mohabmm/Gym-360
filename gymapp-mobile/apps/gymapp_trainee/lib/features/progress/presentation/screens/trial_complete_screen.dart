@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/load_failed.dart';
 import '../../../../core/router.dart';
 import '../../../communication/presentation/open_conversation.dart';
 import '../../../home/domain/journey_snapshot.dart';
@@ -159,7 +160,7 @@ class _TrialCompleteScreenState extends ConsumerState<TrialCompleteScreen> {
 
   Widget _packages(BuildContext context) => ref.watch(gymPackageTemplatesProvider).when(
         loading: () => const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
-        error: (_, __) => AppErrorWidget(
+        error: (_, __) => LoadFailed(
           message: "Couldn't load the packages",
           messageAr: 'ماقدرناش نحمّل الباقات',
           onRetry: () => ref.invalidate(gymPackageTemplatesProvider),

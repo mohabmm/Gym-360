@@ -4,6 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/load_failed.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../providers/progress_providers.dart';
@@ -102,7 +103,7 @@ class ProgressPhotosScreen extends ConsumerWidget {
             );
           },
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => AppErrorWidget(
+          error: (error, _) => LoadFailed(
             message: friendlyError(error, isArabic: isArabic),
             onRetry: () => ref.invalidate(progressPhotosProvider),
           ),

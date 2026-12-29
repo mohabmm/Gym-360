@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
+import '../../../../core/load_failed.dart';
 import '../../../home/presentation/providers/home_providers.dart';
 import '../../../scheduling/domain/session_glance.dart';
 import '../../../scheduling/presentation/providers/scheduling_providers.dart';
@@ -41,7 +42,7 @@ class ProgressOverview extends ConsumerWidget {
     return ref.watch(myExerciseProgressProvider).when(
           skipError: ref.watch(keepLastDataProvider),
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, __) => AppErrorWidget(
+          error: (_, __) => LoadFailed(
             message: "Couldn't load your progress",
             messageAr: 'ماقدرناش نحمّل تقدمك',
             onRetry: () => ref.invalidate(myExerciseProgressProvider),

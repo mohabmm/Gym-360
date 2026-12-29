@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/load_failed.dart';
 import '../../../gamification/presentation/widgets/coach_link.dart';
 import '../../../home/domain/journey_snapshot.dart';
 import '../../../home/presentation/widgets/journey_strings.dart';
@@ -47,7 +48,7 @@ class SessionPackagesSection extends ConsumerWidget {
         );
       },
       loading: () => const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
-      error: (error, __) => AppErrorWidget(
+      error: (error, __) => LoadFailed(
         message: _loadFailed(error, isArabic: false),
         messageAr: _loadFailed(error, isArabic: true),
         onRetry: () => ref.invalidate(allPackagesProvider),
@@ -64,14 +65,10 @@ SessionPackageModel? _toRenew(List<SessionPackageModel> past) {
   return last == null || last.isCancelled ? null : last;
 }
 
-/// "Couldn't load your packages" with the reason under it, so the member (and whoever they
-/// show the screen to) can tell a bad connection from a refusal by the API.
+/// "Couldn't load your packages" with the reason under it in plain words: a bad connection or the server.
 String _loadFailed(Object error, {required bool isArabic}) {
   final title = isArabic ? 'ماقدرناش نحمّل باقاتك' : "Couldn't load your packages";
-  final code = error is ApiException && ConnectionErrorText.of(error, isArabic: isArabic) == null
-      ? ' (${error.errorCode ?? error.statusCode})'
-      : '';
-  return '$title\n${friendlyError(error, isArabic: isArabic)}$code';
+  return '$title\n${friendlyError(error, isArabic: isArabic)}';
 }
 
 String _packageName(SessionPackageModel p, bool isArabic) {

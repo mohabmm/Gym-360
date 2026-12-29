@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
+import '../../../../core/load_failed.dart';
 import '../../../../core/providers.dart';
 import '../providers/settings_providers.dart';
 import '../../../../core/friendly_error.dart';
@@ -449,7 +450,7 @@ class _ConsentSettingsSheetState extends ConsumerState<_ConsentSettingsSheet> {
                     return const Center(heightFactor: 3, child: CircularProgressIndicator());
                   }
                   if (saved.hasError) {
-                    return AppErrorWidget(
+                    return LoadFailed(
                       compact: true,
                       message: isArabic ? 'تعذّر تحميل اختياراتك' : 'Could not load your choices',
                       onRetry: () => setState(() {

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/load_failed.dart';
 import '../../../../core/reloads.dart';
 import '../../../../core/router.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
@@ -134,7 +135,7 @@ class _JourneySection extends ConsumerWidget {
             onRecordMeasurements: () => context.push(AppRoutes.logMeasurements),
           ),
           loading: () => const Column(children: [ShimmerCard(height: 160), ShimmerCard(height: 220)]),
-          error: (_, __) => AppErrorWidget(
+          error: (_, __) => LoadFailed(
             message: "Couldn't load your progress",
             messageAr: 'ماقدرناش نحمّل تقدمك',
             onRetry: () => ref.invalidate(progressJourneyProvider),
