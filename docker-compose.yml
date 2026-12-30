@@ -8,6 +8,7 @@ services:
       context: .
       dockerfile: src/API/GymApp.Api/Dockerfile
     container_name: gymapp-api
+    restart: unless-stopped
     ports:
       # Loopback-only host publish, purely for local `docker compose` dev — on
       # Dokploy the API is reached over the internal network (its domain routes
@@ -122,6 +123,7 @@ services:
   gymapp-db:
     image: mcr.microsoft.com/mssql/server:2022-latest
     container_name: gymapp-db
+    restart: unless-stopped
     platform: linux/amd64
     ports:
       # Loopback only — never expose SQL Server to the public interface.
@@ -144,6 +146,7 @@ services:
   gymapp-redis:
     image: redis:7-alpine
     container_name: gymapp-redis
+    restart: unless-stopped
     command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:-devredis}"]
     ports:
       # Loopback only — never expose Redis to the public interface.
@@ -161,6 +164,7 @@ services:
   gymapp-rabbitmq:
     image: rabbitmq:3-management-alpine
     container_name: gymapp-rabbitmq
+    restart: unless-stopped
     ports:
       # Loopback only — never expose RabbitMQ AMQP or management UI publicly.
       - "127.0.0.1:5672:5672"
