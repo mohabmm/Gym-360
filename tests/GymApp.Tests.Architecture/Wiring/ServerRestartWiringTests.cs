@@ -20,6 +20,9 @@ public sealed class ServerRestartWiringTests
     public void Every_part_of_the_server_starts_again_after_the_host_restarts(string service) =>
         Services()[service].Should().Contain("    restart: unless-stopped\n");
 
+    [Fact]
+    public void A_new_part_of_the_server_is_checked_too() => Services().Should().HaveCount(7);
+
     // A log without a limit grows until the disk is full, and then the database stops.
     [Fact]
     public void No_part_of_the_server_can_fill_the_disk_with_its_log()
