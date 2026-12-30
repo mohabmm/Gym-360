@@ -2,6 +2,14 @@
 # `docker-compose up` works out of the box. In production, supply these via
 # a .env file or the host environment — never commit real secrets.
 
+# Each part keeps its last 50 MB of log. Without a limit Docker keeps every line for ever, and a
+# full disk stops the database.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   gymapp-api:
     build:
@@ -9,6 +17,7 @@ services:
       dockerfile: src/API/GymApp.Api/Dockerfile
     container_name: gymapp-api
     restart: unless-stopped
+    logging: *logging
     ports:
       # Loopback-only host publish, purely for local `docker compose` dev — on
       # Dokploy the API is reached over the internal network (its domain routes
@@ -109,6 +118,7 @@ services:
     container_name: gymapp-speech
     profiles: ["speech"]
     restart: unless-stopped
+    logging: *logging
     environment:
       - WHISPER__INFERENCE_DEVICE=cpu
       - WHISPER__COMPUTE_TYPE=int8
@@ -124,6 +134,7 @@ services:
     image: mcr.microsoft.com/mssql/server:2022-latest
     container_name: gymapp-db
     restart: unless-stopped
+    logging: *logging
     platform: linux/amd64
     ports:
       # Loopback only — never expose SQL Server to the public interface.
@@ -147,6 +158,7 @@ services:
     image: redis:7-alpine
     container_name: gymapp-redis
     restart: unless-stopped
+    logging: *logging
     command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:-devredis}"]
     ports:
       # Loopback only — never expose Redis to the public interface.
@@ -165,6 +177,7 @@ services:
     image: rabbitmq:3-management-alpine
     container_name: gymapp-rabbitmq
     restart: unless-stopped
+    logging: *logging
     ports:
       # Loopback only — never expose RabbitMQ AMQP or management UI publicly.
       - "127.0.0.1:5672:5672"
@@ -194,6 +207,7 @@ services:
         NEXT_PUBLIC_API_URL: ${WEB_API_URL:-https://staging-api.gym-365.com/api/v1}
     container_name: gym-360-admin-web
     restart: unless-stopped
+    logging: *logging
     environment:
       - NODE_ENV=production
       - NEXT_PUBLIC_API_URL=${WEB_API_URL:-https://staging-api.gym-365.com/api/v1}
@@ -217,6 +231,7 @@ services:
         NEXT_PUBLIC_API_URL: ${WEB_API_URL:-https://staging-api.gym-365.com/api/v1}
     container_name: gym-360-staff-web
     restart: unless-stopped
+    logging: *logging
     environment:
       - NODE_ENV=production
       - NEXT_PUBLIC_API_URL=${WEB_API_URL:-https://staging-api.gym-365.com/api/v1}

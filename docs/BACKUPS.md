@@ -47,3 +47,9 @@ GO
 If the database is ever encrypted (`config/sql/01_enable_tde.sql`), a copy opens on another server only with that certificate: keep it off the server.
 
 `WholeDatabaseRestoreTests` and `DailyBackupIntegrationTests` do this restore on every pull request.
+
+## When the machine itself restarts
+
+The hosting company can restart the machine without asking (30 Dec 2026, 02:18 Cairo: security updates on all its servers; the API and the database stayed off until 19:00). Every service in `docker-compose.yml` has `restart: unless-stopped` since then, and `ServerRestartWiringTests` fails for a new one without it. Tried on a copy of the server: Docker stopped and started, everything killed at once, the API or the database killed alone, and the API started 90 seconds before the database. All came back by themselves.
+
+Not covered: a service that hangs without stopping. Docker marks it unhealthy but does not restart it.
