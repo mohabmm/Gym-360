@@ -77,6 +77,7 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
   Future<void> _open() async {
     final strings = RecordSessionStrings(_isArabic(context));
     final router = GoRouter.of(context);
+    final messenger = ScaffoldMessenger.of(context);
     // Coming back after a try with no answer (timeout): the same day and start time as that try,
     // so the server knows the session if it did save it.
     final unanswered = ref.read(unansweredSessionsProvider.notifier);
@@ -91,6 +92,7 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
     final container = ProviderScope.containerOf(context, listen: false);
     String? planDayKey;
     Future<RecordedSession>? sending;
+    var isWaiting = false;
     final closedWith = await showSavingSheet<RecordedSession>(
       context,
       (_) => RecordSessionSheet(
@@ -100,14 +102,19 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
         draft: draft,
         onSubmit: (payload) {
           planDayKey = (payload['planDay'] as Map?)?['dayKey'] as String?;
-          return sending = unanswered.send(memberId, draft, () => _send(api, memberId, payload));
+          isWaiting = true;
+          return sending = unanswered
+              .send(memberId, draft, () => _send(api, memberId, payload))
+              .whenComplete(() => isWaiting = false);
         },
         planDays: planDays,
       ),
     );
     // Gone while it was saving (a tapped notice opened another page): the session may be recorded all
-    // the same, so its answer is still waited for and told.
-    final result = closedWith ?? await _answerOf(sending);
+    // the same, so its answer is still waited for and told; a refusal too, unless the sheet was there to say it.
+    final untold = isWaiting ? messenger : null;
+    final result = closedWith ??
+        await _answerOf(sending, (e) => untold?.showSnackBar(SnackBar(content: Text(strings.refusal(e)))));
     if (result == null) return;
     // The session counts even if this button is gone: refresh the counts either way. The server
     // updates the package a few seconds later, so the count it just answered with is kept too.
@@ -127,10 +134,11 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
     );
   }
 
-  static Future<RecordedSession?> _answerOf(Future<RecordedSession>? sending) async {
+  static Future<RecordedSession?> _answerOf(Future<RecordedSession>? sending, void Function(ApiException) onRefused) async {
     try {
       return await sending;
-    } on ApiException {
+    } on ApiException catch (e) {
+      onRefused(e);
       return null;
     }
   }

@@ -386,6 +386,8 @@ class _ConsentSettingsSheetState extends ConsumerState<_ConsentSettingsSheet> {
   }
 
   Future<void> _toggle(_ConsentOption option, bool value) async {
+    // Told also to a member who left the sheet before the answer.
+    final tell = errorTeller(context);
     setState(() {
       _state[option.type] = value;
       _saving.add(option.type);
@@ -399,10 +401,8 @@ class _ConsentSettingsSheetState extends ConsumerState<_ConsentSettingsSheet> {
             widget.isArabic ? option.descriptionAr : option.descriptionEn,
       );
     } catch (e) {
-      if (mounted) {
-        setState(() => _state[option.type] = !value);
-        showFriendlyError(context, e);
-      }
+      tell(e);
+      if (mounted) setState(() => _state[option.type] = !value);
     } finally {
       if (mounted) setState(() => _saving.remove(option.type));
     }

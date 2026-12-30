@@ -213,6 +213,24 @@ void _notSentTests() {
 }
 
 void _failureTests() {
+  // The page went away with the answer: nobody was told the payment was not written down.
+  testWidgets('a tab pressed while it is on its way waits for the answer', (tester) async {
+    final app = DeskApp(tester)..server.refusesPost(_payments, 500, 'x');
+    await app.openAndPickMember(tester);
+    await app.typeAmount(tester, '1800');
+    final answer = app.hold();
+    await app.save();
+
+    await app.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('الأعضاء')));
+    expect(app.address, RoutePaths.recordPayment);
+
+    answer.release();
+    await tester.pumpAndSettle();
+    expect(app.address, RoutePaths.recordPayment);
+    expect(find.text('1800'), findsOneWidget, reason: 'what was typed is still there to send again');
+    await app.close();
+  });
+
   testWidgets('a refused payment says why, keeps the form and can be sent again', (tester) async {
     final app = DeskApp(tester)..server.refusesPost(_payments, 403, 'FORBIDDEN');
     await app.openAndPickMember(tester);

@@ -16,7 +16,11 @@ String notInTheGym({required bool isArabic}) => isArabic
     : 'Your gym membership is not active. If this is a mistake, or you want to come back, ask reception.';
 
 /// Shows [friendlyError] for [error] in a snackbar, in the screen's language.
-void showFriendlyError(BuildContext context, Object error) {
+void showFriendlyError(BuildContext context, Object error) => errorTeller(context)(error);
+
+/// [showFriendlyError] for later: it still works once the screen that asked for it is gone.
+void Function(Object error) errorTeller(BuildContext context) {
   final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(error, isArabic: isArabic))));
+  final messenger = ScaffoldMessenger.of(context);
+  return (error) => messenger.showSnackBar(SnackBar(content: Text(friendlyError(error, isArabic: isArabic))));
 }
