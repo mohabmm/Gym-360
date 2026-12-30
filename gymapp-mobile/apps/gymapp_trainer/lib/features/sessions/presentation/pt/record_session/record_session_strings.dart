@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:gymapp_core/gymapp_core.dart' show sessionsAr;
+import 'package:gymapp_core/gymapp_core.dart' show ApiException, ConnectionErrorText, sessionsAr;
 import 'package:intl/intl.dart';
 
 import 'session_time_draft.dart';
@@ -35,6 +35,16 @@ class RecordSessionStrings {
   String get saveFailed => _t('تعذّر تسجيل الحصة، حاول مرة أخرى', 'Could not record the session, please try again');
   String get noSessionsLeft => _t('لا توجد حصص متبقية في الباقة', 'No sessions left in the package');
   String get notYourClient => _t('هذا العميل ليس لديه باقة معك', 'This client has no package with you');
+
+  /// Why the server did not record the session.
+  String refusal(ApiException e) {
+    final code = e.errorCode ?? '';
+    if (code.contains('QuickLog.TooOld')) return issue(SessionTimeIssue.tooOld);
+    if (code.contains('QuickLog.NotStarted')) return issue(SessionTimeIssue.notStarted);
+    if (code.contains('NoSessionsRemaining')) return noSessionsLeft;
+    if (code.contains('ClientNotAssignedToTrainer')) return notYourClient;
+    return ConnectionErrorText.of(e, isArabic: isArabic) ?? saveFailed;
+  }
 
   /// [start]: when the session already recorded began, when known.
   String overlapTitle(String? start) => start == null

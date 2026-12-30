@@ -63,6 +63,8 @@ class _NoticeSwitchesState extends ConsumerState<NoticeSwitches> {
   bool _saving = false;
 
   Future<void> _set(MemberNotices notices, bool on) async {
+    // Told also to a member who left the sheet before the answer.
+    final tell = errorTeller(context);
     final before = _prefs;
     final next = before.withSwitched(notices, on);
     setState(() {
@@ -74,10 +76,9 @@ class _NoticeSwitchesState extends ConsumerState<NoticeSwitches> {
           .read(apiClientProvider)
           .putVoid(ApiEndpoints.notificationPreferences, data: next.toSave(notices, gymId: widget.gymId));
     } catch (e) {
-      if (!mounted) return;
+      tell(e);
       // The switch shows what the server has, not a choice it did not take.
-      if (identical(_prefs, next)) setState(() => _prefs = before);
-      showFriendlyError(context, e);
+      if (mounted && identical(_prefs, next)) setState(() => _prefs = before);
     } finally {
       if (mounted) setState(() => _saving = false);
     }

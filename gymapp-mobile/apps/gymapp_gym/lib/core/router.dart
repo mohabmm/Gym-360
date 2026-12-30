@@ -537,15 +537,15 @@ class _MainShellState extends ConsumerState<MainShell> {
       body: DeskStaysFresh(child: NoticeTaps(child: body)),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
-        onDestinationSelected: (index) {
-          if (!closeOpenSheets(widget.pages.currentState)) return;
+        onDestinationSelected: (index) => openTab(widget.pages, () {
+          if (!context.mounted) return;
           if (index < mainRoutes.length) {
             context.go(mainRoutes[index]);
           } else {
             showMoreMenu(context, ref);
           }
           setState(() => _currentIndex = index);
-        },
+        }),
         destinations: [
           for (final t in tabs)
             NavigationDestination(

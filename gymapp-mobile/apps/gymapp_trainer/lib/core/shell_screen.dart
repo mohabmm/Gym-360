@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:gymapp_core/gymapp_core.dart' show FeatureFlagKeys, closeOpenSheets, featureFlagsProvider;
+import 'package:gymapp_core/gymapp_core.dart' show FeatureFlagKeys, featureFlagsProvider, openTab;
 
 import 'coach_lists.dart';
 import 'providers.dart';
@@ -72,9 +72,9 @@ class _TrainerNavBar extends ConsumerWidget {
 
     return NavigationBar(
       selectedIndex: current < 0 ? 0 : current,
-      onDestinationSelected: (index) {
-        if (closeOpenSheets(shellNavigatorKey.currentState)) context.go(tabs[index].path);
-      },
+      onDestinationSelected: (index) => openTab(shellNavigatorKey, () {
+        if (context.mounted) context.go(tabs[index].path);
+      }),
       destinations: [
         for (final t in tabs)
           NavigationDestination(

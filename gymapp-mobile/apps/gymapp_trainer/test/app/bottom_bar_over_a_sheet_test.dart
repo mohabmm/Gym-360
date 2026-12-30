@@ -15,6 +15,8 @@ late TestApiClient t;
 
 final _sheet = find.byKey(const ValueKey('record-session'));
 
+const _failed = 'Could not record the session, please try again';
+
 Finder _tab(String name) => find.descendant(of: find.byType(NavigationBar), matching: find.text(name));
 
 /// "Record a session" for a client, opened from [from].
@@ -75,5 +77,22 @@ void main() {
     expect(_sheet, findsOneWidget);
     await tapAndSettle(tester, _tab('Home'));
     expect((app.at, _sheet.evaluate().length), (AppRoutes.home, 0));
+    expect(find.text(_failed), findsNothing, reason: 'it was read in the sheet: it is not said twice');
+  });
+
+  testWidgets('a session refused after the app went to another page is told there', (tester) async {
+    t.adapter.onPost(ApiEndpoints.sessionQuickLog, respond: (_) => t.adapter.rawResponse(500, <String, dynamic>{}));
+    final app = await _openSheet(tester);
+    t.adapter.slowSaves = Completer();
+    await tester.tap(_sheet);
+    await tester.pump();
+    app.container.read(routerProvider).go(AppRoutes.home);
+    await tester.pump(const Duration(seconds: 1));
+    expect(_sheet, findsNothing);
+
+    t.adapter.slowSaves!.complete();
+    await tester.pumpAndSettle();
+
+    expect(find.text(_failed), findsOneWidget);
   });
 }

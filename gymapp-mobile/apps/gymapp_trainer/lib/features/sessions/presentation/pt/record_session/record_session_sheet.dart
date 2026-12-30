@@ -86,7 +86,7 @@ class _RecordSessionSheetState extends State<RecordSessionSheet> with SavesOnce 
       closeSelf(await widget.onSubmit(payload));
     } on ApiException catch (e) {
       if (isSessionOverlap(e)) return e;
-      if (mounted) setState(() => _error = _friendly(e));
+      if (mounted) setState(() => _error = _s.refusal(e));
     }
     return null;
   }
@@ -99,15 +99,6 @@ class _RecordSessionSheetState extends State<RecordSessionSheet> with SavesOnce 
       if (note.isNotEmpty) 'notes': note,
       if (planDay != null && widget.planDays != null) 'planDay': widget.planDays!.payload(planDay),
     };
-  }
-
-  String _friendly(ApiException e) {
-    final code = e.errorCode ?? '';
-    if (code.contains('QuickLog.TooOld')) return _s.issue(SessionTimeIssue.tooOld);
-    if (code.contains('QuickLog.NotStarted')) return _s.issue(SessionTimeIssue.notStarted);
-    if (code.contains('NoSessionsRemaining')) return _s.noSessionsLeft;
-    if (code.contains('ClientNotAssignedToTrainer')) return _s.notYourClient;
-    return ConnectionErrorText.of(e, isArabic: _s.isArabic) ?? _s.saveFailed;
   }
 
   @override
