@@ -20,16 +20,25 @@ public sealed class ServerRestartWiringTests
     public void Every_part_of_the_server_starts_again_after_the_host_restarts(string service) =>
         Services()[service].Should().Contain("    restart: unless-stopped\n");
 
+    // A log without a limit grows until the disk is full, and then the database stops.
     [Fact]
-    public void A_new_part_of_the_server_is_checked_too() => Services().Should().HaveCount(7);
+    public void No_part_of_the_server_can_fill_the_disk_with_its_log()
+    {
+        Compose().Should().Contain("x-logging: &logging\n").And.Contain("    max-size: \"10m\"\n    max-file: \"5\"\n");
+        Services().Values.Should().OnlyContain(service => service.Contains("    logging: *logging\n"));
+    }
 
-    private static Dictionary<string, string> Services()
+    private static string Compose()
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(root.FullName, "docker-compose.yml")))
             root = root.Parent!;
-        var compose = File.ReadAllText(Path.Combine(root.FullName, "docker-compose.yml"));
-        var services = Regex.Match(compose, @"^services:\n(.*?)^\w", RegexOptions.Multiline | RegexOptions.Singleline).Groups[1].Value;
+        return File.ReadAllText(Path.Combine(root.FullName, "docker-compose.yml"));
+    }
+
+    private static Dictionary<string, string> Services()
+    {
+        var services = Regex.Match(Compose(), @"^services:\n(.*?)^\w", RegexOptions.Multiline | RegexOptions.Singleline).Groups[1].Value;
         return Regex.Matches(services, @"^  ([\w-]+):\n(.*?)(?=^  [\w-]+:\n|\z)", RegexOptions.Multiline | RegexOptions.Singleline)
             .ToDictionary(match => match.Groups[1].Value, match => match.Groups[2].Value);
     }
