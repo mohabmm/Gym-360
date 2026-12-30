@@ -148,6 +148,9 @@ final routerProvider = Provider<GoRouter>((ref) {
   final flagsRefresh = _FlagsRefresh(ref);
   ref.onDispose(flagsRefresh.dispose);
 
+  // This router's own: a new one takes its place after a sign-in, while the old is still on screen.
+  final shellNavigatorKey = GlobalKey<NavigatorState>();
+
   return GoRouter(
     initialLocation: RoutePaths.dashboard,
     debugLogDiagnostics: true,
@@ -184,7 +187,8 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       // Main shell with bottom navigation
       ShellRoute(
-        builder: (context, state, child) => MainShell(child: child),
+        navigatorKey: shellNavigatorKey,
+        builder: (context, state, child) => MainShell(pages: shellNavigatorKey, child: child),
         routes: [
           // Dashboard
           GoRoute(
@@ -433,9 +437,11 @@ final routerProvider = Provider<GoRouter>((ref) {
 
 /// Main shell with bottom navigation bar.
 class MainShell extends ConsumerStatefulWidget {
+  /// The navigator of [child]: the pages above the bar.
+  final GlobalKey<NavigatorState> pages;
   final Widget child;
 
-  const MainShell({super.key, required this.child});
+  const MainShell({super.key, required this.pages, required this.child});
 
   @override
   ConsumerState<MainShell> createState() => _MainShellState();
@@ -532,6 +538,7 @@ class _MainShellState extends ConsumerState<MainShell> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
         onDestinationSelected: (index) {
+          if (!closeOpenSheets(widget.pages.currentState)) return;
           if (index < mainRoutes.length) {
             context.go(mainRoutes[index]);
           } else {

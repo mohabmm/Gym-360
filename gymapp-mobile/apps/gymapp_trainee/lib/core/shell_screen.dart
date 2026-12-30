@@ -70,6 +70,7 @@ class _BottomNav extends ConsumerWidget {
     return NavigationBar(
       selectedIndex: current < 0 ? 0 : current,
       onDestinationSelected: (index) {
+        if (!closeOpenSheets(shellNavigatorKey.currentState)) return;
         ref.read(memberDataRefresherProvider).refreshIfOld();
         context.go(tabs[index].path);
       },

@@ -96,7 +96,8 @@ class AppRoutes {
 }
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
-final _shellNavigatorKey = GlobalKey<NavigatorState>();
+/// The pages above the bar at the bottom.
+final shellNavigatorKey = GlobalKey<NavigatorState>();
 
 /// Bridge so GoRouter re-evaluates its redirect whenever authProvider changes,
 /// without recreating the entire GoRouter instance.
@@ -115,6 +116,10 @@ const bool kSelfSignupEnabled = false;
 
 /// The steps of signing up alone, all closed with it.
 const _signupRoutes = {AppRoutes.register, AppRoutes.consent, AppRoutes.profileSetup, AppRoutes.linkGym};
+
+/// A tab's own page. Its key makes it another page than the next tab's: without one Flutter took
+/// them for the same page with new contents, and a sheet open over one tab stayed over the next.
+NoTransitionPage<void> _tabPage(GoRouterState state, Widget screen) => NoTransitionPage(key: state.pageKey, child: screen);
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authNotifier = _AuthChangeNotifier(ref);
@@ -177,15 +182,13 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       // Main app routes (with bottom nav shell)
       ShellRoute(
-        navigatorKey: _shellNavigatorKey,
+        navigatorKey: shellNavigatorKey,
         builder: (context, state, child) => ShellScreen(child: child),
         routes: [
           // Tab 1: Home
           GoRoute(
             path: AppRoutes.home,
-            pageBuilder: (context, state) => const NoTransitionPage(
-              child: HomeScreen(),
-            ),
+            pageBuilder: (context, state) => _tabPage(state, const HomeScreen()),
           ),
 
           // pt.training_plan: my plan; a day of it opens full screen, read-only.
@@ -204,9 +207,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           // Tab 2: Workouts
           GoRoute(
             path: AppRoutes.workouts,
-            pageBuilder: (context, state) => const NoTransitionPage(
-              child: ExerciseLibraryScreen(),
-            ),
+            pageBuilder: (context, state) => _tabPage(state, const ExerciseLibraryScreen()),
             routes: [
               GoRoute(
                 path: 'exercises',
@@ -230,9 +231,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           // Tab 3: Progress
           GoRoute(
             path: AppRoutes.progress,
-            pageBuilder: (context, state) => const NoTransitionPage(
-              child: ProgressDashboardScreen(),
-            ),
+            pageBuilder: (context, state) => _tabPage(state, const ProgressDashboardScreen()),
             routes: [
               GoRoute(
                 path: 'measurements',
@@ -260,9 +259,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           // Tab 4: Schedule
           GoRoute(
             path: AppRoutes.schedule,
-            pageBuilder: (context, state) => const NoTransitionPage(
-              child: _ScheduleTab(),
-            ),
+            pageBuilder: (context, state) => _tabPage(state, const _ScheduleTab()),
             routes: [
               GoRoute(
                 path: 'book',
@@ -290,9 +287,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           // Tab 5: More
           GoRoute(
             path: AppRoutes.more,
-            pageBuilder: (context, state) => const NoTransitionPage(
-              child: MoreScreen(),
-            ),
+            pageBuilder: (context, state) => _tabPage(state, const MoreScreen()),
             routes: [
               GoRoute(
                 path: 'nutrition',

@@ -204,6 +204,7 @@ export 'src/widgets/rtl_scaffold.dart';
 export 'src/widgets/tablet_width.dart';
 export 'src/widgets/pdpl_settings_section.dart';
 export 'src/widgets/first_problem.dart';
+export 'src/widgets/open_sheets.dart';
 export 'src/widgets/saves_once.dart';
 export 'src/widgets/saving_sheet.dart';
 export 'src/ocr/ocr_line.dart';

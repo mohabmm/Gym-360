@@ -108,13 +108,18 @@ class AppRoutes {
 }
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
-final _shellNavigatorKey = GlobalKey<NavigatorState>();
+/// The pages above the bar at the bottom.
+final shellNavigatorKey = GlobalKey<NavigatorState>();
 
 /// Tracks whether the router has already performed a first-redirect check.
 /// On cold start we force the user to a safe root (Home or the auth gate),
 /// so a previously-crashed detail route (e.g. a 405-ing /clients/:id page)
 /// can't be re-entered just because the OS tried to restore the last URL.
 bool _coldStartRedirected = false;
+
+/// A tab's own page. Its key makes it another page than the next tab's: without one Flutter took
+/// them for the same page with new contents, and a sheet open over one tab stayed over the next.
+NoTransitionPage<void> _tabPage(GoRouterState state, Widget screen) => NoTransitionPage(key: state.pageKey, child: screen);
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
@@ -181,47 +186,37 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       // Main shell with bottom navigation
       ShellRoute(
-        navigatorKey: _shellNavigatorKey,
+        navigatorKey: shellNavigatorKey,
         builder: (context, state, child) => ShellScreen(child: child),
         routes: [
           // Home tab
           GoRoute(
             path: AppRoutes.home,
-            pageBuilder: (context, state) => const NoTransitionPage(
-              child: TrainerHomeScreen(),
-            ),
+            pageBuilder: (context, state) => _tabPage(state, const TrainerHomeScreen()),
           ),
 
           // Clients tab
           GoRoute(
             path: AppRoutes.clients,
-            pageBuilder: (context, state) => const NoTransitionPage(
-              child: ClientRosterScreen(),
-            ),
+            pageBuilder: (context, state) => _tabPage(state, const ClientRosterScreen()),
           ),
 
           // Workouts tab
           GoRoute(
             path: AppRoutes.workouts,
-            pageBuilder: (context, state) => const NoTransitionPage(
-              child: TemplateLibraryScreen(),
-            ),
+            pageBuilder: (context, state) => _tabPage(state, const TemplateLibraryScreen()),
           ),
 
           // Schedule tab
           GoRoute(
             path: AppRoutes.schedule,
-            pageBuilder: (context, state) => const NoTransitionPage(
-              child: CalendarScreen(),
-            ),
+            pageBuilder: (context, state) => _tabPage(state, const CalendarScreen()),
           ),
 
           // More tab
           GoRoute(
             path: AppRoutes.more,
-            pageBuilder: (context, state) => const NoTransitionPage(
-              child: MoreMenuScreen(),
-            ),
+            pageBuilder: (context, state) => _tabPage(state, const MoreMenuScreen()),
           ),
         ],
       ),
