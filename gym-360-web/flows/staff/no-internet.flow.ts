@@ -21,7 +21,7 @@ for (const width of [320, 1280]) {
   test(`at ${width} wide: the net drops on an open page, and the page says so, keeps what it shows, and is read again when it is back`, async ({ page, room, enter }) => {
     await page.setViewportSize({ width, height: 844 });
     await enter('receptionist', '/members', { lang: 'ar' });
-    const ali = page.getByText('Ali Hassan'); // on a phone the list is not a table
+    const ali = page.getByText('Ali Hassan').filter({ visible: true }); // a table, or cards on a phone
     await expect(ali).toBeVisible();
     await expect(netLine(page, 'نت')).toHaveCount(0);
     const back = await troubles.noNetwork(page);

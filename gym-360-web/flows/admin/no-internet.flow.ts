@@ -7,7 +7,7 @@ import { button, dialog, field, row, warning } from '../support/page';
 test('the net drops on an open page: the page says so, keeps what it shows, and is read again when it is back', async ({ page, room, enter }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await enter('/gyms', 'super_admin', 'ar');
-  const gym = page.getByText('Gold House', { exact: true }); // on a phone the list is not a table
+  const gym = page.getByText('Gold House', { exact: true }).filter({ visible: true }); // a table, or cards on a phone
   await expect(gym).toBeVisible();
   const back = await troubles.noNetwork(page);
   await expect(netLine(page, 'مفيش نت. افتح الواي فاي أو الداتا.')).toBeVisible();
