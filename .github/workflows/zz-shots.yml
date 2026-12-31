@@ -1,0 +1,18 @@
+name: Shots
+on:
+  push:
+    branches: [scratch/no-internet-shots]
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults: { run: { working-directory: gym-360-web } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: gym-360-web/package-lock.json }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx playwright test -c playwright.flows.config.ts shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: gym-360-web/shots/, retention-days: 3 }
