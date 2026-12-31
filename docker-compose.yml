@@ -142,7 +142,9 @@ services:
     environment:
       - ACCEPT_EULA=Y
       - MSSQL_SA_PASSWORD=${DB_SA_PASSWORD:-GymApp_P@ss2024!}
-      - MSSQL_PID=Developer
+      # Express is free for real customers (Developer is for building and testing only). It holds
+      # 10 GB per database. Moving to it and going back: docs/BACKUPS.md.
+      - MSSQL_PID=${MSSQL_PID:-Express}
     volumes:
       - gymapp-db-data:/var/opt/mssql
     healthcheck:

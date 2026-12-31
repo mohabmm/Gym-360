@@ -54,3 +54,14 @@ If the database is ever encrypted (`config/sql/01_enable_tde.sql`), a copy opens
 The hosting company can restart the machine without asking (30 Dec 2026, 02:18 Cairo: security updates on all its servers; the API and the database stayed off until 19:00). Every service in `docker-compose.yml` has `restart: unless-stopped` since then, and `ServerRestartWiringTests` fails for a new one without it. Tried on a copy of the server: Docker stopped and started, everything killed at once, the API or the database killed alone, and the API started 90 seconds before the database. All came back by themselves.
 
 Not covered: a service that hangs without stopping. Docker marks it unhealthy but does not restart it.
+
+## The database edition
+
+SQL Server Developer may not serve real customers, so `docker-compose.yml` runs Express: free, up to 10 GB per database, 4 cores and about 1.4 GB of memory for the data cache.
+
+- **Moving:** the same data volume opens as it is, nothing is copied or converted. The database restarts once with the deploy.
+- **Before:** `GET /health/backup` says `ok`, and the database is well under 10 GB (`SELECT SUM(size) * 8 / 1024 FROM GymApp.sys.database_files WHERE type = 0`, in MB).
+- **After:** `SELECT SERVERPROPERTY('Edition')` says Express, `/health/ready` is healthy, and the next daily copy is `ok`.
+- **Going back:** set `MSSQL_PID=Developer` in the environment and deploy again. The same volume opens again.
+
+Tried on 1 January 2027 on a copy of a test database: Developer to Express and back, every table kept its rows, the API ran on Express and its daily copy was good.
