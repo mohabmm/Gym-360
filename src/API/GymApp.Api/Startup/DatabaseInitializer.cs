@@ -1,5 +1,6 @@
 using GymApp.Common.Infrastructure.FeatureFlags;
 using GymApp.Api.Seed;
+using GymApp.Api.Startup.StartOver;
 using GymApp.Common.Application.Tenancy;
 using GymApp.Common.Infrastructure.Tenancy;
 using GymApp.Common.Infrastructure.Tenancy.Provisioning;
@@ -106,6 +107,26 @@ public static class DatabaseInitializer
                 await RunSoftModeSeedersAsync();
 
             await BackfillExerciseNamesForAllAsync(hardMode);
+
+            if (hardMode)
+                await StartOverAsync();
+        }
+
+        // Last, before the server answers anybody: nothing else is writing. The rows go all together
+        // or not at all; when they did not, it is tried again at the next start.
+        private async Task StartOverAsync()
+        {
+            foreach (var request in _sp.GetServices<StartOverRequest>())
+            {
+                try
+                {
+                    await StartOverRunner.RunAsync(_app.Services, request);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Start over {Key} failed.", request.Key);
+                }
+            }
         }
 
         // Feature flags: sync the code registry, presets, and assign unassigned gyms to the

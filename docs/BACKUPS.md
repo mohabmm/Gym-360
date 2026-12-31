@@ -3,6 +3,7 @@
 - **What:** a full copy of the database every day at 03:30 Cairo, taken by the API (`DailyBackupJob`) and read back right after (`RESTORE VERIFYONLY`).
 - **Where:** `/var/opt/mssql/backup/<folder>/copy-1.bak` to `copy-8.bak`, on the `gymapp-db-data` volume. The volume outlives a deploy, and no web app is connected to it.
 - **How many:** each copy goes over the oldest of the eight files, and only moves on after a good one. So the last seven good copies are always there, even when new ones keep failing.
+- **`kept-<name>.bak`** in the same folder is a copy taken before a change that cannot be undone. No daily copy goes over it.
 - **The folder** is new after every restore and for a new database, so the copies from before the trouble are never written over. Old folders are not deleted by themselves.
 - **When one fails:** it is tried again every half hour and logged as an error. Two hours late, the super admin site shows a red banner on every page and `GET /health/backup` answers 503. (`ok` there means the last copy was good when it was taken, not that nobody deleted the file since.)
 - **Morning check:** the `Daily backup check` workflow asks that address at 05:47 Cairo. A failed run is mailed by GitHub to the account that added the workflow. It has to be on `main` too, where GitHub reads schedules from.

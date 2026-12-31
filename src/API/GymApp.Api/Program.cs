@@ -1,5 +1,6 @@
 using GymApp.Api.Extensions;
 using GymApp.Api.Startup;
+using GymApp.Api.Startup.StartOver;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,6 +11,7 @@ builder.AddJwtAuthentication();      // JWT bearer + secret fail-fast + SignalR 
 builder.AddAuthorizationPolicies();  // claim/role-based policies
 builder.AddApplicationModules();     // assembly force-load + 9 feature modules
 builder.AddApiServices();            // exception handler, JSON, Swagger, SignalR, health, CORS
+builder.AddStartOverRequests();      // accounts to delete once at the next start, if any
 
 var app = builder.Build();
 

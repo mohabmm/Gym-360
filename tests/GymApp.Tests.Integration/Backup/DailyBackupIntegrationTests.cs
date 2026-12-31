@@ -94,6 +94,20 @@ public sealed class DailyBackupIntegrationTests(IntegrationTestWebAppFactory fac
     }
 
     [Fact]
+    public async Task A_kept_copy_restores_and_leaves_the_daily_ones_and_their_turn_alone()
+    {
+        var gym = await NewGymDatabaseAsync("backup_kept");
+        var backup = BackupOf(gym);
+        await backup.TakeAsync(Copy(1), default);
+
+        await backup.KeepAsync("before-the-change", default);
+
+        (await backup.LastGoodCopyAsync(default)).Should().Be(Copy(1));
+        var restored = await RestoreAsync($"{await FolderOfAsync(gym)}/kept-before-the-change.bak", "backup_kept", "backup_kept_restored");
+        (await AskAsync(restored, Everything)).Should().Be(AllThree);
+    }
+
+    [Fact]
     public async Task A_copy_that_fails_is_reported_never_counts_and_leaves_the_one_before_it_whole()
     {
         var gym = await NewGymDatabaseAsync("backup_failed");
