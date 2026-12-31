@@ -14,13 +14,19 @@ class NotSent extends Error {
 
 const waits = new WeakMap<InternalAxiosRequestConfig, () => void>();
 
+const carriesFile = ({ data }: InternalAxiosRequestConfig) => typeof FormData !== 'undefined' && data instanceof FormData;
+
 /** Asks about the net when the call goes without an answer for a while, and gives it up when there is none. */
 function giveUpWithoutNet(config: InternalAxiosRequestConfig, net: Pick<NetMonitor, 'now' | 'callFailed'>, patience: number) {
   // A sheet or a photo fills a weak line by itself, and the question about the net would get lost.
-  if (config.signal || (typeof FormData !== 'undefined' && config.data instanceof FormData)) return;
+  if (config.signal || carriesFile(config)) return;
   const givesUp = new AbortController();
   config.signal = givesUp.signal;
-  const wait = setTimeout(() => void net.callFailed().then(() => { if (waits.has(config) && isCutOff(net)) givesUp.abort(); }), patience);
+  const ask = async () => {
+    await net.callFailed();
+    if (waits.has(config) && isCutOff(net)) givesUp.abort();
+  };
+  const wait = setTimeout(() => void ask(), patience);
   waits.set(config, () => clearTimeout(wait));
 }
 

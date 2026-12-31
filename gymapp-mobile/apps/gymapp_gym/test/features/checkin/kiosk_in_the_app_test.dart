@@ -122,7 +122,9 @@ void main() {
   _qrTests();
   _numpadTests();
   _offlineTests();
+  _wayBackTests();
   _lockTests();
+  _lockKeptTests();
   _lockHoldsTests();
 }
 
@@ -288,7 +290,9 @@ void _offlineTests() {
     expect(kiosk.app.server.writes, ['POST $_checkIn']);
     await kiosk.app.close();
   });
+}
 
+void _wayBackTests() {
   // The first try was still waiting when our server came back, and one of the three stayed behind until the next
   // change of network.
   testWidgets('a way back found while the kept ones are being sent sends the ones that did not get through', (tester) async {
@@ -398,7 +402,9 @@ void _lockTests() {
     expect(kiosk.app.address, RoutePaths.dashboard);
     await kiosk.app.close();
   });
+}
 
+void _lockKeptTests() {
   testWidgets('a kiosk opened with no internet is still locked with the PIN it last had', (tester) async {
     final online = _Kiosk(tester);
     await online.open(pin: {'isSet': true, 'hash': _hash});

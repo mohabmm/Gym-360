@@ -22,7 +22,11 @@ Future<void> _keepProfile() => Hive.box<dynamic>(StorageKeys.userBox).put(Storag
 
 void main() {
   useDeskPhone();
+  group('opening the desk', _openingTests);
+  group('while it is open', _openTests);
+}
 
+void _openingTests() {
   for (final (name, cut) in [
     ('no net', (DeskApp app) => app.net.network = false),
     ('a Wi-Fi with no internet', (DeskApp app) => app.net.internet = false),
@@ -52,7 +56,9 @@ void main() {
     expect(find.text('مفيش نت. جرّب تاني لما يرجع.'), findsOneWidget);
     await app.close();
   });
+}
 
+void _openTests() {
   testWidgets('the net goes and comes back: the numbers stay, then are read again without waiting a minute', (tester) async {
     final app = DeskApp(tester);
     await app.open();
