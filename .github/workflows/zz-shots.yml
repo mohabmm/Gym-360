@@ -2,6 +2,8 @@ name: Shots
 on:
   push:
     branches: [scratch/no-internet-shots]
+permissions:
+  contents: write
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -13,6 +15,6 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: gym-360-web/package-lock.json }
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npx playwright test -c playwright.flows.config.ts shots
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: shots, path: gym-360-web/shots/, retention-days: 3 }
+      - run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan pictures; git rm -rq --cached ..; git add -f shots; git commit -qm "pictures"; git push -f origin HEAD:refs/heads/scratch/no-internet-pictures
