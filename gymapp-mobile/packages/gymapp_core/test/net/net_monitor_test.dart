@@ -196,6 +196,16 @@ void main() {
     });
   });
 
+  test('a request that outlives the app asks nothing', () async {
+    final net = TestNet();
+    final monitor = NetMonitor(net);
+    await monitor.watch();
+    monitor.dispose();
+    net.asked = 0;
+
+    expect((monitor.status, await monitor.requestFailed(), net.asked), (NetStatus.online, NetStatus.online, 0));
+  });
+
   test('before the app is on screen nothing is asked and nothing is claimed', () {
     fakeAsync((time) {
       final net = TestNet(network: false);

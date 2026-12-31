@@ -90,10 +90,12 @@ void _openTests() {
       await app.open(tester);
       cut(app.net);
       await app.tap(tester, find.text('تأكيد'));
-      await tester.pump(const Duration(seconds: 3));
-      await tester.pump(const Duration(milliseconds: 300));
+      final toldWhy = find.text('مفيش نت. جرّب تاني لما يرجع.');
+      for (var i = 0; i < 10 && toldWhy.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
 
-      expect(find.text('مفيش نت. جرّب تاني لما يرجع.'), findsOneWidget);
+      expect(toldWhy, findsOneWidget);
       expect(app.server.sent('POST', confirm), isEmpty);
 
       back(app.net);

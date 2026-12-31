@@ -25,7 +25,8 @@ class NetMonitor extends StateNotifier<NetStatus> {
 
   NetMonitor(this._world) : super(NetStatus.online);
 
-  NetStatus get status => state;
+  /// Requests may still be on their way when the app itself is closed.
+  NetStatus get status => mounted ? state : NetStatus.online;
 
   /// Starts once the app is on screen. Until then nothing is asked, and nothing is claimed.
   Future<void> watch() async {
@@ -46,7 +47,7 @@ class NetMonitor extends StateNotifier<NetStatus> {
   /// A request got no answer: what is in the way ([NetStatus.online] when nothing is, and it was only
   /// that request).
   Future<NetStatus> requestFailed() async {
-    if (_changes == null || !state.isOnline) return state;
+    if (!mounted || _changes == null || !state.isOnline) return status;
     return _ask();
   }
 
