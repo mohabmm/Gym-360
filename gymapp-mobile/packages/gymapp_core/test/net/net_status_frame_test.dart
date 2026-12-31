@@ -34,29 +34,35 @@ const _noNetwork = 'مفيش نت. وصّل الواي فاي أو الداتا.
 const _noInternet = 'الشبكة دي مفيهاش نت. جرّب شبكة تانية أو الداتا.';
 const _serverDown = 'جيم 360 مش بيرد دلوقتي. النت عندك شغال، وهنرجّعك لوحدنا.';
 
+Future<void> _open(WidgetTester tester, _App app) async {
+  tester.view
+    ..physicalSize = const Size(360, 740)
+    ..devicePixelRatio = 1
+    ..padding = const FakeViewPadding(top: 40);
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(app);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _later(WidgetTester tester, [Duration time = const Duration(seconds: 6)]) async {
+  await tester.pump(time);
+  await tester.pumpAndSettle();
+}
+
+double _topOfPage(WidgetTester tester) => tester.getTopLeft(find.byType(Scaffold)).dy;
+
 void main() {
-  Future<void> open(WidgetTester tester, _App app) async {
-    tester.view
-      ..physicalSize = const Size(360, 740)
-      ..devicePixelRatio = 1
-      ..padding = const FakeViewPadding(top: 40);
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(app);
-    await tester.pumpAndSettle();
-  }
+  group('what it says', _wordsTests);
+  group('while the app is used', _useTests);
+  group('for everybody', _everybodyTests);
+}
 
-  Future<void> later(WidgetTester tester, [Duration time = const Duration(seconds: 6)]) async {
-    await tester.pump(time);
-    await tester.pumpAndSettle();
-  }
-
-  double topOfPage(WidgetTester tester) => tester.getTopLeft(find.byType(Scaffold)).dy;
-
+void _wordsTests() {
   testWidgets('with a good net there is nothing to see, and the page has the whole screen', (tester) async {
-    await open(tester, _App(TestNet()));
+    await _open(tester, _App(TestNet()));
 
     expect(find.byIcon(Icons.wifi_off_rounded), findsNothing);
-    expect(topOfPage(tester), 0);
+    expect(_topOfPage(tester), 0);
   });
 
   final cases = {
@@ -66,25 +72,27 @@ void main() {
   };
   for (final MapEntry(key: name, value: (net, ar, en)) in cases.entries) {
     testWidgets('$name is told in both languages, already when the app opens', (tester) async {
-      await open(tester, _App(net));
+      await _open(tester, _App(net));
       expect(find.text(ar), findsOneWidget);
-      await open(tester, _App(net, language: 'en'));
+      await _open(tester, _App(net, language: 'en'));
       expect(find.text(en), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
   }
+}
 
+void _useTests() {
   testWidgets('the net goes while somebody is typing: the page moves down, whole, and what was typed stays', (tester) async {
     final net = TestNet();
-    await open(tester, _App(net));
+    await _open(tester, _App(net));
     await tester.enterText(find.byType(TextField), 'Mona Hassan');
     net.drop();
-    await later(tester);
+    await _later(tester);
 
     final line = tester.getRect(find.ancestor(of: find.text(_noNetwork), matching: find.byType(Material)).first);
     expect(line.top, 0, reason: 'it has the clock of the phone on it');
     expect(tester.getTopLeft(find.text(_noNetwork)).dy, greaterThanOrEqualTo(40), reason: 'its words are under the clock');
-    expect(topOfPage(tester), line.bottom);
+    expect(_topOfPage(tester), line.bottom);
     expect(tester.getSize(find.byType(AppBar)).height, kToolbarHeight, reason: 'the clock is not made room for twice');
     expect(find.text('Mona Hassan'), findsOneWidget);
     expect(tester.testTextInput.isVisible, isTrue, reason: 'the keyboard stays');
@@ -93,45 +101,47 @@ void main() {
 
   testWidgets('the net is back: it says so for a moment, then the page has the whole screen again', (tester) async {
     final net = TestNet(network: false);
-    await open(tester, _App(net));
+    await _open(tester, _App(net));
     net.join();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('النت رجع.'), findsOneWidget);
     expect(find.text(_noNetwork), findsNothing);
 
-    await later(tester);
+    await _later(tester);
     expect(find.text('النت رجع.'), findsNothing);
-    expect(topOfPage(tester), 0);
+    expect(_topOfPage(tester), 0);
   });
 
   testWidgets('our server coming back is not "the net is back"', (tester) async {
     final net = TestNet(server: false);
-    await open(tester, _App(net));
+    await _open(tester, _App(net));
     net.server = true;
     await tester.pump(NetMonitor.askAgainAfter);
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.text('جيم 360 رجع يشتغل.'), findsOneWidget);
-    await later(tester);
+    await _later(tester);
   });
 
   testWidgets('it stays in sight over a window and a sheet', (tester) async {
     final net = TestNet();
-    await open(tester, _App(net));
+    await _open(tester, _App(net));
     final page = tester.element(find.byType(TextField));
     showModalBottomSheet<void>(context: page, builder: (_) => const Text('sheet'));
     net.drop();
-    await later(tester);
+    await _later(tester);
 
     expect(find.text('sheet'), findsOneWidget);
     expect(find.text(_noNetwork).hitTestable(), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
+}
 
+void _everybodyTests() {
   testWidgets('a screen reader is told by itself', (tester) async {
     final handle = tester.ensureSemantics();
-    await open(tester, _App(TestNet(network: false)));
+    await _open(tester, _App(TestNet(network: false)));
 
     expect(tester.getSemantics(find.text(_noNetwork)), isSemantics(label: _noNetwork, isLiveRegion: true));
     handle.dispose();
@@ -143,7 +153,7 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = 1.6;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       for (final net in [TestNet(network: false), TestNet(internet: false), TestNet(server: false)]) {
-        await open(tester, _App(net, brightness: brightness));
+        await _open(tester, _App(net, brightness: brightness));
         expect(find.textContaining(RegExp('نت')), findsOneWidget);
         expect(hardToRead(tester, least: 4.5), isEmpty);
         expect(tester.takeException(), isNull);
@@ -153,7 +163,7 @@ void main() {
   }
 
   testWidgets('the clock of the phone is light on the dark line', (tester) async {
-    await open(tester, _App(TestNet(network: false)));
+    await _open(tester, _App(TestNet(network: false)));
 
     expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.light);
     await tester.pumpWidget(const SizedBox());
@@ -161,7 +171,7 @@ void main() {
 
   testWidgets('leaving the app stops the asking, coming back asks at once', (tester) async {
     final net = TestNet(network: false);
-    await open(tester, _App(net));
+    await _open(tester, _App(net));
     tester.binding
       ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
       ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
@@ -179,6 +189,6 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('النت رجع.'), findsOneWidget);
-    await later(tester);
+    await _later(tester);
   });
 }

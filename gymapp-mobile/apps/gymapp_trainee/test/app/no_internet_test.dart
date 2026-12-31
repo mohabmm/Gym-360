@@ -55,6 +55,8 @@ void _openingTests() {
 
     expect(find.textContaining('جيم 360 مش بيرد دلوقتي'), findsOneWidget);
     expect(_line, findsNothing);
+    expect(find.textContaining('من غير نت'), findsNothing, reason: 'the card of the kept plan');
+    expect(find.text('دي آخر نسخة محفوظة من خطتك'), findsOneWidget);
   });
 }
 

@@ -45,22 +45,21 @@ String _refusalText(Object e) {
   return refused ? e.message : staffErrorText(e, isArabic: false);
 }
 
+const _noAnswerCodes = {'NETWORK_ERROR', 'TIMEOUT'};
+const _noAnswerTypes = {
+  DioExceptionType.connectionError,
+  DioExceptionType.connectionTimeout,
+  DioExceptionType.sendTimeout,
+  DioExceptionType.receiveTimeout,
+};
+
 /// Returns true if the exception represents a no-connectivity failure.
-bool _isConnectivityError(Object e) {
-  if (e is UnreachableException) return true;
-  if (e is ApiException) {
-    return e.errorCode == 'NETWORK_ERROR' ||
-        e.errorCode == 'TIMEOUT' ||
-        e.statusCode == null;
-  }
-  if (e is DioException) {
-    return e.type == DioExceptionType.connectionError ||
-        e.type == DioExceptionType.connectionTimeout ||
-        e.type == DioExceptionType.sendTimeout ||
-        e.type == DioExceptionType.receiveTimeout;
-  }
-  return false;
-}
+bool _isConnectivityError(Object e) => switch (e) {
+      UnreachableException() => true,
+      ApiException(:final errorCode, :final statusCode) => statusCode == null || _noAnswerCodes.contains(errorCode),
+      DioException(:final type) => _noAnswerTypes.contains(type),
+      _ => false,
+    };
 
 // ---------------------------------------------------------------------------
 // Kiosk Screen  (full screen, no navigation bar, no status bar)
