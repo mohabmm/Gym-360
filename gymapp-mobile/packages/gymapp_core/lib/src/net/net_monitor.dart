@@ -44,11 +44,13 @@ class NetMonitor extends StateNotifier<NetStatus> {
     _becomes(NetStatus.online);
   }
 
+  bool get _isWatching => mounted && _changes != null;
+
   /// A request got no answer: what is in the way ([NetStatus.online] when nothing is, and it was only
   /// that request).
   Future<NetStatus> requestFailed() async {
-    if (!mounted || _changes == null || !state.isOnline) return status;
-    return _ask();
+    if (_isWatching && status.isOnline) return _ask();
+    return status;
   }
 
   void appLeft() {
