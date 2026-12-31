@@ -1,10 +1,10 @@
 import type { Page } from '@playwright/test';
 import { STAFF_URL } from '../support/addresses';
 import { fitsAcross } from '../support/fits';
-import { movesPageDown, netLine, NO_INTERNET, NO_NETWORK, SERVER_DOWN, SERVER_PROBLEM, troubles, TRY_AGAIN } from '../support/net';
-import { button, dialog, field, row } from '../support/page';
+import { movesPageDown, netLine, NO_INTERNET, NO_NETWORK, SERVER_DOWN, SERVER_PROBLEM, SOON, troubles, TRY_AGAIN } from '../support/net';
+import { button, dialog, field, row, warning } from '../support/page';
 import { accessToken, type Room } from '../support/room';
-import { expect, test } from '../support/staff';
+import { expect, GOLD_HOUSE, test } from '../support/staff';
 import { GYM } from '../support/staff-data';
 
 const MEMBERS = `GET ${GYM}/members`;
@@ -21,12 +21,13 @@ for (const width of [320, 1280]) {
   test(`at ${width} wide: the net drops on an open page, and the page says so, keeps what it shows, and is read again when it is back`, async ({ page, room, enter }) => {
     await page.setViewportSize({ width, height: 844 });
     await enter('receptionist', '/members', { lang: 'ar' });
-    await expect(row(page, 'Ali Hassan')).toBeVisible();
+    const ali = page.getByText('Ali Hassan'); // on a phone the list is not a table
+    await expect(ali).toBeVisible();
     await expect(netLine(page, 'نت')).toHaveCount(0);
     const back = await troubles.noNetwork(page);
-    await expect(netLine(page, 'مفيش نت. وصّل الواي فاي أو الداتا.')).toBeVisible();
-    await movesPageDown(page, 'مفيش نت. وصّل الواي فاي أو الداتا.');
-    await expect(row(page, 'Ali Hassan')).toBeVisible();
+    await expect(netLine(page, 'مفيش نت. افتح الواي فاي أو الداتا.')).toBeVisible();
+    await movesPageDown(page, 'مفيش نت. افتح الواي فاي أو الداتا.');
+    await expect(ali).toBeVisible();
     await fitsAcross(page);
 
     const asked = (await room.calls(MEMBERS)).length;
@@ -48,7 +49,7 @@ for (const [trouble, line, refusal] of INSTEAD_OF_SAVING) {
     const back = await troubles[trouble](page);
     await add(page);
     const window = dialog(page, 'Add Member');
-    await expect(window.getByText(refusal)).toBeVisible();
+    await expect(window.getByText(refusal)).toBeVisible(SOON);
     await expect(netLine(page, line)).toBeVisible();
     for (const [label, value] of Object.entries(SARA)) await expect(field(window, label)).toHaveValue(value);
 
@@ -83,13 +84,27 @@ async function typeSignIn(page: Page, room: Room) {
 }
 
 // The browser's own "no internet" page came instead, and the email and password were gone.
-test('signing in with no net says so and keeps what was typed', async ({ page, room }) => {
-  await typeSignIn(page, room);
-  const back = await troubles.noNetwork(page);
-  await button(page, 'Sign In').click();
-  await expect(page.getByText(TRY_AGAIN)).toBeVisible();
-  await expect(page.getByPlaceholder('Enter your password')).toHaveValue('right-password');
-  await back();
-  await button(page, 'Sign In').click();
-  await expect(page.getByText('Here is what is happening at Gold House today.')).toBeVisible();
+for (const trouble of ['noNetwork', 'noInternet'] as const) {
+  test(`signing in with ${trouble} says so and keeps what was typed`, async ({ page, room }) => {
+    await typeSignIn(page, room);
+    const back = await troubles[trouble](page);
+    await button(page, 'Sign In').click();
+    await expect(page.getByText(TRY_AGAIN)).toBeVisible(SOON);
+    await expect(page.getByPlaceholder('Enter your password')).toHaveValue('right-password');
+    await back();
+    await button(page, 'Sign In').click();
+    await expect(page.getByText('Here is what is happening at Gold House today.')).toBeVisible();
+  });
+}
+
+const SECOND = { gymId: 'gym-2', name: 'Silver House', slug: 'silver', schemaPrefix: 'g2_' };
+
+// "Failed to fetch", in English on an Arabic page.
+test('an owner who opens a gym with no net is told in words', async ({ page, enter }) => {
+  await enter('owner', '/select-gym', { lang: 'ar', session: { ownedGyms: [GOLD_HOUSE, SECOND], gymId: '' } });
+  await expect(button(page, /Silver House/)).toBeVisible();
+  await troubles.noNetwork(page);
+  await button(page, /Silver House/).click();
+  await expect(warning(page, 'مفيش نت. جرّب تاني لما يرجع.')).toBeVisible();
+  await expect(button(page, /Silver House/)).toBeEnabled();
 });

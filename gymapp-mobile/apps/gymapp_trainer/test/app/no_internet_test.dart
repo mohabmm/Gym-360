@@ -42,7 +42,7 @@ void main() {
 
     expect(app.container.read(authProvider).status, AuthStatus.authenticated);
     expect(app.at, AppRoutes.home);
-    expect(find.text('This network has no internet. Try another one or mobile data.'), findsOneWidget);
+    expect(find.text('Connected, but there is no internet. Try another network or a spot with better signal.'), findsOneWidget);
     await close(tester);
   });
 

@@ -1,5 +1,6 @@
 import { pageLocale } from '@gym360/ui/lib/locale';
 import { refusalWords } from '@gym360/ui/lib/server-refusal';
+import { askSite } from '@gym360/ui/lib/ask-site';
 import { loginWords } from '@/lib/login-text';
 
 /** What the session keeps about the gym an owner opened. */
@@ -27,11 +28,7 @@ export function refusalText(body: string): string {
 
 /** Opens one of the owner's gyms: the sign-in page and the switcher at the top both come here. */
 export async function openGym(gymId: string): Promise<OpenedGym> {
-  const res = await fetch('/api/select-gym', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ gymId }),
-  });
+  const res = await askSite('/api/select-gym', { gymId });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
     throw new Error(inPageWords(data.error));

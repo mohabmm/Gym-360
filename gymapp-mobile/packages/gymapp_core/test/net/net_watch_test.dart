@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -10,6 +11,11 @@ import '../support/test_net.dart';
 class _Server implements HttpClientAdapter {
   DioException Function(RequestOptions)? failure;
   ResponseBody Function() reply = _json;
+  int asked = 0;
+
+  /// An answer waits until the test says [goOn].
+  bool hangs = false;
+  final goOn = Completer<void>();
 
   static ResponseBody _json() => ResponseBody.fromString('{"data": 1}', 200, headers: _type('application/json'));
 
@@ -24,6 +30,8 @@ class _Server implements HttpClientAdapter {
 
   @override
   Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    asked++;
+    if (hangs) await goOn.future;
     if (failure case final failure?) throw failure(options);
     return reply();
   }
@@ -46,7 +54,7 @@ void main() {
     server = _Server();
     dio = Dio(BaseOptions(baseUrl: 'https://api.gym.example'))
       ..httpClientAdapter = server
-      ..interceptors.addAll([NetWatch(monitor), ErrorInterceptor()]);
+      ..interceptors.addAll([NetWatch(monitor, patience: const Duration(milliseconds: 20)), ErrorInterceptor()]);
   }
 
   Future<ApiException> failed() async {
@@ -59,8 +67,8 @@ void main() {
   }
 
   final saysInArabic = <NetStatus, (void Function(TestNet), String)>{
-    NetStatus.noNetwork: ((net) => net.network = false, 'مفيش نت. وصّله وجرّب تاني.'),
-    NetStatus.noInternet: ((net) => net.internet = false, 'مفيش نت. وصّله وجرّب تاني.'),
+    NetStatus.noNetwork: ((net) => net.network = false, 'مفيش نت. جرّب تاني لما يرجع.'),
+    NetStatus.noInternet: ((net) => net.internet = false, 'مفيش نت. جرّب تاني لما يرجع.'),
     NetStatus.serverDown: ((net) => net.server = false, 'السيرفر فيه مشكلة دلوقتي. جرّب تاني كمان شوية.'),
     NetStatus.online: ((net) {}, 'مش قادرين نوصل للسيرفر. اتأكد من النت وجرّب تاني.'),
   };
@@ -95,7 +103,7 @@ void main() {
     net.network = false;
     server.failure = (options) => DioException(requestOptions: options, error: Exception('Connection closed before full header was received'));
 
-    expect(ConnectionErrorText.of(await failed(), isArabic: true), 'مفيش نت. وصّله وجرّب تاني.');
+    expect(ConnectionErrorText.of(await failed(), isArabic: true), 'مفيش نت. جرّب تاني لما يرجع.');
   });
 
   // Dec 30: the server was off and the proxy in front of it answered "404 page not found".
@@ -114,8 +122,8 @@ void main() {
   }
 
   test('a refusal of the server is an answer: the app is not cut off any more', () async {
-    await open(TestNet(internet: false));
-    expect(monitor.status, NetStatus.noInternet);
+    await open(TestNet(server: false));
+    expect(monitor.status, NetStatus.serverDown);
     server.refuses(404, 'Gyms.NotFound');
 
     expect(await failed(), isA<NotFoundException>());
@@ -138,6 +146,53 @@ void main() {
     await expectLater(dio.get<Object?>('/ping'), throwsA(isA<DioException>()));
 
     expect(net.asked, 0);
+  });
+
+  group('nobody waits for a request that has no way through:', () {
+    for (final cut in [(TestNet net) => net.network = false, (TestNet net) => net.internet = false]) {
+      test('known to be cut off, it is refused before it is sent', () async {
+        final world = TestNet();
+        cut(world);
+        await open(world);
+
+        expect(ConnectionErrorText.of(await failed(), isArabic: true), 'مفيش نت. جرّب تاني لما يرجع.');
+        expect(server.asked, 0);
+      });
+    }
+
+    // A gym's Wi-Fi whose line is down: the request hung for twenty seconds, and a coach's Save with it.
+    test('one that hangs in a dead net ends once that is known, as one that may have arrived', () async {
+      await open(TestNet());
+      net.internet = false;
+      server.hangs = true;
+
+      final error = await failed().timeout(const Duration(seconds: 2));
+
+      expect(error, isA<UnreachableException>().having((e) => e.net, 'net', NetStatus.noInternet));
+      expect((error.errorCode, error.statusCode), (ConnectionErrorText.timeoutCode, 408));
+    });
+
+    test('one that is only slow is waited for', () async {
+      await open(TestNet());
+      server.hangs = true;
+      final answer = dio.get<Object?>('/ping');
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      server.goOn.complete();
+
+      expect((await answer).statusCode, 200);
+      expect(monitor.status, NetStatus.online);
+    });
+
+    test('a photo or a voice note on its way is not taken back: it fills a weak line by itself', () async {
+      await open(TestNet());
+      server.hangs = true;
+      net.internet = false;
+      final answer = dio.post<Object?>('/photo', data: FormData.fromMap({'a': 1}));
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      server.goOn.complete();
+
+      expect((await answer).statusCode, 200);
+    });
   });
 
   // An hour after the last visit, in a basement: the first request reaches the server and is told to

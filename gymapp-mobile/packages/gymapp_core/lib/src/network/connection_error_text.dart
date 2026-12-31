@@ -31,7 +31,7 @@ class ConnectionErrorText {
   static String unavailable({required bool isArabic}) =>
       isArabic ? 'السيرفر فيه مشكلة دلوقتي. جرّب تاني كمان شوية.' : _unavailableEn;
 
-  static String noInternet({required bool isArabic}) => isArabic ? 'مفيش نت. وصّله وجرّب تاني.' : _noInternetEn;
+  static String noInternet({required bool isArabic}) => isArabic ? 'مفيش نت. جرّب تاني لما يرجع.' : _noInternetEn;
 
   /// What was found to be in the way of a request; null when nothing was.
   static String? ofNet(NetStatus net, {required bool isArabic}) => switch (net) {

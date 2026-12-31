@@ -30,9 +30,9 @@ class _App extends StatelessWidget {
       );
 }
 
-const _noNetwork = 'مفيش نت. وصّل الواي فاي أو الداتا.';
-const _noInternet = 'الشبكة دي مفيهاش نت. جرّب شبكة تانية أو الداتا.';
-const _serverDown = 'جيم 360 مش بيرد دلوقتي. النت عندك شغال، وهنرجّعك لوحدنا.';
+const _noNetwork = 'مفيش نت. افتح الواي فاي أو الداتا.';
+const _noInternet = 'متوصّل بس النت مش شغال. جرّب شبكة تانية أو مكان إشارته أحسن.';
+const _serverDown = 'جيم 360 واقف دلوقتي. المشكلة من عندنا، وهيرجع لوحده.';
 
 Future<void> _open(WidgetTester tester, _App app) async {
   tester.view
@@ -67,8 +67,8 @@ void _wordsTests() {
 
   final cases = {
     'no network': (TestNet(network: false), _noNetwork, 'No internet. Connect to Wi-Fi or mobile data.'),
-    'a network with no internet': (TestNet(internet: false), _noInternet, 'This network has no internet. Try another one or mobile data.'),
-    'our server down': (TestNet(server: false), _serverDown, "Gym 360 isn't answering right now. Your internet works, and we'll reconnect you."),
+    'a network with no internet': (TestNet(internet: false), _noInternet, 'Connected, but there is no internet. Try another network or a spot with better signal.'),
+    'our server down': (TestNet(server: false), _serverDown, "Gym 360 is down right now. The problem is on our side, and it will come back by itself."),
   };
   for (final MapEntry(key: name, value: (net, ar, en)) in cases.entries) {
     testWidgets('$name is told in both languages, already when the app opens', (tester) async {
@@ -154,7 +154,7 @@ void _everybodyTests() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       for (final net in [TestNet(network: false), TestNet(internet: false), TestNet(server: false)]) {
         await _open(tester, _App(net, brightness: brightness));
-        expect(find.textContaining(RegExp('نت')), findsOneWidget);
+        expect(find.textContaining(RegExp('نت|جيم 360')), findsOneWidget);
         expect(hardToRead(tester, least: 4.5), isEmpty);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox());

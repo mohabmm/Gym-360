@@ -12,11 +12,19 @@ export const troubles = {
     await page.context().setOffline(true);
     return () => page.context().setOffline(false);
   },
-  /** Connected to a Wi-Fi with nothing behind it: every address fails, and the browser says "connected". */
+  /** Connected to a Wi-Fi with nothing behind it: whatever is asked hangs, and the browser says "connected". */
   noInternet: async (page: Page) => {
     const everything = '**/*';
-    await page.route(everything, (route) => route.abort('internetdisconnected'));
-    return () => page.unroute(everything);
+    let comesBack = () => {};
+    const back = new Promise<void>((resolve) => { comesBack = resolve; });
+    await page.route(everything, async (route) => {
+      await back;
+      await route.abort('internetdisconnected').catch(() => {}); // the page may have given it up
+    });
+    return async () => {
+      comesBack();
+      await page.unroute(everything);
+    };
   },
   /** The proxy in front of our stopped server answers in its place, without the leave a page needs to read it. */
   serverDown: async (page: Page) => {
@@ -38,7 +46,10 @@ export async function movesPageDown(page: Page, words: string) {
 }
 
 export const NO_NETWORK = 'No internet. Connect to Wi-Fi or mobile data.';
-export const NO_INTERNET = 'This network has no internet. Try another one or mobile data.';
-export const SERVER_DOWN = "Gym 360 isn't answering right now. Your internet works, and we'll reconnect you.";
+export const NO_INTERNET = 'Connected, but there is no internet. Try another network or a spot with better signal.';
+export const SERVER_DOWN = "Gym 360 is down right now. The problem is on our side, and it will come back by itself.";
 export const TRY_AGAIN = 'No internet. Connect and try again.';
 export const SERVER_PROBLEM = 'The server has a problem right now. Please try again shortly.';
+
+/** A dead Wi-Fi is known only once nothing has answered for a while. */
+export const SOON = { timeout: 20_000 };

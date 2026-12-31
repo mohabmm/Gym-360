@@ -3,8 +3,9 @@ type Fetch = typeof fetch;
 /** How Next asks for the next page of the site. */
 const asksForPage = (init?: RequestInit) => new Headers(init?.headers).get('RSC') === '1';
 
-/** The proxy answers this in place of a site that is being started again. */
-const isAway = (answer: Response) => answer.status >= 502 && answer.status <= 504;
+/** The proxy answers these in place of a site that is being started again; "not found" in the site's own words is an answer. */
+const isAway = ({ status, headers }: Response) =>
+  (status >= 502 && status <= 504) || (status === 404 && (headers.get('Content-Type') ?? '').startsWith('text/plain'));
 
 /**
  * Next leaves the site for the browser's own "no internet" page when the next page cannot be fetched, and everything

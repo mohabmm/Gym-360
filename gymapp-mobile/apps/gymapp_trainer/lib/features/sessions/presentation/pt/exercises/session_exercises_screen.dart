@@ -61,11 +61,17 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
         sessionPlanDaysProvider(widget.clientId), (_, __) => _offerStart());
     ref.listenManual<AsyncValue<ExerciseProgressModel>>(
         clientExerciseProgressProvider(widget.clientId), (_, __) => _offerStart());
+    // Not a page that is read again by itself (the coach writes here), but one that could not open is.
+    ref.listenManual(netMonitorProvider.select((net) => net.isOnline), (_, online) => online ? _openWhenBack() : null);
     // Already loaded (e.g. the record sheet just read it): offer it once the screen is built.
     WidgetsBinding.instance.addPostFrameCallback((_) => _offerStart());
   }
 
   AsyncValue<ExerciseProgressModel> get _boardState => ref.read(clientExerciseProgressProvider(widget.clientId));
+
+  void _openWhenBack() {
+    if (_waitingFor(_boardState)) ref.invalidate(clientExerciseProgressProvider(widget.clientId));
+  }
 
   /// The board is still on its way, or failed: nothing is offered without it, because what is saved
   /// for this session comes first and a save replaces it.
@@ -317,9 +323,15 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
       messenger.showSnackBar(SnackBar(content: Text(_t('تم حفظ التمارين', 'Exercises saved'))));
       // The coach may have left meanwhile: then it is another page's turn to stay open.
       closeSelf();
-    } on ApiException catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(_t('تعذر الحفظ، حاول مرة أخرى', "Couldn't save. Try again."))));
+    } on ApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(_whyNotSaved(e))));
     }
+  }
+
+  String _whyNotSaved(ApiException error) {
+    final reason = ConnectionErrorText.of(error, isArabic: _isArabic);
+    if (reason == null) return _t('تعذر الحفظ، حاول مرة أخرى', "Couldn't save. Try again.");
+    return '$reason ${_t('اللي كتبته لسه موجود.', 'What you wrote is still here.')}';
   }
 
   /// With exercises still waiting for their tick, the button says how many will be saved.

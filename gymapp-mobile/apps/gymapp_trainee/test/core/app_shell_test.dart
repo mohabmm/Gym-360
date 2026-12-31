@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:gymapp_core/gymapp_core.dart' show netWorldProvider;
 import 'package:gymapp_trainee/core/member_data.dart';
 import 'package:gymapp_trainee/core/providers.dart';
 import 'package:gymapp_trainee/core/push_tap_navigator.dart';

@@ -12,20 +12,20 @@ class NetNews {
   const NetNews._(this._ar, this._en, {required this.icon, this.isGood = false});
 
   static const _noNetwork = NetNews._(
-    'مفيش نت. وصّل الواي فاي أو الداتا.',
+    'مفيش نت. افتح الواي فاي أو الداتا.',
     'No internet. Connect to Wi-Fi or mobile data.',
     icon: Icons.wifi_off_rounded,
   );
 
   static const _noInternet = NetNews._(
-    'الشبكة دي مفيهاش نت. جرّب شبكة تانية أو الداتا.',
-    'This network has no internet. Try another one or mobile data.',
+    'متوصّل بس النت مش شغال. جرّب شبكة تانية أو مكان إشارته أحسن.',
+    'Connected, but there is no internet. Try another network or a spot with better signal.',
     icon: Icons.wifi_off_rounded,
   );
 
   static const _serverDown = NetNews._(
-    'جيم 360 مش بيرد دلوقتي. النت عندك شغال، وهنرجّعك لوحدنا.',
-    "Gym 360 isn't answering right now. Your internet works, and we'll reconnect you.",
+    'جيم 360 واقف دلوقتي. المشكلة من عندنا، وهيرجع لوحده.',
+    "Gym 360 is down right now. The problem is on our side, and it will come back by itself.",
     icon: Icons.cloud_off_rounded,
   );
 

@@ -1,6 +1,6 @@
 import type { Locale } from './locale';
 import { SITE_AWAY } from './log-in';
-import { noteNet, type CallOutcome } from './net-page';
+import { fetchFromSite, noteNet, type CallOutcome } from './net-page';
 import { netText } from './net-text';
 import { failureWords } from './server-refusal';
 
@@ -17,7 +17,7 @@ async function noAnswerWords(locale: Locale) {
  * and the email and password typed are gone.
  */
 export async function whyNoSignIn(locale: Locale) {
-  const site = await fetch('/api/auth/providers', { cache: 'no-store' }).catch(() => null);
+  const site = await fetchFromSite('/api/auth/providers', { cache: 'no-store' }).catch(() => null);
   return site?.ok ? undefined : noAnswerWords(locale);
 }
 

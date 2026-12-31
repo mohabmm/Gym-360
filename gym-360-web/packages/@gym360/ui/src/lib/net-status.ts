@@ -30,6 +30,7 @@ export class NetMonitor {
   private next: ReturnType<typeof setTimeout> | undefined;
   private answers = 0;
   private watching = false;
+  private hidden = false;
 
   constructor(private readonly world: NetWorld, private readonly waits: Waits = { askAgainAfter: 5_000, moment: 2_000 }) {}
 
@@ -67,11 +68,13 @@ export class NetMonitor {
   }
 
   pageHidden() {
+    this.hidden = true;
     clearTimeout(this.next);
   }
 
   pageShown() {
-    if (this.status !== 'online') void this.ask();
+    this.hidden = false;
+    if (this.status !== 'online' || !this.world.hasNetwork()) void this.ask();
   }
 
   untilOnline(): Promise<void> {
@@ -103,7 +106,9 @@ export class NetMonitor {
     const internet = this.world.internetAnswers();
     if (await this.world.serverAnswers()) return 'online';
     if (!this.world.hasNetwork()) return 'noNetwork';
-    return (await internet) ? 'serverDown' : 'noInternet';
+    if (!(await internet)) return 'noInternet';
+    // On a weak signal one question gets lost now and then.
+    return (await this.world.serverAnswers()) ? 'online' : 'serverDown';
   }
 
   private becomes(status: NetStatus) {
@@ -116,6 +121,6 @@ export class NetMonitor {
 
   private askIn(wait: number) {
     clearTimeout(this.next);
-    if (this.watching) this.next = setTimeout(() => void this.ask(), wait);
+    if (this.watching && !this.hidden) this.next = setTimeout(() => void this.ask(), wait);
   }
 }

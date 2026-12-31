@@ -50,7 +50,7 @@ test('a new admin chooses their own password before the dashboard, and is told i
   await page.getByLabel('New password').fill('mine-now-9');
   await page.getByLabel('Type it again').fill('mine-now-9');
   await button(page, 'Save').click();
-  await expect(page.getByRole('status')).toContainText('Your password is changed.');
+  await expect(page.getByRole('status').filter({ hasText: 'Your password is changed.' })).toBeVisible();
   await button(page, 'OK').click();
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   expect(await room.bodySent('POST /identity/change-password')).toEqual({ currentPassword: 'right-password', newPassword: 'mine-now-9', refreshToken: 'r1' });

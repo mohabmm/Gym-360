@@ -14,8 +14,14 @@ class TestNet implements NetWorld {
   }
 
   hasNetwork = () => this.network;
+  /** Questions to the server that get lost on the way, though it works. */
+  missesNext = 0;
   serverAnswers = async () => {
     this.asked += 1;
+    if (this.missesNext > 0) {
+      this.missesNext -= 1;
+      return false;
+    }
     return this.network && this.internet && this.server;
   };
   internetAnswers = async () => this.network && this.internet;
@@ -156,5 +162,33 @@ test('whoever waits for the net is let through once it is back', async () => {
   net.join();
   await waiting;
   await monitor.untilOnline(); // nothing to wait for
+  stop();
+});
+
+// On a weak signal one question gets lost now and then: that is not our server being down.
+test('the server is called down only when it does not answer twice', async () => {
+  const net = new TestNet();
+  const monitor = new NetMonitor(net, { askAgainAfter: 1_000, moment: 5 });
+  const stop = monitor.watch();
+  await monitor.callFailed();
+  net.missesNext = 1;
+  expect(await monitor.callFailed()).toBe('online');
+  net.missesNext = 2;
+  expect(await monitor.callFailed()).toBe('serverDown');
+  stop();
+});
+
+test('the net lost just as the tab is left is told on coming back, and nothing is asked in between', async () => {
+  const net = new TestNet();
+  const monitor = new NetMonitor(net, { askAgainAfter: 5, moment: 20 });
+  const stop = monitor.watch();
+  await monitor.callFailed();
+  net.drop();
+  monitor.pageHidden();
+  net.asked = 0;
+  await new Promise((done) => { setTimeout(done, 60); });
+  expect([net.asked, monitor.now()]).toEqual([0, 'online']);
+  monitor.pageShown();
+  expect(await monitor.callFailed()).toBe('noNetwork');
   stop();
 });

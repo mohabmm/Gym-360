@@ -82,7 +82,7 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <div className="absolute end-4 top-4"><LocaleToggle onAfterChange={() => router.refresh()} /></div>
+      <div className="absolute end-4 top-[calc(1rem+var(--net-line,0px))]"><LocaleToggle onAfterChange={() => router.refresh()} /></div>
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="flex flex-col items-center mb-8">

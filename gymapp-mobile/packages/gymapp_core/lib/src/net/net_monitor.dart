@@ -21,6 +21,7 @@ class NetMonitor extends StateNotifier<NetStatus> {
   Future<NetStatus>? _asking;
   Timer? _next;
   int _answers = 0;
+  bool _away = false;
 
   NetMonitor(this._world) : super(NetStatus.online);
 
@@ -49,10 +50,14 @@ class NetMonitor extends StateNotifier<NetStatus> {
     return _ask();
   }
 
-  void appLeft() => _next?.cancel();
+  void appLeft() {
+    _away = true;
+    _next?.cancel();
+  }
 
   void appBack() {
-    if (!state.isOnline) unawaited(_ask());
+    _away = false;
+    if (!state.isOnline || !_world.hasNetwork) unawaited(_ask());
   }
 
   /// The answer to [ask], unless the app is found to be cut off first: then an [UnreachableException]
@@ -86,7 +91,9 @@ class NetMonitor extends StateNotifier<NetStatus> {
     final internet = _world.hasNetwork ? _world.internetAnswers() : Future.value(false);
     if (await _world.serverAnswers()) return NetStatus.online;
     if (!_world.hasNetwork) return NetStatus.noNetwork;
-    return await internet ? NetStatus.serverDown : NetStatus.noInternet;
+    if (!await internet) return NetStatus.noInternet;
+    // On a weak signal one question gets lost now and then.
+    return await _world.serverAnswers() ? NetStatus.online : NetStatus.serverDown;
   }
 
   void _becomes(NetStatus now) {
@@ -98,6 +105,7 @@ class NetMonitor extends StateNotifier<NetStatus> {
 
   void _askIn(Duration wait) {
     _next?.cancel();
+    if (_away) return;
     _next = Timer(wait, () => unawaited(_ask()));
   }
 

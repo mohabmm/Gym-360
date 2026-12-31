@@ -20,7 +20,7 @@ function site(...outcomes: (Error | Response)[]) {
 
 const soon = () => new Promise((done) => { setTimeout(done, 5); });
 
-for (const [name, outcome] of [['with no net', NO_NET], ['while the site is started again', new Response('Bad Gateway', { status: 502 })]] as const) {
+for (const [name, outcome] of [['with no net', NO_NET], ['while the proxy answers in its place', new Response('404 page not found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })], ['while the site is started again', new Response('Bad Gateway', { status: 502 })]] as const) {
   test(`${name}, a pressed page waits and then opens`, async () => {
     const { asked, fetch, back } = site(outcome, new Response('page'));
     let opened = '';
@@ -39,7 +39,7 @@ test('anything else fails at once: whoever pressed Save is told now', async () =
 });
 
 test('a page that is not there is an answer', async () => {
-  const { fetch } = site(new Response('', { status: 404 }));
+  const { fetch } = site(new Response('', { status: 404, headers: { 'Content-Type': 'text/x-component' } }));
   expect((await fetch('/nowhere', PAGE)).status).toBe(404);
 });
 

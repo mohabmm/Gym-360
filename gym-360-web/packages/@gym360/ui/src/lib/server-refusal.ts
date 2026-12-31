@@ -193,8 +193,8 @@ const NO_CONNECTION: Record<Locale, string> = {
 
 /** What was found to be in the way of a call that got no answer. */
 const IN_THE_WAY: Record<Exclude<NetStatus, 'online'>, Record<Locale, string>> = {
-  noNetwork: { ar: 'مفيش نت. وصّله وجرّب تاني.', en: 'No internet. Connect and try again.' },
-  noInternet: { ar: 'مفيش نت. وصّله وجرّب تاني.', en: 'No internet. Connect and try again.' },
+  noNetwork: { ar: 'مفيش نت. جرّب تاني لما يرجع.', en: 'No internet. Connect and try again.' },
+  noInternet: { ar: 'مفيش نت. جرّب تاني لما يرجع.', en: 'No internet. Connect and try again.' },
   serverDown: { ar: 'السيرفر فيه مشكلة دلوقتي. جرّب تاني كمان شوية.', en: 'The server has a problem right now. Please try again shortly.' },
 };
 
@@ -238,7 +238,7 @@ interface FailedCall {
 }
 
 /** What the browser calls a request that got no answer. */
-const NEVER_ARRIVED = ['ERR_NETWORK', 'ECONNABORTED'];
+const NEVER_ARRIVED = ['ERR_NETWORK', 'ECONNABORTED', 'ERR_CANCELED'];
 
 const firstReason = ({ data }: NonNullable<FailedCall['response']>) => data?.errors?.[0];
 

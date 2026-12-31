@@ -149,6 +149,53 @@ void main() {
     });
   });
 
+  test('a question still open when the app is left is the last one', () {
+    final net = TestNet(network: false);
+    _open(net, (time, monitor) {
+      net.slowly = Completer<void>();
+      monitor.requestFailed();
+      time.elapse(NetMonitor.askAgainAfter);
+      monitor.appLeft();
+      net.slowly!.complete();
+      net
+        ..slowly = null
+        ..asked = 0;
+      time.elapse(const Duration(minutes: 10));
+
+      expect(net.asked, 0);
+    });
+  });
+
+  test('the net lost just as the app is left is told on coming back', () {
+    final net = TestNet();
+    _open(net, (time, monitor) {
+      net.drop();
+      time.flushMicrotasks();
+      monitor.appLeft();
+      time.elapse(const Duration(minutes: 5));
+      monitor.appBack();
+      time.flushMicrotasks();
+
+      expect(monitor.status, NetStatus.noNetwork);
+    });
+  });
+
+  // On a weak signal one question gets lost now and then: that is not our server being down.
+  test('the server is called down only when it does not answer twice', () {
+    final net = TestNet();
+    _open(net, (time, monitor) {
+      net.missesNext = 1;
+      monitor.requestFailed();
+      time.flushMicrotasks();
+      expect(monitor.status, NetStatus.online);
+
+      net.missesNext = 2;
+      monitor.requestFailed();
+      time.flushMicrotasks();
+      expect(monitor.status, NetStatus.serverDown);
+    });
+  });
+
   test('before the app is on screen nothing is asked and nothing is claimed', () {
     fakeAsync((time) {
       final net = TestNet(network: false);

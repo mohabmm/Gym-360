@@ -20,13 +20,14 @@ final _board = ApiEndpoints.clientExerciseProgress(kClient);
 final _save = find.widgetWithText(FilledButton, 'حفظ التمارين');
 
 /// Opens the exercises of [session] from a page. Bench press 3×10 at 62.5 kg is saved for s3.
-Future<void> _open(WidgetTester tester, {String session = 's3'}) async {
+Future<void> _open(WidgetTester tester, {String session = 's3', bool watchesNet = false}) async {
   tester.view.physicalSize = const Size(1080, 4000);
   tester.view.devicePixelRatio = 2.5;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(ProviderScope(
     overrides: [
       apiClientProvider.overrideWithValue(t.apiClient),
+      if (watchesNet) netMonitorProvider.overrideWith((ref) => t.monitor),
       sessionLibraryAvailableProvider.overrideWith((ref) => false),
       isFeatureEnabledProvider.overrideWith((ref, flag) => false),
     ],
@@ -87,6 +88,7 @@ void main() {
     expect(tester.widget<FilledButton>(_save).onPressed, isNotNull);
   });
   _tappedTwiceTests();
+  _noNetTests();
 
   testWidgets('what is already recorded could not load: no empty form that would be saved over it', (tester) async {
     var online = false;
@@ -105,6 +107,44 @@ void main() {
 
   _writtenByHandTests();
   _leavingTests();
+}
+
+/// On the gym floor, on a Wi-Fi whose line is down.
+void _noNetTests() {
+  testWidgets('not saved for want of a net: the coach is told within seconds, keeps what was written, and one press saves it later',
+      (tester) async {
+    t.adapter.onPost(_logs, respond: (_) => t.adapter.ok(null));
+    await _open(tester, watchesNet: true);
+    await t.monitor.watch();
+    t.net.internet = false;
+    await tester.tap(_save);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('مفيش نت. جرّب تاني لما يرجع. اللي كتبته لسه موجود.'), findsOneWidget);
+    expect(find.text('ضغط صدر'), findsOneWidget);
+    expect(_saves(), isEmpty);
+
+    t.net.internet = true;
+    await tester.pump(NetMonitor.askAgainAfter);
+    await tester.pumpAndSettle();
+    await _tap(tester, _save);
+    expect(_saves(), hasLength(1));
+    expect(find.text('the client'), findsOneWidget);
+  });
+
+  testWidgets('opened with no net it says it could not, and opens by itself once the net is back', (tester) async {
+    t.net.network = false;
+    await t.monitor.watch();
+    await _open(tester, watchesNet: true);
+    expect(find.byType(AppErrorWidget), findsOneWidget);
+
+    t.net.join();
+    await tester.pumpAndSettle();
+    await tester.pumpAndSettle();
+    expect(find.text('ضغط صدر'), findsOneWidget);
+  });
 }
 
 void _tappedTwiceTests() {

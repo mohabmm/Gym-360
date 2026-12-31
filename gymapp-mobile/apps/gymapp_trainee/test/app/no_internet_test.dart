@@ -7,8 +7,8 @@ import '../helpers/member_screen.dart' show fillFields;
 import 'member_app.dart';
 
 /// A member in a basement gym, in the metro, or on a line whose data ran out.
-final _line = find.text('مفيش نت. وصّل الواي فاي أو الداتا.');
-final _deadWifi = find.text('الشبكة دي مفيهاش نت. جرّب شبكة تانية أو الداتا.');
+final _line = find.text('مفيش نت. افتح الواي فاي أو الداتا.');
+final _deadWifi = find.text('متوصّل بس النت مش شغال. جرّب شبكة تانية أو مكان إشارته أحسن.');
 
 void main() {
   MemberApp.setUpPhone();
@@ -44,7 +44,7 @@ void _openingTests() {
     await fillFields(tester, {'البريد الإلكتروني': 'mona@gym.eg', 'كلمة المرور': 'secret-1'});
     await app.tap(tester, find.widgetWithText(AppButton, 'تسجيل الدخول'));
 
-    expect(find.text('مفيش نت. وصّله وجرّب تاني.'), findsOneWidget);
+    expect(find.text('مفيش نت. جرّب تاني لما يرجع.'), findsOneWidget);
     expect(find.text('mona@gym.eg'), findsOneWidget);
   });
 
@@ -53,7 +53,7 @@ void _openingTests() {
     app.net.server = false;
     await app.restart(tester);
 
-    expect(find.textContaining('جيم 360 مش بيرد دلوقتي'), findsOneWidget);
+    expect(find.textContaining('جيم 360 واقف دلوقتي'), findsOneWidget);
     expect(_line, findsNothing);
     expect(find.textContaining('من غير نت'), findsNothing, reason: 'the card of the kept plan');
     expect(find.text('دي آخر نسخة محفوظة من خطتك'), findsOneWidget);
@@ -80,6 +80,30 @@ void _openTests() {
     await MemberApp.settle(tester);
     expect(find.text('النت رجع.'), findsNothing);
   });
+
+  for (final (name, cut, back) in <(String, void Function(TestNet), void Function(TestNet))>[
+    ('no net', (net) => net.drop(), (net) => net.join()),
+    ('a Wi-Fi with no internet', (net) => net.internet = false, (net) => net.internet = true),
+  ]) {
+    memberTest('confirming a session with $name says so soon and sends nothing; pressed again later it is sent once', (tester, app) async {
+      final confirm = ApiEndpoints.sessionMemberConfirm('x5');
+      await app.open(tester);
+      cut(app.net);
+      await app.tap(tester, find.text('تأكيد'));
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('مفيش نت. جرّب تاني لما يرجع.'), findsOneWidget);
+      expect(app.server.sent('POST', confirm), isEmpty);
+
+      back(app.net);
+      await tester.pump(NetMonitor.askAgainAfter);
+      await MemberApp.settle(tester);
+      await app.tap(tester, find.text('تأكيد'));
+      expect(app.server.sent('POST', confirm), hasLength(1));
+      await tester.pump(const Duration(seconds: 5));
+    });
+  }
 
   memberTest('the line stays while going from screen to screen', (tester, app) async {
     await app.open(tester);

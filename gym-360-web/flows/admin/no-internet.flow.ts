@@ -1,17 +1,18 @@
 import { expect, test } from '../support/admin';
 import { ADMIN_URL } from '../support/addresses';
 import { fitsAcross } from '../support/fits';
-import { movesPageDown, netLine, NO_INTERNET, NO_NETWORK, SERVER_DOWN, SERVER_PROBLEM, troubles, TRY_AGAIN } from '../support/net';
+import { movesPageDown, netLine, NO_INTERNET, NO_NETWORK, SERVER_DOWN, SERVER_PROBLEM, SOON, troubles, TRY_AGAIN } from '../support/net';
 import { button, dialog, field, row, warning } from '../support/page';
 
 test('the net drops on an open page: the page says so, keeps what it shows, and is read again when it is back', async ({ page, room, enter }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await enter('/gyms', 'super_admin', 'ar');
-  await expect(row(page, 'Gold House')).toBeVisible();
+  const gym = page.getByText('Gold House', { exact: true }); // on a phone the list is not a table
+  await expect(gym).toBeVisible();
   const back = await troubles.noNetwork(page);
-  await expect(netLine(page, 'مفيش نت. وصّل الواي فاي أو الداتا.')).toBeVisible();
-  await movesPageDown(page, 'مفيش نت. وصّل الواي فاي أو الداتا.');
-  await expect(row(page, 'Gold House')).toBeVisible();
+  await expect(netLine(page, 'مفيش نت. افتح الواي فاي أو الداتا.')).toBeVisible();
+  await movesPageDown(page, 'مفيش نت. افتح الواي فاي أو الداتا.');
+  await expect(gym).toBeVisible();
   await fitsAcross(page);
 
   const asked = (await room.calls('GET /gyms')).length;
@@ -33,7 +34,7 @@ for (const [trouble, line, refusal] of INSTEAD_OF_SAVING) {
     await field(window, 'Plan Code').fill('mini');
     const back = await troubles[trouble](page);
     await button(window, 'Create Plan').click();
-    await expect(warning(page, refusal)).toBeVisible();
+    await expect(warning(page, refusal)).toBeVisible(SOON);
     await expect(netLine(page, line)).toBeVisible();
     await expect(field(window, 'Plan Name')).toHaveValue('Mini');
 

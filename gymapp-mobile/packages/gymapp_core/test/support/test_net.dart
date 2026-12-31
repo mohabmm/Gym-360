@@ -17,6 +17,9 @@ class TestNet implements NetWorld {
   int asked = 0;
   int internetAsked = 0;
 
+  /// Questions to the server that get lost on the way, though it works.
+  int missesNext = 0;
+
   /// When set, the server's answer waits for it.
   Completer<void>? slowly;
 
@@ -40,6 +43,10 @@ class TestNet implements NetWorld {
   Future<bool> serverAnswers() async {
     asked++;
     await slowly?.future;
+    if (missesNext > 0) {
+      missesNext--;
+      return false;
+    }
     return network && internet && server && !answersPagesOnly;
   }
 
@@ -73,7 +80,12 @@ class ThroughNet implements HttpClientAdapter {
     // On a network that leads nowhere a request hangs until it runs out of time.
     if (_net.network && !_net.internet) await Completer<void>().future;
     if (!_net.network || !_net.server) throw DioException.connectionError(requestOptions: options, reason: 'no way through');
-    return _server.fetch(options, requestStream, cancelFuture);
+    try {
+      return await _server.fetch(options, requestStream, cancelFuture);
+    } on DioException catch (e) {
+      // A real one is always about the request that was sent.
+      throw e.copyWith(requestOptions: options);
+    }
   }
 
   @override

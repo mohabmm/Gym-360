@@ -80,6 +80,8 @@ String answerNotTaken(Object error, bool isArabic, ProviderContainer app) {
     readSessionsAgain(app);
     return isArabic ? 'الحصة دي اترد عليها قبل كده' : 'This session was already answered';
   }
+  final noWay = ConnectionErrorText.of(error, isArabic: isArabic);
+  if (noWay != null) return noWay;
   return isArabic ? 'ماقدرناش نبعت ردك. جرّب تاني.' : 'Could not send, please try again';
 }
 

@@ -9,12 +9,20 @@ const INTERNET_PAGES = ['https://www.gstatic.com/generate_204', 'https://cp.clou
 
 const healthPage = () => new URL('/health/live', process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080/api/v1').href;
 
-/** Whether the page answers in time, and as `isGood` wants. */
-async function answers(page: string, patience: number, how: RequestInit = {}, isGood: (answer: Response) => boolean = () => true) {
+/** `fetch` waits for as long as the line is open, and a dead Wi-Fi never closes it. */
+export async function fetchWithin(patience: number, page: string, how: RequestInit = {}) {
   const patienceEnds = new AbortController();
   const end = setTimeout(() => patienceEnds.abort(), patience);
-  const answer = await fetch(page, { ...how, cache: 'no-store', signal: patienceEnds.signal }).catch(() => null);
-  clearTimeout(end);
+  try {
+    return await fetch(page, { ...how, signal: patienceEnds.signal });
+  } finally {
+    clearTimeout(end);
+  }
+}
+
+/** Whether the page answers in time, and as `isGood` wants. */
+async function answers(page: string, patience: number, how: RequestInit = {}, isGood: (answer: Response) => boolean = () => true) {
+  const answer = await fetchWithin(patience, page, { ...how, cache: 'no-store' }).catch(() => null);
   return answer !== null && isGood(answer);
 }
 
@@ -57,6 +65,19 @@ export async function untilWorthTrying() {
   else await pageNet.untilOnline();
 }
 
+const SITE_PATIENCE = 6_000;
+const SITE_IS_SLOW = 3_000;
+
+/** A question to the site itself (who is signed in?), which other calls wait for. The net is asked about while it takes long. */
+export async function fetchFromSite(page: string, how: RequestInit = {}) {
+  const slow = setTimeout(() => void pageNet.callFailed(), SITE_IS_SLOW);
+  try {
+    return await fetchWithin(SITE_PATIENCE, page, how);
+  } finally {
+    clearTimeout(slow);
+  }
+}
+
 export interface CallOutcome {
   response?: { status?: number; data?: unknown };
   /** What was found to be in the way of a call that got no answer. */
@@ -71,7 +92,7 @@ function isFromServer({ response }: CallOutcome) {
 }
 
 /** Writes on a failed call what was in its way, for `failureWords`. */
-export async function noteNet(error: CallOutcome) {
-  if (isFromServer(error)) pageNet.callAnswered();
-  else error.net = await pageNet.callFailed();
+export async function noteNet(error: CallOutcome, net: Pick<NetMonitor, 'callAnswered' | 'callFailed'> = pageNet) {
+  if (isFromServer(error)) net.callAnswered();
+  else error.net = await net.callFailed();
 }

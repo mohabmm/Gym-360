@@ -40,7 +40,7 @@ function useReadAgainWhenBack(status: NetStatus) {
 }
 
 /** Other parts that stick to the top of the page stand under the line: `--net-line` is its height. */
-function useRoomForLine(isShown: boolean) {
+function useRoomForLine(shown: string | null) {
   const line = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const page = document.documentElement.style;
@@ -51,7 +51,7 @@ function useRoomForLine(isShown: boolean) {
       window.removeEventListener('resize', measure);
       page.removeProperty('--net-line');
     };
-  }, [isShown]);
+  }, [shown]);
   return line;
 }
 
@@ -87,7 +87,7 @@ function LineWords({ status, over }: { status: NetStatus; over: Trouble | null }
 export function NetStatusLine() {
   const status = useNetStatus();
   const over = useJustOver(status);
-  const line = useRoomForLine(status !== 'online' || over !== null);
+  const line = useRoomForLine(status === 'online' ? over && `after ${over}` : status);
   useReadAgainWhenBack(status);
   useEffect(() => {
     const real = window.fetch;

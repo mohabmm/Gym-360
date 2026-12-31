@@ -2,7 +2,7 @@ import axios, { type AxiosInstance, type AxiosError, type InternalAxiosRequestCo
 import type { ApiResponse, ApiError } from '../types/api-response';
 import { handleFeatureDisabledError } from './feature-flags/errors';
 import { pageLocale } from './locale';
-import { noteNet, pageNet } from './net-page';
+import { watchCalls } from './net-calls';
 import { failureWords, refusalWords } from './server-refusal';
 
 /** A promise when the session has to be asked first: a token kept by the page is dead an hour after it was given. */
@@ -31,6 +31,8 @@ export const apiClient: AxiosInstance = axios.create({
   },
 });
 
+watchCalls(apiClient);
+
 apiClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
   const token = await getAccessToken?.();
   if (token) {
@@ -44,12 +46,8 @@ apiClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) =>
 });
 
 apiClient.interceptors.response.use(
-  (response) => {
-    pageNet.callAnswered();
-    return response;
-  },
-  async (error) => {
-    await noteNet(error);
+  (response) => response,
+  (error) => {
     // error.message says what the server said, in the page's language, not axios's
     // "Request failed with status code 400".
     error.message = failureWords(error, pageLocale()) ?? error.message;

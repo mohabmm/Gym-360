@@ -1,3 +1,5 @@
+import { fetchFromSite, pageNet } from './net-page';
+
 /** The part of a next-auth session the calls need. */
 export interface OpenSession {
   accessToken?: string;
@@ -32,7 +34,8 @@ const stillGood = (session: OpenSession | null) => Date.now() < endOf(session?.a
 
 /** next-auth's own `getSession` gives null both for "signed out" and for "no answer"; here only the first is null. */
 async function askSite(): Promise<OpenSession | null> {
-  const answer = await fetch('/api/auth/session', { headers: { 'Content-Type': 'application/json' } });
+  if (pageNet.now() === 'noNetwork' || pageNet.now() === 'noInternet') throw new SiteAway();
+  const answer = await fetchFromSite('/api/auth/session', { headers: { 'Content-Type': 'application/json' } });
   if (!answer.ok) throw new SiteAway();
   const session = await answer.json();
   return session && Object.keys(session).length > 0 ? session : null;
