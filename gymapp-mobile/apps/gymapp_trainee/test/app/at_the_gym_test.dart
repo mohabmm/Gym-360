@@ -88,7 +88,7 @@ void _checkInTests() {
 }
 
 void _planTests() {
-  const saved = 'آخر نسخة من خطتك';
+  const saved = 'آخر نسخة محفوظة من خطتك';
 
   memberTest('opens in the gym\'s basement with no signal, as a saved copy', (tester, app) async {
     await app.open(tester);
