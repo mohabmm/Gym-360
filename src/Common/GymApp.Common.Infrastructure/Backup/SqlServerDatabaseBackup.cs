@@ -66,15 +66,26 @@ public sealed class SqlServerDatabaseBackup : IDatabaseBackup
     public async Task TakeAsync(GoodCopy copy, CancellationToken cancellationToken)
     {
         await using var connection = await OpenAsync(cancellationToken);
+        await WriteAndReadBackAsync(connection, $"copy-{copy.Slot}.bak", cancellationToken);
+        await RunAsync(connection, RememberCopy, cancellationToken,
+            ("@name", LastGoodCopyProperty),
+            ("@value", string.Create(CultureInfo.InvariantCulture, $"{copy.TakenAtUtc:O}|{copy.Slot}")));
+    }
+
+    public async Task KeepAsync(string name, CancellationToken cancellationToken)
+    {
+        await using var connection = await OpenAsync(cancellationToken);
+        await WriteAndReadBackAsync(connection, $"kept-{name}.bak", cancellationToken);
+    }
+
+    private async Task WriteAndReadBackAsync(SqlConnection connection, string fileName, CancellationToken cancellationToken)
+    {
         var folder = $"{_folder}/{await AskAsync(connection, Lineage, cancellationToken)}";
-        var file = ("@file", $"{folder}/copy-{copy.Slot}.bak");
+        var file = ("@file", $"{folder}/{fileName}");
 
         await RunAsync(connection, "EXEC master.dbo.xp_create_subdir @folder;", cancellationToken, ("@folder", folder));
         await RunAsync(connection, WriteCopy, cancellationToken, ("@database", connection.Database), file);
         await RunAsync(connection, ReadCopyBack, cancellationToken, file);
-        await RunAsync(connection, RememberCopy, cancellationToken,
-            ("@name", LastGoodCopyProperty),
-            ("@value", string.Create(CultureInfo.InvariantCulture, $"{copy.TakenAtUtc:O}|{copy.Slot}")));
     }
 
     private async Task<SqlConnection> OpenAsync(CancellationToken cancellationToken)
