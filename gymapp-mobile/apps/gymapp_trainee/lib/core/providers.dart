@@ -6,7 +6,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import 'last_data.dart';
-import 'net_watch.dart';
+import 'membership_watch.dart';
 
 // ---------------------------------------------------------------------------
 // Secure Storage
@@ -31,8 +31,9 @@ final apiClientProvider = Provider<ApiClient>((ref) {
     // Without this the app stayed on screens full of errors after the session ended.
     onAuthInvalidated: () async => ref.read(sessionInvalidatedProvider.notifier).update((n) => n + 1),
     telemetry: ref.watch(telemetryServiceProvider),
+    net: ref.watch(netMonitorProvider.notifier),
   );
-  client.dio.interceptors.insert(0, NetWatch(ref));
+  client.dio.interceptors.insert(0, MembershipWatch(ref));
   return client;
 });
 
@@ -136,12 +137,15 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     // Always validate the token with the backend on startup. The AuthInterceptor
     // will transparently refresh on 401 — if refresh also fails, this throws
     // UnauthorizedException and we sign the user out.
+    final cached = _cachedTrainee(cachedUserJson);
     try {
-      final apiClient = ref.read(apiClientProvider);
-      final user = await apiClient.get<UserModel>(
-        ApiEndpoints.profile,
-        parser: (data) => UserModel.fromJson(data as Map<String, dynamic>),
-      );
+      Future<UserModel> ask() => ref.read(apiClientProvider).get<UserModel>(
+            ApiEndpoints.profile,
+            parser: (data) => UserModel.fromJson(data as Map<String, dynamic>),
+          );
+      // With a profile kept on the phone there is no reason to wait for a request that a dead
+      // Wi-Fi holds for twenty seconds.
+      final user = await (cached == null ? ask() : ref.read(netMonitorProvider.notifier).unlessCutOff(ask));
       // A saved login of another role (e.g. one another app left on the same web
       // site) never opens the member app: drop it and ask for a sign-in.
       if (!_isTrainee(user)) return _signedOut(storage, userBox);
@@ -163,7 +167,6 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     } catch (_) {
       // Network / server unreachable — fall back to cached user so the user
       // can keep using the app offline. If we have no cache, require login.
-      final cached = _cachedTrainee(cachedUserJson);
       if (cached == null) {
         return const AuthState(status: AuthStatus.unauthenticated);
       }

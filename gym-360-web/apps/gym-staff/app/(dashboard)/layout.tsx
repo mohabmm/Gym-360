@@ -18,7 +18,7 @@ import { useSiteText } from '@/lib/site-text';
 function TopBar({ gym, onMenu }: { gym: ReturnType<typeof useGymSwitch>; onMenu: () => void }) {
   const router = useRouter();
   return (
-    <div className="sticky top-0 z-20 flex items-center justify-end gap-2 border-b border-border bg-background/80 px-3 py-3 backdrop-blur sm:px-6">
+    <div className="sticky top-[var(--net-line,0px)] z-20 flex items-center justify-end gap-2 border-b border-border bg-background/80 px-3 py-3 backdrop-blur sm:px-6">
       <MenuButton onClick={onMenu} />
       {gym.gyms.length > 0 && <GymSwitcher gyms={gym.gyms} currentGymId={gym.gymId} onSwitch={gym.openAnother} className="me-2" />}
       <NewPasswordLink />

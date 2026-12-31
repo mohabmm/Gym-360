@@ -109,9 +109,6 @@ class GymServer {
   /// The server's own code for a failing address.
   final Map<String, String> codes = {};
 
-  /// Nothing reaches the server: the phone has no net.
-  bool offline = false;
-
   final Map<String, Completer<void>> _held = {};
 
   /// [method] on [path] gets no answer until the returned function is called.
@@ -126,9 +123,6 @@ class GymServer {
   GymServer() {
     http.delay = (request) => _held['${request.method} ${request.path}']?.future;
     http.onAny(respond: (request) {
-      if (offline) {
-        throw DioException.connectionError(requestOptions: RequestOptions(path: request.path), reason: 'no net');
-      }
       final failure = failing[request.path];
       if (failure != null) {
         return http.error(failure, code: codes[request.path] ?? 'ERROR', message: 'An unexpected error occurred.');

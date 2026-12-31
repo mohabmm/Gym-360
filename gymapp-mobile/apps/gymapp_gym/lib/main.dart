@@ -122,7 +122,7 @@ class GymAppGymStaff extends ConsumerWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      builder: (_, child) => FirstPasswordGate(child: child ?? const SizedBox.shrink()),
+      builder: (_, child) => NetStatusFrame(child: FirstPasswordGate(child: child ?? const SizedBox.shrink())),
     );
   }
 }

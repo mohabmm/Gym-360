@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { firstPage } from '@gym360/ui/lib/new-password';
+import { siteAwayWords, whyNoSignIn } from '@gym360/ui/lib/sign-in-here';
 import { LocaleToggle, pageLocale } from '@gym360/ui';
 import { signInReason } from '@/lib/sign-in-reason';
 import { useLoginText } from '@/lib/login-text';
@@ -61,11 +62,18 @@ export default function LoginPage() {
     setLoading(true);
     setError('');
 
+    const away = await whyNoSignIn(pageLocale());
+    if (away) {
+      setLoading(false);
+      setError(away);
+      return;
+    }
+
     const result = await signIn('credentials', { email, password, redirect: false });
 
     if (result?.error) {
       setLoading(false);
-      setError(signInReason(result.error, t, pageLocale()));
+      setError((await siteAwayWords(result.error, pageLocale())) ?? signInReason(result.error, t, pageLocale()));
     } else {
       router.push(firstPage((await getSession())?.user, password));
       router.refresh();

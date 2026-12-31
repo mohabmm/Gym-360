@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { Loader2 } from 'lucide-react';
 import { firstPage } from '@gym360/ui/lib/new-password';
+import { siteAwayWords, whyNoSignIn } from '@gym360/ui/lib/sign-in-here';
+import { pageLocale } from '@gym360/ui';
 import { useAdminText } from '@/lib/admin-text';
 
 export default function LoginPage() {
@@ -21,11 +23,18 @@ export default function LoginPage() {
     setIsLoading(true);
     setError('');
 
+    const away = await whyNoSignIn(pageLocale());
+    if (away) {
+      setIsLoading(false);
+      setError(away);
+      return;
+    }
+
     const result = await signIn('credentials', { email, password, redirect: false });
 
     if (result?.error) {
       // next-auth's own word for a wrong password or someone who is no admin; anything else is a reason lib/auth.ts gives.
-      setError(result.error === 'CredentialsSignin' ? t.wrong : result.error);
+      setError((await siteAwayWords(result.error, pageLocale())) ?? (result.error === 'CredentialsSignin' ? t.wrong : result.error));
       setIsLoading(false);
       return;
     }

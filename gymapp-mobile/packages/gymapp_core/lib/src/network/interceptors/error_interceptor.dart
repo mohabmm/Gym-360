@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 import '../api_exceptions.dart';
+import '../../net/net_watch.dart';
+import '../../net/unreachable_exception.dart';
 import '../connection_error_text.dart';
 import '../../feature_flags/feature_flag_signals.dart';
 
@@ -40,6 +42,25 @@ class ErrorInterceptor extends Interceptor {
   static const _featureDisabledPrefix = 'FEATURE_DISABLED:';
 
   ApiException? _mapToApiException(DioException err) {
+    if (err.type == DioExceptionType.cancel) return null;
+    return _cutOff(err) ?? _mapFailure(err);
+  }
+
+  /// The person's net, or our server, was found to be away ([NetWatch]). A failure without an answer
+  /// keeps its own code; a proxy's page in place of the answer is the server not being there.
+  ApiException? _cutOff(DioException err) {
+    final found = NetWatch.foundOn(err.requestOptions);
+    if (found == null || found.isOnline) return null;
+    if (err.response != null) {
+      return UnreachableException(found, errorCode: ConnectionErrorText.unavailableCode, statusCode: 503);
+    }
+    final ranOutOfTime = _timeoutTypes.contains(err.type);
+    return ranOutOfTime
+        ? UnreachableException(found, errorCode: ConnectionErrorText.timeoutCode, statusCode: 408)
+        : UnreachableException(found);
+  }
+
+  ApiException _mapFailure(DioException err) {
     if (_timeoutTypes.contains(err.type)) {
       return ApiException(
         message: ConnectionErrorText.timeout(isArabic: false),
@@ -59,9 +80,6 @@ class ErrorInterceptor extends Interceptor {
 
       case DioExceptionType.badResponse:
         return _mapBadResponse(err);
-
-      case DioExceptionType.cancel:
-        return null;
 
       case DioExceptionType.badCertificate:
         return const ApiException(

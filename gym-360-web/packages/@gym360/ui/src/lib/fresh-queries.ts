@@ -12,3 +12,10 @@ export const FRESH_QUERIES = {
   refetchOnWindowFocus: true,
   refetchInterval: EVERY_MINUTE,
 } as const;
+
+/**
+ * Pressing Save with no net: React Query keeps the press for later by itself, so the button turned for ever and the
+ * thing was saved minutes later, behind the back of whoever had given up. Here it fails at once and says why; what
+ * was typed stays.
+ */
+export const SAVES = { networkMode: 'always' } as const;

@@ -47,6 +47,7 @@ String _refusalText(Object e) {
 
 /// Returns true if the exception represents a no-connectivity failure.
 bool _isConnectivityError(Object e) {
+  if (e is UnreachableException) return true;
   if (e is ApiException) {
     return e.errorCode == 'NETWORK_ERROR' ||
         e.errorCode == 'TIMEOUT' ||
@@ -87,6 +88,7 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
   // Offline queue sync
   late OfflineQueueService _offlineQueue;
   StreamSubscription<bool>? _connectivitySub;
+  ProviderSubscription<bool>? _reachable;
 
   /// Kept check-ins are being sent now: a second change of network must not send them twice.
   bool _syncing = false;
@@ -130,6 +132,9 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
         if (isConnected) _syncOfflineCheckIns();
       },
     );
+    // A Wi-Fi that leads nowhere says "connected" all along; the way to the server coming back is
+    // what counts.
+    _reachable = ref.listenManual(netMonitorProvider.select((net) => net.isOnline), (_, online) => online ? unawaited(_syncOfflineCheckIns()) : null);
     // Check-ins kept before the app or this screen was last closed: no change of network is
     // coming to send those.
     await _syncOfflineCheckIns();
@@ -142,6 +147,7 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
     _successAnimController.dispose();
     _errorAnimController.dispose();
     _connectivitySub?.cancel();
+    _reachable?.close();
     super.dispose();
   }
 
@@ -162,6 +168,19 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
     );
   }
 
+  /// Nobody waits in front of the tablet for a request that has no way through: cut off, it is known
+  /// at once and the check-in is kept.
+  Future<CheckInResultModel> _checkIn(String gymId, Map<String, dynamic> who) {
+    final staffId = ref.read(authProvider).valueOrNull?.user?.id;
+    return ref.read(netMonitorProvider.notifier).unlessCutOff(
+          () => ref.read(apiClientProvider).post<CheckInResultModel>(
+                ApiEndpoints.checkIn(GymId(gymId)),
+                data: {...who, if (staffId != null) 'staffId': staffId},
+                parser: (data) => CheckInResultModel.fromJson(data as Map<String, dynamic>),
+              ),
+        );
+  }
+
   // ---------------------------------------------------------------------------
   // QR Check-in
   // ---------------------------------------------------------------------------
@@ -174,18 +193,7 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
         ref.read(currentGymIdProvider);
 
     try {
-      final apiClient = ref.read(apiClientProvider);
-      final staffId = ref.read(authProvider).valueOrNull?.user?.id;
-      final result = await apiClient.post<CheckInResultModel>(
-        ApiEndpoints.checkIn(GymId(gymId)),
-        data: {
-          'method': 'QR',
-          'qrToken': qrData,
-          if (staffId != null) 'staffId': staffId,
-        },
-        parser: (data) =>
-            CheckInResultModel.fromJson(data as Map<String, dynamic>),
-      );
+      final result = await _checkIn(gymId, {'method': 'QR', 'qrToken': qrData});
       _handleResult(result);
     } catch (e) {
       if (_isConnectivityError(e)) {
@@ -214,18 +222,7 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
         ref.read(currentGymIdProvider);
 
     try {
-      final apiClient = ref.read(apiClientProvider);
-      final staffId = ref.read(authProvider).valueOrNull?.user?.id;
-      final result = await apiClient.post<CheckInResultModel>(
-        ApiEndpoints.checkIn(GymId(gymId)),
-        data: {
-          'method': 'MemberNumber',
-          'memberNumber': number,
-          if (staffId != null) 'staffId': staffId,
-        },
-        parser: (data) =>
-            CheckInResultModel.fromJson(data as Map<String, dynamic>),
-      );
+      final result = await _checkIn(gymId, {'method': 'MemberNumber', 'memberNumber': number});
       _handleResult(result);
     } catch (e) {
       if (_isConnectivityError(e)) {
@@ -1126,8 +1123,8 @@ class _KioskResultOverlay extends StatelessWidget {
                     Flexible(
                       child: Text(
                         isArabic
-                            ? 'تم حفظ الحضور بدون انترنت — سيتم المزامنة عند الاتصال'
-                            : 'Check-in saved offline — will sync when connected',
+                            ? 'الحضور اتحفظ على الجهاز، وهيتبعت لوحده أول ما الاتصال يرجع.'
+                            : 'Check-in saved on this device. It will be sent when the connection is back.',
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 13,

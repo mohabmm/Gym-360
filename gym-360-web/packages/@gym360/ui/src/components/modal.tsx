@@ -91,7 +91,7 @@ function OpenModal({ onClose, title, description, children, footer, size = 'md',
   const { leave, somethingTyped } = useSafeClose(frame, onClose, closeOnBackdrop);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div className="fixed inset-0 z-50 flex items-center justify-center pt-[var(--net-line,0px)]">
       <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" onClick={leave} />
       <div
         ref={frame}
@@ -100,7 +100,7 @@ function OpenModal({ onClose, title, description, children, footer, size = 'md',
         aria-label={title}
         className={cn(
           // Its words start where the page's do, wherever on the page the window was opened from.
-          'relative z-50 w-full text-start whitespace-normal rounded-xl bg-card border shadow-2xl mx-4 max-h-[90vh] flex flex-col animate-in fade-in-0 zoom-in-95',
+          'relative z-50 w-full text-start whitespace-normal rounded-xl bg-card border shadow-2xl mx-4 max-h-[calc(90vh-var(--net-line,0px))] flex flex-col animate-in fade-in-0 zoom-in-95',
           sizeClasses[size],
           className
         )}

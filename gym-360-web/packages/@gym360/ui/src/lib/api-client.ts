@@ -2,6 +2,7 @@ import axios, { type AxiosInstance, type AxiosError, type InternalAxiosRequestCo
 import type { ApiResponse, ApiError } from '../types/api-response';
 import { handleFeatureDisabledError } from './feature-flags/errors';
 import { pageLocale } from './locale';
+import { noteNet, pageNet } from './net-page';
 import { failureWords, refusalWords } from './server-refusal';
 
 /** A promise when the session has to be asked first: a token kept by the page is dead an hour after it was given. */
@@ -43,12 +44,16 @@ apiClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) =>
 });
 
 apiClient.interceptors.response.use(
-  (response) => response,
-  (error) => {
+  (response) => {
+    pageNet.callAnswered();
+    return response;
+  },
+  async (error) => {
+    await noteNet(error);
     // error.message says what the server said, in the page's language, not axios's
     // "Request failed with status code 400".
+    error.message = failureWords(error, pageLocale()) ?? error.message;
     if (axios.isAxiosError(error)) {
-      error.message = failureWords(error, pageLocale()) ?? error.message;
       if (error.response?.status === 401) {
         onUnauthorized?.();
       }
@@ -99,5 +104,5 @@ export function extractApiErrors(error: unknown): ApiError[] {
     if (hasApiErrors(body)) return inPageWords(body.errors as ApiError[], error.response?.status);
     return [{ code: 'NETWORK_ERROR', message: error.message || 'Network request failed.' }];
   }
-  return [{ code: 'UNKNOWN', message: 'An unexpected error occurred.' }];
+  return [{ code: 'UNKNOWN', message: failureWords(error, pageLocale()) ?? 'An unexpected error occurred.' }];
 }

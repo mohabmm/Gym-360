@@ -1,6 +1,7 @@
 import axios, { type AxiosRequestConfig, type AxiosResponse } from 'axios';
 import { handleFeatureDisabledError } from '@gym360/ui';
 import { pageLocale } from '@gym360/ui/lib/locale';
+import { noteNet, pageNet } from '@gym360/ui/lib/net-page';
 import { failureWords } from '@gym360/ui/lib/server-refusal';
 import { sessionNow } from '@gym360/ui/lib/session-now';
 
@@ -29,8 +30,12 @@ apiClient.interceptors.request.use(async (config) => {
 });
 
 apiClient.interceptors.response.use(
-  (response) => response,
-  (error) => {
+  (response) => {
+    pageNet.callAnswered();
+    return response;
+  },
+  async (error) => {
+    await noteNet(error);
     // error.message says what the server said, in the page's language ("An account with this phone
     // already exists..."), not axios's "Request failed with status code 400".
     error.message = failureWords(error, pageLocale()) ?? error.message;

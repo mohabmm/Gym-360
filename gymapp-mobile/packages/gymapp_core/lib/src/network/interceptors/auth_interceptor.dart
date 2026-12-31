@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import '../../constants/api_endpoints.dart';
+import '../../net/net_watch.dart';
 import '../../services/secure_storage_service.dart';
 import '../../types/auth_tokens.dart';
 import '../api_exceptions.dart';
@@ -114,6 +115,7 @@ class AuthInterceptor extends Interceptor {
       case _SessionOver():
         return handler.next(err);
       case _Unreachable(:final failure):
+        NetWatch.passOn(failure.requestOptions, opts);
         return handler.next(failure.copyWith(requestOptions: opts));
     }
   }

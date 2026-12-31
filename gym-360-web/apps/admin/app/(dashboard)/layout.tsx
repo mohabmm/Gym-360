@@ -108,7 +108,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         onClose={() => setMenuOpen(false)}
       />
       <main className="min-w-0 flex-1">
-        <div className="sticky top-0 z-20 flex items-center justify-end gap-2 border-b border-border bg-background/80 px-3 py-3 backdrop-blur sm:px-6">
+        <div className="sticky top-[var(--net-line,0px)] z-20 flex items-center justify-end gap-2 border-b border-border bg-background/80 px-3 py-3 backdrop-blur sm:px-6">
           <MenuButton onClick={() => setMenuOpen(true)} />
           <NewPasswordLink />
           <LocaleToggle onAfterChange={() => router.refresh()} />

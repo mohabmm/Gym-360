@@ -5,7 +5,9 @@ import { QueryCache, QueryClient, QueryClientProvider, useQueryClient } from '@t
 import { SessionProvider, useSession, signOut } from 'next-auth/react';
 import type { Session } from 'next-auth';
 import { useSignalR, useInvalidateQueries, configureApiClient, FEATURE_FLAGS_QUERY_KEY, ServerLocale, pageLocale, type Locale } from '@gym360/ui';
-import { FRESH_QUERIES } from '@gym360/ui/lib/fresh-queries';
+import { NetStatusLine } from '@gym360/ui/components/net-status-line';
+import { FRESH_QUERIES, SAVES } from '@gym360/ui/lib/fresh-queries';
+import { pageNet } from '@gym360/ui/lib/net-page';
 import { SiteAway, currentAccessToken, keepSession } from '@gym360/ui/lib/session-now';
 import { Toaster, toast } from 'sonner';
 import { apiErrorStatus } from '@/lib/api-error';
@@ -135,12 +137,15 @@ function SignalRProvider({ children }: { children: ReactNode }) {
 /** A list that did not load looks like an empty one: say so, once. Refusals (401, 403, 404) are told where they happen. */
 function tellLoadFailed(error: unknown, { state }: { state: { data?: unknown } }) {
   if (error instanceof SiteAway && state.data !== undefined) return; // what is shown stays; the page asks again by itself
+  if (pageNet.now() !== 'online') return; // the line on top says why
   const status = apiErrorStatus(error);
   if (status !== undefined && status < 500) return;
   toast.error(siteText(pageLocale()).loadFailed, { id: 'load-failed', duration: 10_000 });
 }
 
-const newQueryClient = () => new QueryClient({ queryCache: new QueryCache({ onError: tellLoadFailed }), defaultOptions: { queries: FRESH_QUERIES } });
+const newQueryClient = () => new QueryClient({ queryCache: new QueryCache({ onError: tellLoadFailed }), defaultOptions: { queries: FRESH_QUERIES, mutations: SAVES } });
+
+const UNDER_NET_LINE = { top: 'calc(1rem + var(--net-line, 0px))' };
 
 export function Providers({ children, locale }: { children: ReactNode; locale: Locale }) {
   const [queryClient] = useState(newQueryClient);
@@ -151,10 +156,11 @@ export function Providers({ children, locale }: { children: ReactNode; locale: L
     <SessionProvider refetchOnWindowFocus={false}>
       <QueryClientProvider client={queryClient}>
         <ServerLocale.Provider value={locale}>
+          <NetStatusLine />
           <ApiClientConfigurator>
             <SignalRProvider>{children}</SignalRProvider>
           </ApiClientConfigurator>
-          <Toaster position="top-center" richColors />
+          <Toaster position="top-center" richColors offset={UNDER_NET_LINE} mobileOffset={UNDER_NET_LINE} />
         </ServerLocale.Provider>
       </QueryClientProvider>
     </SessionProvider>

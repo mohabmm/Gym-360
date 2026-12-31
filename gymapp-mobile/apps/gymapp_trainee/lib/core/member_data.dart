@@ -21,7 +21,7 @@ import '../features/scheduling/presentation/providers/scheduling_providers.dart'
 import '../features/scheduling/presentation/widgets/pt_conversion_widgets.dart';
 import '../features/workouts/presentation/providers/workouts_providers.dart';
 import 'last_data.dart';
-import 'net_watch.dart';
+import 'membership_watch.dart';
 import 'providers.dart';
 import 'router.dart';
 
@@ -138,25 +138,12 @@ final refreshOnReturnProvider = Provider<void>((ref) {
   });
 });
 
-/// While the server cannot be reached one small question goes out every few seconds; the first
-/// answer to anything reloads what the member is looking at. Kept alive by the app shell.
+/// Gym 360 can be reached again: reloads what the member is looking at. Kept alive by the app shell.
 final refreshWhenBackOnlineProvider = Provider<void>((ref) {
-  Timer? asking;
-  ref.listen<bool>(serverReachableProvider, (_, reachable) {
-    asking?.cancel();
-    if (reachable) return ref.read(memberDataRefresherProvider).refresh();
-    asking = Timer.periodic(const Duration(seconds: 10), (_) => unawaited(_knock(ref.read(apiClientProvider))));
+  ref.listen<bool>(netMonitorProvider.select((net) => net.isOnline), (_, online) {
+    if (online) ref.read(memberDataRefresherProvider).refresh();
   });
-  ref.onDispose(() => asking?.cancel());
 });
-
-Future<void> _knock(ApiClient api) async {
-  try {
-    await api.get(ApiEndpoints.notificationsUnreadCount, parser: (data) => data);
-  } on ApiException {
-    // Still gone: asked again in a few seconds.
-  }
-}
 
 /// The gym removed the member, or another one took them in, while the app was open: asks again who
 /// they are instead of going on with the sessions of the old gym. Kept alive by the app shell.

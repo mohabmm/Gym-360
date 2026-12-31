@@ -1,5 +1,6 @@
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../../packages/gymapp_core/test/support/test_net.dart';
 import 'fake_secure_storage.dart';
 import 'mock_http_adapter.dart';
 
@@ -22,11 +23,28 @@ class TestApiClient {
     required this.apiClient,
     required this.adapter,
     required this.storage,
+    required this.net,
+    required this.monitor,
   });
 
   final ApiClient apiClient;
   final MockHttpAdapter adapter;
   final FakeSecureStorage storage;
+
+  /// The phone's network, whole until a test cuts it, and the app's own watch over it.
+  final TestNet net;
+  final NetMonitor monitor;
+
+  /// The app started once more on the same phone: a new client and a new watch, over what is stored, answered and
+  /// recorded already.
+  factory TestApiClient.on({required TestNet net, required MockHttpAdapter adapter, required FakeSecureStorage storage, required String baseUrl}) {
+    final monitor = NetMonitor(net);
+    final client = ApiClient(baseUrl: baseUrl, storage: storage, enableLogging: false, net: monitor);
+    client.dio.httpClientAdapter = ThroughNet(net, adapter);
+    return TestApiClient(apiClient: client, adapter: adapter, storage: storage, net: net, monitor: monitor);
+  }
+
+  TestApiClient startedAgain() => TestApiClient.on(net: net, adapter: adapter, storage: storage, baseUrl: apiClient.dio.options.baseUrl);
 
   /// Shortcut for the single recorded request when a test expects exactly one.
   RecordedRequest get onlyRequest {
@@ -92,12 +110,5 @@ TestApiClient buildTestApiClient({
     SecureStorageKey.currentGymId: session.gymId,
     SecureStorageKey.userRole: 'Trainer',
   });
-  final client = ApiClient(
-    baseUrl: baseUrl,
-    storage: storage,
-    enableLogging: false,
-  );
-  final adapter = MockHttpAdapter();
-  client.dio.httpClientAdapter = adapter;
-  return TestApiClient(apiClient: client, adapter: adapter, storage: storage);
+  return TestApiClient.on(net: TestNet(), adapter: MockHttpAdapter(), storage: storage, baseUrl: baseUrl);
 }

@@ -9,6 +9,8 @@ import 'package:gymapp_trainee/core/router.dart';
 import 'package:gymapp_trainee/core/trial_complete_auto_open.dart';
 import 'package:gymapp_trainee/main.dart';
 
+import '../../../../packages/gymapp_core/test/support/test_net.dart';
+
 /// What the app keeps running for as long as it is open. Each works only while the app shell
 /// holds it: left out there, its own tests still pass and the member gets the old bug back.
 void main() {
@@ -50,6 +52,7 @@ Future<void> _openApp(WidgetTester tester, Widget page, List<Override> overrides
         localeProvider.overrideWith((ref) => const Locale('ar')),
         themeModeProvider.overrideWith((ref) => ThemeMode.light),
         gymBrandingProvider.overrideWith((ref) async => null),
+        netWorldProvider.overrideWithValue(TestNet()),
         brandingHubServiceProvider.overrideWithValue(null),
         trialCompleteAutoOpenProvider.overrideWithValue(null),
         ...overrides,

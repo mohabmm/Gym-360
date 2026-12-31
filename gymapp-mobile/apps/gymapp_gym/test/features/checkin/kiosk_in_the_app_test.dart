@@ -210,7 +210,7 @@ void _offlineTests() {
     _isOffline(kiosk.app, _checkIn);
     await kiosk.open();
     await kiosk.scanned(['code-1']);
-    expect(find.textContaining('تم حفظ الحضور بدون انترنت'), findsOneWidget);
+    expect(find.textContaining('الحضور اتحفظ على الجهاز'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
     kiosk.app.server.api.adapter.recorded.clear();
 
@@ -220,6 +220,44 @@ void _offlineTests() {
 
     expect(kiosk.app.server.writes, ['POST $_checkIn']);
     expect(kiosk.app.server.lastSent, {'method': 'QR', 'qrToken': 'code-1', 'staffId': kDeskId});
+    await kiosk.app.close();
+  });
+
+  // The gym's Wi-Fi says "connected" all along: no change of network is coming to send what was kept,
+  // and each member stood for twenty seconds in front of the tablet until the request gave up.
+  testWidgets('on a Wi-Fi with no internet members are let in at once, and all are sent when it is back', (tester) async {
+    final kiosk = _Kiosk(tester);
+    _answersPost(kiosk.app, _checkIn, _letIn);
+    await kiosk.open();
+    kiosk.app.net
+      ..internet = false
+      ..join();
+    await kiosk.settled();
+    for (final code in ['code-1', 'code-2']) {
+      await kiosk.scanned([code]);
+      expect(find.textContaining('الحضور اتحفظ على الجهاز'), findsOneWidget, reason: code);
+      await tester.pump(const Duration(seconds: 5));
+    }
+    expect(kiosk.app.server.writes, isEmpty);
+
+    kiosk.app.net.internet = true;
+    await tester.pump(NetMonitor.askAgainAfter);
+    await kiosk.settled();
+    await kiosk.settled();
+
+    expect(kiosk.app.server.writes, ['POST $_checkIn', 'POST $_checkIn']);
+    await kiosk.app.close();
+  });
+
+  // Dec 30: the proxy in front of a stopped server answers with a page of its own.
+  testWidgets('with our server stopped the member is let in too', (tester) async {
+    final kiosk = _Kiosk(tester);
+    kiosk.app.server.api.adapter.onPost(_checkIn, respond: (_) => kiosk.app.server.api.adapter.okRaw('404 page not found', statusCode: 404));
+    await kiosk.open();
+    kiosk.app.net.answersPagesOnly = true;
+    await kiosk.scanned(['code-1']);
+
+    expect(find.textContaining('الحضور اتحفظ'), findsOneWidget);
     await kiosk.app.close();
   });
 

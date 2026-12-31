@@ -1,4 +1,5 @@
 import type { Locale } from './locale';
+import type { NetStatus } from './net-status';
 import { arabicCount, type ArabicForms } from './utils';
 
 /**
@@ -190,6 +191,13 @@ const NO_CONNECTION: Record<Locale, string> = {
   en: 'No connection to the server. Check the internet and try again.',
 };
 
+/** What was found to be in the way of a call that got no answer. */
+const IN_THE_WAY: Record<Exclude<NetStatus, 'online'>, Record<Locale, string>> = {
+  noNetwork: { ar: 'مفيش نت. وصّله وجرّب تاني.', en: 'No internet. Connect and try again.' },
+  noInternet: { ar: 'مفيش نت. وصّله وجرّب تاني.', en: 'No internet. Connect and try again.' },
+  serverDown: { ar: 'السيرفر فيه مشكلة دلوقتي. جرّب تاني كمان شوية.', en: 'The server has a problem right now. Please try again shortly.' },
+};
+
 const HAS_ARABIC = /[\u0600-\u06FF]/;
 
 export interface Refusal {
@@ -222,7 +230,9 @@ export function refusalWords(refusal: Refusal, locale: Locale): string | undefin
 export const noConnectionWords = (locale: Locale) => NO_CONNECTION[locale];
 
 interface FailedCall {
+  name?: string;
   code?: string;
+  net?: NetStatus;
   request?: unknown;
   response?: { status?: number; data?: { errors?: { code?: string; message?: string }[] | null } };
 }
@@ -232,9 +242,17 @@ const NEVER_ARRIVED = ['ERR_NETWORK', 'ECONNABORTED'];
 
 const firstReason = ({ data }: NonNullable<FailedCall['response']>) => data?.errors?.[0];
 
+/** The words for a call that got no answer; undefined for an error of the page itself. */
+function noAnswerWords({ name, code = '', net = 'online' }: FailedCall, locale: Locale) {
+  if (net !== 'online') return IN_THE_WAY[net][locale];
+  return NEVER_ARRIVED.includes(code) || name === 'SiteAway' ? NO_CONNECTION[locale] : undefined;
+}
+
 /** Why a call to the server failed, in the language of the page; undefined when there is nothing to say about it. */
 export function failureWords(error: unknown, locale: Locale): string | undefined {
-  const { code = '', response } = (error ?? {}) as FailedCall;
-  if (response) return refusalWords({ ...firstReason(response), status: response.status }, locale);
-  return NEVER_ARRIVED.includes(code) ? NO_CONNECTION[locale] : undefined;
+  const failed = (error ?? {}) as FailedCall;
+  const { response, net = 'online' } = failed;
+  // A proxy's page in place of the answer: the server behind it is stopped.
+  if (!response || net !== 'online') return noAnswerWords(failed, locale);
+  return refusalWords({ ...firstReason(response), status: response.status }, locale);
 }

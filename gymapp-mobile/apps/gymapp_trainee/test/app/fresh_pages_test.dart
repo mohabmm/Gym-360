@@ -109,11 +109,11 @@ void _tabTests() {
 void _netTests() {
   memberTest('pages that failed load by themselves once the net is back', (tester, app) async {
     await app.open(tester);
-    app.server.offline = true;
+    app.net.network = false;
     await app.go(tester, AppRoutes.notifications);
     expect(find.text('تذكير بالحصة'), findsNothing);
 
-    app.server.offline = false;
+    app.net.network = true;
     await tester.pump(const Duration(seconds: 20));
     await MemberApp.settle(tester);
 
