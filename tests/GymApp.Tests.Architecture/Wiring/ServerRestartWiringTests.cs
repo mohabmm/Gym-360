@@ -31,6 +31,11 @@ public sealed class ServerRestartWiringTests
         Services().Values.Should().OnlyContain(service => service.Contains("    logging: *logging\n"));
     }
 
+    // Developer, the edition before it, may not serve real customers.
+    [Fact]
+    public void The_database_runs_on_the_edition_that_is_free_for_real_customers() =>
+        Services()["gymapp-db"].Should().Contain("      - MSSQL_PID=${MSSQL_PID:-Express}\n").And.NotContain("MSSQL_PID=Developer");
+
     private static string Compose()
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
