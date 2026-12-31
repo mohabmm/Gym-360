@@ -56,7 +56,7 @@ function SaveNotice({ notice }: { notice: Notice | null }) {
   return (
     <div
       role={notice.refused ? 'alert' : 'status'}
-      className={`fixed top-4 end-4 z-50 rounded-lg ${notice.refused ? 'bg-red-600' : 'bg-emerald-600'} px-4 py-2 text-sm font-medium text-white shadow-lg`}
+      className={`fixed top-[calc(1rem+var(--net-line,0px))] end-4 z-50 rounded-lg ${notice.refused ? 'bg-red-600' : 'bg-emerald-600'} px-4 py-2 text-sm font-medium text-white shadow-lg`}
     >
       {notice.text}
     </div>

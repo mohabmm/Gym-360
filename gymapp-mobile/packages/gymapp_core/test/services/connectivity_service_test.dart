@@ -18,6 +18,14 @@ class _Network implements Connectivity {
   Stream<ConnectivityResult> get onConnectivityChanged => changes.stream;
 }
 
+class _NoAnswer implements Connectivity {
+  @override
+  Future<ConnectivityResult> checkConnectivity() => Future.error(Exception('no such part on this phone'));
+
+  @override
+  Stream<ConnectivityResult> get onConnectivityChanged => const Stream.empty();
+}
+
 void main() {
   late _Network network;
   late ConnectivityService service;
@@ -64,6 +72,25 @@ void main() {
     await goes(ConnectivityResult.other);
 
     expect(told, [false, true, false, true]);
+  });
+
+  // From the phone's own data to the gym's Wi-Fi: connected all the time, and the Wi-Fi may lead nowhere.
+  test('changing from one network to another is told to whoever asks for every change', () async {
+    await start(ConnectivityResult.mobile);
+    final every = <bool>[];
+    service.networkChanges.listen(every.add);
+    await goes(ConnectivityResult.wifi);
+    await goes(ConnectivityResult.none);
+
+    expect(every, [true, false]);
+    expect(told, [true, false]);
+  });
+
+  test('a phone that cannot tell its network counts as connected', () async {
+    final silent = ConnectivityService(connectivity: _NoAnswer());
+    await silent.initialize();
+
+    expect(silent.isConnected, isTrue);
   });
 
   test('closing the screen, even before the first answer, ends it quietly', () async {

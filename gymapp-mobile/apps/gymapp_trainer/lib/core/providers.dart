@@ -33,6 +33,7 @@ final apiClientProvider = Provider<ApiClient>((ref) {
     // Without this the app stayed on error screens after the server ended the session.
     onAuthInvalidated: () async => ref.read(sessionInvalidatedProvider.notifier).state++,
     telemetry: ref.watch(telemetryServiceProvider),
+    net: ref.watch(netMonitorProvider.notifier),
   );
 });
 
@@ -129,11 +130,13 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
       // Always validate the token with the backend on startup.
       try {
-        final apiClient = _ref.read(apiClientProvider);
-        final user = await apiClient.get<UserModel>(
-          ApiEndpoints.profile,
-          parser: (data) => UserModel.fromJson(data as Map<String, dynamic>),
-        );
+        Future<UserModel> ask() => _ref.read(apiClientProvider).get<UserModel>(
+              ApiEndpoints.profile,
+              parser: (data) => UserModel.fromJson(data as Map<String, dynamic>),
+            );
+        // With a profile kept on the phone there is no reason to wait for a request that a dead
+        // Wi-Fi holds for twenty seconds.
+        final user = await (_keptTrainer() == null ? ask() : _ref.read(netMonitorProvider.notifier).unlessCutOff(ask));
         if (!_isTrainer(user)) {
           await _signOutForeignLogin(storage);
           return;
@@ -186,12 +189,15 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   /// The last known trainer profile when the server can't be reached.
   static AuthState _offlineState() {
-    final cached = _cachedUser();
-    if (cached == null || !_isTrainer(cached)) {
-      return const AuthState(status: AuthStatus.unauthenticated);
-    }
+    final cached = _keptTrainer();
+    if (cached == null) return const AuthState(status: AuthStatus.unauthenticated);
     final waiting = _awaitsApproval(cached, _profileGymId(cached));
     return AuthState(status: waiting ? AuthStatus.pending : AuthStatus.authenticated, user: cached);
+  }
+
+  static UserModel? _keptTrainer() {
+    final cached = _cachedUser();
+    return cached != null && _isTrainer(cached) ? cached : null;
   }
 
   static bool _awaitsApproval(UserModel user, String? gymId) =>

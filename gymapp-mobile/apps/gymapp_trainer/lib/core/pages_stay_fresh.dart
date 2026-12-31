@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:gymapp_core/gymapp_core.dart';
 
 import '../features/clients/presentation/providers/client_providers.dart';
 import '../features/nutrition/diet/diet_api.dart';
@@ -29,7 +30,7 @@ const _listPages = {AppRoutes.home, AppRoutes.clients, AppRoutes.clientPackages}
 final _clientPage = RegExp(r'^/clients/([^/]+)$');
 
 /// Reads a page again each time it is opened or come back to: another page over it was closed, the
-/// tab was chosen, or the app came back to the front. The desk renews a package while the coach's
+/// tab was chosen, the app came back to the front, or the net came back. The desk renews a package while the coach's
 /// app is open, and the page he opens says so without a "refresh".
 class PagesStayFresh {
   final GoRouter _router;
@@ -52,6 +53,8 @@ class PagesStayFresh {
     return open.isEmpty ? '' : open.last.matchedLocation;
   }
 
+  void netIsBack() => _readAgain(_topPage);
+
   void _pageChanged() {
     final page = _topPage;
     if (page == _onTop) return;
@@ -72,5 +75,6 @@ class PagesStayFresh {
 final pagesStayFreshProvider = Provider<PagesStayFresh>((ref) {
   final pages = PagesStayFresh(ref.watch(routerProvider), ref.container.invalidate);
   ref.onDispose(pages.dispose);
+  ref.listen(netMonitorProvider.select((net) => net.isOnline), (_, online) => online ? pages.netIsBack() : null);
   return pages;
 });

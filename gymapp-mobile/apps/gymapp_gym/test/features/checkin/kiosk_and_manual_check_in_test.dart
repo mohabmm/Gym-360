@@ -140,7 +140,7 @@ void _kioskTests() {
 Future<void> _checkInOffline(WidgetTester tester) async {
   await _openKiosk(tester, _kioskServer()..isOffline(_checkIn));
   await _typeAtKiosk(tester, '1042');
-  expect(find.textContaining('تم حفظ الحضور بدون انترنت'), findsOneWidget);
+  expect(find.text('حضورك اتسجّل على الجهاز'), findsOneWidget);
   await tester.pump(const Duration(seconds: 5));
   await tester.pumpWidget(const SizedBox());
 }

@@ -15,11 +15,13 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:meta/meta.dart';
 import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
 
+import '../../../../packages/gymapp_core/test/support/test_net.dart';
 import '../integration/helpers/fake_secure_storage.dart';
 import 'gym_server.dart';
 import 'live_chat.dart';
 
 export 'gym_server.dart';
+export '../../../../packages/gymapp_core/test/support/test_net.dart';
 
 /// The phone's push service: the test sends what the server would.
 class PhonePushes extends Fake implements FCMService {
@@ -105,6 +107,8 @@ void memberTest(String description, Future<void> Function(WidgetTester tester, M
 /// connections are the test's.
 class MemberApp {
   final GymServer server = GymServer();
+  /// The phone's network: whole until a test cuts it.
+  final TestNet net = TestNet();
   final PhonePushes pushes = PhonePushes();
   final LiveChat liveChat = LiveChat();
   final PhoneShareSheet shareSheet = PhoneShareSheet();
@@ -158,6 +162,7 @@ class MemberApp {
     SharePlatform.instance = shareSheet;
     final container = _container = ProviderContainer(overrides: [
       secureStorageProvider.overrideWithValue(storage),
+      netWorldProvider.overrideWithValue(net),
       telemetryServiceProvider.overrideWithValue(
         TelemetryService(appName: 'test', baseUrl: 'https://test.local', storage: storage, enabled: false),
       ),
@@ -168,7 +173,7 @@ class MemberApp {
       ...overrides,
     ]);
     container.read(apiClientProvider).dio
-      ..httpClientAdapter = server.http
+      ..httpClientAdapter = ThroughNet(net, server.http)
       ..interceptors.removeWhere((i) => '${i.runtimeType}'.contains('Logging'));
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,

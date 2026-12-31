@@ -83,6 +83,7 @@ function answer(req, res, url, body) {
 
 createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
+  if (url.pathname === '/health/live') return json(res, 200, {}, cors(req));
   if (url.pathname === '/health') return json(res, 200, { ok: true });
   const body = await readBody(req);
   if (url.pathname.startsWith('/__test/')) return control(req, res, url, body);

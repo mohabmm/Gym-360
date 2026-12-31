@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { SiteAway } from '../session-now';
 import { failureWords, noConnectionWords, refusalWords } from '../server-refusal';
 
 const refused = (status: number, code: string, message: string) => ({ response: { status, data: { errors: [{ code, message }] } } });
@@ -32,6 +33,23 @@ test('a wrong box is named: the phone, the email or the name', () => {
 
 test('a reason the server already gives in Arabic stays', () => {
   expect(refusalWords({ status: 400, message: 'اكتب السبب' }, 'ar')).toBe('اكتب السبب');
+});
+
+test('what is in the way of a call is told: no net is not "the server", and the server is not "check your net"', () => {
+  const unanswered = (net: string, more = {}) => (['ar', 'en'] as const).map((locale) => failureWords({ code: 'ERR_NETWORK', net, ...more }, locale));
+  const noNet = ['مفيش نت. جرّب تاني لما يرجع.', 'No internet. Connect and try again.'];
+  expect(unanswered('noNetwork')).toEqual(noNet);
+  expect(unanswered('noInternet')).toEqual(noNet);
+  const down = ['السيرفر فيه مشكلة دلوقتي. جرّب تاني كمان شوية.', 'The server has a problem right now. Please try again shortly.'];
+  expect(unanswered('serverDown')).toEqual(down);
+  expect(unanswered('serverDown', { response: { status: 404, data: '404 page not found' } })).toEqual(down);
+  expect(unanswered('online')).toEqual([noConnectionWords('ar'), noConnectionWords('en')]);
+});
+
+// An Arabic page said "Gym 360 could not be reached. Try again in a moment."
+test('the site not saying who is signed in is told in the language of the page', () => {
+  expect(failureWords(new SiteAway(), 'ar')).toBe(noConnectionWords('ar'));
+  expect(failureWords(Object.assign(new SiteAway(), { net: 'noNetwork' }), 'ar')).toBe('مفيش نت. جرّب تاني لما يرجع.');
 });
 
 test('no connection says so in words, not "Network Error"; an error of the page itself says nothing here', () => {

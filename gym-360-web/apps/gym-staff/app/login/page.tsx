@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { firstPage } from '@gym360/ui/lib/new-password';
+import { siteAwayWords, whyNoSignIn } from '@gym360/ui/lib/sign-in-here';
 import { LocaleToggle, pageLocale } from '@gym360/ui';
 import { signInReason } from '@/lib/sign-in-reason';
 import { useLoginText } from '@/lib/login-text';
@@ -61,11 +62,18 @@ export default function LoginPage() {
     setLoading(true);
     setError('');
 
+    const away = await whyNoSignIn(pageLocale());
+    if (away) {
+      setLoading(false);
+      setError(away);
+      return;
+    }
+
     const result = await signIn('credentials', { email, password, redirect: false });
 
     if (result?.error) {
       setLoading(false);
-      setError(signInReason(result.error, t, pageLocale()));
+      setError((await siteAwayWords(result.error, pageLocale())) ?? signInReason(result.error, t, pageLocale()));
     } else {
       router.push(firstPage((await getSession())?.user, password));
       router.refresh();
@@ -74,7 +82,7 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <div className="absolute end-4 top-4"><LocaleToggle onAfterChange={() => router.refresh()} /></div>
+      <div className="absolute end-4 top-[calc(1rem+var(--net-line,0px))]"><LocaleToggle onAfterChange={() => router.refresh()} /></div>
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="flex flex-col items-center mb-8">

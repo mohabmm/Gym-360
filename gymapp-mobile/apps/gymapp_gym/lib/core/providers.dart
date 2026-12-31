@@ -51,6 +51,7 @@ final apiClientProvider = Provider<ApiClient>((ref) {
       ref.read(sessionInvalidatedProvider.notifier).state = current + 1;
     },
     telemetry: ref.watch(telemetryServiceProvider),
+    net: ref.watch(netMonitorProvider.notifier),
   );
 });
 
@@ -168,17 +169,21 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     // Always validate the token with the backend on startup. The AuthInterceptor
     // will transparently refresh on 401 — if refresh also fails, this throws
     // UnauthorizedException and we sign the user out.
+    final kept = _cachedStaff(cachedUserJson);
     final UserModel user;
     try {
-      user = await ref.read(apiClientProvider).get<UserModel>(
+      Future<UserModel> ask() => ref.read(apiClientProvider).get<UserModel>(
             ApiEndpoints.profile,
             parser: (data) => _withRoleClaim(UserModel.fromJson(data as Map<String, dynamic>)),
           );
+      // With a profile kept on the device there is no reason to wait for a request that a dead
+      // Wi-Fi holds for twenty seconds.
+      user = await (kept == null ? ask() : ref.read(netMonitorProvider.notifier).unlessCutOff(ask));
     } on UnauthorizedException {
       // Backend rejected the token (and refresh). Force login.
       return _signedOut(SavedLoginDrop.refusedByServer);
     } catch (failure) {
-      return _startWithoutServer(cachedUserJson, saved, failure);
+      return _startWithoutServer(kept, saved, failure);
     }
 
     // A saved login of another role (e.g. one another app left on the same web
@@ -203,8 +208,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   /// Network / server unreachable: fall back to the kept profile so the desk can
   /// keep working. With none kept, stay on the login screen but say why, and keep
   /// the saved login for the next try.
-  static AuthState _startWithoutServer(Object? cachedUserJson, _SavedDesk saved, Object failure) {
-    final cached = _cachedStaff(cachedUserJson);
+  static AuthState _startWithoutServer(UserModel? cached, _SavedDesk saved, Object failure) {
     if (cached == null) {
       return AuthState(status: AuthStatus.unauthenticated, restoreFailure: failure);
     }

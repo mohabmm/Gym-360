@@ -85,7 +85,7 @@ List<ProviderOrFamily> _memberProviders(String? memberId) => memberId == null
       ];
 
 /// Keeps the desk's numbers true without anybody pulling a page down: they are read again when a page
-/// is opened, when the app comes back to the front, and every minute while it stays open. Another
+/// is opened, when the app or the net comes back, and every minute while it stays open. Another
 /// person at the desk, a coach or a member changes them all day, and the tablet kept the morning's.
 class DeskStaysFresh extends ConsumerStatefulWidget {
   final Widget child;
@@ -162,5 +162,8 @@ class _DeskStaysFreshState extends ConsumerState<DeskStaysFresh> with WidgetsBin
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) {
+    ref.listen(netMonitorProvider.select((net) => net.isOnline), (_, online) => online ? _read() : null);
+    return widget.child;
+  }
 }

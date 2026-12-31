@@ -1,3 +1,4 @@
+import { pageNet } from './net-page';
 /**
  * "Choose a new password" at the first sign-in: for somebody whose password another person chose,
  * or who still has the one everybody starts with. The server says who, and whether it can be skipped.
@@ -49,7 +50,7 @@ export function firstPage(person: (PasswordStanding & { id: string }) | undefine
 
 export interface PasswordChange { current: string; next: string; again: string }
 
-export type PasswordProblem = 'noCurrent' | 'short' | 'unchanged' | 'mismatch' | 'wrongCurrent' | 'shared' | 'weak' | 'signedOut' | 'failed';
+export type PasswordProblem = 'noCurrent' | 'short' | 'unchanged' | 'mismatch' | 'wrongCurrent' | 'shared' | 'weak' | 'signedOut' | 'noNet' | 'failed';
 
 /** What is wrong with the form before anything is sent; null when it can go. */
 export function formProblem({ current, next, again }: PasswordChange): PasswordProblem | null {
@@ -82,6 +83,6 @@ export async function changePassword({ current, next }: PasswordChange): Promise
     const body = await res.json().catch(() => ({}));
     return refusalProblem(body.code, res.status);
   } catch {
-    return 'failed';
+    return ['noNetwork', 'noInternet'].includes(await pageNet.callFailed()) ? 'noNet' : 'failed';
   }
 }

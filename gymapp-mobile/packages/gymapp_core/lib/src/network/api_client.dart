@@ -7,6 +7,8 @@ import '../constants/api_endpoints.dart';
 import '../constants/app_constants.dart';
 import '../models/api_response_model.dart';
 import '../models/pagination_model.dart';
+import '../net/net_monitor.dart';
+import '../net/net_watch.dart';
 import '../services/secure_storage_service.dart';
 import 'api_exceptions.dart';
 import 'connection_error_text.dart';
@@ -35,6 +37,7 @@ class ApiClient {
     bool enableLogging = true,
     Future<void> Function()? onAuthInvalidated,
     TelemetryService? telemetry,
+    NetMonitor? net,
   })  : _storage = storage,
         _telemetry = telemetry {
     _dio = Dio(
@@ -55,6 +58,8 @@ class ApiClient {
         },
       ),
     );
+
+    if (net != null) _dio.interceptors.add(NetWatch(net));
 
     // Order matters: logging first, then auth, then gym id, then locale,
     // then error handling. Locale is per-request (reads Hive each time) so

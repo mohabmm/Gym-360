@@ -4,7 +4,8 @@ import { useState, useEffect, useRef, type MutableRefObject, type ReactNode } fr
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { SessionProvider, useSession, signOut } from 'next-auth/react';
 import { configureApiClient, ServerLocale, type Locale } from '@gym360/ui';
-import { FRESH_QUERIES } from '@gym360/ui/lib/fresh-queries';
+import { NetStatusLine } from '@gym360/ui/components/net-status-line';
+import { FRESH_QUERIES, SAVES } from '@gym360/ui/lib/fresh-queries';
 import { currentAccessToken, keepSession } from '@gym360/ui/lib/session-now';
 import { useAdminText } from '@/lib/admin-text';
 
@@ -83,7 +84,7 @@ function ApiClientConfigurator({ children }: { children: ReactNode }) {
 }
 
 export function Providers({ children, locale }: { children: ReactNode; locale: Locale }) {
-  const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: FRESH_QUERIES } }));
+  const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: FRESH_QUERIES, mutations: SAVES } }));
 
   return (
     // next-auth takes a site that is away for a moment as "signed out" and never asks a second time, so coming back
@@ -91,6 +92,7 @@ export function Providers({ children, locale }: { children: ReactNode; locale: L
     <SessionProvider refetchOnWindowFocus={false}>
       <QueryClientProvider client={queryClient}>
         <ServerLocale.Provider value={locale}>
+          <NetStatusLine />
           <ApiClientConfigurator>{children}</ApiClientConfigurator>
         </ServerLocale.Provider>
       </QueryClientProvider>

@@ -131,6 +131,13 @@ export 'src/voice_note/widgets/voice_note_player.dart';
 export 'src/voice_note/widgets/coach_voice_note_card.dart';
 
 // Network
+export 'src/net/net_status.dart';
+export 'src/net/net_world.dart';
+export 'src/net/net_monitor.dart';
+export 'src/net/net_providers.dart';
+export 'src/net/net_watch.dart';
+export 'src/net/net_status_frame.dart';
+export 'src/net/unreachable_exception.dart';
 export 'src/network/api_base_url.dart';
 export 'src/network/api_client.dart';
 export 'src/network/interceptors/auth_interceptor.dart';

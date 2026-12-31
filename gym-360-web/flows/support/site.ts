@@ -1,4 +1,5 @@
 import { test as base, expect, type Page } from '@playwright/test';
+import { answersInternetPages } from './net';
 import { Room } from './room';
 
 export interface SessionCookie {
@@ -43,6 +44,8 @@ interface SiteFixtures {
   room: Room;
   /** Prints what the page showed when a test fails: there is no other way to see it in CI. */
   pageOnFailure: void;
+  /** The two pages the sites ask to know whether there is internet at all: these tests ask nobody outside. */
+  internet: void;
 }
 
 export const siteTest = (quietDay: () => Record<string, unknown>) =>
@@ -55,6 +58,7 @@ export const siteTest = (quietDay: () => Record<string, unknown>) =>
       await room.close();
       expect(surprises, 'addresses the page asked for that the test did not expect').toEqual([]);
     },
+    internet: [async ({ context }, use) => { await answersInternetPages(context); await use(); }, { auto: true }],
     pageOnFailure: [
       async ({ page }, use, info) => {
         await use();

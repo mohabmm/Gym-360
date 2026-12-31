@@ -45,21 +45,21 @@ String _refusalText(Object e) {
   return refused ? e.message : staffErrorText(e, isArabic: false);
 }
 
+const _noAnswerCodes = {'NETWORK_ERROR', 'TIMEOUT'};
+const _noAnswerTypes = {
+  DioExceptionType.connectionError,
+  DioExceptionType.connectionTimeout,
+  DioExceptionType.sendTimeout,
+  DioExceptionType.receiveTimeout,
+};
+
 /// Returns true if the exception represents a no-connectivity failure.
-bool _isConnectivityError(Object e) {
-  if (e is ApiException) {
-    return e.errorCode == 'NETWORK_ERROR' ||
-        e.errorCode == 'TIMEOUT' ||
-        e.statusCode == null;
-  }
-  if (e is DioException) {
-    return e.type == DioExceptionType.connectionError ||
-        e.type == DioExceptionType.connectionTimeout ||
-        e.type == DioExceptionType.sendTimeout ||
-        e.type == DioExceptionType.receiveTimeout;
-  }
-  return false;
-}
+bool _isConnectivityError(Object e) => switch (e) {
+      UnreachableException() || DioException(error: UnreachableException()) => true,
+      ApiException(:final errorCode, :final statusCode) => statusCode == null || _noAnswerCodes.contains(errorCode),
+      DioException(:final type) => _noAnswerTypes.contains(type),
+      _ => false,
+    };
 
 // ---------------------------------------------------------------------------
 // Kiosk Screen  (full screen, no navigation bar, no status bar)
@@ -87,9 +87,13 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
   // Offline queue sync
   late OfflineQueueService _offlineQueue;
   StreamSubscription<bool>? _connectivitySub;
+  ProviderSubscription<bool>? _reachable;
 
   /// Kept check-ins are being sent now: a second change of network must not send them twice.
   bool _syncing = false;
+
+  /// The way to the server came back while they were being sent: some may have been tried too early.
+  bool _syncAgain = false;
 
   // Kiosk PIN state (null hash + isSet=false ⇒ no exit lock)
   bool _kioskPinIsSet = true; // pessimistic until we learn otherwise
@@ -130,6 +134,9 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
         if (isConnected) _syncOfflineCheckIns();
       },
     );
+    // A Wi-Fi that leads nowhere says "connected" all along; the way to the server coming back is
+    // what counts.
+    _reachable = ref.listenManual(netMonitorProvider.select((net) => net.isOnline), (_, online) => online ? unawaited(_syncOfflineCheckIns(isWayBack: true)) : null);
     // Check-ins kept before the app or this screen was last closed: no change of network is
     // coming to send those.
     await _syncOfflineCheckIns();
@@ -142,6 +149,7 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
     _successAnimController.dispose();
     _errorAnimController.dispose();
     _connectivitySub?.cancel();
+    _reachable?.close();
     super.dispose();
   }
 
@@ -162,6 +170,19 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
     );
   }
 
+  /// Nobody waits in front of the tablet for a request that has no way through: cut off, it is known
+  /// at once and the check-in is kept.
+  Future<CheckInResultModel> _checkIn(String gymId, Map<String, dynamic> who) {
+    final staffId = ref.read(authProvider).valueOrNull?.user?.id;
+    return ref.read(netMonitorProvider.notifier).unlessCutOff(
+          () => ref.read(apiClientProvider).post<CheckInResultModel>(
+                ApiEndpoints.checkIn(GymId(gymId)),
+                data: {...who, if (staffId != null) 'staffId': staffId},
+                parser: (data) => CheckInResultModel.fromJson(data as Map<String, dynamic>),
+              ),
+        );
+  }
+
   // ---------------------------------------------------------------------------
   // QR Check-in
   // ---------------------------------------------------------------------------
@@ -174,18 +195,7 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
         ref.read(currentGymIdProvider);
 
     try {
-      final apiClient = ref.read(apiClientProvider);
-      final staffId = ref.read(authProvider).valueOrNull?.user?.id;
-      final result = await apiClient.post<CheckInResultModel>(
-        ApiEndpoints.checkIn(GymId(gymId)),
-        data: {
-          'method': 'QR',
-          'qrToken': qrData,
-          if (staffId != null) 'staffId': staffId,
-        },
-        parser: (data) =>
-            CheckInResultModel.fromJson(data as Map<String, dynamic>),
-      );
+      final result = await _checkIn(gymId, {'method': 'QR', 'qrToken': qrData});
       _handleResult(result);
     } catch (e) {
       if (_isConnectivityError(e)) {
@@ -214,18 +224,7 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
         ref.read(currentGymIdProvider);
 
     try {
-      final apiClient = ref.read(apiClientProvider);
-      final staffId = ref.read(authProvider).valueOrNull?.user?.id;
-      final result = await apiClient.post<CheckInResultModel>(
-        ApiEndpoints.checkIn(GymId(gymId)),
-        data: {
-          'method': 'MemberNumber',
-          'memberNumber': number,
-          if (staffId != null) 'staffId': staffId,
-        },
-        parser: (data) =>
-            CheckInResultModel.fromJson(data as Map<String, dynamic>),
-      );
+      final result = await _checkIn(gymId, {'method': 'MemberNumber', 'memberNumber': number});
       _handleResult(result);
     } catch (e) {
       if (_isConnectivityError(e)) {
@@ -277,11 +276,15 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
     _scheduleReset(const Duration(seconds: 5));
   }
 
-  Future<void> _syncOfflineCheckIns() async {
+  Future<void> _syncOfflineCheckIns({bool isWayBack = false}) async {
+    if (isWayBack) _syncAgain = _syncing;
     if (_syncing) return;
     _syncing = true;
     try {
-      await _sendKeptCheckIns();
+      do {
+        _syncAgain = false;
+        await _sendKeptCheckIns();
+      } while (_syncAgain && mounted);
     } finally {
       _syncing = false;
     }
@@ -574,6 +577,8 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
                   onTabChanged: (i) => setState(() => _tabIndex = i),
                 ),
 
+                if (!ref.watch(netMonitorProvider).isOnline) _KeptHereHint(isArabic: isArabic),
+
                 // Content
                 Expanded(
                   child: _tabIndex == 0
@@ -588,6 +593,23 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
     ),
     );
   }
+}
+
+/// The line on top asks for a net, which is not the member's to bring: here they can go on.
+class _KeptHereHint extends StatelessWidget {
+  final bool isArabic;
+
+  const _KeptHereHint({required this.isArabic});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+        child: Text(
+          isArabic ? 'سجّل عادي، الحضور بيتحفظ على الجهاز.' : 'Check in as usual, it is saved on this device.',
+          style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
+          textAlign: TextAlign.center,
+        ),
+      );
 }
 
 // ---------------------------------------------------------------------------
@@ -1081,6 +1103,12 @@ class _KioskResultOverlay extends StatelessWidget {
     required this.errorAnim,
   });
 
+  /// Kept on the device, nobody has looked the number up yet: no welcome that may have to be taken back.
+  String get _successTitle {
+    if (kioskData.isOffline) return isArabic ? 'حضورك اتسجّل على الجهاز' : 'Saved on this device';
+    return isArabic ? 'أهلًا وسهلا' : 'Welcome!';
+  }
+
   @override
   Widget build(BuildContext context) {
     if (kioskData.state == _KioskState.loading) {
@@ -1099,7 +1127,7 @@ class _KioskResultOverlay extends StatelessWidget {
     final icon = isSuccess ? Icons.check_circle : Icons.cancel;
     final iconColor = isSuccess ? AppColors.success : AppColors.error;
     final title = isSuccess
-        ? (isArabic ? 'أهلًا وسهلا' : 'Welcome!')
+        ? _successTitle
         : (isArabic ? 'تعذر تسجيل الحضور' : 'Check-in Failed');
     final anim = isSuccess ? successAnim : errorAnim;
 
@@ -1121,16 +1149,16 @@ class _KioskResultOverlay extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     const Icon(Icons.wifi_off,
-                        color: Colors.white, size: 16),
+                        color: Colors.black, size: 20),
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
                         isArabic
-                            ? 'تم حفظ الحضور بدون انترنت — سيتم المزامنة عند الاتصال'
-                            : 'Check-in saved offline — will sync when connected',
+                            ? 'هيتراجع ويتبعت أول ما الاتصال يرجع.'
+                            : 'It will be checked and sent when the connection is back.',
                         style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 13,
+                          color: Colors.black,
+                          fontSize: 16,
                           fontWeight: FontWeight.w600,
                         ),
                         textAlign: TextAlign.center,
@@ -1151,6 +1179,7 @@ class _KioskResultOverlay extends StatelessWidget {
                       const SizedBox(height: 24),
                       Text(
                         title,
+                        textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 36,

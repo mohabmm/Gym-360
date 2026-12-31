@@ -49,7 +49,6 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="GymApp.Tests.Architecture" />
-    <InternalsVisibleTo Include="GymApp.Tests.Integration" />
   </ItemGroup>
 
 </Project>

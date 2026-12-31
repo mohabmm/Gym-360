@@ -55,7 +55,7 @@ class TraineePlanStrings extends PlanStrings {
     final minutes = estimatedPlanDayMinutes(day);
     return '${exerciseCount(day)} · ${_t('حوالي ${_minutes.of(minutes)}', 'about $minutes min')}';
   }
-  String get offlineCopy => _t('من غير نت – دي آخر نسخة من خطتك', 'Offline – showing the last copy of your plan');
+  String get offlineCopy => _t('دي آخر نسخة محفوظة من خطتك', 'This is the last saved copy of your plan');
   String get noPlan => _t('مدربك لسه ما بعتلكش خطة', 'Your coach has not sent you a plan yet');
   String get noPlanHint => _t('أول ما يبعتها هتلاقيها هنا وهيجيلك إشعار.', "When they do, it shows up here and you'll get a notification.");
   String get next => _t('التالي', 'Next');

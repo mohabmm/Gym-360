@@ -1,3 +1,5 @@
+import '../net/net_status.dart';
+import '../net/unreachable_exception.dart';
 import 'api_exceptions.dart';
 
 /// The one place that words a connection problem (the server is slow, cannot be reached, or
@@ -18,6 +20,7 @@ class ConnectionErrorText {
 
   static const String _timeoutEn = 'The server is taking too long to respond. Please try again.';
   static const String _offlineEn = 'Could not reach the server. Check your internet connection and try again.';
+  static const String _noInternetEn = 'No internet. Connect and try again.';
   static const String _unavailableEn = 'The server has a problem right now. Please try again shortly.';
 
   static String timeout({required bool isArabic}) => isArabic ? 'السيرفر اتأخر في الرد. جرّب تاني.' : _timeoutEn;
@@ -28,10 +31,20 @@ class ConnectionErrorText {
   static String unavailable({required bool isArabic}) =>
       isArabic ? 'السيرفر فيه مشكلة دلوقتي. جرّب تاني كمان شوية.' : _unavailableEn;
 
+  static String noInternet({required bool isArabic}) => isArabic ? 'مفيش نت. جرّب تاني لما يرجع.' : _noInternetEn;
+
+  /// What was found to be in the way of a request; null when nothing was.
+  static String? ofNet(NetStatus net, {required bool isArabic}) => switch (net) {
+        NetStatus.online => null,
+        NetStatus.noNetwork || NetStatus.noInternet => noInternet(isArabic: isArabic),
+        NetStatus.serverDown => unavailable(isArabic: isArabic),
+      };
+
   /// The wording for [error] when it is a timeout, a failed connection or a server that is
   /// down; null for anything else.
   static String? of(Object? error, {required bool isArabic}) {
     if (error is! ApiException) return null;
+    if (error is UnreachableException) return ofNet(error.net, isArabic: isArabic);
     return switch (error.errorCode) {
       timeoutCode => timeout(isArabic: isArabic),
       networkCode => offline(isArabic: isArabic),
@@ -43,6 +56,7 @@ class ConnectionErrorText {
   /// Same, for an error that already became text (`e.toString()` or `e.message`).
   static String? fromText(String raw, {required bool isArabic}) {
     final text = raw.toLowerCase();
+    if (text.contains(_noInternetMarker)) return noInternet(isArabic: isArabic);
     if (_timeoutMarkers.any(text.contains)) return timeout(isArabic: isArabic);
     if (_offlineMarkers.any(text.contains)) return offline(isArabic: isArabic);
     if (text.contains(_unavailableMarker)) return unavailable(isArabic: isArabic);
@@ -50,6 +64,8 @@ class ConnectionErrorText {
   }
 
   static const _timeoutMarkers = ['the server is taking too long to respond', 'connection timeout', 'receive timeout'];
+
+  static const _noInternetMarker = 'no internet. connect and try again';
 
   static const _unavailableMarker = 'the server has a problem right now';
 

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +13,7 @@ import 'package:gymapp_gym/main.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
+import '../../../../packages/gymapp_core/test/support/test_net.dart';
 import '../integration/helpers/test_api_client.dart';
 import 'desk_jobs.dart' show settle;
 import 'desk_server.dart';
@@ -116,6 +118,9 @@ class DeskApp {
   final GymWords words;
   Set<String> features;
   final DeskServer server = DeskServer();
+
+  /// The phone's network: whole until a test cuts it.
+  final TestNet net = TestNet();
   late TestPushes pushes;
 
   /// False opens the app with nobody signed in.
@@ -156,6 +161,7 @@ class DeskApp {
       key: UniqueKey(),
       overrides: [
         secureStorageProvider.overrideWithValue(server.api.storage),
+        netWorldProvider.overrideWithValue(net),
         telemetryServiceProvider.overrideWithValue(TelemetryService(
           appName: 'test',
           baseUrl: 'https://telemetry.invalid',
@@ -168,7 +174,7 @@ class DeskApp {
         ...phoneParts,
       ],
       child: _OnFakeNetwork(
-        network: server.api,
+        network: ThroughNet(net, server.api.adapter),
         child: const StaffFeatureFlagsSync(child: GymAppGymStaff()),
       ),
     ));
@@ -285,7 +291,7 @@ Map<String, Object?> planJson({bool everything = true}) => {
 
 /// Points the app's own API client at the fake server before anything is asked of it.
 class _OnFakeNetwork extends ConsumerWidget {
-  final TestApiClient network;
+  final HttpClientAdapter network;
   final Widget child;
 
   const _OnFakeNetwork({required this.network, required this.child});
@@ -293,7 +299,7 @@ class _OnFakeNetwork extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.read(apiClientProvider).dio
-      ..httpClientAdapter = network.adapter
+      ..httpClientAdapter = network
       ..interceptors.removeWhere((step) => step is LoggingInterceptor);
     return child;
   }

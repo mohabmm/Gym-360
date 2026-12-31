@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:gymapp_core/gymapp_core.dart' show netWorldProvider;
 import 'package:gymapp_trainee/core/member_data.dart';
 import 'package:gymapp_trainee/core/providers.dart';
 import 'package:gymapp_trainee/core/push_tap_navigator.dart';
 import 'package:gymapp_trainee/core/router.dart';
 import 'package:gymapp_trainee/core/trial_complete_auto_open.dart';
 import 'package:gymapp_trainee/main.dart';
+
+import '../../../../packages/gymapp_core/test/support/test_net.dart';
 
 /// What the app keeps running for as long as it is open. Each works only while the app shell
 /// holds it: left out there, its own tests still pass and the member gets the old bug back.
@@ -50,6 +53,7 @@ Future<void> _openApp(WidgetTester tester, Widget page, List<Override> overrides
         localeProvider.overrideWith((ref) => const Locale('ar')),
         themeModeProvider.overrideWith((ref) => ThemeMode.light),
         gymBrandingProvider.overrideWith((ref) async => null),
+        netWorldProvider.overrideWithValue(TestNet()),
         brandingHubServiceProvider.overrideWithValue(null),
         trialCompleteAutoOpenProvider.overrideWithValue(null),
         ...overrides,

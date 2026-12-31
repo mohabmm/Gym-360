@@ -140,7 +140,7 @@ test('turning one feature on for one gym says who is affected, and is saved for 
   const window = dialog(page, 'Change this flag for this gym?');
   await expect(window).toContainText('“Chat” will be turned ON for Gold House only');
   await button(window, 'Confirm').click();
-  await expect(page.getByRole('status')).toContainText('Saved.');
+  await expect(page.getByRole('status').filter({ hasText: 'Saved.' })).toBeVisible();
   expect(await room.bodySent(`PUT ${FLAG}/overrides/communication.chat`)).toEqual({ enabled: true, reason: null });
 });
 
@@ -162,7 +162,7 @@ test('several gyms move to a preset together', async ({ page, room, enter }) => 
   await button(page, /Apply preset/).click();
   await expect(dialog(page, 'Change preset?')).toContainText('2 gym(s) will switch to “PT module”');
   await button(dialog(page, 'Change preset?'), 'Confirm').click();
-  await expect(page.getByRole('status')).toContainText('Saved.');
+  await expect(page.getByRole('status').filter({ hasText: 'Saved.' })).toBeVisible();
   await expect(page.getByText('2 selected')).toHaveCount(0);
   expect(await room.bodySent('PUT /admin/feature-flags/gyms/preset')).toEqual({ gymIds: ['g1', 'g2'], presetCode: 'pt_module' });
 });
@@ -188,7 +188,7 @@ test('a change that failed is not shown as saved', async ({ page, room, enter })
   await enter('/feature-flags/gyms/g1');
   await page.getByRole('switch', { name: 'Chat' }).click();
   await button(dialog(page, 'Change this flag for this gym?'), 'Confirm').click();
-  await expect(page.getByRole('status')).toContainText('Down');
+  await expect(page.getByRole('status').filter({ hasText: 'Down' })).toBeVisible();
 });
 
 test('editing a preset warns how many gyms it touches and sends only what changed', async ({ page, room, enter }) => {

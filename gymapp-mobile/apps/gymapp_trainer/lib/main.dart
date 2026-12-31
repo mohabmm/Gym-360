@@ -120,17 +120,24 @@ class GymAppTrainer extends ConsumerWidget {
         branding: branding,
       ),
       themeMode: themeMode,
-      builder: (context, child) {
-        // Wrap with gym suspension overlay
-        final isSuspended = ref.watch(gymSuspensionProvider);
-        if (isSuspended) {
-          return const GymSuspensionOverlay();
-        }
-        return Directionality(
-          textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
-          child: FirstPasswordGate(child: child ?? const SizedBox.shrink()),
-        );
-      },
+      builder: (_, child) => NetStatusFrame(child: _WhileGymRuns(child: child ?? const SizedBox.shrink())),
+    );
+  }
+}
+
+/// The app itself, or what a suspended gym's coaches see in its place.
+class _WhileGymRuns extends ConsumerWidget {
+  final Widget child;
+
+  const _WhileGymRuns({required this.child});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(gymSuspensionProvider)) return const GymSuspensionOverlay();
+    final isArabic = ref.watch(localeProvider).languageCode == 'ar';
+    return Directionality(
+      textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
+      child: FirstPasswordGate(child: child),
     );
   }
 }

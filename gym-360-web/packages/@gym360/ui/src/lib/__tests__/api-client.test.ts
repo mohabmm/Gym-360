@@ -3,6 +3,7 @@ import {
   apiClient, apiDelete, apiGet, apiPatch, apiPost, apiPut, configureApiClient, extractApiErrors,
 } from '../api-client';
 import { AxiosError } from 'axios';
+import { SiteAway } from '../session-now';
 
 let headers: Record<string, unknown> = {};
 const lines: string[] = [];
@@ -69,4 +70,5 @@ test('a failure with no reason still says something', async () => {
   expect(extractApiErrors(await failure(500, { errors: [] }))).toEqual([{ code: 'NETWORK_ERROR', message: 'Request failed with status code 500' }]);
   expect(extractApiErrors(new Error('x'))).toEqual([{ code: 'UNKNOWN', message: 'An unexpected error occurred.' }]);
   expect(extractApiErrors(new AxiosError(''))[0].message).toBe('Network request failed.');
+  expect(extractApiErrors(new SiteAway())[0].message).toBe('No connection to the server. Check the internet and try again.');
 });

@@ -112,6 +112,7 @@ class CoachApp {
   List<Override> get _overrides => [
         secureStorageProvider.overrideWithValue(t.storage),
         apiClientProvider.overrideWithValue(t.apiClient),
+        netMonitorProvider.overrideWith((ref) => t.monitor),
         telemetryServiceProvider.overrideWithValue(
             TelemetryService(appName: 'test', baseUrl: 'https://telemetry.invalid', storage: t.storage, enabled: false)),
         featureFlagServiceProvider.overrideWith(createTrainerFeatureFlagService),
@@ -147,6 +148,7 @@ Future<CoachApp> openCoachApp(
   TestApiClient t, {
   Set<String> features = const {},
   Size phone = const Size(430, 1600),
+  bool still = true,
 }) async {
   tester.view.physicalSize = phone;
   tester.view.devicePixelRatio = 1;
@@ -154,7 +156,9 @@ Future<CoachApp> openCoachApp(
   _answerTheRest(t, {...FeatureFlagKeys.ptModuleDefaults, ...features});
   final app = CoachApp._(tester, t);
   await tester.pumpWidget(ProviderScope(overrides: app._overrides, child: CoachApp._start));
-  await tester.pumpAndSettle();
+  // A page still loading never stands still.
+  still ? await tester.pumpAndSettle() : await tester.pump(const Duration(milliseconds: 50));
+  if (!still) await tester.pump(const Duration(seconds: 1));
   return app;
 }
 

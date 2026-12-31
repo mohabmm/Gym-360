@@ -51,7 +51,7 @@ Future<void> _addExercise(WidgetTester tester, String name) async {
 Future<CoachApp> _closeAndOpen(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox());
   await tester.pumpAndSettle();
-  return openCoachApp(tester, t);
+  return openCoachApp(tester, t = t.startedAgain());
 }
 
 void main() {

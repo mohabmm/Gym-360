@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bcrypt/bcrypt.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -12,6 +14,23 @@ import '../../helpers/desk_app.dart';
 import '../../helpers/gym_answers.dart';
 import '../../helpers/held_answers.dart';
 import '../../integration/helpers/test_api_client.dart';
+
+/// Keeps the first request on its way until told.
+class _Holds extends Interceptor {
+  final Future<void> _until;
+  bool _first = true;
+
+  _Holds(this._until);
+
+  @override
+  Future<void> onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
+    if (_first && options.path == _checkIn) {
+      _first = false;
+      await _until;
+    }
+    handler.next(options);
+  }
+}
 
 final _checkIn = ApiEndpoints.checkIn(kGym);
 final _pin = ApiEndpoints.kioskPin(kGym);
@@ -103,7 +122,9 @@ void main() {
   _qrTests();
   _numpadTests();
   _offlineTests();
+  _wayBackTests();
   _lockTests();
+  _lockKeptTests();
   _lockHoldsTests();
 }
 
@@ -210,7 +231,7 @@ void _offlineTests() {
     _isOffline(kiosk.app, _checkIn);
     await kiosk.open();
     await kiosk.scanned(['code-1']);
-    expect(find.textContaining('تم حفظ الحضور بدون انترنت'), findsOneWidget);
+    expect(find.text('حضورك اتسجّل على الجهاز'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
     kiosk.app.server.api.adapter.recorded.clear();
 
@@ -220,6 +241,99 @@ void _offlineTests() {
 
     expect(kiosk.app.server.writes, ['POST $_checkIn']);
     expect(kiosk.app.server.lastSent, {'method': 'QR', 'qrToken': 'code-1', 'staffId': kDeskId});
+    await kiosk.app.close();
+  });
+
+  // The gym's Wi-Fi says "connected" all along: no change of network is coming to send what was kept,
+  // and each member stood for twenty seconds in front of the tablet until the request gave up.
+  testWidgets('on a Wi-Fi with no internet members are let in at once, and all are sent when it is back', (tester) async {
+    final kiosk = _Kiosk(tester);
+    _answersPost(kiosk.app, _checkIn, _letIn);
+    await kiosk.open();
+    kiosk.app.net
+      ..internet = false
+      ..join();
+    await kiosk.settled();
+    for (final code in ['code-1', 'code-2']) {
+      await kiosk.scanned([code]);
+      expect(find.text('حضورك اتسجّل على الجهاز'), findsOneWidget, reason: code);
+      await tester.pump(const Duration(seconds: 5));
+    }
+    expect(kiosk.app.server.writes, isEmpty);
+
+    kiosk.app.net.internet = true;
+    await tester.pump(NetMonitor.askAgainAfter);
+    await kiosk.settled();
+    await kiosk.settled();
+
+    expect(kiosk.app.server.writes, ['POST $_checkIn', 'POST $_checkIn']);
+    await kiosk.app.close();
+  });
+
+  // Dec 30: the proxy in front of a stopped server answers with a page of its own.
+  testWidgets('with our server stopped the member is let in too', (tester) async {
+    final kiosk = _Kiosk(tester);
+    kiosk.app.server.api.adapter.onPost(_checkIn, respond: (_) => kiosk.app.server.api.adapter.okRaw('404 page not found', statusCode: 404));
+    await kiosk.open();
+    kiosk.app.net.answersPagesOnly = true;
+    await kiosk.scanned(['code-1']);
+
+    expect(find.text('حضورك اتسجّل على الجهاز'), findsOneWidget);
+
+    kiosk.app.server.api.adapter
+      ..recorded.clear()
+      ..instead(_checkIn).post(_letIn);
+    kiosk.app.net.answersPagesOnly = false;
+    await tester.pump(NetMonitor.askAgainAfter);
+    await kiosk.settled();
+    await kiosk.settled();
+    expect(kiosk.app.server.writes, ['POST $_checkIn']);
+    await kiosk.app.close();
+  });
+}
+
+void _wayBackTests() {
+  // The first try was still waiting when our server came back, and one of the three stayed behind until the next
+  // change of network.
+  testWidgets('a way back found while the kept ones are being sent sends the ones that did not get through', (tester) async {
+    final kiosk = _Kiosk(tester);
+    await kiosk.open();
+    kiosk.app.net.server = false;
+    for (final code in ['code-1', 'code-2', 'code-3']) {
+      await kiosk.scanned([code]);
+      await tester.pump(const Duration(seconds: 5));
+    }
+    final firstHangs = Completer<void>();
+    var tries = 0;
+    kiosk.app.server.api.adapter.onPost(_checkIn, respond: (r) {
+      if (++tries > 1) return kiosk.app.server.api.adapter.ok(_letIn);
+      throw DioException(requestOptions: RequestOptions(path: r.path), type: DioExceptionType.connectionTimeout);
+    });
+    kiosk.app.state.read(apiClientProvider).dio.interceptors.insert(0, _Holds(firstHangs.future));
+    await kiosk.networkIsBack();
+    kiosk.app.net.server = true;
+    await tester.pump(NetMonitor.askAgainAfter);
+    firstHangs.complete();
+    await kiosk.settled();
+    await kiosk.settled();
+
+    expect(kiosk.app.server.writes, hasLength(4), reason: 'three members, and the one that did not get through again');
+    await kiosk.app.close();
+  });
+
+  testWidgets('what the member reads does not promise more than is known', (tester) async {
+    final kiosk = _Kiosk(tester);
+    await kiosk.open();
+    expect(find.text('سجّل عادي، الحضور بيتحفظ على الجهاز.'), findsNothing);
+    kiosk.app.net.drop();
+    await tester.pump(const Duration(seconds: 3));
+    await kiosk.settled();
+    expect(find.text('سجّل عادي، الحضور بيتحفظ على الجهاز.'), findsOneWidget);
+
+    await kiosk.scanned(['code-1']);
+    expect(find.text('أهلًا وسهلا'), findsNothing, reason: 'nobody has looked the number up yet');
+    expect(find.text('هيتراجع ويتبعت أول ما الاتصال يرجع.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
     await kiosk.app.close();
   });
 
@@ -277,6 +391,20 @@ void _lockTests() {
     await kiosk.app.close();
   });
 
+  // Dec 30: the tablet could not be taken back while our server was stopped.
+  testWidgets('with our server stopped the PIN is checked on the tablet itself too', (tester) async {
+    final kiosk = _Kiosk(tester);
+    kiosk.app.server.api.adapter.onPost(_verify, respond: (_) => kiosk.app.server.api.adapter.okRaw('404 page not found', statusCode: 404));
+    await kiosk.open(pin: {'isSet': true, 'hash': _hash});
+    kiosk.app.net.answersPagesOnly = true;
+    await kiosk.leaveWith('4321');
+
+    expect(kiosk.app.address, RoutePaths.dashboard);
+    await kiosk.app.close();
+  });
+}
+
+void _lockKeptTests() {
   testWidgets('a kiosk opened with no internet is still locked with the PIN it last had', (tester) async {
     final online = _Kiosk(tester);
     await online.open(pin: {'isSet': true, 'hash': _hash});

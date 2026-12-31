@@ -295,7 +295,7 @@ export function SidebarNav({
       {open && <div className="fixed inset-0 z-30 bg-black/50 lg:hidden" onClick={onClose} />}
       <aside
         className={cn(
-          'fixed inset-y-0 start-0 z-40 flex w-[260px] max-w-[85vw] flex-col border-e transition-all duration-300 lg:sticky lg:top-0 lg:z-30 lg:h-screen lg:shrink-0',
+          'fixed inset-y-0 start-0 z-40 flex w-[260px] max-w-[85vw] flex-col border-e transition-all duration-300 lg:sticky lg:top-[var(--net-line,0px)] lg:z-30 lg:h-[calc(100vh-var(--net-line,0px))] lg:shrink-0',
           theme.aside,
           open ? DRAWER.out : DRAWER.shut,
           collapsed && 'lg:w-[72px]',

@@ -1,6 +1,7 @@
 import axios, { type AxiosRequestConfig, type AxiosResponse } from 'axios';
 import { handleFeatureDisabledError } from '@gym360/ui';
 import { pageLocale } from '@gym360/ui/lib/locale';
+import { watchCalls } from '@gym360/ui/lib/net-calls';
 import { failureWords } from '@gym360/ui/lib/server-refusal';
 import { sessionNow } from '@gym360/ui/lib/session-now';
 
@@ -12,6 +13,8 @@ export const apiClient = axios.create({
     'Content-Type': 'application/json',
   },
 });
+
+watchCalls(apiClient);
 
 apiClient.interceptors.request.use(async (config) => {
   if (typeof window !== 'undefined') {
