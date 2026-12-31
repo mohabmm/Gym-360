@@ -22,7 +22,7 @@ internal static class StartOverRunner
         var logger = sp.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(StartOverRunner));
         var database = new StartOverDatabase(sp.GetRequiredService<IConfiguration>().GetConnectionString("Database")!);
 
-        if (request.IsOverAt(sp.GetRequiredService<IDateTimeProvider>().UtcNow) || await database.IsDoneAsync(request.Key, cancellationToken))
+        if (request.IsOverAt(sp.GetRequiredService<IDateTimeProvider>().UtcNow) || await database.IsDoneAsync(request, cancellationToken))
             return false;
 
         var accounts = await database.CandidatesAsync(request, cancellationToken);
@@ -36,7 +36,7 @@ internal static class StartOverRunner
         Guid[] people = [members[0].Id, coaches[0].Id];
         var photos = await OwnPhotosAsync(sp, people, cancellationToken);
         await sp.GetRequiredService<IDatabaseBackup>().KeepAsync(request.Key, cancellationToken);
-        var result = await database.EraseAsync(request.Key, people, cancellationToken);
+        var result = await database.EraseAsync(request, people, cancellationToken);
         logger.LogWarning("Start over {Key}: done. Rows per table: {@Rows}", request.Key, result.Rows);
 
         await LockOutAsync(sp, people, cancellationToken);

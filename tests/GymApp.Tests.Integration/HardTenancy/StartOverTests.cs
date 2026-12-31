@@ -22,51 +22,54 @@ public sealed class StartOverTests(HardTenancyWebAppFactory factory) : HardTenan
 
     private sealed record Person(string Email, string Phone)
     {
+        /// <summary>Their account, once they were added.</summary>
+        public Guid Id { get; init; }
+
         public static Person New() => new($"p-{Guid.NewGuid():N}@test.local", AccountSeed.NewPhone());
     }
 
-    private static StartOverRequest Request(string member, string coach, DateTime? askedAt = null) => new(
+    private static StartOverRequest Request(Person member, Person coach, DateTime? askedAt = null) => new(
         $"test-{Guid.NewGuid():N}",
         askedAt ?? DateTime.UtcNow.AddMinutes(1),
-        AccountMark.Of("Trainee", member),
-        AccountMark.Of("Trainer", coach));
+        AccountMark.Of("Trainee", member.Email),
+        AccountMark.Of("Trainer", coach.Email));
 
     private Task<bool> StartOverAsync(StartOverRequest request) => StartOverRunner.RunAsync(Factory.Services, request);
 
-    private async Task<Guid> AddAsync(GymRegistration gym, Person person, string kind)
+    private async Task<Person> AddAsync(GymRegistration gym, Person person, string kind)
     {
         var added = await DataAsync(await StaffClient(gym).PostAsJsonAsync($"api/v1/identity/users/{kind}", new
         {
             firstName = "Sara", lastName = "Adel", phone = person.Phone, email = person.Email,
         }));
         await RunJobAsync("ProcessOutboxMessagesJob");
-        return added.GetProperty("userId").GetGuid();
+        return person with { Id = added.GetProperty("userId").GetGuid() };
     }
 
-    private Task<Guid> AddMemberAsync(GymRegistration gym, Person person) => AddAsync(gym, person, "staff-create");
+    private Task<Person> AddMemberAsync(GymRegistration gym, Person person) => AddAsync(gym, person, "staff-create");
 
-    private async Task<Guid> AddCoachAsync(GymRegistration gym, Person person)
+    private async Task<Person> AddCoachAsync(GymRegistration gym, Person person)
     {
         var coach = await AddAsync(gym, person, "staff-create-trainer");
-        (await StaffClient(gym).PostAsJsonAsync($"api/v1/gyms/{gym.GymId}/trainers", new { trainerId = coach })).EnsureSuccessStatusCode();
+        (await StaffClient(gym).PostAsJsonAsync($"api/v1/gyms/{gym.GymId}/trainers", new { trainerId = coach.Id })).EnsureSuccessStatusCode();
         return coach;
     }
 
-    private async Task<Guid> SellAsync(GymRegistration gym, Guid member, Guid coach) =>
+    private async Task<Guid> SellAsync(GymRegistration gym, Person member, Person coach) =>
         (await DataAsync(await StaffClient(gym).PostAsJsonAsync("api/v1/billing/packages/quick-assign", new
         {
-            gymId = gym.GymId, trainerId = coach, memberId = member, sessionCount = 8, totalPrice = 1600, paymentMethod = "Cash",
+            gymId = gym.GymId, trainerId = coach.Id, memberId = member.Id, sessionCount = 8, totalPrice = 1600, paymentMethod = "Cash",
         }))).GetGuid();
 
-    private HttpClient CoachClient(GymRegistration gym, Guid coach) =>
-        ClientFor(new AccessTokenClaims(coach, "coach@test.local", "trainer")
+    private HttpClient CoachClient(GymRegistration gym, Person coach) =>
+        ClientFor(new AccessTokenClaims(coach.Id, "coach@test.local", "trainer")
         {
             GymId = gym.GymId, SchemaPrefix = gym.SchemaPrefix, PrincipalType = "Trainer",
         });
 
-    private async Task RecordSessionAsync(GymRegistration gym, Guid member, Guid coach)
+    private async Task RecordSessionAsync(GymRegistration gym, Person member, Person coach)
     {
-        (await CoachClient(gym, coach).PostAsJsonAsync("api/v1/scheduling/sessions/quick-log", new { memberId = member, notes = "Bench" })).EnsureSuccessStatusCode();
+        (await CoachClient(gym, coach).PostAsJsonAsync("api/v1/scheduling/sessions/quick-log", new { memberId = member.Id, notes = "Bench" })).EnsureSuccessStatusCode();
         await RunJobAsync("ProcessOutboxMessagesJob");
     }
 
@@ -75,74 +78,75 @@ public sealed class StartOverTests(HardTenancyWebAppFactory factory) : HardTenan
 
     private async Task<int> CountAsync(string sql) => (int)(await SqlAsync(sql))!;
 
-    private Task<int> AccountsAsync(params Guid[] people) =>
-        CountAsync($"SELECT COUNT(*) FROM [identity].users WHERE Id IN ({string.Join(',', people.Select(p => $"'{p}'"))})");
+    private Task<int> AccountsAsync(params Person[] people) =>
+        CountAsync($"SELECT COUNT(*) FROM [identity].users WHERE Id IN ({string.Join(',', people.Select(p => $"'{p.Id}'"))})");
 
     /// <summary>A gym with the two people and somebody else, a package and a session of each pair.</summary>
     private async Task<World> OpenWorldAsync()
     {
         var gym = await OpenGymAsync();
-        var (member, coach) = (Person.New(), Person.New());
-        var world = new World(gym, member, coach)
+        var world = new World
         {
-            MemberId = await AddMemberAsync(gym, member),
-            CoachId = await AddCoachAsync(gym, coach),
-            OtherMemberId = await AddMemberAsync(gym, Person.New()),
-            OtherCoachId = await AddCoachAsync(gym, Person.New()),
-            ClientOfTheCoachId = await AddMemberAsync(gym, Person.New()),
+            Gym = gym,
+            Member = await AddMemberAsync(gym, Person.New()),
+            Coach = await AddCoachAsync(gym, Person.New()),
+            OtherMember = await AddMemberAsync(gym, Person.New()),
+            OtherCoach = await AddCoachAsync(gym, Person.New()),
+            ClientOfTheCoach = await AddMemberAsync(gym, Person.New()),
         };
-        await SellAsync(gym, world.MemberId, world.CoachId);
-        await RecordSessionAsync(gym, world.MemberId, world.CoachId);
-        await SellAsync(gym, world.ClientOfTheCoachId, world.CoachId);
-        await SellAsync(gym, world.OtherMemberId, world.OtherCoachId);
-        await RecordSessionAsync(gym, world.OtherMemberId, world.OtherCoachId);
+        await SellAsync(gym, world.Member, world.Coach);
+        await RecordSessionAsync(gym, world.Member, world.Coach);
+        await SellAsync(gym, world.ClientOfTheCoach, world.Coach);
+        await SellAsync(gym, world.OtherMember, world.OtherCoach);
+        await RecordSessionAsync(gym, world.OtherMember, world.OtherCoach);
         return world;
     }
 
-    private sealed record World(GymRegistration Gym, Person Member, Person Coach)
+    private sealed record World
     {
-        public Guid MemberId { get; init; }
-        public Guid CoachId { get; init; }
-        public Guid OtherMemberId { get; init; }
-        public Guid OtherCoachId { get; init; }
-        public Guid ClientOfTheCoachId { get; init; }
+        public required GymRegistration Gym { get; init; }
+        public required Person Member { get; init; }
+        public required Person Coach { get; init; }
+        public required Person OtherMember { get; init; }
+        public required Person OtherCoach { get; init; }
+        public required Person ClientOfTheCoach { get; init; }
 
-        public StartOverRequest Request(DateTime? askedAt = null) => StartOverTests.Request(Member.Email, Coach.Email, askedAt);
+        public StartOverRequest Request(DateTime? askedAt = null) => StartOverTests.Request(Member, Coach, askedAt);
     }
 
     [Fact]
     public async Task No_table_names_either_of_them_any_more_and_everybody_elses_rows_are_all_there()
     {
         var gym = await OpenGymAsync();
-        var (memberPerson, coachPerson, somebodyElse) = (Person.New(), Person.New(), Guid.NewGuid());
-        var (member, coach) = (await AddMemberAsync(gym, memberPerson), await AddCoachAsync(gym, coachPerson));
+        var (member, coach) = (await AddMemberAsync(gym, Person.New()), await AddCoachAsync(gym, Person.New()));
+        var somebodyElse = Person.New() with { Id = Guid.NewGuid() };
         var rows = new PersonRows(Factory.ConnectionString);
         var places = await rows.FindAsync(Modules.Select(m => $"{gym.SchemaPrefix}_{m.ToLowerInvariant()}").ToArray());
         places.Should().HaveCountGreaterThan(40, "every module of the gym is asked about");
         foreach (var place in places)
         {
             foreach (var person in new[] { member, coach, somebodyElse })
-                await rows.PutAsync(place, person);
+                await rows.PutAsync(place, person.Id);
         }
 
-        (await StartOverAsync(Request(memberPerson.Email, coachPerson.Email))).Should().BeTrue();
+        (await StartOverAsync(Request(member, coach))).Should().BeTrue();
 
-        (await rows.NamingAsync(places, member)).Should().BeEmpty();
-        (await rows.NamingAsync(places, coach)).Should().BeEmpty();
-        (await rows.NamingAsync(places, somebodyElse)).Should().BeEquivalentTo(places.Select(p => p.Name));
+        (await rows.NamingAsync(places, member.Id)).Should().BeEmpty();
+        (await rows.NamingAsync(places, coach.Id)).Should().BeEmpty();
+        (await rows.NamingAsync(places, somebodyElse.Id)).Should().BeEquivalentTo(places.Select(p => p.Name));
         (await AnywhereAsync(gym, somebodyElse)).Should().Contain("sessions.MemberId", "the search does find an id that is there");
         (await AnywhereAsync(gym, member)).Should().BeEmpty("no text may still hold the id either");
         (await AnywhereAsync(gym, coach)).Should().BeEmpty("no text may still hold the id either");
     }
 
     /// <summary>Every column of this gym and of the shared tables that still holds the id, alone or inside a text.</summary>
-    private async Task<string> AnywhereAsync(GymRegistration gym, Guid person) => await SqlAsync($"""
+    private async Task<string> AnywhereAsync(GymRegistration gym, Person person) => await SqlAsync($"""
         SET NOCOUNT ON;
         DECLARE @found nvarchar(max) = N'', @place nvarchar(400), @sql nvarchar(max), @hit int;
         DECLARE places CURSOR LOCAL FAST_FORWARD FOR
             SELECT s.name + '.' + t.name + '.' + c.name,
                 N'SELECT @hit = COUNT(*) FROM ' + QUOTENAME(s.name) + N'.' + QUOTENAME(t.name)
-                + N' WHERE CONVERT(nvarchar(max), ' + QUOTENAME(c.name) + N') LIKE ''%{person}%'''
+                + N' WHERE CONVERT(nvarchar(max), ' + QUOTENAME(c.name) + N') LIKE ''%{person.Id}%'''
             FROM sys.columns c JOIN sys.tables t ON t.object_id = c.object_id JOIN sys.schemas s ON s.schema_id = t.schema_id
             JOIN sys.types ty ON ty.user_type_id = c.user_type_id
             WHERE ty.name IN ('uniqueidentifier', 'nvarchar') AND (s.name LIKE '{gym.SchemaPrefix}[_]%' OR s.name NOT LIKE 'g[0-9]%');
@@ -165,14 +169,14 @@ public sealed class StartOverTests(HardTenancyWebAppFactory factory) : HardTenan
 
         (await StartOverAsync(world.Request())).Should().BeTrue();
 
-        (await AccountsAsync(world.MemberId, world.CoachId)).Should().Be(0);
-        (await AccountsAsync(world.OtherMemberId, world.OtherCoachId, world.ClientOfTheCoachId)).Should().Be(3);
-        (await MembersAsync(world.Gym)).Should().BeEquivalentTo([world.OtherMemberId, world.ClientOfTheCoachId]);
+        (await AccountsAsync(world.Member, world.Coach)).Should().Be(0);
+        (await AccountsAsync(world.OtherMember, world.OtherCoach, world.ClientOfTheCoach)).Should().Be(3);
+        (await MembersAsync(world.Gym)).Should().BeEquivalentTo([world.OtherMember.Id, world.ClientOfTheCoach.Id]);
         var page = await GetDataAsync(StaffClient(world.Gym), $"api/v1/gyms/{world.Gym.GymId}");
         (page.GetProperty("memberCount").GetInt32(), page.GetProperty("trainerCount").GetInt32()).Should().Be((2, 1));
         foreach (var table in new[] { "billing.session_packages", "billing.payments", "billing.package_usage", "scheduling.sessions" })
             (await CountAsync($"SELECT COUNT(*) FROM [{g}_{table.Replace(".", "].")}")).Should().Be(1, $"{table} keeps the one of the other member and the other coach");
-        await SellAsync(world.Gym, world.ClientOfTheCoachId, world.OtherCoachId);
+        await SellAsync(world.Gym, world.ClientOfTheCoach, world.OtherCoach);
     }
 
     [Fact]
@@ -183,11 +187,11 @@ public sealed class StartOverTests(HardTenancyWebAppFactory factory) : HardTenan
 
         var (member, coach) = (await AddMemberAsync(world.Gym, world.Member), await AddCoachAsync(world.Gym, world.Coach));
 
-        new[] { member, coach }.Should().NotContain([world.MemberId, world.CoachId]);
+        new[] { member.Id, coach.Id }.Should().NotContain([world.Member.Id, world.Coach.Id]);
         (await GetDataAsync(CoachClient(world.Gym, coach), "api/v1/billing/packages/my-clients")).ToString().Should().NotContain("memberId");
         await SellAsync(world.Gym, member, coach);
         await RecordSessionAsync(world.Gym, member, coach);
-        (await GetDataAsync(CoachClient(world.Gym, coach), "api/v1/billing/packages/my-clients")).ToString().Should().Contain(member.ToString());
+        (await GetDataAsync(CoachClient(world.Gym, coach), "api/v1/billing/packages/my-clients")).ToString().Should().Contain(member.Id.ToString());
     }
 
     // Every deploy and every restart runs it again.
@@ -212,10 +216,10 @@ public sealed class StartOverTests(HardTenancyWebAppFactory factory) : HardTenan
     {
         var world = await OpenWorldAsync();
         var old = world.Request(DateTime.UtcNow.AddDays(-1).AddMinutes(-1));
-        await SqlAsync($"UPDATE [identity].users SET created_at = DATEADD(day, -7, created_at) WHERE Id IN ('{world.MemberId}', '{world.CoachId}')");
+        await SqlAsync($"UPDATE [identity].users SET created_at = DATEADD(day, -7, created_at) WHERE Id IN ('{world.Member.Id}', '{world.Coach.Id}')");
 
         (await StartOverAsync(old)).Should().BeFalse();
-        (await AccountsAsync(world.MemberId, world.CoachId)).Should().Be(2);
+        (await AccountsAsync(world.Member, world.Coach)).Should().Be(2);
 
         (await StartOverAsync(world.Request(DateTime.UtcNow.AddHours(-23)))).Should().BeTrue("only its age stopped it");
     }
@@ -225,12 +229,12 @@ public sealed class StartOverTests(HardTenancyWebAppFactory factory) : HardTenan
     {
         var world = await OpenWorldAsync();
         var g = world.Gym.SchemaPrefix;
-        var payment = await SqlAsync($"SELECT TOP 1 Id FROM [{g}_billing].payments WHERE MemberId = '{world.MemberId}'");
+        var payment = await SqlAsync($"SELECT TOP 1 Id FROM [{g}_billing].payments WHERE MemberId = '{world.Member.Id}'");
         await SqlAsync($"DELETE [{g}_communication].notifications");
-        foreach (var (type, data) in new[] { ("about", world.MemberId.ToString()), ("payment", payment!.ToString()!.ToUpperInvariant()), ("stays", world.OtherMemberId.ToString()) })
+        foreach (var (type, data) in new[] { ("about", world.Member.Id.ToString()), ("payment", payment!.ToString()!.ToUpperInvariant()), ("stays", world.OtherMember.Id.ToString()) })
             await SqlAsync($$"""
                 INSERT [{{g}}_communication].notifications (Id, UserId, GymId, Title, Body, Type, data, IsRead, IsPushSent, CreatedAt)
-                VALUES (NEWID(), '{{world.OtherMemberId}}', '{{world.Gym.GymId}}', 'x', 'x', '{{type}}', '{"id":"{{data}}"}', 0, 0, SYSUTCDATETIME())
+                VALUES (NEWID(), '{{world.OtherMember.Id}}', '{{world.Gym.GymId}}', 'x', 'x', '{{type}}', '{"id":"{{data}}"}', 0, 0, SYSUTCDATETIME())
                 """);
 
         (await StartOverAsync(world.Request())).Should().BeTrue();
@@ -251,7 +255,7 @@ public sealed class StartOverTests(HardTenancyWebAppFactory factory) : HardTenan
         var request = world.Request(DateTime.UtcNow);
 
         await DeployAsync(request);
-        (await AccountsAsync(world.MemberId, world.CoachId)).Should().Be(0);
+        (await AccountsAsync(world.Member, world.Coach)).Should().Be(0);
 
         var (member, coach) = (await AddMemberAsync(world.Gym, world.Member), await AddCoachAsync(world.Gym, world.Coach));
         await DeployAsync(request);
@@ -262,16 +266,15 @@ public sealed class StartOverTests(HardTenancyWebAppFactory factory) : HardTenan
     public async Task Nothing_happens_unless_exactly_one_member_and_one_coach_fit()
     {
         var world = await OpenWorldAsync();
-        var (member, coach) = (world.Member.Email, world.Coach.Email);
 
-        (await StartOverAsync(Request(member, "nobody@test.local"))).Should().BeFalse();
-        (await StartOverAsync(Request("nobody@test.local", coach))).Should().BeFalse();
-        (await StartOverAsync(Request(coach, member))).Should().BeFalse("each is asked for in the other's role");
+        (await StartOverAsync(Request(world.Member, Person.New()))).Should().BeFalse();
+        (await StartOverAsync(Request(Person.New(), world.Coach))).Should().BeFalse();
+        (await StartOverAsync(Request(world.Coach, world.Member))).Should().BeFalse("each is asked for in the other's role");
         (await StartOverAsync(world.Request(DateTime.UtcNow.AddDays(-1)))).Should().BeFalse("they joined after it was asked");
-        await SqlAsync($"INSERT [identity].owners (Id, UserId, CompanyName, BillingEmail, CreatedAt) VALUES (NEWID(), '{world.CoachId}', 'x', 'x@test.local', SYSUTCDATETIME())");
+        await SqlAsync($"INSERT [identity].owners (Id, UserId, CompanyName, BillingEmail, CreatedAt) VALUES (NEWID(), '{world.Coach.Id}', 'x', 'x@test.local', SYSUTCDATETIME())");
         (await StartOverAsync(world.Request())).Should().BeFalse("an account that owns a gym is never deleted here");
 
-        (await AccountsAsync(world.MemberId, world.CoachId)).Should().Be(2);
+        (await AccountsAsync(world.Member, world.Coach)).Should().Be(2);
         (await MembersAsync(world.Gym)).Should().HaveCount(3);
     }
 
@@ -286,7 +289,7 @@ public sealed class StartOverTests(HardTenancyWebAppFactory factory) : HardTenan
 
         await FluentActions.Invoking(() => StartOverRunner.RunAsync(server.Services, world.Request())).Should().ThrowAsync<IOException>();
 
-        (await AccountsAsync(world.MemberId, world.CoachId)).Should().Be(2);
+        (await AccountsAsync(world.Member, world.Coach)).Should().Be(2);
         (await MembersAsync(world.Gym)).Should().HaveCount(3);
     }
 
@@ -298,18 +301,18 @@ public sealed class StartOverTests(HardTenancyWebAppFactory factory) : HardTenan
         await using (await BrokenTable.TakeAsync(SqlAsync, $"{world.Gym.SchemaPrefix}_gamification", "trainer_ratings"))
             await FluentActions.Invoking(() => StartOverAsync(request)).Should().ThrowAsync<SqlException>();
 
-        (await AccountsAsync(world.MemberId, world.CoachId)).Should().Be(2);
+        (await AccountsAsync(world.Member, world.Coach)).Should().Be(2);
         (await CountAsync($"SELECT COUNT(*) FROM [{world.Gym.SchemaPrefix}_billing].session_packages")).Should().Be(3);
 
         (await StartOverAsync(request)).Should().BeTrue();
-        (await AccountsAsync(world.MemberId, world.CoachId)).Should().Be(0);
+        (await AccountsAsync(world.Member, world.Coach)).Should().Be(0);
     }
 
     [Fact]
     public async Task A_phone_still_signed_in_as_one_of_them_is_refused_at_once()
     {
         var world = await OpenWorldAsync();
-        var phone = CoachClient(world.Gym, world.CoachId);
+        var phone = CoachClient(world.Gym, world.Coach);
         (await phone.GetAsync("api/v1/billing/packages/my-clients")).StatusCode.Should().Be(HttpStatusCode.OK);
 
         await StartOverAsync(world.Request());
@@ -327,7 +330,7 @@ public sealed class StartOverTests(HardTenancyWebAppFactory factory) : HardTenan
 
         var note = (string)(await SqlAsync($"SELECT [Value] FROM [identity].platform_settings WHERE [Key] = '{request.Key}'"))!;
         note.Should().Contain("\"identity.users\":2").And.Contain("\"billing.session_packages\":2");
-        note.Should().NotContain(world.Member.Email).And.NotContain(world.CoachId.ToString());
+        note.Should().NotContain(world.Member.Email).And.NotContain(world.Coach.Id.ToString());
         (await CountAsync($"SELECT COUNT(*) FROM msdb.dbo.backupmediafamily WHERE physical_device_name LIKE '%/kept-{request.Key}.bak'")).Should().Be(1);
     }
 }

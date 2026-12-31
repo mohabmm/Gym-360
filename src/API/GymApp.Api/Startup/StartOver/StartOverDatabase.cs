@@ -47,38 +47,62 @@ internal sealed class StartOverDatabase(string connectionString)
     private const string Remember =
         "INSERT [identity].platform_settings (Id, [Key], [Value], UpdatedAt) VALUES (NEWID(), @key, @value, SYSUTCDATETIME());";
 
-    public async Task<bool> IsDoneAsync(string key, CancellationToken cancellationToken)
+    public async Task<bool> IsDoneAsync(StartOverRequest request, CancellationToken cancellationToken)
     {
         await using var connection = await OpenAsync(cancellationToken);
-        await using var command = Command(connection, null, AlreadyDone, ("@key", key));
+        await using var command = new Statement(AlreadyDone, ("@key", request.Key)).On(connection);
         return (int)(await command.ExecuteScalarAsync(cancellationToken))! > 0;
     }
 
     public async Task<List<StoredAccount>> CandidatesAsync(StartOverRequest request, CancellationToken cancellationToken)
     {
         await using var connection = await OpenAsync(cancellationToken);
-        await using var command = Command(connection, null, Candidates,
-            ("@before", request.AskedAtUtc), ("@member", request.Member.Role), ("@coach", request.Coach.Role));
+        await using var command = new Statement(Candidates,
+            ("@before", request.AskedAtUtc), ("@member", request.Member.Role), ("@coach", request.Coach.Role)).On(connection);
         return await ReadAsync(command, row => new StoredAccount(row.GetGuid(0), row.GetString(1), row.GetString(2)), cancellationToken);
     }
 
-    public async Task<StartOverResult> EraseAsync(string key, IReadOnlyList<Guid> people, CancellationToken cancellationToken)
+    public async Task<StartOverResult> EraseAsync(StartOverRequest request, IReadOnlyList<Guid> people, CancellationToken cancellationToken)
     {
         await using var connection = await OpenAsync(cancellationToken);
         await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync(cancellationToken);
         var work = new Work(connection, transaction, cancellationToken);
 
-        await work.RunAsync(MakeLists);
+        await work.RunAsync(new(MakeLists));
         foreach (var person in people)
-            await work.RunAsync("INSERT #people VALUES (@id);", ("@id", person));
+            await work.RunAsync(new("INSERT #people VALUES (@id);", ("@id", person)));
 
-        foreach (var gym in await work.TextsAsync(EveryGym))
-            await work.EraseFromGymAsync(gym);
+        foreach (var prefix in await work.TextsAsync(new(EveryGym)))
+            await work.EraseFromGymAsync(new Tables(prefix));
         await work.EraseAccountsAsync(people.Count);
 
-        await work.RunAsync(Remember, ("@key", key), ("@value", JsonSerializer.Serialize(work.Rows)));
+        await work.RunAsync(new(Remember, ("@key", request.Key), ("@value", JsonSerializer.Serialize(work.Rows))));
         await transaction.CommitAsync(cancellationToken);
         return new StartOverResult(work.Rows, work.Photos, work.Recordings);
+    }
+
+    private sealed record Statement(string Sql, params (string Name, object Value)[] Values)
+    {
+        public SqlCommand On(SqlConnection connection, SqlTransaction? transaction = null)
+        {
+            var command = new SqlCommand(Sql, connection, transaction) { CommandTimeout = TimeoutSeconds };
+            foreach (var (name, value) in Values)
+                command.Parameters.AddWithValue(name, value);
+            return command;
+        }
+    }
+
+    /// <summary>One gym's own tables, or with no gym the ones all gyms share.</summary>
+    private sealed record Tables(string? Gym)
+    {
+        public Statement In(string sql) => new(sql.Replace("{g}", Gym, StringComparison.Ordinal));
+
+        public Statement For(StartOverStep step)
+        {
+            var table = $"[{(Gym is null ? step.Module : $"{Gym}_{step.Module}")}].{step.Table}";
+            var action = step.Set is null ? $"DELETE FROM {table}" : $"UPDATE {table} SET {step.Set}";
+            return In($"{action} WHERE {step.Where};");
+        }
     }
 
     /// <summary>One transaction's statements and what they did so far.</summary>
@@ -88,51 +112,47 @@ internal sealed class StartOverDatabase(string connectionString)
         public List<string> Photos { get; } = [];
         public List<string> Recordings { get; } = [];
 
-        public async Task EraseFromGymAsync(string gym)
+        public async Task EraseFromGymAsync(Tables tables)
         {
-            SchemaCreator.ValidatePrefix(gym);
-            await RunAsync("TRUNCATE TABLE #packages; TRUNCATE TABLE #sessions;");
-            await RunAsync(In(gym, StartOverSteps.FillPackages + StartOverSteps.FillSessions));
-            await RunAsync(In(gym, StartOverSteps.FillMentions));
-            Photos.AddRange(await TextsAsync(In(gym, PhotoFiles)));
-            Recordings.AddRange(await TextsAsync(In(gym, RecordingFiles)));
+            SchemaCreator.ValidatePrefix(tables.Gym!);
+            await RunAsync(new("TRUNCATE TABLE #packages; TRUNCATE TABLE #sessions;"));
+            await RunAsync(tables.In(StartOverSteps.FillPackages + StartOverSteps.FillSessions));
+            await RunAsync(tables.In(StartOverSteps.FillMentions));
+            Photos.AddRange(await TextsAsync(tables.In(PhotoFiles)));
+            Recordings.AddRange(await TextsAsync(tables.In(RecordingFiles)));
 
             foreach (var step in StartOverSteps.OfAGym)
-                await CarryOutAsync(step, $"{gym}_{step.Module}", gym);
+                await CarryOutAsync(step, tables);
         }
 
         public async Task EraseAccountsAsync(int expected)
         {
-            await RunAsync(MentionPeople);
+            await RunAsync(new(MentionPeople));
             foreach (var step in StartOverSteps.OfTheAccounts)
-                await CarryOutAsync(step, step.Module, step.Module);
+                await CarryOutAsync(step, new Tables(Gym: null));
 
             if (Rows.GetValueOrDefault("identity.users") != expected)
                 throw new InvalidOperationException("Start over: not exactly the accounts that were asked for. Nothing is deleted.");
         }
 
-        public async Task<int> RunAsync(string sql, params (string Name, object Value)[] values)
+        public async Task<int> RunAsync(Statement statement)
         {
-            await using var command = Command(connection, transaction, sql, values);
+            await using var command = statement.On(connection, transaction);
             return await command.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        public async Task<List<string>> TextsAsync(string sql)
+        public async Task<List<string>> TextsAsync(Statement statement)
         {
-            await using var command = Command(connection, transaction, sql);
+            await using var command = statement.On(connection, transaction);
             return await ReadAsync(command, row => row.GetString(0), cancellationToken);
         }
 
-        private async Task CarryOutAsync(StartOverStep step, string schema, string gym)
+        private async Task CarryOutAsync(StartOverStep step, Tables tables)
         {
-            var table = $"[{schema}].{step.Table}";
-            var action = step.Set is null ? $"DELETE FROM {table}" : $"UPDATE {table} SET {step.Set}";
-            var rows = await RunAsync(In(gym, $"{action} WHERE {step.Where};"));
+            var rows = await RunAsync(tables.For(step));
             if (rows > 0)
                 Rows[$"{step.Module}.{step.Table}"] = Rows.GetValueOrDefault($"{step.Module}.{step.Table}") + rows;
         }
-
-        private static string In(string gym, string sql) => sql.Replace("{g}", gym, StringComparison.Ordinal);
     }
 
     private async Task<SqlConnection> OpenAsync(CancellationToken cancellationToken)
@@ -149,14 +169,5 @@ internal sealed class StartOverDatabase(string connectionString)
         while (await reader.ReadAsync(cancellationToken))
             rows.Add(read(reader));
         return rows;
-    }
-
-    private static SqlCommand Command(
-        SqlConnection connection, SqlTransaction? transaction, string sql, params (string Name, object Value)[] values)
-    {
-        var command = new SqlCommand(sql, connection, transaction) { CommandTimeout = TimeoutSeconds };
-        foreach (var (name, value) in values)
-            command.Parameters.AddWithValue(name, value);
-        return command;
     }
 }
