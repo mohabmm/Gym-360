@@ -50,6 +50,13 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('the note of a session says the client reads it ($where)', (tester) async {
+      await _open(tester, _record(), phone);
+
+      await tester.ensureVisible(find.text('ملاحظة للعميل (اختياري)'));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('"Send plan" stays usable above the keyboard ($where)', (tester) async {
       await _open(tester, const SendPlanSheet(packageId: 'p1', clientName: longClientName), phone);
       tester.view.viewInsets = const FakeViewPadding(bottom: 290);

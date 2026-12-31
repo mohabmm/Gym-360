@@ -98,6 +98,13 @@ void _doneTests() {
     expect(find.text('Focus'), findsNothing);
   });
 
+  testWidgets('what the coach typed while recording the session is their note, not what it was planned for', (tester) async {
+    await _open(tester, _session().copyWith(focus: 'Add 2 kg next time', isQuickLog: true));
+
+    expectTexts(["Coach's note", 'Add 2 kg next time']);
+    expect(find.text('Focus'), findsNothing);
+  });
+
   testWidgets('a session still to come asks for no rating and promises no numbers', (tester) async {
     await _open(tester, _session(id: 's3', status: 'Confirmed'));
 

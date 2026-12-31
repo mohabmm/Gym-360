@@ -22,7 +22,7 @@ SessionSummaryModel? latestCoachNote(ExerciseProgressModel board) =>
     board.sessions.reversed.where((s) => s.coachRecap?.hasFeedback ?? false).firstOrNull;
 
 /// pt.strength_wins: what the coach wrote after the latest session, at the top of Overview.
-/// Hidden until a session was logged; "the coach is writing" until the first note.
+/// Hidden until the first note: nobody promises the member one the coach may never write.
 class LatestCoachNoteCard extends ConsumerWidget {
   final ExerciseProgressModel board;
 
@@ -30,10 +30,10 @@ class LatestCoachNoteCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (board.sessions.isEmpty) return const SizedBox.shrink();
     final session = latestCoachNote(board);
-    final coach = ref.watch(coachOfSessionProvider((session ?? board.sessions.last).sessionId));
     final recap = session?.coachRecap;
+    if (session == null || recap == null) return const SizedBox.shrink();
+    final coach = ref.watch(coachOfSessionProvider(session.sessionId));
     final text = Theme.of(context).textTheme;
     final who = coach == null ? _t(context, 'الكابتن', 'Your coach') : _t(context, 'كابتن $coach', 'Coach $coach');
     return Card(
@@ -58,9 +58,7 @@ class LatestCoachNoteCard extends ConsumerWidget {
                     children: [
                       Text(who, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                       Text(
-                        session == null
-                            ? _t(context, 'بعد الحصة', 'After your session')
-                            : _t(context, 'بعد حصة ${session.sessionNumber}', 'After session ${session.sessionNumber}'),
+                        _t(context, 'بعد حصة ${session.sessionNumber}', 'After session ${session.sessionNumber}'),
                         style: text.bodySmall,
                       ),
                     ],
@@ -69,24 +67,13 @@ class LatestCoachNoteCard extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 10),
-            if (recap == null)
+            Text('«${recap.feedback}»', key: const Key('coach_note_text'), style: text.bodyLarge),
+            if (recap.nextSessionFocus != null) ...[
+              const SizedBox(height: 8),
               Text(
-                _t(
-                  context,
-                  'الكابتن بيكتب ملخص الحصة… هيظهر هنا.',
-                  'Your coach is writing the session recap… it shows up here.',
-                ),
-                style: text.bodyMedium,
-              )
-            else ...[
-              Text('«${recap.feedback}»', key: const Key('coach_note_text'), style: text.bodyLarge),
-              if (recap.nextSessionFocus != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  _t(context, 'الحصة الجاية: ${recap.nextSessionFocus}', 'Next session: ${recap.nextSessionFocus}'),
-                  style: text.bodyMedium?.copyWith(color: context.accentText, fontWeight: FontWeight.w600),
-                ),
-              ],
+                _t(context, 'الحصة الجاية: ${recap.nextSessionFocus}', 'Next session: ${recap.nextSessionFocus}'),
+                style: text.bodyMedium?.copyWith(color: context.accentText, fontWeight: FontWeight.w600),
+              ),
             ],
           ],
         ),

@@ -89,11 +89,19 @@ internal static class ExerciseProgressCalculator
             ps.Session.DayLabel,
             ps.IsTrial,
             ps.Session.ExerciseLogs.OrderBy(l => l.OrderIndex).Select(same.KeyOf).Distinct().ToList(),
-            ToRecap(ps.Session.TrainerLog),
+            ToRecap(ps.Session),
             ps.Session.DurationMinutes);
 
-    private static SessionCoachRecapDto? ToRecap(TrainerLog? log) =>
-        log is null ? null : new(log.Feedback, log.NextSessionFocus, log.ClientEffortRating);
+    /// <summary>
+    /// What the coach told the client: the full recap, or else the note written while recording the session.
+    /// The recap screen belongs to booked sessions, so in most gyms the note is all there is.
+    /// </summary>
+    private static SessionCoachRecapDto? ToRecap(Session session) => session switch
+    {
+        { TrainerLog: { } log } => new(log.Feedback, log.NextSessionFocus, log.ClientEffortRating),
+        { IsQuickLog: true, Focus: { } note } => new(note, NextSessionFocus: null, EffortRating: 0),
+        _ => null,
+    };
 
     private static IReadOnlyList<TrainingDayDto> Days(IReadOnlyList<ProgressSession> sessions, ExerciseIdentity same) =>
         sessions
