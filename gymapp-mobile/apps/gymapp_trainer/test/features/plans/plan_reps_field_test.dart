@@ -54,11 +54,23 @@ void main() {
     expect(saved?.seconds, 45);
   });
 
+  /// Every exercise of a superset, a warm-up or a run told the client to rest for a minute:
+  /// the shortest rest to choose was 30 seconds.
+  testWidgets('an exercise with no rest after it, as in a superset, can be written', (tester) async {
+    final saved = await _saveAfter(tester, ExerciseDraft(name: 'Cable fly'), () => tester.tap(find.text('No rest')));
+
+    expect(saved?.restSeconds, 0);
+  });
+
   group('what the server would refuse is stopped in the sheet:', _limitTests);
 }
 
 /// Opens the sheet on [exercise], types [text] in the field labelled [label] and saves.
-Future<ExerciseDraft?> _saveTyped(WidgetTester tester, ExerciseDraft exercise, (String label, String text) typed) async {
+Future<ExerciseDraft?> _saveTyped(WidgetTester tester, ExerciseDraft exercise, (String label, String text) typed) =>
+    _saveAfter(tester, exercise, () => tester.enterText(find.widgetWithText(TextFormField, typed.$1), typed.$2));
+
+/// Opens the sheet on [exercise], does [change] and saves.
+Future<ExerciseDraft?> _saveAfter(WidgetTester tester, ExerciseDraft exercise, Future<void> Function() change) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -79,7 +91,7 @@ Future<ExerciseDraft?> _saveTyped(WidgetTester tester, ExerciseDraft exercise, (
   await tester.tap(find.text('open'));
   await tester.pumpAndSettle();
 
-  await tester.enterText(find.widgetWithText(TextFormField, typed.$1), typed.$2);
+  await change();
   await tester.pump();
   await tester.tap(find.text('Done'));
   await tester.pumpAndSettle();

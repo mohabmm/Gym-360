@@ -85,7 +85,7 @@ public sealed class FirstMonthChallengeIntegrationTests : BaseIntegrationTest
 
         var summary = await PtTestGym.DataAsync(owner, Summary);
         summary.GetProperty("activePlans").GetInt32().Should().Be(1);
-        summary.GetProperty("workoutsThisMonth").GetInt32().Should().BeGreaterThanOrEqualTo(3);
+        summary.GetProperty("workoutsThisMonth").GetInt32().Should().Be(SessionsLoggedThisMonth());
         summary.GetProperty("challengeReached").GetInt32().Should().Be(1);
         summary.GetProperty("challengeAwaitingDelivery").GetInt32().Should().Be(0);
     }
@@ -196,7 +196,7 @@ public sealed class FirstMonthChallengeIntegrationTests : BaseIntegrationTest
         plan.GetProperty("document").GetProperty("weeks")[0].GetProperty("days").EnumerateArray()
             .Select(d => d.GetProperty("key").GetString()!).ToList();
 
-    private int _sessionsLogged;
+    private readonly List<DateOnly> _sessionDays = new();
 
     /// <summary>
     /// The coach records a PT session on this plan day (a member never logs a plan day alone).
@@ -205,8 +205,8 @@ public sealed class FirstMonthChallengeIntegrationTests : BaseIntegrationTest
     /// </summary>
     private async Task CoachLogsAsync(HttpClient coach, Guid planId, string dayKey)
     {
-        var local = TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTime.UtcNow, "Africa/Cairo")
-            .AddMinutes(-30 * ++_sessionsLogged);
+        var local = CairoNow().AddMinutes(-30 * (_sessionDays.Count + 1));
+        _sessionDays.Add(DateOnly.FromDateTime(local));
         var response = await coach.PostAsJsonAsync("api/v1/scheduling/sessions/quick-log", new
         {
             memberId = _traineeId,
@@ -217,6 +217,15 @@ public sealed class FirstMonthChallengeIntegrationTests : BaseIntegrationTest
         var text = await response.Content.ReadAsStringAsync();
         response.StatusCode.Should().Be(HttpStatusCode.OK, text);
         JsonDocument.Parse(text).RootElement.GetProperty("data").GetProperty("alreadyLogged").GetBoolean().Should().BeFalse(text);
+    }
+
+    private static DateTime CairoNow() => TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTime.UtcNow, "Africa/Cairo");
+
+    /// <summary>Not simply all of them: just after midnight on the first, the earlier ones belong to last month.</summary>
+    private int SessionsLoggedThisMonth()
+    {
+        var today = CairoNow();
+        return _sessionDays.Count(day => day.Year == today.Year && day.Month == today.Month);
     }
 
     private static string NextDay(JsonElement myPlan) => myPlan.GetProperty("cursor").GetProperty("nextDayKey").GetString()!;

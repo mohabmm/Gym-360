@@ -201,8 +201,8 @@ void _writtenByHandTests() {
       await _type(tester, 'عدات م$n', reps);
       await _type(tester, 'كجم م$n', kg);
     }
-    await _type(tester, 'ملاحظتك على م3', 'بمساعدة');
-    await _type(tester, 'ملاحظة عامة على التمرين', 'ركبته كويسة');
+    await _type(tester, 'ملاحظة للعميل على م3', 'بمساعدة');
+    await _type(tester, 'ملاحظة للعميل على التمرين', 'ركبته كويسة');
     await _tap(tester, find.text('هدف الحصة القادمة'));
     await _type(tester, 'العدات (مثال 8-12)', '٨-١٠');
     await _type(tester, 'الوزن (كجم)', '50');

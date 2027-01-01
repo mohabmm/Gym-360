@@ -20,8 +20,8 @@ class RecordSessionStrings {
   String get startTime => _t('وقت البداية', 'Start time');
   String get now => _t('الآن', 'Now');
   String get duration => _t('مدة الحصة', 'Duration');
-  String get note => _t('ملاحظة (اختياري)', 'Note (optional)');
-  String get noteHint => _t('مثال: ركزنا على الظهر', 'e.g. focused on back');
+  String get note => _t('ملاحظة للعميل (اختياري)', 'Note for the client (optional)');
+  String get noteHint => _t('مثال: شغل حلو، المرة الجاية نزود الوزن', 'e.g. good work, more weight next time');
   String get record => _t('تسجيل الحصة · تُخصم حصة واحدة', 'Record session · uses 1 session');
   String get client => _t('عميل', 'Client');
   String get done => _t('تم', 'Done');

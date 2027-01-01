@@ -17,7 +17,7 @@ public sealed class ExerciseProgressCalculatorTests
     private static readonly ExerciseLogDetails Row = Lift("Barbell row");
 
     /// <summary>When a session happened (day of November 2026) and the coach's day label.</summary>
-    private sealed record On(int Day, string? Label = null);
+    private sealed record On(int Day, string? Label = null, string? Note = null);
 
     public sealed record TargetCase(string Reps, decimal Weight, bool Hit);
 
@@ -30,7 +30,7 @@ public sealed class ExerciseProgressCalculatorTests
         var session = Session.LogCompleted(
             new SessionParticipants(Gym, Coach, Member),
             new SessionSchedule(new DateOnly(2026, 11, on.Day), new TimeOnly(18, 0), 60),
-            notes: null);
+            on.Note);
         session.SetDayLabel(on.Label);
         foreach (var log in logs)
             session.AddExerciseLog(log);
@@ -173,6 +173,46 @@ public sealed class ExerciseProgressCalculatorTests
         sessions[0].CoachRecap.Should().Be(new Modules.Scheduling.Application.DTOs.SessionCoachRecapDto(
             "Great energy today", "Add 2.5 kg on bench", 4));
         sessions[1].CoachRecap.Should().BeNull();
+    }
+
+    /// <summary>
+    /// The coach wrote a note while recording the session, then its exercises: the client saw the
+    /// exercises and "your coach is writing", never the note.
+    /// </summary>
+    [Fact]
+    public void The_note_a_coach_writes_while_recording_a_session_is_what_the_client_reads_from_them()
+    {
+        var session = Board(Logged(new On(1, Note: "Add 2 kg next time"), BenchPress)).Dto.Sessions.Single();
+
+        session.CoachRecap.Should().Be(new Modules.Scheduling.Application.DTOs.SessionCoachRecapDto("Add 2 kg next time", null, 0));
+    }
+
+    [Fact]
+    public void The_full_recap_written_later_takes_the_place_of_the_quick_note()
+    {
+        var session = Logged(new On(1, Note: "Quick note"), BenchPress);
+        session.LogTrainerSession(new TrainerLogDetails
+        {
+            ExercisesPerformed = "Bench",
+            ClientEffortRating = 4,
+            Feedback = "The whole story",
+            AttendanceConfirmed = true,
+        });
+
+        Board(session).Dto.Sessions.Single().CoachRecap!.Feedback.Should().Be("The whole story");
+    }
+
+    [Fact]
+    public void What_a_booked_session_was_planned_for_is_not_the_coachs_word_after_it()
+    {
+        var booked = Session.Create(
+            new SessionParticipants(Gym, Coach, Member),
+            new SessionSchedule(new DateOnly(2026, 11, 1), new TimeOnly(18, 0), 60),
+            Modules.Scheduling.Domain.Enums.SessionType.PersonalTraining,
+            "Legs");
+        booked.AddExerciseLog(BenchPress);
+
+        Board(booked).Dto.Sessions.Single().CoachRecap.Should().BeNull();
     }
 
     [Fact]

@@ -335,7 +335,7 @@ class _SetLine extends StatelessWidget {
   }
 
   Widget _noteField(int n) => ExerciseTextField(
-        label: _t('ملاحظتك على م$n', 'Your note on set $n'),
+        label: _t('ملاحظة للعميل على م$n', 'Note for the client on set $n'),
         initial: set.note,
         inputFormatters: [LengthLimitingTextInputFormatter(SetDraft.maxNoteLength)],
         onChanged: (v) {

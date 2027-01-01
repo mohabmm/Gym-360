@@ -166,6 +166,9 @@ class SessionDetailModel with _$SessionDetailModel {
       /// What the member said about a session the coach logged: Pending, Confirmed, Disputed or
     /// Reversed (the desk took it back); NotRequired for the others.
     @Default('NotRequired') String memberConfirmation,
+
+    /// The coach recorded it after it happened: [focus] is then their note about it, not a plan for it.
+    @Default(false) bool isQuickLog,
   }) = _SessionDetailModel;
 
   factory SessionDetailModel.fromJson(Map<String, dynamic> json) =>

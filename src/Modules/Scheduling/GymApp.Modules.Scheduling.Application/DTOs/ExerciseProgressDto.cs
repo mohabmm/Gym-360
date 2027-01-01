@@ -12,7 +12,7 @@ public sealed record ExerciseProgressDto(
 
 /// <param name="SessionNumber">Which session of the member's this was in the gym (1 = the first), counting the ones with no exercises written down too.</param>
 /// <param name="ExerciseKeys">Keys into <see cref="ExerciseProgressDto.Exercises"/>, in the coach's order.</param>
-/// <param name="CoachRecap">The coach's post-session log; null until they write one.</param>
+/// <param name="CoachRecap">The coach's post-session log, else the note written while recording the session; null when they wrote neither.</param>
 /// <param name="DurationMinutes">How long the session was booked for.</param>
 public sealed record SessionSummaryDto(
     Guid SessionId,
@@ -24,7 +24,7 @@ public sealed record SessionSummaryDto(
     SessionCoachRecapDto? CoachRecap,
     int DurationMinutes);
 
-/// <param name="EffortRating">How hard the member worked, 1–5.</param>
+/// <param name="EffortRating">How hard the member worked, 1–5; 0 when the coach did not say.</param>
 public sealed record SessionCoachRecapDto(
     string? Feedback,
     string? NextSessionFocus,

@@ -477,6 +477,11 @@ class _SummaryCard extends StatelessWidget {
 
   String get _locale => isArabic ? 'ar' : 'en';
 
+  /// The coach's note about a session they recorded, or what a booked one is planned for.
+  _Fact _aboutIt(String words) => session.isQuickLog
+      ? _Fact(icon: Icons.chat_bubble_outline_rounded, label: isArabic ? 'ملاحظة الكابتن' : "Coach's note", value: words)
+      : _Fact(icon: Icons.flag_outlined, label: isArabic ? 'التركيز' : 'Focus', value: words);
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -514,7 +519,7 @@ class _SummaryCard extends StatelessWidget {
             label: isArabic ? 'الحالة' : 'Status',
             value: _status,
           ),
-          if (focus.isNotEmpty) _Fact(icon: Icons.flag_outlined, label: isArabic ? 'التركيز' : 'Focus', value: focus),
+          if (focus.isNotEmpty) _aboutIt(focus),
           if (note != null) ...[
             const SizedBox(height: 8),
             Container(

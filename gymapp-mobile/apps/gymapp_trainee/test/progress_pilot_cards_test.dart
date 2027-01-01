@@ -114,9 +114,9 @@ void _coachNoteTests() {
       _shows(['Coach Ahmed', 'After session 2', '«Squat form is solid»', 'Next session: Legs']);
     });
 
-    testWidgets('says the coach is writing until the first note, and hides before any session', (tester) async {
+    testWidgets('promises no note the coach may never write: the card waits for the first one', (tester) async {
       await _pump(tester, LatestCoachNoteCard(board: _board([_session(1)])));
-      expect(find.textContaining('writing the session recap'), findsOneWidget);
+      expect(find.byKey(const Key('coach_note_card')), findsNothing);
 
       await _pump(tester, LatestCoachNoteCard(board: _board(const [])));
       expect(find.byKey(const Key('coach_note_card')), findsNothing);

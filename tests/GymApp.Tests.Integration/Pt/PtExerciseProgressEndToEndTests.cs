@@ -35,7 +35,7 @@ public sealed class PtExerciseProgressEndToEndTests : BaseIntegrationTest
         (await QuickAssignAsync(desk, new Sale(Sessions: 2, IsTrial: true))).StatusCode.Should().Be(HttpStatusCode.Created);
 
         // Trial session 1: Push Day with a next target. Trial session 2: Pull Day.
-        var push = await QuickLogAsync(coach);
+        var push = await QuickLogAsync(coach, "Good start");
         await LogExercisesAsync(coach, new SessionLog(push, "Push Day", Bench(new Lift("10,8,8", 60m, new { sets = 3, reps = "10", weight = 62.5m }))));
         await AgePreviousQuickLogsAsync();
         var pull = await QuickLogAsync(coach);
@@ -57,7 +57,9 @@ public sealed class PtExerciseProgressEndToEndTests : BaseIntegrationTest
         var sessions = board.GetProperty("sessions");
         sessions.EnumerateArray().Select(s => s.GetProperty("sessionId").GetGuid()).Should().Equal(push, pull);
         sessions[0].GetProperty("exerciseKeys")[0].GetString().Should().Be("bench press");
-        sessions[0].GetProperty("coachRecap").ValueKind.Should().Be(JsonValueKind.Null);
+        sessions[0].GetProperty("coachRecap").GetProperty("feedback").GetString()
+            .Should().Be("Good start", "the note typed while recording is what the coach told the client");
+        sessions[1].GetProperty("coachRecap").ValueKind.Should().Be(JsonValueKind.Null);
 
         // The coach's post-session recap reaches the session on the board.
         await LogRecapAsync(coach, pull);
@@ -323,9 +325,9 @@ public sealed class PtExerciseProgressEndToEndTests : BaseIntegrationTest
             isTrial = sale.IsTrial,
         });
 
-    private async Task<Guid> QuickLogAsync(HttpClient coach)
+    private async Task<Guid> QuickLogAsync(HttpClient coach, string? notes = null)
     {
-        var response = await coach.PostAsJsonAsync("api/v1/scheduling/sessions/quick-log", new { memberId = _traineeId });
+        var response = await coach.PostAsJsonAsync("api/v1/scheduling/sessions/quick-log", new { memberId = _traineeId, notes });
         var body = await response.Content.ReadAsStringAsync();
         response.StatusCode.Should().Be(HttpStatusCode.OK, body);
         var data = JsonDocument.Parse(body).RootElement.GetProperty("data");

@@ -35,7 +35,7 @@ class _ExerciseSheet extends StatefulWidget {
 }
 
 class _ExerciseSheetState extends State<_ExerciseSheet> {
-  static const _restChoices = [30, 45, 60, 90, 120, 180];
+  static const _restChoices = [0, 30, 45, 60, 90, 120, 180];
 
   late final ExerciseDraft _draft = widget.initial == null
       ? ExerciseDraft()

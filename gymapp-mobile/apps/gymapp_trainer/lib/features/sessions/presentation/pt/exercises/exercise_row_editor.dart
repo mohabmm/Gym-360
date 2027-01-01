@@ -112,7 +112,7 @@ class _ExerciseRowEditorState extends State<ExerciseRowEditor> {
             Padding(
               padding: const EdgeInsetsDirectional.only(top: 12, end: 8),
               child: ExerciseTextField(
-                label: _t('ملاحظة عامة على التمرين', 'Overall note on this exercise'),
+                label: _t('ملاحظة للعميل على التمرين', 'Note for the client on this exercise'),
                 initial: d.notes,
                 onChanged: (v) => _update((d) => d.notes = v),
               ),
